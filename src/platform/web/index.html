@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hold My Hand: Chaos Run</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; font: 600 16px/1.45 system-ui, sans-serif; color: #fff9e9; background: #152939 }
+  * { box-sizing: border-box }
+  body { margin: 0 }
+  canvas, main { position: fixed; inset: 0; width: 100%; height: 100% }
+  nav { position: fixed; inset: max(20px, 3.5vh) 3.5vw auto; display: flex; align-items: center; justify-content: space-between }
+  nav div, button, section { background: #112637ed; box-shadow: 0 4px 14px #12213524 }
+  nav div { display: flex; align-items: center; gap: 15px; padding: 8px 17px 8px 12px; border-radius: 10px }
+  svg { width: 30px; height: 30px; color: #ffa550 }
+  strong { font-size: .78rem; letter-spacing: .15em; text-transform: uppercase }
+  output { font: 700 1rem ui-monospace, monospace; border-left: 1px solid #fff5; padding-left: 15px }
+  button { cursor: pointer; border: none; border-radius: 10px; color: inherit; font: inherit; padding: .75rem 1.5rem }
+  button:hover { filter: brightness(1.2) }
+  :focus-visible { outline: 3px solid #ffa550; outline-offset: 4px }
+  #pause { display: grid; width: 46px; height: 46px; padding: 0; place-items: center }
+  #pause::after { content: ""; width: 5px; height: 16px; border-inline: 4px solid }
+  main { display: grid; place-items: center; padding: 20px; background: #10223350 }
+  section { border-radius: 18px; padding: clamp(24px, 5vw, 48px); max-width: 32rem }
+  h1 { margin: 0; letter-spacing: -.05em; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.03 }
+  p { color: #cedce0; margin: 1em 0 0; font-weight: 450 }
+  #resume { background: #ffa550; color: #112637; margin: 24px 20px 0 0 }
+  a { color: inherit; text-underline-offset: .25em }
+  [hidden] { display: none !important }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="First-person run along a Paris quay"></canvas>
+<nav hidden>
+  <div>
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+      <rect x="3" y="10" width="17" height="12" rx="6" transform="rotate(-40 12 16)"/>
+      <rect x="12" y="10" width="17" height="12" rx="6" transform="rotate(-40 20 16)" stroke="#fff9e9"/>
+    </svg>
+    <strong id="stage"></strong><output aria-live="off"></output>
+  </div>
+  <button id="pause" aria-label="Pause"></button>
+</nav>
+<main role="status">
+  <section>
+    <h1>Hold My Hand</h1>
+    <p>Preparing the track…</p>
+    <div id="actions" hidden><button id="resume">Resume run</button><a id="report">Report an issue</a></div>
+  </section>
+</main>
+<script type="module" src="./boot.mjs"></script>
+</body>
+</html>

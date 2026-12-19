@@ -1,0 +1,111 @@
+import { run, view, strings, stage } from "./settings.mjs";
+
+const $ = selector => document.querySelector(selector);
+const canvas = $("#view");
+const query = new URLSearchParams(location.search);
+const smoke = navigator.webdriver && query.get("smoke") === "1";
+const status = window.holdMyHand = { state: "loading", tick: 0, metres: 0 };
+const seed = Number(query.get("seed") ?? run.seed);
+
+function stop(message, error) {
+  status.state = error ? "failed" : "unsupported";
+  status.message = message;
+  if (error) console.error(message);
+  $("nav").hidden = $("#actions").hidden = true;
+  $("main").hidden = false;
+  $("h1").textContent = strings.title;
+  $("p").textContent = message;
+}
+
+function load(device) {
+  return new Promise((resolve, reject) => {
+    window.Module = {
+      canvas, preinitializedWebGPUDevice: device,
+      locateFile: path => new URL(path, import.meta.url).href,
+      onRuntimeInitialized: () => resolve(window.Module),
+      onAbort: reason => reject(new Error(String(reason)))
+    };
+    const script = document.createElement("script");
+    script.src = new URL("holdmyhand.js", import.meta.url).href;
+    script.onerror = () => reject(new Error(strings.runtime));
+    document.head.append(script);
+  });
+}
+
+async function boot() {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) return stop(strings.seed);
+  if (!navigator.gpu) return stop(strings.webgpu);
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+  if (!adapter) return stop(strings.webgpu);
+  const { vendor, architecture, isFallbackAdapter } = adapter.info;
+  if (!adapter.features.has("texture-compression-bc")) return stop(strings.bc);
+  if (isFallbackAdapter && !smoke) return stop(strings.software);
+  const device = await adapter.requestDevice({ requiredFeatures: ["texture-compression-bc"] });
+  device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
+  device.addEventListener("uncapturederror", event => stop(event.error.message, true));
+  const runtime = await load(device);
+  function size() {
+    const w = innerWidth || view.width, h = innerHeight || view.height;
+    const scale = Math.min(devicePixelRatio, Math.sqrt(view.width * view.height / (w * h)),
+                           device.limits.maxTextureDimension2D / Math.max(w, h));
+    const width = Math.max(1, Math.round(w * scale)), height = Math.max(1, Math.round(h * scale));
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  }
+  size();
+  if (runtime._startRun(canvas.width, canvas.height, seed) < 0)
+    throw new Error(runtime.UTF8ToString(runtime._runError()));
+  status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
+    tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,
+    features: [...device.features] };
+  console.info("WebGPU " + JSON.stringify(status.capabilities));
+  $("#stage").textContent = stage;
+  let previous;
+  function pause(paused) {
+    if (status.state === "failed") return;
+    status.state = paused ? "paused" : "running";
+    previous = undefined;
+    $("main").hidden = !paused;
+    $("nav").hidden = paused;
+    $("#actions").hidden = !paused;
+    $("h1").textContent = strings.paused;
+    $("p").textContent = strings.title;
+    if (paused) $("#resume").focus();
+  }
+  $("#pause").onclick = () => pause(true);
+  $("#resume").onclick = () => pause(false);
+  const report = new URL("https://github.com/creditunionfruitfly/holdmyhand/issues/new?template=playtest.yml");
+  if (location.hostname === "creditunionfruitfly.github.io") {
+    const version = await (await fetch("./version.json", { cache: "no-store" })).json();
+    status.commit = version.commit;
+    report.searchParams.set("title", `[Playtest ${version.commit.slice(0, 12)}] `);
+  }
+  $("#report").href = report.href;
+  addEventListener("keydown", event => {
+    if (event.key === "Escape" && !event.repeat) pause(status.state !== "paused");
+  });
+  const end = run.hz * run.autoplay_seconds;
+  function frame(now) {
+    if (status.state === "failed") return;
+    if (status.state === "running") {
+      size();
+      const elapsed = (now - (previous ?? now)) / 1000;
+      previous = now;
+      const dt = smoke ? Math.min(elapsed, (end - status.tick) / run.hz) : elapsed;
+      status.tick = runtime._drawRun(dt, canvas.width, canvas.height);
+      if (status.tick < 0) return stop(runtime.UTF8ToString(runtime._runError()), true);
+      status.metres = runtime._metres();
+      $("output").textContent = Math.floor(status.metres) + " m";
+      if (smoke && status.tick === end) {
+        device.queue.onSubmittedWorkDone().then(() => {
+          if (status.state === "running") status.state = "complete";
+        });
+        return;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  pause(false);
+  requestAnimationFrame(frame);
+}
+
+boot().catch(error => stop(error.message, true));
