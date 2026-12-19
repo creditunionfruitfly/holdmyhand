@@ -1,0 +1,4 @@
+[submodule "extern/raysynapse"]
+	path = extern/raysynapse
+	url = https://github.com/creditunionfruitfly/raysynapse.git
+	branch = holdmyhand
