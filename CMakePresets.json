@@ -1,0 +1,40 @@
+{
+  "version": 8,
+  "cmakeMinimumRequired": { "major": 3, "minor": 28, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "windows",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "cl", "HMH_PLAYER": "ON" }
+    },
+    {
+      "name": "web",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+        "HMH_PLAYER": "ON"
+      }
+    },
+    { "name": "cpu", "inherits": "base", "cacheVariables": { "HMH_PLAYER": "OFF" } }
+  ],
+  "buildPresets": [
+    { "name": "windows", "configurePreset": "windows" },
+    { "name": "web", "configurePreset": "web" },
+    { "name": "cpu", "configurePreset": "cpu" }
+  ],
+  "testPresets": [
+    { "name": "windows", "configurePreset": "windows", "output": { "outputOnFailure": true } },
+    { "name": "web", "configurePreset": "web", "output": { "outputOnFailure": true } },
+    { "name": "cpu", "configurePreset": "cpu", "output": { "outputOnFailure": true } }
+  ]
+}
