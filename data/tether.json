@@ -1,0 +1,16 @@
+{
+  "link_m": 1.3,
+  "substeps": 4,
+  "standIn": {
+    "stature": 1.62,
+    "shoulder": 1.32,
+    "shoulderWidth": 0.395,
+    "nearShoulder": 1.445,
+    "handWidth": 0.09,
+    "_source": "Lead stature, shoulder height and breadth (rows 1, 3 and 17a). Follower shoulder height and hand breadth (3 and 29). Metric Handbook, 7th ed., Table II, British adults aged 19–65, median dimensions in mm converted to metres. https://api.pageplace.de/preview/DT0400.9781000449549_A42256746/preview-9781000449549_A42256746.pdf#page=30"
+  },
+  "_source": {
+    "link_m": "README Day 1: Foundation, rigid stand-in. See docs/research.md, The hand-hold rig.",
+    "substeps": "README Technical decisions D5. Reserved for XPBD."
+  }
+}

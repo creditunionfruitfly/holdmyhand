@@ -1,0 +1,28 @@
+{
+  "hz": 60,
+  "max_frame_seconds": 0.25,
+  "speed_mps": 5.2,
+  "eye_height_m": 1.65,
+  "seed": 94309208,
+  "autoplay_seconds": 30,
+  "sfc32": {
+    "shiftRight": 9,
+    "shiftLeft": 3,
+    "rotation": 21,
+    "warmup": 12,
+    "_source": "PractRand sfc32 transition and 64-bit seeding schedule, https://github.com/bryc/code/blob/master/jshash/PRNGs.md#sfc32"
+  },
+  "replay": {
+    "offsetBasis": 2166136261,
+    "prime": 16777619,
+    "_source": "RFC 9923, FNV-1a 32-bit offset basis and prime for the route checksum. https://www.rfc-editor.org/rfc/rfc9923.html"
+  },
+  "_source": {
+    "hz": "README Day 1: Foundation, fixed 60 Hz",
+    "max_frame_seconds": "README Day 1: Foundation, Fix Your Timestep!",
+    "speed_mps": "D1-0 gray-box calibration. Travel one 1.3 m rigid link per clamped 0.25 s frame (1.3 / 0.25).",
+    "eye_height_m": "Stand-in male eye height, row 2. Metric Handbook, 7th ed., Table II, British adults aged 19–65, median dimensions in mm converted to metres. https://api.pageplace.de/preview/DT0400.9781000449549_A42256746/preview-9781000449549_A42256746.pdf#page=30",
+    "seed": "First 32 bits of the D1-0 engine pin 059f0b58, interpreted as unsigned hexadecimal.",
+    "autoplay_seconds": "D1-0 step 9, 30 seconds of autoplay."
+  }
+}

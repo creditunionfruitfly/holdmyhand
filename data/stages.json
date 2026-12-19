@@ -1,0 +1,63 @@
+{
+  "name": "Paris",
+  "chunk_m": 10,
+  "view": {
+    "width": 1280,
+    "height": 720,
+    "fov": 60,
+    "nearClip": 0.1,
+    "farClip": 100,
+    "_source": "RaySynapse 059f0b5, examples/first-frame/main.cpp, ViewInput. Vertical angle in degrees and clipping distances in metres."
+  },
+  "blockout": {
+    "trackWidth": 5.2,
+    "kerb": 0.1,
+    "railHeight": 1,
+    "avenueWidth": 40,
+    "facadeHeight": 10,
+    "attic": 1,
+    "haze": 0.005,
+    "exposure": 2,
+    "towerDistance": 60,
+    "towerHeight": 20,
+    "sunDirection": [-0.6, 1, 0.4],
+    "_source": {
+      "trackWidth": "D1-0 scale test, four rigid links span the path.",
+      "kerb": "One near clip distance per blockout grid unit.",
+      "railHeight": "One RaySynapse unit box, 1 m.",
+      "avenueWidth": "Four chunk lengths between the two banks of the blockout river.",
+      "facadeHeight": "One chunk length for the centred facade block.",
+      "attic": "One unit box for the roof band.",
+      "haze": "D1-0 depth calibration. One attenuation length across twice the 100 m view.",
+      "exposure": "Day 1 SwiftShader comparison at 1280 x 720. One stop above the RaySynapse Lighting default of 1 to separate the banks from the deck.",
+      "towerDistance": "D1-0 backdrop at six chunks. It stays outside the local sun volume.",
+      "towerHeight": "Day 1 framing target. Two chunk lengths at six chunks distance put the top within the 60 degree vertical view.",
+      "sunDirection": "Day 1 SwiftShader shadow study at 1280 x 720. Rotate RaySynapse Lighting direction (0.4, 0.6, 1) to (-Y, Z, X) so the rigid link casts its shadow away from the capsule."
+    }
+  },
+  "palette": {
+    "limestone": [0.76, 0.66, 0.5],
+    "pavement": [0.33, 0.32, 0.31],
+    "roof": [0.08, 0.15, 0.22],
+    "chalk": [0.97, 0.94, 0.8],
+    "coral": [0.95, 0.12, 0.055],
+    "ink": [0.025, 0.075, 0.12],
+    "gold": [1, 0.5, 0.09],
+    "sky": [0.35, 0.74, 1],
+    "water": [0.055, 0.32, 0.46],
+    "_source": "D1-0 original gray-box material swatches in linear RGB. Warm stone and cool slate mark the edges. Coral, ink and gold distinguish the capsule, camera arm and clasp."
+  },
+  "tower": {
+    "heightFt": 1083,
+    "widthFt": 410,
+    "pillarFt": 82,
+    "firstFt": 187,
+    "secondFt": 377,
+    "thirdFt": 906,
+    "_source": "Daylight massing study. Relative dimensions from the official Eiffel Tower figures in feet, https://www.toureiffel.paris/en/the-monument/key-figures. Deck widths and tapers are schematic multiples of the pillar module."
+  },
+  "_source": {
+    "name": "README Day 1: Foundation, Paris gray-box kit.",
+    "chunk_m": "Divide the RaySynapse first-frame 100 m view into ten equal sections for the ten-stage scale test."
+  }
+}

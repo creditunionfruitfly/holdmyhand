@@ -1,0 +1,6 @@
+{
+  "sh_order": 2,
+  "paths": 96,
+  "bounces": 3,
+  "_source": "docs/research.md, Light without real-time path tracing, Traced probe grids. Bake inputs only."
+}

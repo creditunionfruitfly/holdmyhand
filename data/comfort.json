@@ -1,0 +1,13 @@
+{
+  "reduced_motion": {
+    "camera_motion": 0,
+    "head_bob": 0,
+    "shake": 0,
+    "fov_kick": 0,
+    "motion_blur": false,
+    "chromatic_aberration": false,
+    "_source": "docs/research.md, The hand-hold rig, Comfort. The baseline has none of these effects."
+  },
+  "max_flashes_per_second": 3,
+  "_source": "docs/research.md, The hand-hold rig, WCAG 2.3.1. No flashes are authored for Day 1."
+}

@@ -1,4 +1,4 @@
-import { run, view, strings, stage } from "./settings.mjs";
+import { run, view, strings, stage, pauseKey } from "./settings.mjs";
 
 const $ = selector => document.querySelector(selector);
 const canvas = $("#view");
@@ -81,7 +81,7 @@ async function boot() {
   }
   $("#report").href = report.href;
   addEventListener("keydown", event => {
-    if (event.key === "Escape" && !event.repeat) pause(status.state !== "paused");
+    if (event.key === pauseKey && !event.repeat) pause(status.state !== "paused");
   });
   const end = run.hz * run.autoplay_seconds;
   function frame(now) {

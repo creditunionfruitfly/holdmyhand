@@ -1,0 +1,28 @@
+{
+  "active": "Performance",
+  "shadow_resolution": 1024,
+  "Performance": {
+    "scene_samples": 1,
+    "dxr": false,
+    "_source": "README Rendering on RaySynapse, Presets, Performance."
+  },
+  "Balanced": {
+    "scene_samples": 1,
+    "dxr": false,
+    "_source": "README Rendering on RaySynapse, Presets, Balanced."
+  },
+  "High": {
+    "scene_samples": 1,
+    "dxr": true,
+    "_source": "README Rendering on RaySynapse, Presets, High. DXR only for enclosed stages on supported Windows GPUs."
+  },
+  "Cinematic": {
+    "scene_samples": 4,
+    "dxr": true,
+    "_source": "README Rendering on RaySynapse, Presets, Cinematic. DXR only for enclosed stages on supported Windows GPUs."
+  },
+  "_source": {
+    "active": "D1-0 step 5, raster only. Performance is the single-sun-map preset.",
+    "shadow_resolution": "RaySynapse 059f0b5, examples/game/main.cpp, Session photometric setup."
+  }
+}

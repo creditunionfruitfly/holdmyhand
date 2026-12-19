@@ -1,0 +1,12 @@
+{
+  "title": "Hold My Hand: Chaos Run",
+  "lead": "Natalia",
+  "paused": "Run paused",
+  "webgpu": "This run needs WebGPU. Open the secure site in a current desktop Chrome or Edge browser with hardware acceleration enabled.",
+  "bc": "Your graphics adapter lacks texture-compression-bc. The renderer needs BC-compressed textures. Try another desktop GPU or update its driver.",
+  "software": "This browser selected a software adapter. Enable hardware acceleration and use a WebGPU-capable GPU to play.",
+  "runtime": "The player could not load. Check your connection and reload the page.",
+  "lost": "The graphics device was lost. Reload the page. ",
+  "seed": "Use a whole-number seed from 0 to 4294967295.",
+  "_source": "README Day 1: Foundation and Getting started. Original English interface copy. The owner named Natalia with the synthetic character sheet."
+}
