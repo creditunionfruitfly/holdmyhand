@@ -1,6 +1,7 @@
 {
   "active": "Performance",
   "shadow_resolution": 1024,
+  "linux_smoke_scale": 0.5,
   "Performance": {
     "scene_samples": 1,
     "dxr": false,
@@ -23,6 +24,7 @@
   },
   "_source": {
     "active": "D1-0 step 5, raster only. Performance is the single-sun-map preset.",
+    "linux_smoke_scale": "Linux SwiftShader reached 156 m but missed the 300 s completion budget at 1280 x 720 in https://github.com/creditunionfruitfly/holdmyhand/actions/runs/50550933990/job/155979705080. Halve each test dimension for one quarter of the pixels at the same aspect ratio.",
     "shadow_resolution": "RaySynapse 059f0b5, examples/game/main.cpp, Session photometric setup."
   }
 }

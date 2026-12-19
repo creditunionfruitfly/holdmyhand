@@ -88,7 +88,9 @@ async function verifyUnsupported(page, url) {
 async function autoplay(browser, name, prefix, commit) {
   const local = commit ? null : await serve({ prefix });
   const url = local?.url ?? liveURL;
-  const context = await browser.newContext({ viewport: { width: view.width, height: view.height } });
+  const scale = process.platform === "linux" ? data("presets").linux_smoke_scale : 1;
+  const viewport = { width: Math.round(view.width * scale), height: Math.round(view.height * scale) };
+  const context = await browser.newContext({ viewport });
   const errors = [];
   const testPage = async () => {
     const page = await context.newPage();
@@ -140,19 +142,21 @@ async function autoplay(browser, name, prefix, commit) {
       assert.equal(await page.evaluate(() => window.holdMyHand.tick), paused);
       await page.getByRole("button", { name: "Resume run" }).click();
     }
-    await page.waitForFunction(() => ["failed", "complete"].includes(window.holdMyHand.state), undefined, { timeout });
+    await page.waitForFunction(() => ["failed", "complete"].includes(window.holdMyHand.state),
+      undefined, { timeout, polling: run.max_frame_seconds * 1000 });
     const finish = await page.evaluate(() => window.holdMyHand);
     assert.equal(finish.state, "complete", finish.message);
     assert.equal(finish.tick, ticks);
     assert.equal(finish.metres, run.speed_mps * run.autoplay_seconds);
     assert(!first.equals(await rendered("finish")), "Rendered frame never changed");
     assert.deepEqual(errors, []);
-    save(name, { url, seed: run.seed, ...finish, errors });
+    save(name, { url, viewport, seed: run.seed, ...finish, errors });
     console.log(`${name} passed ${finish.tick} ticks, ${finish.metres} m, no console errors.`);
   } catch (error) {
     await shot("failed").catch(() => {});
-    save(name + "-failed", { url, errors, error: error.message });
-    console.error(errors);
+    const status = await page.evaluate(() => window.holdMyHand).catch(() => null);
+    save(name + "-failed", { url, viewport, status, errors, error: error.message });
+    console.error({ viewport, status, errors });
     throw error;
   } finally {
     await context.close();
