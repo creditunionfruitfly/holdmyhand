@@ -66,7 +66,6 @@ function pixels(bytes) {
     colors.add(body.readUInt32BE(i));
     if (colors.size > Object.keys(palette).length) return body;
   }
-  throw new Error("Missing or flat render below the HUD");
 }
 
 async function verifyUnsupported(page, url) {
@@ -104,6 +103,18 @@ async function autoplay(browser, name, prefix, commit) {
   };
   const page = await testPage();
   const shot = phase => page.screenshot({ path: join(dir, `${name}-${phase}.png`) });
+  // A simulation tick can reach the HUD before SwiftShader presents the canvas.
+  // Require actual geometry in the compositor, including on a cold pipeline.
+  async function rendered(phase) {
+    const deadline = Date.now() + run.autoplay_seconds * 1000;
+    do {
+      const body = pixels(await shot(phase));
+      assert.deepEqual(errors, []);
+      if (body) return body;
+      await delay(run.max_frame_seconds * 1000);
+    } while (Date.now() < deadline);
+    throw new Error(`Missing or flat render below the HUD at ${phase}`);
+  }
   try {
     if (name === "main") {
       const unsupported = await testPage();
@@ -121,7 +132,7 @@ async function autoplay(browser, name, prefix, commit) {
     assert.equal(start.capabilities.tracing, false);
     assert(start.capabilities.features.includes("texture-compression-bc"));
     if (commit) assert.equal(start.commit, commit);
-    const first = pixels(await shot("start"));
+    const first = await rendered("start");
     if (name === "main") {
       await page.getByRole("button", { name: "Pause" }).click();
       const paused = await page.evaluate(() => window.holdMyHand.tick);
@@ -134,7 +145,7 @@ async function autoplay(browser, name, prefix, commit) {
     assert.equal(finish.state, "complete", finish.message);
     assert.equal(finish.tick, ticks);
     assert.equal(finish.metres, run.speed_mps * run.autoplay_seconds);
-    assert(!first.equals(pixels(await shot("finish"))), "Rendered frame never changed");
+    assert(!first.equals(await rendered("finish")), "Rendered frame never changed");
     assert.deepEqual(errors, []);
     save(name, { url, seed: run.seed, ...finish, errors });
     console.log(`${name} passed ${finish.tick} ticks, ${finish.metres} m, no console errors.`);
@@ -152,7 +163,8 @@ async function autoplay(browser, name, prefix, commit) {
 async function web() {
   const launch = () => chromium.launch({ headless: true, args: [
     "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-features=Vulkan",
-    "--use-angle=swiftshader" // Keep macOS canvas presentation on the same software backend.
+    // Keep macOS canvas presentation on the same software backend.
+    ...(process.platform === "darwin" ? ["--use-angle=swiftshader"] : [])
   ] });
   const browser = await launch().catch(async error => {
     if (!error.message.includes("Executable doesn't exist")) throw error;
