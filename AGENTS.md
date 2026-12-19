@@ -58,8 +58,8 @@ shared:
 
 ### Master
 
-- Plans the daily sprints, writes `docs/sprints/D<n>.md` and the task files (role, goal, files, acceptance command), reviews, merges, releases and guards scope.
-- Owns CI/CD with the Engine Engineer, release assets, gate tags, rollbacks, game data, `NOTICES.md` and the legal checklist; runs each evening's exit check on both builds.
+- Plans the phase checkpoints, writes `docs/sprints/D<n>.md` and the task files (role, goal, files, acceptance command), reviews, merges, releases and guards scope.
+- Owns CI/CD with the Engine Engineer, release assets, gate tags, rollbacks, game data, `NOTICES.md` and the legal checklist; runs each phase's exit check on both builds.
 - Never merges its own pull requests (the Engine Engineer merges those) or bypasses red CI.
 
 ### Engine Engineer
@@ -98,22 +98,22 @@ shared:
 - Done when `audio:check` passes and every sound has a sidecar.
 - Never schedules music from timers alone: each build's audio clock leads.
 
-## Daily sprint flow
+## Phase flow
 
-- **One sprint a day for seven days,** in five phases (README's "Phases and the seven-day sprint").
-- **Morning:** the Master writes `docs/sprints/D<n>.md` with each role's tasks and the exit check.
-- **Day:** merge behind flags, so the live build always shows the sprint in progress.
-- **Evening:** the Master runs the exit check on both builds, records the review and a short retro, and moves unfinished tasks into the next day by name.
-- **Gates:** `v0.0.0` (Day 1) freezes `/m0/`; `v0.1.0` (Day 7) freezes `/m1/` and attaches the Windows player.
+- Follow [Phases and review gates](README.md#phases-and-review-gates) in order. P1 Foundation → P3 Her → P2 The hand-hold → P4 The world → P5 Refinement.
+- The D labels identify checkpoints. There is no calendar deadline per checkpoint. Advance early when the evidence passes and take more time when a check needs work.
+- The Master writes `docs/sprints/D<n>.md` with owners, acceptance commands and the exit check. Merge behind flags and keep the live build usable.
+- Review on both builds. Record the evidence, lessons and remaining tasks by name. Require complete, animated anatomy and both hands in close-up before approving P3.
+- `v0.0.0` freezes P1 at `/m0/`. `v0.1.0` freezes P5 at `/m1/` and attaches the Windows player.
 
 ## Playtest deploys (CI/CD)
 
 README's "Playtest builds and CI/CD" is the spec. CI builds the Windows player but has no GPU to run it. On a failed deploy, the Master redeploys the last good commit (`gh workflow run pages.yml --ref main -f ref=<sha>`), then fixes forward.
 
-## Bootstrap (Day 1)
+## Bootstrap (P1)
 
 - [ ] **Owner (once):** README's "Owner set-up": both repositories, Pages from Actions, Codex access, the pitch, the reference machines.
-- [ ] **Master (lands first):** the fork's `holdmyhand` branch at `059f0b5` and the submodule; the scaffold per README's "Day 1: Foundation" and "Playtest builds and CI/CD"; ADR 0001; `docs/sprints/D1.md`. Done when a clean clone builds all three presets, passes CTest and `pnpm check`, and `pages.yml` is green.
+- [ ] **Master (lands first):** the fork's `holdmyhand` branch at `059f0b5` and the submodule; the scaffold per README's "P1 Foundation" and "Playtest builds and CI/CD"; ADR 0001; `docs/sprints/D1.md`. Done when a clean clone builds all three presets, passes CTest and `pnpm check`, and `pages.yml` is green.
 - [ ] **Engine Engineer:** both hosts, the capability report, the patch log, ADR 0002.
 - [ ] **Rendering Engineer:** Pipeline set-up on both builds, presets, the overlay, ADR 0003.
 - [ ] **Gameplay Engineer:** the fixed 60 Hz loop, sfc32 RNG, events, replay-safe math, input actions, the gray-box camera run with a stand-in link, a same-seed test on every preset.

@@ -4,11 +4,11 @@
 
 A parody of the hand-holding travel-photo trend. Her hand never lets go, and the world changes around the two of you without a single cut, from golden-hour Paris to a space station and the dive home.
 
-> **Status:** pre-production; this README is the build spec for a seven-day vertical slice, one sprint a day
+> **Status** — The P1 gray-box player is live. This specification covers the full vertical slice.
 >
-> **Playtest builds:** the WebGPU build at <https://creditunionfruitfly.github.io/holdmyhand/> (latest `main`, live from Day 1); the Windows build as a download on each release
+> [Play the latest WebGPU build](https://creditunionfruitfly.github.io/holdmyhand/) or download the Windows build from a release.
 >
-> **Repository:** <https://github.com/creditunionfruitfly/holdmyhand> (an assumed name; the owner creates it, see [Getting started](#getting-started))
+> [Repository](https://github.com/creditunionfruitfly/holdmyhand) · [Getting started](#getting-started)
 >
 > **Engine:** [RaySynapse](https://github.com/georgevibing/raysynapse), an MIT-licensed C++23 renderer, pinned through the fork `creditunionfruitfly/raysynapse` (branch `holdmyhand`, cut at `059f0b5`). The game supplies the loop, input, physics and sound
 >
@@ -16,7 +16,7 @@ A parody of the hand-holding travel-photo trend. Her hand never lets go, and the
 >
 > **Research:** [Hold My Hand: Chaos Run — Technical Research and Refinement](https://claude.ai/artifact/Rop2Jjia32wXLfpcBXXcRK), mirrored in `docs/research.md`, including the RaySynapse audit
 >
-> **Planning:** five phases over seven daily sprints, each one reviewed on the live build
+> **Phase order** — P1 Foundation → P3 Her → P2 The hand-hold → P4 The world → P5 Refinement. Advance as soon as the evidence passes.
 
 The research document checks every technical claim in the pitch against sources: 5 stand as written, 5 are refined, 8 change and 2 cannot be verified publicly. It also audits RaySynapse at commit `059f0b5`: a capable renderer, three days old, qualified on one GPU and without the character systems this game leads with. This README turns both into the build. Where the two disagree, the research document's sources win and this README gets a fix.
 
@@ -37,7 +37,7 @@ The research document checks every technical claim in the pitch against sources:
 - [Repository layout](#repository-layout)
 - [Getting started](#getting-started)
 - [Playtest builds and CI/CD](#playtest-builds-and-cicd)
-- [Phases and the seven-day sprint](#phases-and-the-seven-day-sprint)
+- [Phases and review gates](#phases-and-review-gates)
 - [Working with agents](#working-with-agents)
 - [References](#references)
 - [Legal](#legal)
@@ -50,9 +50,9 @@ The research document checks every technical claim in the pitch against sources:
 
 | Mode | What it is | Lands |
 | --- | --- | --- |
-| Journey | Paris to orbit and the dive home: ten stages in order, then the finale | Day 6 playable, Day 7 tuned |
-| Endless | The stages loop with rising chaos until the run ends | Day 6 |
-| Photo mode | Pause, frame the shot, let the image settle, capture a clean still | Day 7 (version 1) |
+| Journey | Paris to orbit and the dive home: ten stages in order, then the finale | P4 playable, P5 tuned |
+| Endless | The stages loop with rising chaos until the run ends | P4 |
+| Photo mode | Pause, frame the shot, let the image settle, capture a clean still | P5 (version 1) |
 
 **Controls.** Every action rebinds; bindings live in `data/input.json`. There is no free look: the camera belongs to the run.
 
@@ -77,7 +77,7 @@ The research document checks every technical claim in the pitch against sources:
 
 ## Her: the protagonist
 
-She is a fictional young adult woman of Slavic appearance. Art direction fixes her look in `art/concepts/her-sheet.*` (front, side, three-quarter and back views) before Day 3; physics fixes how she responds to light. Her height is 168 cm, set in `data/character.json`, and the hair length derives from it.
+She is a fictional young adult woman of Slavic appearance. Her in-game name is **Her**. The owner's synthetic sheet fixes her face, silhouette, wardrobe and expressions. Keep that sheet outside Git and the player. Her height is 168 cm in [character.json](data/character.json). Use the [full-body and hand review](docs/reference/her-and-the-handhold.md) before fitting the camera.
 
 | Trait | Spec | Checked by |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ She is a fictional young adult woman of Slavic appearance. Art direction fixes h
 | Lips | Full | The reference-sheet turnaround |
 | Nose | Small, with a slightly bulbed tip | The reference-sheet turnaround |
 | Build | Slim | Body proportions against the reference sheet |
-| Skin | De-lit albedo from the head scan, tone as on the reference sheet, with subsurface scattering | Look-dev frames in three lighting set-ups |
+| Skin | De-lit synthetic albedo, tone as on the reference sheet, with subsurface scattering | Look-dev frames in three lighting set-ups |
 
 **Face rig: 67 morph targets.** The 52 ARKit blend shapes plus Meta's 15 visemes, named exactly as below so ARKit capture data drives her without a remap ([Apple](https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation), [Meta](https://developers.meta.com/horizon/documentation/unity/audio-ovrlipsync-viseme-reference/)). Visemes carry a `viseme_` prefix so `E`, `I`, `O` and `U` never collide with other names. In ARKit, left and right are the face's own sides: `eyeBlinkLeft` closes her left eye, which sits on the viewer's right.
 
@@ -115,11 +115,11 @@ Visemes (15):   viseme_sil viseme_PP viseme_FF viseme_TH viseme_DD viseme_kk vis
 
 Her shouts are short voice lines. Lip-sync comes from offline phoneme alignment mapped to the 15 visemes and stored as curves per line in `audio/voice/visemes.json`.
 
-**Skin.** RaySynapse has no subsurface scattering; its roadmap's character row names skin scattering, eyes and hair as goals still to be met ([roadmap](https://github.com/georgevibing/raysynapse/blob/059f0b58718fab3a8ef3ac75c763f11164610bba/docs/roadmap.md)). Face and body skin get separable subsurface scattering, two 1D convolutions reported at under 0.5 ms per frame ([Jimenez et al. 2015](https://www.cg.tuwien.ac.at/research/publications/2015/Jimenez_SSS_2015)), as the game's own pass between RaySynapse's scene pass and its temporal resolve, masked by the material-ID target the fork adds. Ears, nostrils and fingers add a thickness-based transmission term after Barré-Brisebois and Bouchard (GDC 2011). Scan textures arrive de-lit, so baked light never doubles the game's light.
+**Skin.** RaySynapse has no subsurface scattering; its roadmap's character row names skin scattering, eyes and hair as goals still to be met ([roadmap](https://github.com/georgevibing/raysynapse/blob/059f0b58718fab3a8ef3ac75c763f11164610bba/docs/roadmap.md)). Face and body skin get separable subsurface scattering, two 1D convolutions reported at under 0.5 ms per frame ([Jimenez et al. 2015](https://www.cg.tuwien.ac.at/research/publications/2015/Jimenez_SSS_2015)), as the game's own pass between RaySynapse's scene pass and its temporal resolve, masked by the material-ID target the fork adds. Ears, nostrils and fingers add a thickness-based transmission term after Barré-Brisebois and Bouchard (GDC 2011). Textures arrive de-lit, so baked light never doubles the game's light.
 
 **Eyes.** Each eye is an eyeball with sclera and iris under a refracting cornea, a tear-line strip along the lower lid and a soft occlusion shell where the lids meet it. The shader targets cornea refraction, caustics, pupil dilation, limbal darkening and subsurface scattering ([Unity HDRP eye shader](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@15.0/manual/eye-shader.html)). Pupil size follows scene exposure. Because her iris color is structural, it is authored from close-up reference under neutral light and never painted as one flat saturated blue. RaySynapse's surfaces stop at base color, normal, occlusion, roughness, metal, emission and coat, so the eye is a host shading program that RaySynapse's surface shader calls through a fork patch.
 
-**Clothing.** A light travel outfit chosen on the reference sheet. Hems and straps ride spring-bone chains with sphere and capsule colliders on her body, written in the game and applied to her rig's bone transforms before skinning; there is no cloth solver in the slice.
+**Clothing.** A white collared shirt, belted dark pinstripe trousers and flat dark shoes, matching the synthetic sheet. Hems and straps ride spring-bone chains with sphere and capsule colliders on her body, written in the game and applied to her rig's bone transforms before skinning; there is no cloth solver in the slice.
 
 **Framing.** The pitch centered her lower half. The trend frames her back, shoulders, hair and outstretched arm against the landmark, so the camera does too: her hair and reaching arm hold the center of frame and the landmark fills the space beyond her shoulder. The camera never lingers on her body, and her face appears when she looks back.
 
@@ -127,13 +127,13 @@ Her shouts are short voice lines. Lip-sync comes from offline phoneme alignment 
 
 ## Character pipeline
 
-No public documentation for tools named charbaby or ultrahuman was found on 16 December 2026, so both are treated as the owner's local macOS tools. The hand-offs below fix the formats, so any tool can fill a slot; MetaHuman is the fallback for steps 1 to 3, since Unreal Engine 5.6 put it under the standard Unreal EULA and allowed it in other engines ([CG Channel](https://www.cgchannel.com/2025/06/you-can-now-sell-metahumans-or-use-them-in-unity-or-godot/)).
+The owner chose an original synthetic pipeline in Blender. Use the supplied design as the identity reference, build the complete clothed character and both grip poses, and keep the source sheet outside Git. The P3 authoring workstation runs Blender 5.3.1. Export in metres through the existing glTF and RaySynapse hand-off.
 
 | Step | Input | Output | Tool | Owner |
 | --- | --- | --- | --- | --- |
-| 1. Head | Multi-view photos of a consenting model, or a synthetic face | Quad head mesh; de-lit 4K albedo, normal, roughness and cavity maps | charbaby | Character TD |
-| 2. Body | Slim adult female base in A-pose | Full-body mesh with a neck seam matching the head | ultrahuman | Character TD |
-| 3. Assemble | Steps 1 and 2 | One skeleton, 67 head shapes, eyes, teeth, tongue, outfit, the waist-length groom | Blender 5.1 | Character TD |
+| 1. Head | Owner-approved synthetic design | Quad head mesh; de-lit 4K albedo, normal, roughness and cavity maps | Blender | Character TD |
+| 2. Body | Slim adult female base in A-pose | Full-body mesh with a neck seam matching the head | Blender | Character TD |
+| 3. Assemble | Steps 1 and 2 | One skeleton, 67 head shapes, eyes, teeth, tongue, outfit, the waist-length groom | Blender | Character TD |
 | 4. Ship | Step 3 | `her.rig` with BC7 maps, compiled from the exported glTF; the groom as `her.hair.bin` | Blender glTF exporter, then RaySynapse's rig compiler (`node extern/raysynapse/engine/animation/compile.mjs`) | Character TD |
 
 **Export rules.**
@@ -148,7 +148,7 @@ No public documentation for tools named charbaby or ultrahuman was found on 16 D
 
 ## Strand hair
 
-Guide strands are simulated on the GPU every step and drive many more interpolated render strands, the split production engines use: Frostbite reported about a 5x gain from simulating roughly a tenth of its strands and interpolating the rest ([Tafuri, SIGGRAPH 2019](https://www.advances.realtimerendering.com/s2019/hair_presentation_final.pdf)). The pitch's 2,048 guides and 125,000 render strands (about 61 per guide) stay as the target for the High and Cinematic presets. That count sits between the roughly 100,000 hairs of an average head and the 150,000 listed for blondes ([Healthline, after Harvard BioNumbers](https://healthline.com/health/how-many-hairs-on-a-human-head)). For scale, Frostbite's long-hair test simulated and drew 10,000 strands of 24 points in 4.7 ms of physics and 4.5 ms of rendering on a PS4, so Day 4 proves the count on target GPUs rather than assuming it.
+Guide strands are simulated on the GPU every step and drive many more interpolated render strands, the split production engines use: Frostbite reported about a 5x gain from simulating roughly a tenth of its strands and interpolating the rest ([Tafuri, SIGGRAPH 2019](https://www.advances.realtimerendering.com/s2019/hair_presentation_final.pdf)). The pitch's 2,048 guides and 125,000 render strands (about 61 per guide) stay as the target for the High and Cinematic presets. That count sits between the roughly 100,000 hairs of an average head and the 150,000 listed for blondes ([Healthline, after Harvard BioNumbers](https://healthline.com/health/how-many-hairs-on-a-human-head)). For scale, Frostbite's long-hair test simulated and drew 10,000 strands of 24 points in 4.7 ms of physics and 4.5 ms of rendering on a PS4, so P3 measures the count on target GPUs.
 
 **Groom.**
 
@@ -171,11 +171,11 @@ Tuning lives in `data/hair.json`. GPU float results differ between devices, so g
 
 **Shading.** The reference is Frostbite's model: a far-field Marschner BSDF with R, TT and TRT lobes and melanin-driven absorption, dual scattering for light that passes through many fibers, and four-layer deep opacity maps for self-shadowing, with a constant-density Beer–Lambert fallback. Light hair absorbs little, so its transmitted lobes and multiple scattering carry much of its color. Kajiya-Kay, which has neither, is kept only for the lowest preset.
 
-**Color calibration.** Look-dev renders the same groom in Blender Cycles with the Principled Hair BSDF (Chiang model, default IOR 1.55), whose melanin presets put blonde at 0.25 and brown at 0.75. Sandy brown-blonde sits between them with low melanin redness. The pair of values that matches the approved reference becomes the absorption input of the real-time shader, and Day 4 compares the two renders side by side.
+**Color calibration.** Look-dev renders the same groom in Blender Cycles with the Principled Hair BSDF (Chiang model, default IOR 1.55), whose melanin presets put blonde at 0.25 and brown at 0.75. Sandy brown-blonde sits between them with low melanin redness. The pair of values that matches the approved reference becomes the absorption input of the real-time shader, and P3 compares the two renders side by side.
 
 **Rasterization.** Each render strand is a camera-facing ribbon built in the vertex stage from the interpolated guide curve. A strand thinner than a pixel is widened to pixel size and its opacity reduced to keep coverage; Frostbite warns that widening alone makes hair look like "thicker spaghetti or straw". Coverage is resolved with dithered transparency under RaySynapse's temporal resolve and checked against a supersampled reference frame.
 
-**Presets, not distance LOD.** She stays about 1.3 m from the camera, so hair detail is a preset rather than a distance switch. Lower presets draw fewer interpolated strands, each widened to hold coverage, with the counts chosen from Day 7 measurements. The lowest preset uses hair cards on a CPU spring chain for adapters that miss the frame-time target with strands.
+**Presets, not distance LOD.** She stays about 1.3 m from the camera, so hair detail is a preset rather than a distance switch. Lower presets draw fewer interpolated strands, each widened to hold coverage, with the counts chosen from P5 measurements. The lowest preset uses hair cards on a CPU spring chain for adapters that miss the frame-time target with strands.
 
 ## The hand-hold rig and camera
 
@@ -216,18 +216,18 @@ Each stage keeps the pitch's hazards, anchored to how the place and the physics 
 
 | # | Stage | Accuracy anchor | Hazards | Slice quality |
 | --- | --- | --- | --- | --- |
-| 1 | Paris, golden hour | Daytime views of the Eiffel Tower are public domain; its illuminations are protected, so the tower stays unlit ([SETE](https://www.toureiffel.paris/en/business/use-image-of-eiffel-tower)) | Falling pianos, rolling wine barrels, swinging girders from a renovation scaffold | Final, Day 5 |
-| 2 | Cursed Temple | An invented ruin, not a real temple or sacred site | Rolling boulder, pendulum blades, dart walls, a collapsing floor | Final, Day 5 |
-| 3 | Sahara | Quicksand is about twice as dense as a person: a body sinks to the waist, no further ([National Geographic](https://www.nationalgeographic.com/science/article/quicksand-science-why-it-traps-how-to-escape/)) | Sandstorm wall, tumbling boulders, quicksand that slows and holds | Lit blockout, Day 6 |
-| 4 | Tokyo | Shinkansen routes are fully grade-separated and run on viaducts ([Wikipedia](https://en.wikipedia.org/wiki/Shinkansen)), so the bullet train passes on a viaduct beside the course | Toppling arcade cabinets, Shibuya scramble crowds, vending machines, the viaduct train, an original kaiju | Lit blockout, Day 6 |
-| 5 | Miami Beach | Art Deco frontage and lifeguard towers; debris travels with the hurricane wind | Speedboats, flying umbrellas, wind-borne debris | Lit blockout, Day 6 |
-| 6 | Australia | Red kangaroos gather in mobs and pass 56 km/h ([NSW National Parks](https://nationalparks.nsw.gov.au/plants-and-animals/red-kangaroo)); Australians say bushfire | A crossing mob, boulders, a bushfire wall | Lit blockout, Day 6 |
-| 7 | St. Petersburg | Neva drawbridges rise nightly only in the April-to-November navigation period ([Wikipedia](https://en.wikipedia.org/wiki/List_of_bridges_in_Saint_Petersburg)), so the stage picks white nights or winter, never both | Meteors through river ice (winter) or a rising drawbridge (white nights), palace colonnades | Lit blockout, Day 6 |
-| 8 | Antarctica | Glacier ice is blue because it absorbs red light ([USGS](https://www.usgs.gov/faqs/why-glacier-ice-blue)) | Ice caves, avalanches, crevasses, calving icebergs | Lit blockout, Day 6 |
-| 9 | Skydiving | Belly-to-earth terminal velocity is about 200 km/h ([Wikipedia](https://en.wikipedia.org/wiki/Speed_skydiving)) | Cloud banks, lightning within the flash limit, cargo crates under canopies, other skydivers | Lit blockout, Day 6 |
-| 10 | Space station finale | The ISS averages about 420 km up at 17,500 mph ([NASA](https://www.nasa.gov/wp-content/uploads/2023/06/lg-2023-05-010-jsc-iss-litho-updates.pdf)); vacuum carries no sound | Hull breaches, a debris field, re-entry plasma around a heat-shielded capsule, then the jump home | Lit blockout, Day 6 |
+| 1 | Paris, golden hour | Daytime views of the Eiffel Tower are public domain; its illuminations are protected, so the tower stays unlit ([SETE](https://www.toureiffel.paris/en/business/use-image-of-eiffel-tower)) | Falling pianos, rolling wine barrels, swinging girders from a renovation scaffold | Final, P4 |
+| 2 | Cursed Temple | An invented ruin, not a real temple or sacred site | Rolling boulder, pendulum blades, dart walls, a collapsing floor | Final, P4 |
+| 3 | Sahara | Quicksand is about twice as dense as a person: a body sinks to the waist, no further ([National Geographic](https://www.nationalgeographic.com/science/article/quicksand-science-why-it-traps-how-to-escape/)) | Sandstorm wall, tumbling boulders, quicksand that slows and holds | Lit blockout, P4 |
+| 4 | Tokyo | Shinkansen routes are fully grade-separated and run on viaducts ([Wikipedia](https://en.wikipedia.org/wiki/Shinkansen)), so the bullet train passes on a viaduct beside the course | Toppling arcade cabinets, Shibuya scramble crowds, vending machines, the viaduct train, an original kaiju | Lit blockout, P4 |
+| 5 | Miami Beach | Art Deco frontage and lifeguard towers; debris travels with the hurricane wind | Speedboats, flying umbrellas, wind-borne debris | Lit blockout, P4 |
+| 6 | Australia | Red kangaroos gather in mobs and pass 56 km/h ([NSW National Parks](https://nationalparks.nsw.gov.au/plants-and-animals/red-kangaroo)); Australians say bushfire | A crossing mob, boulders, a bushfire wall | Lit blockout, P4 |
+| 7 | St. Petersburg | Neva drawbridges rise nightly only in the April-to-November navigation period ([Wikipedia](https://en.wikipedia.org/wiki/List_of_bridges_in_Saint_Petersburg)), so the stage picks white nights or winter, never both | Meteors through river ice (winter) or a rising drawbridge (white nights), palace colonnades | Lit blockout, P4 |
+| 8 | Antarctica | Glacier ice is blue because it absorbs red light ([USGS](https://www.usgs.gov/faqs/why-glacier-ice-blue)) | Ice caves, avalanches, crevasses, calving icebergs | Lit blockout, P4 |
+| 9 | Skydiving | Belly-to-earth terminal velocity is about 200 km/h ([Wikipedia](https://en.wikipedia.org/wiki/Speed_skydiving)) | Cloud banks, lightning within the flash limit, cargo crates under canopies, other skydivers | Lit blockout, P4 |
+| 10 | Space station finale | The ISS averages about 420 km up at 17,500 mph ([NASA](https://www.nasa.gov/wp-content/uploads/2023/06/lg-2023-05-010-jsc-iss-litho-updates.pdf)); vacuum carries no sound | Hull breaches, a debris field, re-entry plasma around a heat-shielded capsule, then the jump home | Lit blockout, P4 |
 
-"Lit blockout" means final layout, collision, hazards, baked probe grids and occlusion, and sound, with stand-in materials and props. Final art for Stages 3 to 10 comes after the slice (see [After Day 7](#after-day-7)).
+"Lit blockout" means final layout, collision, hazards, baked probe grids and occlusion, and sound, with stand-in materials and props. Final art for Stages 3 to 10 comes after the slice (see [After P5](#after-p5)).
 
 **Reference dossiers.** Before blockout, each stage gets `docs/references/<stage>.md`: the real place's layout, scale, materials and light, with links to the pages used. References are for looking: nothing from them ships, and no stage reproduces a real photograph.
 
@@ -262,7 +262,7 @@ The run is one continuous track of chunks, and a stage change is a world-space d
 
 **Texture streaming limits.** Each texture replacement request may charge up to 96 MiB of padded image data, and the device holds at most 512 MiB of replacements outstanding ([streaming](https://github.com/georgevibing/raysynapse/blob/059f0b58718fab3a8ef3ac75c763f11164610bba/docs/streaming.md)), so stage textures stream by chunk rather than by stage.
 
-**The deformation patch.** A RaySynapse `MeshStream` reserves the scene's whole deformation suffix, which skinned actors also occupy. The fork's first patch lets the stream and each actor declare their own ranges, so streamed chunks and her skinned body share one scene. Until it lands on Day 2, gray-box stages load whole.
+**The deformation patch.** A RaySynapse `MeshStream` reserves the scene's whole deformation suffix, which skinned actors also occupy. The fork's first patch lets the stream and each actor declare their own ranges, so streamed chunks and her skinned body share one scene. Until it lands in P3, gray-box stages load whole.
 
 ## Rendering on RaySynapse
 
@@ -285,7 +285,7 @@ auto pipeline = std::make_unique<gpu::Pipeline>(scene, config, quality);
 report.tracing = pipeline->tracing(); // what was actually selected, for the overlay and perf logs
 ```
 
-`Quality` is fixed at construction, so a preset change rebuilds the Pipeline from the menu, never mid-run. Per-frame settings live in `gpu::Effects`: the game sets `indirect` to zero once the probe grids carry bounce light (Day 5), so no bounce is counted twice; `reflections` only in enclosed stages on Direct3D 12, because a DXR miss returns black; the sun's raster volume (`center`, `extent`) follows the camera; and `finish` carries each stage's curve, grade, bloom, depth of field and motion blur.
+`Quality` is fixed at construction, so a preset change rebuilds the Pipeline from the menu, never mid-run. Per-frame settings live in `gpu::Effects`: the game sets `indirect` to zero once the probe grids carry bounce light (P4), so no bounce is counted twice; `reflections` only in enclosed stages on Direct3D 12, because a DXR miss returns black; the sun's raster volume (`center`, `extent`) follows the camera; and `finish` carries each stage's curve, grade, bloom, depth of field and motion blur.
 
 **Presets.**
 
@@ -300,15 +300,15 @@ Render scale is part of each preset and changes only from the menu: RaySynapse's
 
 **Fork patches.** Every engine change lives on the fork's `holdmyhand` branch, takes caller data rather than game content, has tests on both backends and is offered upstream. `docs/engine/patches.md` logs each one with its upstream status.
 
-| Patch | What it adds to RaySynapse | Game use | Day |
+| Patch | What it adds to RaySynapse | Game use | Checkpoint |
 | --- | --- | --- | --- |
-| Deformation ranges | A mesh stream and each skinned actor declare their own ranges of the deformation suffix | Streamed chunks beside her and both hands | 2 |
-| Pass hooks | Host passes at three points: before the scene pass; after it, with the HDR, motion and depth targets; and before display encoding, with the exposed color | Hair simulation, deep opacity maps, strands, skin scattering, chromatic aberration, the flash limiter | 2 |
-| Host shading programs | Host Slang functions the surface shader calls for extra shading models, chosen per material, plus a material-ID target | Skin profile, eyes | 3 |
-| GPU morph deltas | Sparse morph deltas applied in the GPU skinning pass | Her face on the GPU path, if it measures faster than CPU skinning | 3 |
-| Projected bend | A host curve of distance ahead, applied to current and previous projected positions in the scene pass | The horizon | 5 |
-| Clip field | A world-space discard threshold in the scene, shadow and light passes | The stage dissolve | 5 |
-| Irradiance grids | L2 irradiance from host 3D textures, replacing the environment's diffuse term inside their bounds | Traced probe grids | 5 |
+| Deformation ranges | A mesh stream and each skinned actor declare their own ranges of the deformation suffix | Streamed chunks beside her and both hands | D2 |
+| Pass hooks | Host passes at three points: before the scene pass; after it, with the HDR, motion and depth targets; and before display encoding, with the exposed color | Hair simulation, deep opacity maps, strands, skin scattering, chromatic aberration, the flash limiter | D2 |
+| Host shading programs | Host Slang functions the surface shader calls for extra shading models, chosen per material, plus a material-ID target | Skin profile, eyes | D3 |
+| GPU morph deltas | Sparse morph deltas applied in the GPU skinning pass | Her face on the GPU path, if it measures faster than CPU skinning | D3 |
+| Projected bend | A host curve of distance ahead, applied to current and previous projected positions in the scene pass | The horizon | D5 |
+| Clip field | A world-space discard threshold in the scene, shadow and light passes | The stage dissolve | D5 |
+| Irradiance grids | L2 irradiance from host 3D textures, replacing the environment's diffuse term inside their bounds | Traced probe grids | D5 |
 
 **Light.** The research document's light section has the reasoning and sources; this is what the build uses.
 
@@ -356,7 +356,7 @@ Render scale is part of each preset and changes only from the menu: RaySynapse's
 
 **UI.** Menus, the HUD, comfort settings and photo mode are drawn with RaySynapse's HUD layer (rectangles, sprites and text from a 16 × 16 ASCII glyph atlas), composited after the display resolve at native resolution. RaySynapse ships no font, so the game adds its own atlas, built from an OFL-1.1 typeface.
 
-**Photo mode.** The Pipeline rejects progressive accumulation, and RaySynapse keeps its offline reference setting unavailable. Version 1 (Day 7) pauses the run, raises the preset to Cinematic with four scene samples and depth of field, lets temporal history settle on the still camera, then captures. Version 2, after the slice, is a Direct3D 12 path tracer over RaySynapse's DXR hierarchy.
+**Photo mode.** The Pipeline rejects progressive accumulation, and RaySynapse keeps its offline reference setting unavailable. Version 1 (P5) pauses the run, raises the preset to Cinematic with four scene samples and depth of field, lets temporal history settle on the still camera, then captures. Version 2, after the slice, is a Direct3D 12 path tracer over RaySynapse's DXR hierarchy.
 
 ## Sound and haptics
 
@@ -425,7 +425,7 @@ Changing one needs an ADR in `docs/decisions/`.
 | --- | --- | --- | --- |
 | D1 | Engine | RaySynapse through the fork `creditunionfruitfly/raysynapse`, branch `holdmyhand`, cut at `059f0b5` and pinned as the submodule `extern/raysynapse`; rebased only on purpose | The owner's choice; a pinned fork keeps a fast-moving alpha from changing under the game |
 | D2 | Builds | Direct3D 12 on Windows x64 and WebGPU through Emscripten; no WebGL and no other native API | RaySynapse's two device backends |
-| D3 | Toolchain | C++23; MSVC from Visual Studio 2022 and Emscripten 7.0.5; CMake 3.28 or later with presets, Ninja, Slang 2026.24; Node 24 and pnpm 12.29.0 for tools; Blender 5.1 for exports | RaySynapse's toolchain, unchanged, so fork patches build the same way upstream |
+| D3 | Toolchain | C++23; MSVC from Visual Studio 2022 and Emscripten 7.0.5; CMake 3.28 or later with presets, Ninja, Slang 2026.24; Node 24 and pnpm 12.29.0 for tools; Blender for character exports | RaySynapse's toolchain, unchanged, so fork patches build the same way upstream |
 | D4 | Engine changes | Only as generic fork patches with tests on both backends, logged in `docs/engine/patches.md` and offered upstream | RaySynapse's own boundary rule, and a clean path to rebase |
 | D5 | Loop | Fixed 60 Hz simulation with interpolation; four XPBD sub-steps for the tether; contraction off and no `std` transcendental functions in replay paths | Runs replay exactly on both builds |
 | D6 | Tether | XPBD distance constraint between the wrists; its force estimate is the tension signal | Compliance independent of iteration count, plus a force to drive effects |
@@ -439,7 +439,7 @@ Changing one needs an ADR in `docs/decisions/`.
 | D14 | Comfort | Every camera effect has a control to zero, a reduced-motion preset and a flash limiter | XAG 117 and WCAG 2.3.1 |
 | D15 | Hosting | The web build on GitHub Pages at `/holdmyhand/` with a playtest texture tier; the Windows player and full-resolution packs as release assets | Pages caps a site at 1 GB; release assets have no bandwidth limit |
 | D16 | Likeness | Consent and a release ID for any real face; otherwise synthetic | Rights and respect |
-| D17 | Planning | Five phases, seven daily sprints, seven roles, each sprint reviewed on the live build | The owner's schedule |
+| D17 | Planning | Five phases with seven checkpoints, reviewed on both builds | Owner direction to complete Her before tuning the hand-hold and advance on evidence |
 
 ## Architecture
 
@@ -488,9 +488,9 @@ holdmyhand/
 ├── docs/
 │   ├── research.md         # the research document, mirrored
 │   ├── images/             # figures for research.md
-│   ├── kickstart-day1.md   # the Day 1 kickstart prompt
+│   ├── kickstart-day1.md   # the P1 kickstart prompt
 │   ├── engine/patches.md   # every fork patch: purpose, tests, upstream status
-│   ├── reference/pitch.md  # the owner's pitch, added by the owner on Day 1
+│   ├── reference/pitch.md  # the owner's pitch, added by the owner in P1
 │   ├── references/         # one dossier per stage, plus _template.md
 │   ├── sprints/            # D1.md to D7.md, written by the Master
 │   ├── decisions/          # ADRs
@@ -533,7 +533,7 @@ holdmyhand/
 
 ## Getting started
 
-These commands exist from Day 1. Install Git LFS first and fetch only the paths you work on. The asset steps also need Blender 5.1; code builds do not.
+P1 provides these commands. The asset, character, hair, stage, bake, audio and performance stubs print `not implemented yet`. Install Git LFS first and fetch only the paths you work on. Blender is needed for authoring and exports. Code builds consume the compiled assets.
 
 ```bash
 GIT_LFS_SKIP_SMUDGE=1 git clone --recurse-submodules https://github.com/creditunionfruitfly/holdmyhand.git
@@ -575,16 +575,16 @@ The `web` preset points `CMAKE_TOOLCHAIN_FILE` at Emscripten's from `EMSDK`. The
 
 **Owner set-up (once).**
 
-- Create `creditunionfruitfly/holdmyhand` (public, empty). If you choose another name, say so before Day 1: the scaffold writes it into the presets, the workflows and the save keys.
-- Fork `georgevibing/raysynapse` to `creditunionfruitfly/raysynapse` (public). The Master creates the `holdmyhand` branch at `059f0b5` on Day 1.
+- Create `creditunionfruitfly/holdmyhand` (public, empty). If you choose another name, say so before P1: the scaffold writes it into the presets, the workflows and the save keys.
+- Fork `georgevibing/raysynapse` to `creditunionfruitfly/raysynapse` (public). The Master creates the `holdmyhand` branch at `059f0b5` in P1.
 - In `holdmyhand`, Settings → Pages → Source: GitHub Actions; limit the `github-pages` environment to `main`; give Codex access to both repositories; after CI's first run, require the `ci` checks on `main`.
 - Add your original pitch as `docs/reference/pitch.md`.
-- Before Day 1, name the reference machines in `docs/perf/machines.md`: at least one Windows PC with a Direct3D 12 GPU for the Windows smoke test, and the machines whose frame times count.
-- Before Day 3, supply her reference sheet. If a real model's photos feed the head, keep the signed release outside the repository and give the Character TD only its ID.
+- Before P1, name the reference machines in `docs/perf/machines.md`: at least one Windows PC with a Direct3D 12 GPU for the Windows smoke test, and the machines whose frame times count.
+- The owner supplied the synthetic sheet before P3. If a real model's photos ever inform a replacement, keep photos and releases outside the repository and give the Character TD only the release ID.
 
 ## Playtest builds and CI/CD
 
-The pipeline is built on Day 1 with the rest of the repository. Every merge to `main` deploys the web build to <https://creditunionfruitfly.github.io/holdmyhand/>, and each phase gate freezes a snapshot beside it and attaches the Windows player to its release.
+The pipeline ships in P1 with the rest of the repository. Every merge to `main` deploys the web build to <https://creditunionfruitfly.github.io/holdmyhand/>, and each phase gate freezes a snapshot beside it and attaches the Windows player to its release.
 
 | Path or asset | Serves | Updated by |
 | --- | --- | --- |
@@ -605,13 +605,13 @@ The pipeline is built on Day 1 with the rest of the repository. Every merge to `
 
 The deploy job runs in the `github-pages` environment with at least `pages: write` and `id-token: write`, as GitHub's guide to custom Pages workflows requires ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)), and a `pages` concurrency group keeps deployments from overlapping. On a failed deploy or live smoke test, the Master redeploys the last good commit (`gh workflow run pages.yml --ref main -f ref=<sha>`), then fixes forward.
 
-**The Windows smoke test.** Hosted runners have no GPU, and RaySynapse's Direct3D 12 device skips software adapters, so CI builds the Windows player without running it. GitHub recommends self-hosted runners only for private repositories, because a pull request from a fork can run code on them ([GitHub Docs](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners)). While the repository is public, the Master runs `pnpm smoke --build windows` on the owner's GPU machine at every evening review and before every tag.
+**The Windows smoke test.** Hosted runners have no GPU, and RaySynapse's Direct3D 12 device skips software adapters, so CI builds the Windows player without running it. GitHub recommends self-hosted runners only for private repositories, because a pull request from a fork can run code on them ([GitHub Docs](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners)). While the repository is public, the Master runs `pnpm smoke --build windows` on the owner's GPU machine at each phase review and before every tag.
 
 **Release assets.** Each file attached to a release must be under 2 GiB, and GitHub limits neither a release's total size nor its download bandwidth ([GitHub Docs](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)). The Windows player and full-resolution packs ship there, one asset per stage pack.
 
 **Git LFS.** `.gitattributes` routes binaries (`.pack`, `.rig`, `.hair.bin`, `.png`, `.jpg`, `.exr`, `.blend`, `.wav`, `.m4a`) to Git LFS. GitHub Free includes 10 GiB of LFS bandwidth a month, downloads by Actions count against the repository owner's bandwidth, and without a payment method, going over disables Git LFS until the next month ([GitHub Docs](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)). Workflows therefore fetch only `assets/**` (`git lfs pull --include`), never the `art/` and `audio/` sources, and restore `.git/lfs` from `actions/cache` first, so each object downloads once.
 
-**Pages limits.** Published sites may be no larger than 1 GB, deployments time out after 10 minutes, and bandwidth has a soft limit of 100 GB a month ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). Pages builds use `pnpm assets --tier playtest`; full-resolution packs come from `--tier full` and go to release assets. The slice keeps two snapshots: `/m0/` at the end of Day 1 and `/m1/` (`v0.1.0`) at the end of Day 7.
+**Pages limits.** Published sites may be no larger than 1 GB, deployments time out after 10 minutes, and bandwidth has a soft limit of 100 GB a month ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). Pages builds use `pnpm assets --tier playtest`; full-resolution packs come from `--tier full` and go to release assets. The slice keeps two snapshots: `/m0/` at the end of P1 and `/m1/` (`v0.1.0`) at the end of P5.
 
 **Pages-safe code.**
 
@@ -629,25 +629,31 @@ The deploy job runs in the `github-pages` environment with at least `pages: writ
 
 **Feedback.** The pause menu's Report link opens a new issue from the `playtest` issue form in the browser, with the build's commit from `version.json` in the title.
 
-## Phases and the seven-day sprint
+<a id="phases-and-the-seven-day-sprint"></a>
 
-The slice is built in seven sprints of one day each, grouped into five phases. Every sprint starts with a plan, merges behind flags all day, and ends with a review on the live web build and the Windows player.
+## Phases and review gates
 
-| Phase | Days | Goal | Gate |
+The five phases keep their original IDs. The seven D labels identify review checkpoints and existing task files. They carry no time limit. Start the next phase as soon as both builds pass. Keep working on a failed check until the evidence is convincing.
+
+| Phase | Checkpoint | Goal | Gate |
 | --- | --- | --- | --- |
-| P1 Foundation | Day 1 | A new repository on the RaySynapse fork: both players, toolchain, CI and Pages, loop, first-person camera | `/holdmyhand/` live and the Windows player booting; `v0.0.0` freezes `/m0/` |
-| P2 The hand-hold | Day 2 | Run, XPBD tether, IK arms, tension, Chaos Meter, comfort; the deformation and pass-hook patches | A gray-box Paris run where every dodge pulls, on both builds |
-| P3 Her | Days 3–4 | Body, face rig, reactions, skin, eyes and outfit, then strand hair | Her four reactions and her hair hold up at a run |
-| P4 The world | Days 5–6 | Morphing, streaming and probe grids; Paris and the temple final; Stages 3–10 as lit blockouts; the finale; sound | A Journey run from Paris to the jump home with no long frame at a morph |
-| P5 Refinement | Day 7 | Measure, tune presets, hunt hitches, audit comfort and flashes, photo mode version 1 | `v0.1.0` freezes `/m1/` and ships the Windows player |
+| P1 Foundation | D1 | A new repository on the RaySynapse fork: both players, toolchain, CI and Pages, loop, first-person camera | `/holdmyhand/` live and the Windows player booting; `v0.0.0` freezes `/m0/` |
+| P3 Her | D2–D3 | Full-body movement, reactions, both hands, skin, eyes, outfit and hair | Approve the complete animated character and both sides of the grip in close-up on both builds |
+| P2 The hand-hold | D4 | Photo-referenced eye camera, XPBD tether, IK, tension, hazards, Chaos Meter and comfort | A continuous Paris run with a convincing pull, a readable landmark and stable finger contact on both builds |
+| P4 The world | D5–D6 | Morphing, streaming and probe grids; Paris and the temple final; Stages 3–10 as lit blockouts; the finale; sound | A Journey run from Paris to the jump home with no long frame at a morph |
+| P5 Refinement | D7 | Measure, tune presets, hunt hitches, audit comfort and flashes, photo mode version 1 | `v0.1.0` freezes `/m1/` and ships the Windows player |
 
-**Daily ritual.** In the morning the Master writes `docs/sprints/D<n>.md`: each role's tasks with acceptance commands, and the day's exit check. Work merges through the day behind flags, so the live build always shows the sprint in progress. In the evening the Master runs the exit check on the live build and the Windows player, records the review and a short retro in the same file, and moves unfinished tasks into the next day's plan by name.
+P3 precedes P2 so the camera and tether fit the approved moving bodies. Block out motion with scripted cues in P3 and replace them with live input and measured reach in P2.
 
-### Day 1: Foundation
+The Master writes each checkpoint in `docs/sprints/D<n>.md`, assigns tasks with acceptance commands and records both player reviews there. Keep partial implementations behind flags and carry open items forward by name.
+
+<a id="day-1-foundation"></a>
+
+### P1 Foundation
 
 **Goal:** a new repository on the RaySynapse fork is live: the web build on Pages and the Windows player from CI, each running a first-person camera down a gray-box track.
 
-- **Master (lands first; every other role branches from it):** the `holdmyhand` branch on the fork at `059f0b5` and the `extern/raysynapse` submodule; `CMakeLists.txt` and `CMakePresets.json` with the three presets; `package.json` with the scripts in [Getting started](#getting-started); `.gitattributes`; `NOTICES.md` with RaySynapse's MIT notice; the folder layout with data seeds; the three workflows, `assemble-site.mjs`, the PR template generator, the provenance and patch-log checks and the playtest issue form. Then ADR 0001 (RaySynapse through a pinned fork), `docs/sprints/D1.md` and, at the evening review, the `v0.0.0` tag.
+- **Master (lands first; every other role branches from it):** the `holdmyhand` branch on the fork at `059f0b5` and the `extern/raysynapse` submodule; `CMakeLists.txt` and `CMakePresets.json` with the three presets; `package.json` with the scripts in [Getting started](#getting-started); `.gitattributes`; `NOTICES.md` with RaySynapse's MIT notice; the folder layout with data seeds; the three workflows, `assemble-site.mjs`, the PR template generator, the provenance and patch-log checks and the playtest issue form. Then ADR 0001 (RaySynapse through a pinned fork), `docs/sprints/D1.md` and, at the phase review, the `v0.0.0` tag.
 - **Engine Engineer:** the two hosts. `src/platform/win32/`: window and message loop, keyboard and mouse input, XInput polling, the swap chain through `Config::window`, the high-performance adapter. `src/platform/web/`: the page that requests the adapter and device and installs `Module.preinitializedWebGPUDevice` before the runtime starts, the canvas, the Gamepad API, fetch, and the explanation page when WebGPU or `texture-compression-bc` is missing. The capability report (adapter, `tracing()`, features, `isFallbackAdapter`); `docs/engine/patches.md`; ADR 0002 (builds and hosts).
 - **Rendering Engineer:** the Pipeline set-up above on both builds; `data/presets.json` with the four presets; the start-up benchmark that picks one; the debug overlay on the HUD, with pass times in timing builds; ADR 0003 (presets).
 - **Gameplay Engineer:** the fixed 60 Hz loop: an accumulator, frame time clamped to 0.25 s and render interpolation, as in [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/); an sfc32 seeded RNG and a typed event bus; `src/core/math.hpp`; input actions with rebinding over the platform devices; a camera on a stand-in eye moving down a flat track; a stand-in arm and a capsule 1.3 m ahead on a rigid link; a CTest proving two runs with one seed match step for step, with the route hash compared across the three presets.
@@ -657,49 +663,49 @@ The slice is built in seven sprints of one day each, grouped into five phases. E
 
 **Exit check:** a clean clone builds all three presets and passes CTest and `pnpm check`; the web smoke test passes on the live site; `pnpm smoke --build windows` passes on the owner's GPU machine; the camera runs gray-box Paris with the stand-in link on both builds; `v0.0.0` freezes `/m0/`.
 
-### Day 2: The hand-hold
+### P3 Her in motion
 
-**Goal:** running feels like being pulled by the hand, and the two fork patches everything else needs have landed.
+Prove the anatomy with the complete, clothed character, both articulated hands and his first-person forearm. Play the motion on the P1 track using scripted cues before connecting player input.
 
-- **Gameplay Engineer:** the run controller from `data/run.json` (free lateral movement across the track, buffered jump and slide); the XPBD tether with four sub-steps; two-bone IK for both arms on RaySynapse's `reach`; the tension signal; the hazard framework (spawn, telegraph, collide, near miss); hearts, Chaos Meter and score; the comfort settings screen, with the reduced-motion preset offered on first launch.
-- **Engine Engineer:** fork patches for deformation ranges and pass hooks, each with tests on both backends and an entry in the patch log; the submodule bumped.
-- **Rendering Engineer:** comfort filters (field-of-view kick and shake on the camera rig, chromatic aberration through the pre-encoding hook, motion blur through the finish's shutter), each bound to its setting; the flash limiter, version 1; the probe tracer core (`bvh.cpp`, `trace.cpp`, `project.cpp`, `solver.cpp`), written from [Traced probe grids](#rendering-on-raysynapse), with the light-transport tests in `tests/gi/`.
-- **Character TD:** his arm rig and the interlocked grip; her stand-in body with a run cycle and a look-back blend, as rigs.
-- **Environment Artist:** Paris hazards in gray (piano, barrel, girder) with telegraph timings in `data/hazards.json`.
-- **Audio Designer:** footsteps on the run cadence, a tether creak driven by tension, hazard passes with Doppler, the haptics mixer on XInput and the Gamepad API.
-- **Master:** comfort defaults and copy in `data/comfort.json` and `data/strings.json`; the Day 2 review.
+- **Character TD** builds the approved head and full body on the shared skeleton, the outfit and spring bones, eyes, mouth, 67 shapes, and both sides of the grip. Author the full movement and recovery sequence in the [performance review](docs/reference/her-and-the-handhold.md). Run the rig compiler and replace the character check stub.
+- **Engine Engineer** lands deformation ranges and pass hooks first. Test both backends, record each generic patch and update the pin.
+- **Gameplay Engineer** drives the rig from a fixed-step sequence of run, dodge, jump, slide and pull cues. Use the actual foot plants, explicit elbow poles, head turn, eye lead, blinks and facial curves. Record the two rigs’ reach. Scripted cues stay in the review scene.
+- **Rendering Engineer** sets up three lighting conditions for character review, full-body playback and a close camera on both hands. Start the probe tracer core and light-transport tests independently.
+- **Audio Designer** aligns placeholder voice lines to the 15 viseme curves and supplies cadence markers for contact playback.
+- **Environment Artist** prepares the Cursed Temple dossier and blockout and keeps the Paris kit available for the running pass.
+- **Master** reviews the turnarounds and full-speed playback against the private synthetic sheet. Record mismatches by pose and view.
 
-**Exit check:** survive a ten-hazard chain in gray-box Paris on both builds; the tension trace shows in the overlay; the light-transport tests pass; the reduced-motion preset zeroes every camera effect; rumble works on an Xbox controller in the Windows player and on a gamepad in Chrome; both patches are merged with their tests green.
+**Exit check** — Play the whole sequence on both builds. Inspect foot plants, shoulders, neck, wrists and finger contact from outside the rig and from his eye. Run `pnpm character:check` and inspect its rig report. Missing geometry or substitute animations keep P3 open.
 
-### Day 3: Her, part one
+### P3 Her in final light
 
-**Goal:** she is on screen and alive.
+Finish the face, skin, eyes, outfit, hands and moving groom on the same animated rig. Approve the character before tuning the first-person camera.
 
-- **Character TD:** run the pipeline (charbaby, ultrahuman, Blender, RaySynapse's rig compiler), or the same hand-offs with a stand-in head if the tools aren't ready; 67 shapes; outfit spring bones; `character:check` green.
-- **Engine Engineer:** the host-shading-programs patch with its material-ID target; the GPU morph patch behind a flag, with CPU and GPU skinning timed on the reference machines and the choice recorded in an ADR.
-- **Rendering Engineer:** skin (separable subsurface scattering masked by material ID, thickness-based transmission for ears, nostrils and fingers); the eye program (cornea refraction, limbal ring, tear line, occlusion shell); a look-dev scene (`?scene=lookdev`, or `--scene lookdev`) with three lighting set-ups.
-- **Gameplay Engineer:** the reaction selector (tension and context to shock, panic, exhilaration or amusement); the morph driver; eyes leading the head through `aim`; blinks.
-- **Audio Designer:** her placeholder voice lines and the viseme pipeline into `audio/voice/visemes.json`.
-- **Environment Artist:** the Cursed Temple dossier and blockout; `pnpm bake` proven on gray-box Paris.
-- **Master:** the look-dev review against the reference sheet.
+- **Character TD** tunes the four expressions, finger and wrist correctives, nails, seams and cuffs. Export the groom at the measured lengths in [Strand hair](#strand-hair). Render the chosen melanin pair in Cycles and replace the hair check stub.
+- **Engine Engineer** lands the host shading programs and material-ID target. Measure CPU and flagged GPU morph skinning, document the decision in an ADR, log the patches and test both backends.
+- **Rendering Engineer** implements skin scattering, finger transmission, eye shading, contact shadows, strand simulation and rendering through the hooks, deep opacity maps and the cards fallback. Time the passes on both builds. Verify the probe tracer with the light-transport tests.
+- **Gameplay Engineer** feeds motion and stage wind into the hair inputs and drives all four look-backs from recorded context and tension cues. Replay both handedness settings.
+- **Environment Artist** finishes the Paris golden-hour pass with the tower unlit, adds temple hazard blockouts and proves `pnpm bake` on gray-box Paris.
+- **Audio Designer** adds wind layers, the first tempo-tier stems and synchronized voice playback.
+- **Master** compares the production render with the sheet, the Cycles groom and the [grip and motion evidence](docs/reference/her-and-the-handhold.md).
 
-**Exit check:** all four reactions play during a run on both builds; look-dev frames approved against the reference sheet; `character:check` green; the skinning ADR merged.
+**P3 exit check** — Require complete, continuous playback on both builds, all four reactions in the run, close-ups of both hands under all three lighting conditions and the measured rig report. Check hair length, collisions and GPU times at the full strand count on each reference machine. Both character checks must validate real assets. Record the skinning ADR and review decision before starting P2.
 
-### Day 4: Her, part two: strand hair
+### P2 The hand-hold
 
-**Goal:** waist-length hair that sways, swings and holds its length at a run, on both builds.
+Make the player feel the pull through the approved arms. Use the [photographic framing study](docs/reference/her-and-the-handhold.md#photographic-framing) to match a follower’s view in motion.
 
-- **Character TD:** the groom at measured lengths (about 63 cm from the crown, 76 cm from the front hairline); `export_groom.py`; `hair:check`; the Cycles reference render with the chosen melanin pair.
-- **Rendering Engineer:** strand compute in Slang (Follow-The-Leader with velocity correction, shock propagation, the body SDF, shape constraints, air drag with curl noise, density repulsion); interpolation; ribbon rasterization with the pixel-width minimum; Marschner shading with dual scattering and four-layer deep opacity maps; the cards fallback; GPU timing for each hair pass on both builds.
-- **Engine Engineer:** the projected-bend and clip-field patches with their tests; the hair passes wired into both backends through the hooks.
-- **Gameplay Engineer:** run velocity and stage wind into the hair inputs; the scripted jump, slide and yank sequence for the hair test.
-- **Environment Artist:** the Paris art pass (golden hour, tower unlit) and the temple blockout's hazards.
-- **Audio Designer:** wind layers that follow speed; the first tempo-tier stems.
-- **Master:** the side-by-side review against Cycles.
+- **Gameplay Engineer** implements free lateral movement, buffered jump and slide, the four-substep XPBD tether, both two-bone IK chains, live tension and reactions, hazards, near misses, hearts, Chaos Meter and score. Drive the camera from his eye bone. Offer reduced motion on first launch.
+- **Character TD** transfers the tested grip and full-body transitions to live motion. Fix wrist twist, thumb opposition, finger contact and sleeve clearance in both handedness settings.
+- **Rendering Engineer** tunes the camera alongside Gameplay using the measured poses and field-of-view controls. Wire shake, FOV kick, chromatic aberration, shutter and the flash limiter to the comfort settings. Recheck light transport.
+- **Engine Engineer** prepares the projected-bend and clip-field patches for P4 and confirms that the grip and skin passes work on both backends.
+- **Environment Artist** stages the gray-box piano, barrel and girder with telegraph timings in `data/hazards.json`. Check landmark and hazard visibility past her shoulder.
+- **Audio Designer** ties footsteps to planted feet and the creak to tension, adds Doppler to hazard passes and mixes haptics on XInput and the Gamepad API.
+- **Master** verifies the comfort defaults and copy. Compare the same seed and poses against the framing study on both builds.
 
-**Exit check:** strand length holds through the scripted sequence on both builds; no strand inside the body; the side-by-side is approved; the full strand count is measured on a reference machine for each build.
+**P2 exit check** — Survive a ten-hazard chain in Paris on both builds. Review both hands at slack, pull and full reach alongside the tension trace. The landmark and hazard cues remain legible, the four expressions read on the turn, and no shot breaks the grip. Verify every camera effect reaches zero, the flash limiter works, and rumble works in Windows and Chrome. Keep the light-transport tests green.
 
-### Day 5: The world, part one
+### P4 The world in transition
 
 **Goal:** Paris and the Cursed Temple at final quality, joined by a seamless morph.
 
@@ -713,7 +719,7 @@ The slice is built in seven sprints of one day each, grouped into five phases. E
 
 **Exit check:** Paris to the temple in one shot with no long frame in the trace, on both builds; her face and hands take the temple's bounce light as the seam passes; the tone-curve ADR merged.
 
-### Day 6: The world, part two, and sound
+### P4 The full journey and sound
 
 **Goal:** the whole Journey plays, from Paris to the jump home.
 
@@ -727,7 +733,7 @@ The slice is built in seven sprints of one day each, grouped into five phases. E
 
 **Exit check:** a full Journey run with every morph clean on both builds; Endless loops; the score stays on the bar through every morph.
 
-### Day 7: Refinement
+### P5 Refinement
 
 **Goal:** measured, tuned and safe to share.
 
@@ -737,13 +743,13 @@ The slice is built in seven sprints of one day each, grouped into five phases. E
 
 **Exit check:** the checklist is complete, `/m1/` is frozen and the Windows player is attached to `v0.1.0`.
 
-### After Day 7
+### After P5
 
 The slice proves every system. What remains is content and depth, planned as later sprints: Stages 3 to 10 to final art, one stage per sprint; photo mode version 2, a Direct3D 12 path tracer on RaySynapse's DXR hierarchy, with a hair fiber BSDF; facial capture for her lines with ARKit data; Firefox and Safari qualified for the web build; the fork rebased onto a newer RaySynapse release; and phones and tablets, which are out of scope for the slice.
 
 ## Working with agents
 
-[AGENTS.md](AGENTS.md) defines seven roles (**Master**, **Engine Engineer**, **Rendering Engineer**, **Gameplay Engineer**, **Character TD**, **Environment Artist** and **Audio Designer**), the boundary between the game and the fork, the daily sprint flow and the Day 1 bootstrap. The Day 1 kickstart prompt is in `docs/kickstart-day1.md`.
+[AGENTS.md](AGENTS.md) defines seven roles (**Master**, **Engine Engineer**, **Rendering Engineer**, **Gameplay Engineer**, **Character TD**, **Environment Artist** and **Audio Designer**), the boundary between the game and the fork, the daily sprint flow and the P1 bootstrap. The P1 kickstart prompt is in `docs/kickstart-day1.md`.
 
 ## References
 

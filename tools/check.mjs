@@ -34,7 +34,7 @@ function links(file) {
 }
 
 if (import.meta.main) {
-  const required = "run chaos tether hair comfort gi presets stages hazards input strings flags".split(" ");
+  const required = "run chaos tether hair comfort gi presets stages hazards input strings flags character".split(" ");
   const data = {};
   for (const file of globSync("data/**/*.json")) {
     const values = JSON.parse(readFileSync(file, "utf8"));
@@ -43,6 +43,11 @@ if (import.meta.main) {
   }
   for (const name of required) assert(Object.keys(data[name] ?? {}).length, `Missing data/${name}.json`);
   const { run, tether, flags, stages, comfort, presets } = data;
+  assert.equal(data.strings.lead, "Her", "Use only Her in the player");
+  assert(data.character.height_m > 0);
+  for (const { size_px: [width, height], grip_px, crown_px } of data.character.framing) {
+    for (const [x, y] of [grip_px, crown_px]) assert(x >= 0 && x < width && y >= 0 && y < height);
+  }
   assert(run.hz === 60 && run.max_frame_seconds === 0.25 && run.speed_mps > 0 && run.autoplay_seconds === 30);
   assert(Number.isInteger(run.seed) && run.seed >= 0 && run.seed <= 0xffffffff);
   assert(tether.link_m > 0 && stages.chunk_m > 0 && stages.view.farClip > stages.view.nearClip);

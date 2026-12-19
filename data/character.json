@@ -1,0 +1,56 @@
+{
+  "height_m": 1.68,
+  "sheet": {
+    "size_px": [1344, 756],
+    "front_crown_y": 81,
+    "front_eyes_y": 125,
+    "front_collar_y": 172,
+    "front_belt_y": 328,
+    "front_fingertip_y": 428,
+    "front_floor_y": 706,
+    "_source": "Owner's synthetic sheet. Front-view silhouette readings from the top edge, including hair and shoes. Measure joint centres and scale on the actual rigs."
+  },
+  "reactions": ["shock", "panic", "exhilaration", "amusement"],
+  "motion": ["start", "run", "dodge left", "dodge right", "jump", "land", "slide", "recover", "pull", "look back", "return to stride"],
+  "camera": {
+    "vertical_fov_deg": [50, 60, 80],
+    "near_m": 0.05,
+    "_source": "README, The hand-hold rig and camera. Minimum, default and maximum vertical fields of view and the reversed-depth near plane for P2."
+  },
+  "framing": [
+    {
+      "name": "Forest",
+      "size_px": [520, 347],
+      "grip_px": [247, 248],
+      "crown_px": [276, 11],
+      "_source": "Erik Mclean, Pexels. Manual centres of visible hand contact and top of headwear or hair, in preview pixels from top left. https://www.pexels.com/photo/faceless-woman-leading-boyfriend-through-autumn-forest-4365411/"
+    },
+    {
+      "name": "Meadow",
+      "size_px": [520, 780],
+      "grip_px": [237, 608],
+      "crown_px": [302, 287],
+      "_source": "Jonathan Borba, Pexels. Manual centres of visible hand contact and top of headwear or hair, in preview pixels from top left. https://www.pexels.com/photo/woman-holding-man-hand-and-persuades-him-to-follow-her-on-meadow-6596898/"
+    },
+    {
+      "name": "Ridge",
+      "size_px": [520, 693],
+      "grip_px": [217, 584],
+      "crown_px": [225, 240],
+      "_source": "Marius Nacu, Pexels. Manual centres of visible hand contact and top of headwear or hair, in preview pixels from top left. https://www.pexels.com/photo/woman-standing-at-the-edge-of-a-cliff-while-holding-a-hand-of-a-person-10498121/"
+    },
+    {
+      "name": "Look-back",
+      "size_px": [520, 780],
+      "grip_px": [283, 646],
+      "crown_px": [350, 142],
+      "_source": "Raul Albright, Pexels. Manual centres of visible hand contact and top of headwear or hair, in preview pixels from top left. https://www.pexels.com/photo/a-point-of-view-of-a-person-holding-hands-with-a-woman-13769570/"
+    }
+  ],
+  "_source": {
+    "height_m": "README, Her: the protagonist. Approved character height, 168 cm in metres.",
+    "reactions": "README, Her: the protagonist. The four look-back reactions on the owner's synthetic sheet.",
+    "motion": "README, The game and The hand-hold rig and camera, plus the owner's requirement for continuous full-body animation.",
+    "framing": "P2 camera review requested by the owner. Observations for comparison across compositions, with sources on each frame."
+  }
+}
