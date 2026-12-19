@@ -161,10 +161,20 @@ async function autoplay(browser, name, prefix, commit) {
 }
 
 async function web() {
+  // Headless Linux needs an X display to share a WebGPU surface with Chromium's
+  // compositor. Without one, the HUD advances but the device drops on present.
+  // https://issues.chromium.org/issues/575926500
+  const linux = process.platform === "linux";
+  if (linux && !process.env.DISPLAY) {
+    const result = spawnSync("xvfb-run", ["-a", process.execPath, ...process.argv.slice(1)], { stdio: "inherit" });
+    if (result.error) throw new Error("Install xvfb and xauth for headless Linux smoke tests", { cause: result.error });
+    process.exitCode = result.status ?? 1;
+    return;
+  }
   const launch = () => chromium.launch({ headless: true, args: [
     "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-features=Vulkan",
-    // Keep macOS canvas presentation on the same software backend.
-    ...(process.platform === "darwin" ? ["--use-angle=swiftshader"] : [])
+    "--use-angle=swiftshader",
+    ...(linux ? ["--enable-gpu", "--enable-unsafe-swiftshader", "--use-vulkan=swiftshader"] : [])
   ] });
   const browser = await launch().catch(async error => {
     if (!error.message.includes("Executable doesn't exist")) throw error;
