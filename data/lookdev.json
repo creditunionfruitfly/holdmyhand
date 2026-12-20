@@ -1,4 +1,13 @@
 {
+  "lighting": {
+    "diffuse": [1.7, 0.88, -2],
+    "low": [-2.44, 0.33, 0.55],
+    "edge": [-1.08, 1.07, -1.6],
+    "diffuseTint": [0.97, 0.95, 0.88],
+    "lowTint": [1, 0.83, 0.67],
+    "edgeTint": [1, 0.76, 0.50],
+    "_source": "Positions relative to the 1.35 m aim point and linear colours of the key lights in the three P3 Cycles views, rotated into stage coordinates. RaySynapse uses their directions."
+  },
   "cards": {
     "span": 0.016,
     "depth": 0.65,

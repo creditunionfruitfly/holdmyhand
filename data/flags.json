@@ -1,5 +1,6 @@
 {
   "xpbd": false,
+  "character_review": false,
   "strands": false,
   "probe_grids": false,
   "stage_packs": false,

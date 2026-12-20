@@ -1,16 +1,22 @@
 #pragma once
-#include "world/track.hpp"
+#include "review.hpp"
 #include <engine/device/pipeline.hpp>
+#include <memory>
 
 namespace hmh {
 class Player {
     Track track;
     Simulation run;
+    std::unique_ptr<Review> review;
     engine::gpu::Pipeline pipeline;
+    engine::render::Perspective reviewCamera{};
+    double lastSample = -1;
     unsigned width, height;
+    void resize(unsigned w, unsigned h);
 
 public:
-    Player(const engine::gpu::Config& device, std::uint32_t seed);
+    Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false);
+    glm::vec2 inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut);
     void frame(double seconds, unsigned w, unsigned h);
     const Step& state() const { return run.current; }
     std::string adapter() const { return pipeline.adapter(); }

@@ -1,4 +1,4 @@
-import { run, view, strings, stage, pauseKey } from "./settings.mjs";
+import { run, view, strings, stage, pauseKey, review } from "./settings.mjs";
 
 const $ = selector => document.querySelector(selector);
 const canvas = $("#view");
@@ -44,6 +44,19 @@ async function boot() {
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);
+  const lookdev = query.has("scene") ? query.get("scene") === "lookdev" : review.enabled;
+  const paris = query.get("stage") === "paris";
+  const files = ["her.rig", "runner.rig", "her.hair.bin"];
+  if (lookdev) {
+    $("p").textContent = "Loading the performance…";
+    runtime.FS.mkdirTree("/assets/character");
+    for (const name of files) {
+      const path = "assets/character/" + name;
+      const response = await fetch(new URL(path, import.meta.url));
+      if (!response.ok) throw new Error("Missing character asset " + name);
+      runtime.FS.writeFile("/" + path, new Uint8Array(await response.arrayBuffer()), { canOwn: true });
+    }
+  }
   function size() {
     const w = innerWidth || view.width, h = innerHeight || view.height;
     const scale = Math.min(devicePixelRatio, Math.sqrt(view.width * view.height / (w * h)),
@@ -52,7 +65,7 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
-  if (runtime._startRun(canvas.width, canvas.height, seed) < 0)
+  if (runtime._startRun(canvas.width, canvas.height, seed, +lookdev, +paris) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
     tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,
@@ -80,6 +93,11 @@ async function boot() {
     report.searchParams.set("title", `[Playtest ${version.commit.slice(0, 12)}] `);
   }
   $("#report").href = report.href;
+  if (lookdev) {
+    for (const name of files) runtime.FS.unlink("/assets/character/" + name);
+    const { inspect } = await import("./review.mjs");
+    return inspect({ status, canvas, query, size, runtime, stop });
+  }
   addEventListener("keydown", event => {
     if (event.key === pauseKey && !event.repeat) pause(status.state !== "paused");
   });

@@ -72,15 +72,20 @@ for (const { joint, a, b, r } of hair.colliders) {
 }
 header.push("};", "}");
 writeFileSync(`${out}/groom.hpp`, header.join("\n") + "\n");
-const { cards, camera } = read("lookdev");
+const { cards, camera, lighting } = read("lookdev");
 const { pigment, root, pixels, ...fibres } = cards;
 const { handEye, handAim, ...lenses } = camera;
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::studio {"];
 constants("unsigned", { pixels });
 constants("float", { ...fibres, ...lenses, nearPlane: read("character").camera.near_m });
 constants("glm::vec3", { pigment, root, handEye, handAim });
+constants("glm::vec3", lighting);
+header.push(`inline constexpr bool enabled = ${read("flags").character_review};`);
+const { _source: markerSource, ...cues } = markers;
+header.push(`inline constexpr unsigned cues[]{${Object.values(cues).join(",")}};`);
 header.push("}");
 writeFileSync(`${out}/lookdev.hpp`, header.join("\n") + "\n");
-const web = { run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height } };
+const web = { run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height },
+  review: { enabled: read("flags").character_review, frames: performance.frames, cues } };
 writeFileSync(`${out}/settings.mjs`, Object.entries(web)
   .map(([key, value]) => `export const ${key} = ${JSON.stringify(value)};\n`).join(""));

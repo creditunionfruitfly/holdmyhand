@@ -1,21 +1,58 @@
 #include "pipeline.hpp"
+#include "lookdev.hpp"
 
 namespace hmh {
 using namespace config;
 namespace gpu = engine::gpu;
 
-Player::Player(const gpu::Config& device, std::uint32_t seed)
-    : run(seed), pipeline(track.scene, device,
+Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris)
+    : track(!lookdev), run(seed),
+      review(lookdev ? std::make_unique<Review>(track,
+          device.shaderDirectory.parent_path() / "assets" / "character", paris) : nullptr),
+      pipeline(track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = samples,
            .photometric = true, .reversedDepth = true}),
       width(device.width), height(device.height) {}
 
-void Player::frame(double seconds, unsigned w, unsigned h) {
+void Player::resize(unsigned w, unsigned h) {
     if (w != width || h != height) {
         pipeline.resize(w, h);
         width = w;
         height = h;
     }
+}
+
+glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut) {
+    if (!review) throw std::logic_error("Review scene is inactive");
+    cut |= w != width || h != height;
+    resize(w, h);
+    if (frame != lastSample || cut) reviewCamera = review->place(frame, options, float(w) / h);
+    lastSample = frame;
+    const auto& camera = reviewCamera;
+    const engine::render::ViewInput view{.camera = camera, .width = w, .height = h,
+        .time = float(frame / hz), .sampling = engine::render::Sampling::temporal, .cut = cut};
+    gpu::Lighting sun;
+    sun.direction = options.light == Light::edge ? studio::edge :
+        options.light == Light::low ? studio::low : studio::diffuse;
+    sun.radiance *= options.light == Light::edge ? studio::edgeTint :
+        options.light == Light::low ? studio::lowTint : studio::diffuseTint;
+    sun.exposure = exposure;
+    sun.clear = {sky.r, sky.g, sky.b, 1};
+    sun.fogColor = glm::vec3(sun.clear);
+    sun.fogDensity = review->paris ? haze : 0;
+    gpu::Effects effects;
+    effects.center = review->grip;
+    effects.extent = studio::studioRadius / 2;
+    effects.reflections = 0;
+    effects.preciseShadowDepth = true;
+    effects.filterNormals = true;
+    pipeline.draw(view, sun, effects);
+    const auto hand = camera.project(review->grip);
+    return hand ? hand->uv : glm::vec2(-1);
+}
+
+void Player::frame(double seconds, unsigned w, unsigned h) {
+    resize(w, h);
     const float z = track.place(run, run.advance(seconds));
     const glm::vec3 eye{0, eyeHeight, z};
     const auto forward = glm::normalize(glm::vec3{0, (shoulder - eyeHeight) / 2, -link});
