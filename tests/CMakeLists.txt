@@ -57,6 +57,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME crossing-clearance COMMAND paris-tests "${CMAKE_SOURCE_DIR}/assets")
 
+add_executable(key-tests visual/keyboard.cpp)
+target_link_libraries(key-tests PRIVATE promenade transport)
+if(EMSCRIPTEN)
+    target_link_options(key-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME upright-keys COMMAND key-tests "${CMAKE_SOURCE_DIR}/assets/stages/paris.pack")
+
 add_executable(geometry-tests gi/bvh.cpp)
 target_link_libraries(geometry-tests PRIVATE transport)
 if(EMSCRIPTEN)

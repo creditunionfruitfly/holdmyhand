@@ -160,6 +160,8 @@ writeFileSync(`${out}/settings.mjs`, Object.entries(web)
 const { set, landmark } = read("paris");
 const { placements, piano, barrel } = read("hazards");
 header = ["#pragma once", "#include <array>", "namespace hmh::quay {"];
+constants("unsigned", { whiteKeys: piano.whiteKeys, blackKeys: piano.blackKeys });
+constants("float", piano.keyboard);
 constants("double", { pivot: set.lampHeight, lowPoint: piano.height, leadSteps: piano.leadSteps,
   gravity: read("gait").gravity_mps2, rollFraction: barrel.rollFraction,
   barrelRadius: barrel.large[1] / 2, kegRadius: barrel.small[1] / 2 });

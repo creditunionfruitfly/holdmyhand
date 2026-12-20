@@ -4,7 +4,25 @@
     "height": 1.21,
     "depth": 0.61,
     "leadSteps": 1,
+    "whiteKeys": 52,
+    "blackKeys": 36,
+    "keyboard": {
+      "keybed": 1.239,
+      "naturalHeight": 0.735,
+      "naturalDepth": 0.267,
+      "accidentalHeight": 0.7635,
+      "accidentalDepth": 0.203,
+      "_source": {
+        "keybed": "Blender Upright mesh. Pitch of the natural keys in metres times their count, before clearances.",
+        "naturalHeight": "Top of the ivory key caps above the wheel contact plane in the stage pack, metres.",
+        "naturalDepth": "Inspection line across the uncovered tip of a natural key, 0.036 m in from the front at z = 0.303 m.",
+        "accidentalHeight": "Top of the black caps in the same export, metres.",
+        "accidentalDepth": "Inspection line on the black caps at z = 0.203 m, measured just behind their front bevels."
+      }
+    },
     "_source": {
+      "whiteKeys": "The modeled A0–C8 keyboard on the stage upright has seven groups of seven naturals plus A, B and C.",
+      "blackKeys": "Same mesh, seven groups of five accidentals plus the low A sharp.",
       "width": "Full-size upright envelope, p. 13 of https://www.gsgpianos.co.uk/uploads/yamahauprightpianos_brochure.pdf#page=13. Original unbranded case.",
       "height": "Same upright envelope, 121 cm.",
       "depth": "Same upright envelope, 61 cm including the keyboard.",
