@@ -346,6 +346,21 @@ int main(int argc, char** argv) try {
                     for (const float aspect : {float(width)/height, float(height)/width}) {
                         const auto cam = stage.place(f, {.view = view, .right = right}, aspect);
                         if (!cam.valid()) return 6;
+                        const bool body = view == View::side || view == View::angle || view == View::front ||
+                                          view == View::rear;
+                        const float expected = paris && body ? studio::studioRadius - float(config::link) :
+                                                               studio::nearPlane;
+                        if (cam.nearClip != expected) return 28;
+                        if (paris && body) {
+                            // The near plane must also clear every groom strip.
+                            const auto& m = scene.nodes[hairDraw.node].world;
+                            const auto axis = glm::transpose(glm::mat3(m)) * cam.forward;
+                            const float depth = glm::dot(cam.forward, vec3(m[3]) - cam.eye);
+                            for (unsigned k=0; k<hairDraw.indexCount; ++k) {
+                                const auto id = scene.indices[hairDraw.firstIndex+k];
+                                if (glm::dot(axis,scene.vertices[id].position) + depth <= expected) return 29;
+                            }
+                        }
                         if (view == View::eyes || view == View::grip || view == View::palm) {
                             auto grip = cam.project(stage.grip);
                             if (!grip || !grip->inside) return 7;
