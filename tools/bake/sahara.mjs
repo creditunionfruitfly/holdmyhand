@@ -14,9 +14,9 @@ const read=name=>JSON.parse(readFileSync("data/"+name+".json"));
 
 export function signature(){
   const {seed,sfc32}=read("run");
-  const {field,mean}=read("sahara");
+  const {field,mean,relief}=read("sahara");
   const {levels,side}=read("world").field;
-  const data={seed,sfc32,mean,field,levels,side,gi:read("gi")};
+  const data={seed,sfc32,mean,field,relief,levels,side,gi:read("gi")};
   const settings=JSON.stringify(data,(k,v)=>k==="_source"?undefined:v);
   return {stage:digest(readFileSync(source)),clock:digest(readFileSync(temple)),
     daylight:digest(readFileSync(daylight)),settings:digest(settings)};
@@ -26,17 +26,23 @@ export function validate(bytes){
   const {counts:[x,y,z]}=read("sahara").field;
   const {levels,side}=read("world").field;
   const pitch=(read("gi").sh_order+1)**2*x*y*z+(side-2)**2*levels.length;
-  const height=1;
-  assert.equal(bytes.length,16+8*height*pitch,"wrong size of desert field");
-  assert.equal(bytes.toString("ascii",0,4),"ERG1");
+  const {row0,folds}=read("sahara").relief;
+  const n=read("gi").quay.atlasSize-2;
+  const across=(n*2-row0)/folds, along=2*n*folds;
+  const stop=24+8*pitch;
+  assert.equal(bytes.length,stop+across*along*2,"wrong size of desert field");
+  assert.equal(bytes.toString("ascii",0,4),"ERG2");
   assert.equal(bytes.readUInt32LE(4),pitch);
-  assert.equal(bytes.readUInt32LE(8),height);
-  assert.equal(bytes.readUInt32LE(12),crc32(bytes.subarray(16)),"damaged desert light");
-  for(let i=16;i<bytes.length;i+=8){
+  assert.equal(bytes.readUInt32LE(8),across);
+  assert.equal(bytes.readUInt32LE(12),along);
+  assert.equal(bytes.readUInt32LE(16),crc32(bytes.subarray(24,stop)),"damaged desert light");
+  assert.equal(bytes.readUInt32LE(20),crc32(bytes.subarray(stop)),"damaged desert shadows");
+  for(let i=24;i<stop;i+=8){
     for(let j=0;j<6;j+=2) assert(bytes.readUInt16LE(i+j)<0x7c00,"invalid half");
     assert.equal(bytes.readUInt16LE(i+6),0x3c00);
   }
-  return {probes:x*y*z,paths:x*y*z*read("gi").paths};
+  for(let i=stop;i<bytes.length;i+=2) assert(bytes.readUInt16LE(i)<1<<12,"invalid height");
+  return {probes:x*y*z,paths:x*y*z*read("gi").paths,depths:across*along};
 }
 
 function sidecar(){

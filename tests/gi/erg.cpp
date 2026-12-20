@@ -65,6 +65,48 @@ int main(int argc,char** argv) {
     check(glm::length(erg::sky({0,1,0}))>0);
     field.rgba16f=before;
     erg::load(field,root/"sahara-light.pack");
+    // The renderer sees binary32 values loaded from binary16. Exercise
+    // the actual shift, exponent, modulus and margin addressing on all
+    // six shadow lanes. Compare with both packets on disk.
+    {
+        relief::Map depth(relief::count);
+        std::ifstream file(root/"sahara-light.pack",std::ios::binary);
+        file.seekg(sizeof(erg::Header)+erg::total*8).read(reinterpret_cast<char*>(depth.data()),
+                                                       std::streamsize(depth.size()*2));
+        check(bool(file));
+        unsigned high=0,low=0;
+        for(unsigned index=0;index<relief::count;++index) {
+            unsigned value=0;
+            for(unsigned side=0;side<2;side++) {
+                const auto x=(index%relief::block)*2+side;
+                const auto y=erg::row0+(index/relief::block%erg::folds)*relief::across+index/relief::along;
+                const auto offset=4*((x+2*(x/grid::side)+1)+field.width*(y+2*(y/grid::side)+1));
+                check(offset==relief::address(index/relief::along,index%relief::along,side));
+                for(unsigned lane=0;lane<3;lane++) {
+                    const auto at=offset+lane;
+                    const float fetched=glm::unpackHalf2x16(field.rgba16f[at]).x;
+                    const unsigned word=(std::bit_cast<unsigned>(fetched)>>13)-((127-15+1)<<10);
+                    const auto back=word%erg::digits+erg::origin;
+                    check(back==before[at]);
+                    value|=(word/erg::digits)<<(6*side+2*lane);
+                }
+            }
+            check(value==depth[index]);
+            const auto height=erg::loY+relief::quantum*value;
+            high+=height>erg::capture.y;
+            low+=height<0;
+        }
+        check(high && low);
+        auto staged=field.rgba16f;
+        depth.back()=relief::levels+1;
+        field.rgba16f=before;
+        bool failed=false;
+        try {relief::install(field,depth);}
+        catch(const std::runtime_error&) {failed=true;}
+        check(failed && field.rgba16f==before);
+        field.rgba16f=std::move(staged);
+        std::cout<<depth.size()<<" desert heights and "<<6*depth.size()<<" earlier channels verified\n";
+    }
     // At least one sky direction stays open over each centre-line eye.
     for(unsigned z=0;z<erg::nz;++z) {
         auto i=erg::address(0,z,erg::nx+erg::nx/2);

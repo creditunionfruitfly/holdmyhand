@@ -351,6 +351,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if (road) shadow *= settsSun(p,dpdx,dpdy);
         else shadow *= mapSun(p,geometric,l,zone!=0,three);
     }
+    [branch] if (sunlit && desert>0 && shadow>0) shadow*=solarAccess(p,geometric);
     shadow=lerp(shadow,through,chamber);
     float3 direct = shadow*frame.radiance.rgb*beam*lerp(1,flood_shaft,chamber);
     float cavity = sqrt(visibility);

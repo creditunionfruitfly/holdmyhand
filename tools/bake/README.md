@@ -77,13 +77,21 @@ The FLC1 packet contains four little-endian words (magic, row pitch in texels, h
 
 With the CPU preset configured and the three stage packs fetched, run
 `pnpm bake --stage 3`. The desert uses a separate cobalt sky and warm key.
-Both follow the sun vector from the early terrain review. The same native
+Both follow the measured direction in the Salt Road camera survey. The same native
 tracer samples the room and the desert. Exclude moving sails, pennants and rollers.
 Capture the spring at eye height in the oasis.
 
-The ERG1 header uses the FLC1 layout with one contiguous array of texels. All
-nine RGB coefficients of each 64-sample band come first. Four roughness levels
-of the reflected spring occupy the remaining rectangle. The loader checks
-the earlier depths and the blank area to the right of the road reductions
-before changing the atlas. Run the `erg-layout` test to exercise every address.
-The sidecar pins both preceding fields, the stage and the solve settings.
+The ERG2 header has six little-endian words. They hold the magic, RGB field length
+in texels, shadow rows and columns, and independent CRC-32 values for each plane.
+Nine RGB coefficients per probe and four roughness captures share the field
+with the prior sets. The second plane stores twelve bits of sunward elevation
+per ray in a 16-bit word. The narrower central pitch follows the course.
+
+At load, the three-stage player validates every original depth. In the lower
+945 rows, a Paris word fits in a band of seven half-precision exponents.
+Each of four placements of this band keeps its mantissa and contributes two
+bits to the desert depth. Two adjacent RGB texels carry one ray. Both maps
+use integer addressing and exact reads. All four edges and the opaque channels
+still pass RaySynapse's environment checks. No extra sampler or upload at the
+join. Run `erg-layout` to compare every reconstructed word with both packets.
+The sidecar pins the preceding fields, stage, layout and solve settings.

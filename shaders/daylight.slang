@@ -141,6 +141,69 @@ float3 streetReflection(Surface s,float3 v,bool river) {
     return sky*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
 }
 
+// The Paris projection is fetched only with Load. The lower rows
+// share their exact significands with the Salt Road solar map. A
+// normal half expanded to float has 13 new zero bits in its tail.
+uint3 solarWords(float3 v) {
+    return (asuint(v)>>13u)-((127u-15u+1u)<<10u);
+}
+
+float3 parisDepth(float3 v) {
+    uint3 word=solarWords(v)%erg_digits+erg_origin;
+    return asfloat((word+((127u-15u)<<10u))<<13u);
+}
+
+uint solarDigit(int2 pixel) {
+    uint3 digits=solarWords(fieldAtlas.Load(int3(pixel,0)).rgb)/erg_digits;
+    return digits.r+4*digits.g+16*digits.b;
+}
+
+static const uint halfBlock=2u*(field_atlasSize-2u);
+static const uint depthRows=(halfBlock-erg_row0)/erg_folds;
+static const uint depthCols=halfBlock*erg_folds;
+static const float solarStep=(erg_hiY-erg_loY)/4095;
+
+float solarHeight(int2 cell) {
+    uint2 ij=uint2(clamp(cell,int2(0),int2(depthRows-1,depthCols-1)));
+    uint2 p=uint2(2u*(ij.y%halfBlock),erg_row0+ij.x+(ij.y/halfBlock)*depthRows);
+    int2 at=int2(p+2u*(p/(field_atlasSize-2u))+1u);
+    uint packed=solarDigit(at)+64*solarDigit(at+int2(1,0));
+    return erg_loY+solarStep*float(packed);
+}
+
+float solarAccess(float3 p,float3 n) {
+    // Shear along the sun to y=0. The high-resolution strip follows
+    // the route and the coarser outer columns cover both shores.
+    float3 axis=erg_sun/erg_sun.y;
+    float2 uv=float2(p.x,-p.z)-p.y*float2(axis.x,-axis.z);
+    float u=abs(uv.x)/erg_innerPitch;
+    float edge=erg_plate;
+    float x=min(u,edge)+max(0,u-edge)*erg_innerPitch/erg_outerPitch;
+    float2 at=float2(float(depthRows/2)+sign(uv.x)*x,(uv.y-erg_startZ)/erg_innerPitch-.5);
+    float2 pad=min(at,float2(depthRows-1,depthCols-1)-at);
+    float border=min(pad.x,pad.y);
+    [branch] if (border<=0) return 1;
+    float2 pitch=float2(u>edge ? erg_outerPitch : erg_innerPitch,erg_innerPitch);
+    float nl=dot(n,axis);
+    float2 gradient=float2(-n.x,n.z)*pitch*sign(nl)/max(abs(nl),erg_innerPitch);
+    float bias=max(solarStep,length(pitch)*.5);
+    gradient=clamp(gradient,-pitch*2,pitch*2);
+    float total=0,weight=0;
+    int2 centre=int2(floor(at+.5));
+    [unroll] for (int j=-1;j<=1;j++) {
+        [unroll] for (int i=-1;i<=1;i++) {
+            int2 cell=centre+int2(i,j);
+            float2 delta=float2(cell)-at;
+            float2 w=max(0,1.5-abs(delta));
+            float h=p.y+dot(delta,gradient);
+            float blockers=solarHeight(cell)-h;
+            total+=w.x*w.y*smoothstep(solarStep,bias+solarStep,blockers);
+            weight+=w.x*w.y;
+        }
+    }
+    return 1-(total/weight)*smoothstep(0,float(depthRows/2-erg_plate),border);
+}
+
 // Each load supplies three consecutive depths. Correct each receiver to
 // its tangent plane before filtering to avoid stripes at grazing incidence.
 float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara) {
@@ -175,6 +238,7 @@ float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara) {
                 index.x=flood_reference;
             int2 loc = int2(index+2*floor(index/fieldSide)+1);
             float3 mask = fieldAtlas.Load(int3(loc,0)).rgb;
+            if (sahara && index.y>=float(erg_row0)) mask=parisDepth(mask);
             float3 dx = q.x-at.x+float3(0,1,2);
             float dy = q.y-at.y;
             float3 w = saturate(1-dx*dx/9-dy*dy/4);
