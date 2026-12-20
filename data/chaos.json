@@ -1,5 +1,16 @@
 {
   "initial": 0,
-  "enabled": false,
-  "_source": "README Day 1: Foundation. No hazards or chaos effects in the stand-in run."
+  "clearPoints": 100,
+  "chainSteps": 2,
+  "nearUnits": 2,
+  "nearHands": 1,
+  "tempo": ["run", "rush"],
+  "_source": {
+    "initial": "README Chaos Meter. Start empty and drain fully on a hit.",
+    "clearPoints": "Paris review scoring scale. Ten clean crossings at the base rate give a round 1000 point reference score before multipliers.",
+    "chainSteps": "The opening two consecutive hazards form the shortest Paris chain. Each filled tier extends the current scoring chain by one crossing.",
+    "nearUnits": "Paris scoring. A near miss earns one clear and one additional precision unit. The meter capacity is the number of hazards.",
+    "nearHands": "Distance threshold in measured hand breadths from tether.standIn. Award a close shave within one hand of the contact boundary.",
+    "tempo": "Relative speed increases from the run to rush bar rate of the Paris score. Read the tempo ratio directly from audio/score/manifest.json."
+  }
 }

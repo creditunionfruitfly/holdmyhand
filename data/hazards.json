@@ -53,6 +53,20 @@
       "links": "Two rigid links cover half of the 5.2 m carriageway. The piano height sets the centre of the beam at its low point. The pivot is level with the 4.77 m lantern cap."
     }
   },
+  "play": {
+    "radius": 0.375,
+    "centre": 0.2,
+    "warnings": [4, 4, 4, 5],
+    "alignSteps": 1,
+    "front": 0.6,
+    "_source": {
+      "radius": "Collision half-width in metres. The worst combined bounds along X across the lead mesh in the performance-left trace span -0.109381 to 0.632653 m. Round half of 0.742034 m up to 5 mm.",
+      "centre": "Median side of the lead silhouette in the neutral run. At frames 37 and 75, its lateral midpoints are 0.188 and 0.188 m from the grip axis. Round to the nearest 0.05 m (near plane). Mirror on hand switch.",
+      "warnings": "Paris play cue sheet in cadence periods. Two full strides of warning for piano, barrel and keg. A fifth step before a girder covers the extra 24 frames from first plant to the low point.",
+      "alignSteps": "Paris timing. Allow one step of anticipation before a jump or slide wind-up and keep the press through the plant.",
+      "front": "In the left take during the first look the furthest forward vertex is 0.564 m at frame 137. Round up to the 0.1 m kerb unit. Include the prop's own depth separately."
+    }
+  },
   "placements": [
     ["barrel", 145, 0.475, "left"],
     ["piano", 193, 0.91, "left"],
