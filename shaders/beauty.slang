@@ -294,8 +294,14 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     float3 geometric = unit(i.normal)*(front?1:-1);
     float normalFootprint = max(length(ddx(geometric)),length(ddy(geometric)));
-    float shadow = filteredSun(i.position,geometric);
-    [branch] if (outside && !vault && !river) {
+    // The opaque BRDF and the weave both multiply by max(0,N.L).
+    // Scattering skin, transmitted light and hair must keep their shadows
+    // even when the shading normal points away from the sun.
+    bool opaque = kind==SURFACE_ordinary || kind==SURFACE_glazing ||
+                  kind==SURFACE_fabric || kind==SURFACE_paving || woven;
+    bool sunlit = !vault && (!opaque || dot(n,l)>0);
+    float shadow = sunlit ? filteredSun(i.position,geometric) : 0;
+    [branch] if (outside && sunlit && !river) {
         bool road = kind==SURFACE_paving && geometric.y>0 && abs(p.x)<=.5*field_settsWidth &&
                     abs(p.y)<field_start.y && -p.z>=field_start.z &&
                     -p.z<=field_start.z+field_stepMetres*(field_nz-1);
