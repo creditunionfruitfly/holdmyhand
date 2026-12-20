@@ -85,7 +85,7 @@ constants("float", { cost: partition.cost, ...ray });
 constants("double", sampler);
 header.push("}");
 writeFileSync(`${out}/transport-config.hpp`, header.join("\n") + "\n");
-const { programs, finish } = read("portrait");
+const { programs, finish, optics } = read("portrait");
 finish.keyVector = read("lookdev").lighting.diffuse;
 finish.melaninAmount = -Math.log(1 - hair.melanin);
 finish.redFraction = hair.redness;
@@ -111,6 +111,9 @@ constants("unsigned", { pixels, swatches, crownPoints, crownSteps, contourPasses
 constants("float", { ...fibres, ...lenses, nearPlane: read("character").camera.near_m });
 constants("glm::vec3", { pigment, root, handEye, handAim, dye, across, rearward });
 constants("glm::vec3", lighting);
+const { eyeCentre, globeRadii, ...lens } = optics;
+constants("glm::vec3", { eyeCentre, globeRadii });
+constants("float", lens);
 header.push(`inline constexpr bool enabled = ${read("flags").character_review};`);
 const { _source: markerSource, ...cues } = markers;
 header.push(`inline constexpr unsigned cues[]{${Object.values(cues).join(",")}};`);

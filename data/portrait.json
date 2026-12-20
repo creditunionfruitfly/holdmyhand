@@ -1,5 +1,17 @@
 {
-  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm"],
+  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue"],
+  "optics": {
+    "eyeCentre": [0.029829, 1.56563, 0.116907],
+    "globeRadii": [0.01645, 0.016, 0.01581],
+    "cornealRise": 0.00138,
+    "cornealRadius": 0.0072,
+    "_source": {
+      "eyeCentre": "Midpoint of the left Globe bounds in the rest pose of performance.blend, metres, glTF axes. Mirror x for the right eye.",
+      "globeRadii": "Half extents of the same measured sclera.",
+      "cornealRise": "Central height of the parabolic cap in the P3 Cycles cornea study, metres before the separation offset.",
+      "cornealRadius": "Outer ring radius in the same Cycles study, metres."
+    }
+  },
   "finish": {
     "absoluteDepth": 0.005,
     "relativeDepth": 0.015,
@@ -17,6 +29,13 @@
     "skinRadius": [1, 0.35, 0.2],
     "skinIOR": 1.45,
     "eyeIOR": 1.375,
+    "globeCoat": 0.185,
+    "enamelCoat": 0.17,
+    "enamelScatter": 0.08,
+    "oralDepth": [0.103929, 0.129285, 0.139902],
+    "crownHeight": [1.49825, 1.50088, 1.5129],
+    "tongueCoat": 0.27,
+    "tongueScatter": 0.22,
     "skinGloss": 0.22,
     "skinReturn": 0.21,
     "filmRoughness": 0.067,
@@ -59,6 +78,13 @@
       "plateCoat": "Blender dermis clear-coat weight on the nail plate.",
       "skinRadius": "Normalized RGB subsurface radii in the P3 Cycles Principled BSDF. The review uses the ratios for the three terminator widths.",
       "skinIOR": "Effective air to epidermis interface. Model in Verdel et al. 2019, https://pmc.ncbi.nlm.nih.gov/articles/PMC6377901/.",
+      "globeCoat": "P3 Cycles Principled BSDF coat weight on the sclera.",
+      "enamelCoat": "P3 Cycles enamel coat weight.",
+      "enamelScatter": "P3 Cycles enamel subsurface weight.",
+      "oralDepth": "Rest-pose frontmost Z of Mouth, Tongue and Enamel in the glTF rig in metres. Use depth from the incisors to estimate how much of a frontal fill reaches the back of the mouth.",
+      "crownHeight": "Lower and upper central incisal edge design heights in the P3 Blender model and measured upper bound of Enamel in the glTF rig, metres.",
+      "tongueCoat": "P3 Cycles tongue coat weight.",
+      "tongueScatter": "P3 Cycles tongue subsurface weight.",
       "eyeIOR": "P3 Cycles cornea material, glass IOR.",
       "skinReturn": "P3 Cycles skin subsurface weight. Retain this share of local diffuse energy in deep creases.",
       "skinGloss": "Specular IOR Level from Her skin in the P3 Cycles study. The Blender neutral value is 0.5. The lower quay setting controls glare in close views.",

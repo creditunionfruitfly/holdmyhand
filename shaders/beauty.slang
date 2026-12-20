@@ -166,7 +166,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
         // The inside normal of a folded cuff can be fully occluded by its
         // outer shell. Treat both sides as cloth in open air there.
-        if (kind==SURFACE_face || hand || kind==SURFACE_enamel || kind==SURFACE_mouth)
+        if (kind==SURFACE_face || hand || kind==SURFACE_enamel || kind==SURFACE_mouth ||
+            kind==SURFACE_tongue || kind==SURFACE_tear)
             visibility = saturate(tint.r);
         tint.rgb = 1;
     }
@@ -197,6 +198,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         colour *= waterTint;
     }
     float3 geometric = unit(i.normal)*(front?1:-1);
+    float normalFootprint = max(length(ddx(geometric)),length(ddy(geometric)));
     float shadow = filteredSun(i.position,geometric);
     [branch] if (outside && !vault) shadow *= mapSun(p,geometric,l);
     float3 direct = shadow*frame.radiance.rgb;
@@ -260,15 +262,32 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 lift = lerp(visibility,1,skinReturn*skinRadius);
         result = colour*(diffuse*lift+direct*scatter/PI) + level*spec;
     } else if (kind==SURFACE_eye || kind==SURFACE_iris) {
+        // An offset catchlight travels with the camera. Reflect both the
+        // narrow source and the broad sky, using the cap normal above the iris.
         float3 r = reflect(-v,n);
         float nv = saturate(dot(n,v));
-        float d = length(r-unit(eyeVector));
+        float3 right = unit(cross(float3(0,1,0),v));
+        float3 axis = unit(eyeVector.z*v + eyeVector.x*right + eyeVector.y*cross(v,right));
         float size = cone(eyeDiameter,eyeVector);
-        float glint = (1-smoothstep(size,size+filmRoughness,d))*eyeWatts;
-        float window = 1-smoothstep(0,spread,length(r-fill));
-        float gloss = specular(n,v,l,s.rough,eyeIOR);
-        float3 rim = colour*(diffuse + direct*saturate(dot(n,l))/PI);
-        result = rim*sqrt(nv) + (glint+window*fillTint*skinGloss+direct*gloss)*nv*nv;
+        float blur = sqrt(squareOf(filmRoughness)+squareOf(normalFootprint));
+        float coneSize = sqrt(size*size+blur*blur);
+        float catchlight = eyeWatts*squareOf(size/coneSize)*exp(-squareOf(length(r-axis)/coneSize));
+        float3 radiance = outside ? localRadiance(r,filmRoughness,false) : ambient;
+        float f0 = squareOf((eyeIOR-1)/(eyeIOR+1));
+        float3 clear = catchlight + radiance*lerp(f0,1,pow5(1-nv));
+        // A finite fill panel supplies a broader secondary reflection.
+        float3 panelDir = outside ? unit(panel) : fill;
+        float disk = outside ? cone(panelWidth,panel) : spread;
+        float window = 1-smoothstep(0,disk,length(r-panelDir));
+        clear += f0*window*(outside ? panelTint*panelPower*panelScale/(PI*dot(panel,panel))
+                                   : fillTint*fillWatts/keyWatts);
+        float3 sunGlint = direct*specular(n,v,l,broaden(s.rough,saturate(normalFootprint)),eyeIOR);
+        float3 base = colour*(diffuse + direct*saturate(dot(n,l))/PI);
+        float film = kind==SURFACE_iris ? 1 : globeCoat;
+        result = base*sqrt(nv) + (clear+sunGlint)*nv*nv*film;
+    } else if (kind==SURFACE_tear) {
+        result = colour*cavity*(diffuse+direct*saturate(dot(n,l))/PI) +
+                 globeCoat*skinLight(n,v,s.rough,outside)*cavity;
     } else if (fibre) {
         result = locks(s,unit(cross(i.normal,i.tangent.xyz)),v,l,diffuse,shadow,escape,sunDepth,dye,outside);
     } else {
@@ -277,8 +296,22 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
         if (kind==SURFACE_mouth) result = colour*cavity*(skyIntensity*pow5(facing)+skyIntensity*skyIntensity);
-        if (kind==SURFACE_enamel) result = colour*cavity*(skyIntensity+facing*facing*skyIntensity+
-                                                    dot(diffuse,float3(1./3))*skinGloss);
+        if (kind==SURFACE_enamel || kind==SURFACE_tongue) {
+            bool tooth = kind==SURFACE_enamel;
+            float wet = tooth ? enamelCoat : tongueCoat;
+            float sss = tooth ? enamelScatter : tongueScatter;
+            float3 open = skyIntensity*(1+facing*facing)+diffuse*skinGloss;
+            float3 lamp = skinLight(n,v,s.rough,outside);
+            float3 bounced = lerp(float3(cavity),1,sss*skinRadius);
+            float arch = saturate((i.uv.x-oralDepth.x)/(oralDepth.z-oralDepth.x));
+            float crown = saturate((i.uv.y-crownHeight.y)/(crownHeight.z-crownHeight.y));
+            float tip = saturate((i.uv.x-oralDepth.x)/(oralDepth.y-oralDepth.x));
+            float lip = tooth ? lerp(sqrt(arch),1,sss)*(1-wet*crown) :
+                                arch*tip*tip*tip;
+            float edge = min(abs(i.uv.y-crownHeight.y),abs(i.uv.y-crownHeight.x));
+            float3 enamel = lerp(colour,skyColour,sss*(1-smoothstep(0,crownHeight.y-crownHeight.x,edge)));
+            result = ((tooth ? enamel : colour)*open*bounced + lamp*(wet*cavity))*lip;
+        }
         if (kind==SURFACE_lash) result = colour*(1+side);
     }
     if (a.detail.w>0) result = colour;
