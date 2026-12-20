@@ -47,6 +47,15 @@ test("the temple takes over on the same bar at every tempo", () => {
   assert.throws(()=>pair(source(),second),/share a clock/);
 });
 
+test("Journey has a seekable room print and a separate bank for the lock", () => {
+  const fx=JSON.parse(readFileSync("audio/sfx/temple.json"));
+  const paris=JSON.parse(readFileSync("audio/sfx/manifest.json"));
+  assert.equal(fx.stereo.frames,2*source().tiers[0].loopLength);
+  assert.deepEqual(fx.mono.clips.map(s=>s.name),["boulder","pendulum","fracture","dart","aperture"]);
+  assert.throws(()=>checkSounds(fx));
+  assert.throws(()=>checkSounds(paris,"temple"));
+});
+
 test("every short mono cue occupies its own range in the bank", () => {
   const bank = JSON.parse(readFileSync("audio/sfx/manifest.json"));
   const [first, second] = bank.mono.clips;

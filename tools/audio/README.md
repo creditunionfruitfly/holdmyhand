@@ -38,6 +38,16 @@ ffmpeg -i assets/audio/paris-run-reeds.wav -af ebur128=peak=true -f null -
 
 The guard reports sample peak in dBFS. The independent fourfold check on the initial nine stems put the loudest true peak at −9.3 dBTP. Loudness uses the 48 kHz tables from [ITU-R BS.1770-5](https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1770-5-202311-I%21%21PDF-E.pdf) and both gates in [EBU Tech 3341](https://tech.ebu.ch/docs/tech/tech3341.pdf#page=5).
 
+## The waterworks
+
+The [Journey cue sheet](../../audio/sfx/temple.json) holds five mono effects and one stereo bed. The bed starts by retaining the Paris room print so a pause after the crossing can seek directly to the same sound field. A soft change of perspective brings up water on both sides. Listen for the uneven clicks of a ratchet, the darker returning hiss under the roof and the release into the last spillway.
+
+- **Boulder** rolls on a broad band of stone noise. The narrow badge taps mark its rotation.
+- **Pendulum** rattles the chains before the displaced air arrives.
+- **Fracture** puts a group of light breaks just ahead of the slab. Listen for the splash below.
+- **Dart** is one bolt from socket to catch, with a short whistle in the middle. Place a voice on every moving projectile.
+- **Aperture** lets a copper tone pass through the lock as the stone replaces the last stretch of paving.
+
 ## Paris movement and ambience
 
 The [second manifest](../../audio/sfx/manifest.json) indexes a mono sound bank for the moving sources. Read one clip at a time. The first and last sample of each range are zero, so seeking never plays a fragment of the adjacent effect. The stereo ambience has its own file.

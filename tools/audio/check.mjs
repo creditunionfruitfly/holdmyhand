@@ -56,9 +56,10 @@ export function checkScore(score = manifest) {
   return rows;
 }
 
-export function checkSounds({ mono, stereo } = JSON.parse(readFileSync("audio/sfx/manifest.json"))) {
+export function checkSounds({ mono, stereo } = JSON.parse(readFileSync("audio/sfx/manifest.json")), stage="paris") {
+  assert(["paris","temple"].includes(stage));
   const load = (record, channels) => {
-    assert(/^paris-[a-z]+\.wav$/.test(record.file));
+    assert(record.file.startsWith(stage+"-") && /^[a-z]+-[a-z]+\.wav$/.test(record.file));
     const bytes = readFileSync(asset + record.file);
     assert.equal(createHash("sha256").update(bytes).digest("hex"),record.sha256,record.file);
     return pcm(bytes, channels);
@@ -96,4 +97,5 @@ if (import.meta.main) {
   pair(manifest,second);
   console.table([...checkScore(),...checkScore(second)]);
   console.log(checkSounds());
+  console.log(checkSounds(JSON.parse(readFileSync("audio/sfx/temple.json")),"temple"));
 }
