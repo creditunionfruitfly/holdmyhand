@@ -17,6 +17,14 @@ export function inspectStem(record, bytes, length) {
   return report;
 }
 
+export function pair(first,second) {
+  assert.equal(first.stage,"paris");
+  assert.equal(second.stage,"temple");
+  const clock = s=>[s.bars,s.beatsPerBar,s.take,s.tiers.map(({id,bpm,bar,loopBegin,loopLength}) =>
+    [id,bpm,bar,loopBegin,loopLength])];
+  assert.deepEqual(clock(second),clock(first),"the two arrangements must share a clock");
+}
+
 export function checkScore(score = manifest) {
   const { bars, beatsPerBar, tiers } = score;
   assert(Number.isInteger(bars) && bars > 0 && Number.isInteger(beatsPerBar) && beatsPerBar > 0);
@@ -35,13 +43,13 @@ export function checkScore(score = manifest) {
     assert(Number.isInteger(bar) && bar * bpm === audio.rate * beatsPerBar * 60, "fractional bar");
     assert.equal(loopBegin, 0, "only unpadded PCM is shipped");
     assert.equal(loopLength,bars * bar);
-    assert.deepEqual(stems.map(x => x.part), ["reeds","strings","pulse"]);
+    assert.deepEqual(stems.map(x => x.part), score.stage==="temple" ? ["hide","brass","copper"] : ["reeds","strings","pulse"]);
     for (const stem of stems) {
       assert.equal(stem.file, [score.stage,id,stem.part].join("-") + ".wav");
       assert(!paths.has(stem.file));
       paths.add(stem.file);
       const { frames, peak, seam, lufs } = inspectStem(stem, readFileSync(asset + stem.file),loopLength);
-      rows.push({ tier:id, part:stem.part, frames, LUFS:lufs.toFixed(2),
+      rows.push({ stage:score.stage, tier:id, part:stem.part, frames, LUFS:lufs.toFixed(2),
         dBFS:peak.toFixed(1), join:seam.toFixed(1) });
     }
   }
@@ -84,6 +92,8 @@ export function checkSounds({ mono, stereo } = JSON.parse(readFileSync("audio/sf
 if (import.meta.main) {
   checkFolder("audio");
   checkFolder("assets/audio");
-  console.table(checkScore());
+  const second=JSON.parse(readFileSync(notes+"temple.json"));
+  pair(manifest,second);
+  console.table([...checkScore(),...checkScore(second)]);
   console.log(checkSounds());
 }

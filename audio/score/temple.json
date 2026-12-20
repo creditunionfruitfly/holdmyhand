@@ -1,0 +1,94 @@
+{
+  "title": "Sous la vanne",
+  "stage": "temple",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "temple-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "hide",
+          "file": "temple-stroll-hide.wav",
+          "lufs": -24.91,
+          "sha256": "e011b038a3bac1f2f778eabf6fc078b4f27fb5687716da052b023ea5f588d4d4"
+        },
+        {
+          "part": "brass",
+          "file": "temple-stroll-brass.wav",
+          "lufs": -24.58,
+          "sha256": "d593b1cbf43c9b3e6960174287c3244dd81fff18d8f1166e52e4ac0cc280bb91"
+        },
+        {
+          "part": "copper",
+          "file": "temple-stroll-copper.wav",
+          "lufs": -31.2,
+          "sha256": "dca45882f6ebbb5d7d862bf32a7b51e7353a4f02154f06c59f430a2b4eaba2b4"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "temple-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "hide",
+          "file": "temple-run-hide.wav",
+          "lufs": -24.89,
+          "sha256": "0f360c0bceed0125639ff49d40036f39bbcfe07b7620c4199d6b768c2f748e85"
+        },
+        {
+          "part": "brass",
+          "file": "temple-run-brass.wav",
+          "lufs": -24.58,
+          "sha256": "5a6da7dcd65b99c6c160d051f67abd4060292f2597d5e649bcf4118e115f99dc"
+        },
+        {
+          "part": "copper",
+          "file": "temple-run-copper.wav",
+          "lufs": -31.2,
+          "sha256": "adaa5ba07fe365c4ff912d2bdad30370a121980787b6a0fcaecb679f6df9cac2"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "temple-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "hide",
+          "file": "temple-rush-hide.wav",
+          "lufs": -24.92,
+          "sha256": "401408fe9c0e355cdd0fc9f8725fb70191635a285965d4673c174db16e5bb960"
+        },
+        {
+          "part": "brass",
+          "file": "temple-rush-brass.wav",
+          "lufs": -24.58,
+          "sha256": "f502ba704b0ada5ea488e777c2f22a4d7e4ee99a2da8089fd83a48332b2fe0fe"
+        },
+        {
+          "part": "copper",
+          "file": "temple-rush-copper.wav",
+          "lufs": -31.2,
+          "sha256": "449a980dee39df068b62975059d98e7b6a2b2be548788cbbcd65dc7151b63662"
+        }
+      ]
+    }
+  ],
+  "_source": "Original MIDI conductor tracks in 3/4. Match the tempo map and 12-bar phrases of Encore un pas so that a change can start on any downbeat. All offsets count stereo frames at the rate in data/audio.json. Integrated LUFS measured on the printed PCM per ITU-R BS.1770-5."
+}
