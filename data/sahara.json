@@ -2,6 +2,12 @@
   "join": [185, 205],
   "sections": [185, 230, 270, 310],
   "finish": 300,
+  "practice": {
+    "start": 1988,
+    "ticks": 1201,
+    "score": 3600,
+    "_source": "Replay 3e912bfa in tests/sim/sahara.cpp at the default seed. Count the remaining simulation ticks after the last lock contact. Reset the streak and points while keeping the current speed."
+  },
   "smoke": {
     "ticks": 3189,
     "score": 9600,
