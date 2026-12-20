@@ -7,7 +7,7 @@
   "engines": { "node": "24.x" },
   "scripts": {
     "check": "node tools/check.mjs && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
-    "character:check": "node tools/stub.mjs",
+    "character:check": "node tools/character/check.mjs",
     "hair:check": "node tools/stub.mjs",
     "stages:check": "node tools/stub.mjs",
     "bake": "node tools/stub.mjs",

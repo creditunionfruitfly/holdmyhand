@@ -37,6 +37,10 @@ The [engine inventory](https://github.com/creditunionfruitfly/raysynapse/blob/05
 - [Slang 2026.24](https://github.com/shader-slang/slang/blob/v2026.24/LICENSE) compiles the shaders as WGSL for WebGPU or DXIL for Direct3D 12. Slang and the DirectX Shader Compiler run at build time.
 - The Windows player links the Windows SDK libraries d3d12, dxgi, dxguid, windowscodecs, ole32 and user32 and uses the Microsoft Visual C++ runtime supplied by the host. The SDK and compiler are external prerequisites.
 
+## Character source data
+
+The two original character rigs use generic MakeHuman hm08 topology, morph data and binding weights from [MPFB data](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The [MakeHuman asset licence](https://static.makehumancommunity.org/about/license.html) is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The hm08 mesh credits Data Collection AB, Joel Palmius and Jonas Hauquier, 2020. The game uses no MPFB plug-in code.
+
 ## Development tools
 
 [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE) (Apache-2.0) drives Chromium for testing. [pngjs](https://github.com/pngjs/pngjs/blob/main/LICENSE) (MIT) reads screenshots. [YAML](https://github.com/eemeli/yaml/blob/main/LICENSE) (ISC) reads repository metadata. RaySynapse's glTF compilers and their dependencies are offline tools. The players include none of these packages or any example game artwork.
