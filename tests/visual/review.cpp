@@ -29,6 +29,54 @@ bool volume(const hair::Guides& groom) {
     return true;
 }
 
+bool features(Review& stage) {
+    const auto& scene = stage.stage.scene;
+    const auto& take = stage.take;
+    const auto& actor = take.her.actor;
+    for (bool right : {false, true}) {
+        for (auto f : {shockFrame, panicFrame, joyFrame, smileFrame}) {
+            stage.place(f, {.right = right}, float(width)/height);
+            for (auto joint : {"eye_L", "eye_R"}) {
+                const auto i = actor.rig.bone(joint);
+                const auto bind = std::ranges::find(actor.rig.bindings, unsigned(i),
+                                                   &engine::animation::Binding::bone);
+                if (bind == actor.rig.bindings.end()) return false;
+                const auto& m = take.her.joint(joint);
+                const vec3 axis = glm::normalize(glm::mat3(m*bind->inverseBind)*vec3(0,0,1));
+                const vec3 target = glm::normalize(take.runner.eyes() - vec3(m[3]));
+                if (!(glm::dot(target,axis) > 1-floorLimit)) return false;
+            }
+            bool leftEye = false, rightEye = false, tongue = false, tooth = false;
+            for (auto i = actor.firstDraw; i < actor.firstDraw + actor.drawCount; ++i) {
+                const auto& draw = scene.draws[i];
+                const auto& name = scene.materials[draw.material].name;
+                if (name != "Iris" && name != "Tongue" && name != "Enamel") continue;
+                for (unsigned j=draw.firstIndex; j<draw.firstIndex+draw.indexCount; ++j) {
+                    const auto id = scene.indices[j];
+                    const auto& v = scene.vertices[id];
+                    if (name == "Enamel") {
+                        if (!(v.uv.x > 0 && v.uv.y > 0)) return false;
+                        tooth = true;
+                        continue;
+                    }
+                    const auto p = actor.rig.vertices.at(id-actor.firstVertex).position;
+                    if (name == "Tongue") {
+                        if (v.uv != glm::vec2(p.z,p.y)) return false;
+                        tongue = true;
+                        continue;
+                    }
+                    if (!(std::abs(glm::length(v.normal)-1) < floorLimit)) return false;
+                    leftEye |= p.x > 0;
+                    rightEye |= p.x < 0;
+                }
+            }
+            if (!(leftEye && rightEye && tongue && tooth)) return false;
+        }
+    }
+    stage.place(0, {}, float(width) / height);
+    return true;
+}
+
 bool contacts(Review& stage) {
     auto& scene = stage.stage.scene;
     const auto palm = [&](std::string_view name) {
@@ -100,6 +148,7 @@ int main(int argc, char** argv) try {
         Review stage(track, argv[1], paris);
         if (!paris && !contacts(stage)) return 13;
         if (!volume(stage.guides)) return 22;
+        if (!paris && !features(stage)) return 23;
         const auto& scene = track.scene;
         if (paris != (stage.quay.sky >= 0) || paris != (stage.field.width > 0)) return 14;
         if (paris) {

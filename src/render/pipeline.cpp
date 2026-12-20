@@ -22,9 +22,11 @@ Program program(std::string_view name) {
     if (name.starts_with("palm-")) return Program::hand;
     if (name.starts_with("forearm-")) return Program::forearm;
     if (name == "Iris") return Program::iris;
-    if (name == "Globe" || name == "Tearline") return Program::eye;
+    if (name == "Globe") return Program::eye;
+    if (name == "Tearline") return Program::tear;
     if (name == "Enamel") return Program::enamel;
-    if (name == "Tongue" || name == "Mouth" || name == "Gingiva") return Program::mouth;
+    if (name == "Tongue") return Program::tongue;
+    if (name == "Mouth" || name == "Gingiva") return Program::mouth;
     if (name == "Sandy blonde") return Program::groom;
     if (name == "Upper lashes") return Program::lash;
     if (name.starts_with("Poplin") || name.starts_with("Runner") || name == "Twill") return Program::fabric;

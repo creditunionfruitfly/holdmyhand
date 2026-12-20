@@ -2,6 +2,7 @@
 #include "hair/cards.hpp"
 #include "visibility.hpp"
 #include "contours.hpp"
+#include "feature.hpp"
 #include "gi/grids.hpp"
 #include "world/paris.hpp"
 #include "world/track.hpp"
@@ -22,6 +23,7 @@ struct Review {
     gi::grid::Environment field;
     rig::Performance take;
     Visibility visibility;
+    FeatureNormals details;
     Contours contours;
     hair::Guides guides;
     hair::Cards cards;
