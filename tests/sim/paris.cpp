@@ -79,6 +79,31 @@ int main() {
     Race tight;
     while (!tight.now.next) tight.step({tight.now.tick >= 94 && tight.now.tick < 106 ? -1. : 0.});
     expect(tight.now.narrow == 1 && tight.now.marks[0].result == Result::nearMiss);
+    for (double side : {-1.,1.}) {
+        Race tap, expected;
+        tap.advance(.5/config::hz,{.tap=side});
+        expect(!tap.now.tick);
+        tap.advance(config::maxFrame,{});
+        expected.step({side});
+        while (expected.now.tick < tap.now.tick) expected.step({});
+        Trace x,y;
+        x.frame(expected.now);
+        y.frame(tap.now);
+        expect(x.hash == y.hash);
+        Race reverse, opposite;
+        reverse.advance(0,{.tap=side});
+        reverse.advance(1./config::hz,{-side});
+        opposite.step({-side});
+        expect(reverse.now.tether.his.x == opposite.now.tether.his.x);
+        Race paused, idle;
+        paused.advance(0,{0,Action::jump,side});
+        paused.release();
+        paused.advance(1./config::hz,{});
+        idle.step({});
+        expect(paused.now.tether.his.x == idle.now.tether.his.x);
+        expect(paused.now.move.kind == Action::stride);
+        expect(opposite.now.tether.his.x != idle.now.tether.his.x);
+    }
     Race stored;
     stored.advance(0, {0,Action::jump});
     stored.advance(1./config::hz, {});

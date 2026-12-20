@@ -19,6 +19,7 @@ enum class Finish { live, lost, won };
 struct Input {
     double steer{};
     Action press{}; // edge, never a held key
+    double tap{};   // a digital direction pressed since the last sample
 };
 struct Motion {
     Action kind{};
@@ -58,6 +59,7 @@ class Race {
     unsigned warned{}, remaining{};
     double fraction{};
     Action queued{};
+    double latched{};
     void act(double delta);
     void check();
     void react();
@@ -69,6 +71,7 @@ public:
     State before, now;
     const bool mirrored;
     explicit Race(std::uint32_t seed = config::seed);
+    void release() { remaining = 0; latched = 0; }
     void step(Input input);
     double advance(double seconds, Input input);
     double alpha() const { return now.finish == Finish::live ? fraction : 1.; }

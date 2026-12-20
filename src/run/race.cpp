@@ -142,6 +142,8 @@ void Race::react() {
 void Race::step(Input input) {
     if (now.finish != Finish::live) return;
     before = now;
+    if (input.steer == 0) input.steer = input.tap != 0 ? input.tap : latched;
+    latched = 0;
     if (input.press != Action::stride) {
         queued = input.press;
         remaining = buffer;
@@ -172,6 +174,10 @@ void Race::step(Input input) {
 }
 
 double Race::advance(double seconds, Input input) {
+    // A press and release may both arrive before the next fixed tick.
+    // Hold the edge until the first step only. Continuous input still
+    // wins on a reversal and remains live over every catch-up tick.
+    if (input.tap != 0 && std::isfinite(input.tap)) latched = input.tap;
     if (input.press != Action::stride) {
         queued = input.press;
         remaining = buffer;
