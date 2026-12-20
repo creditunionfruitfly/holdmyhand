@@ -173,5 +173,12 @@
       "answer": "One crossing later the luminous wake crosses both feet.",
       "glide": "Original blocking keys in course metres. Distant pass, dive, rise over the viaduct, turn in, low pass, final wave and ascent."
     }
+  },
+  "mean": {
+    "Rain": [0.0269438, 0.0364227, 0.0696076],
+    "Tile": [0.1601709, 0.1852744, 0.2474945],
+    "Fin": [0.0064207, 0.0822142, 0.1261745],
+    "Panel": [0.1555433, 0.1335093, 0.1861376],
+    "_source": "Measured by tools/stages/tokyo/surfaces.py on the exported 8-bit textures in linear light with occlusion and one minus metalness applied."
   }
 }

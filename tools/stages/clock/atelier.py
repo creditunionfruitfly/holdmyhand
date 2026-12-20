@@ -31,7 +31,8 @@ def init(key='temple'):
     global asset, finish, traps, course, palette, solid, out
     title, prefix, folder = {
         'temple': ('The Flood Clock', 'Clock ', 'clock'),
-        'sahara': ('The Salt Road', 'Salt ', 'sahara')
+        'sahara': ('The Salt Road', 'Salt ', 'sahara'),
+        'tokyo': ('Electric Rain', 'Rain ', 'tokyo')
     }[key]
     asset = key
     finish, traps = read(key), read('hazards')[key]
