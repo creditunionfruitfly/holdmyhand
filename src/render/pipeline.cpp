@@ -19,7 +19,8 @@ Program program(std::string_view name) {
     if (name == "Glazing") return Program::glazing;
     if (name == "Setts" || name == "Pavers") return Program::paving;
     if (name == "portrait") return Program::face;
-    if (name.starts_with("palm-") || name.starts_with("forearm-")) return Program::hand;
+    if (name.starts_with("palm-")) return Program::hand;
+    if (name.starts_with("forearm-")) return Program::forearm;
     if (name == "Iris") return Program::iris;
     if (name == "Globe" || name == "Tearline") return Program::eye;
     if (name == "Enamel") return Program::enamel;

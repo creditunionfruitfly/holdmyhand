@@ -46,7 +46,7 @@ async function boot() {
   const runtime = await load(device);
   const lookdev = query.has("scene") ? query.get("scene") === "lookdev" : review.enabled;
   const paris = query.get("stage") === "paris";
-  const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack", "sway.pack"]
+  const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack", "hands.pack", "sway.pack"]
     .map(name => "assets/character/" + name);
   if (lookdev) {
     $("p").textContent = paris ? "Loading the riverside and performance…" : "Loading the performance…";

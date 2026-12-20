@@ -34,16 +34,21 @@ bool contacts(Review& stage) {
     const auto palm = [&](std::string_view name) {
         double total = 0;
         unsigned count = 0;
+        bool nail = false, palmar = false, dorsal = false;
         for (const auto& draw : scene.draws) {
             if (scene.materials[draw.material].name != name) continue;
             for (auto j = draw.firstIndex; j < draw.firstIndex + draw.indexCount; ++j) {
                 const auto& v = scene.vertices[scene.indices[j]];
                 const auto code = unsigned(v.color.w);
-                if (code % 0x010101u != 0) return -1.;
-                total += code / double(0xffffff);
+                if (name == "portrait" && (code >> 8)) return -1.;
+                nail |= ((code >> 8) & 255u) == 255;
+                palmar |= (code >> 16) == 255;
+                dorsal |= (code >> 16) == 0;
+                total += (code & 255u) / 255.;
                 ++count;
             }
         }
+        if (name != "portrait" && !(nail && palmar && dorsal)) return -1.;
         return count ? total / count : -1.;
     };
     for (bool right : {false, true}) {
@@ -52,6 +57,7 @@ bool contacts(Review& stage) {
         const double free = palm(right ? "palm-r" : "palm-l");
         std::cout << "contact=" << clasp << " free=" << free << '\n';
         if (!(0 < clasp && clasp < free && free < 1)) return false;
+        if (palm("forearm-l") <= 0 || palm("forearm-r") <= 0 || palm("portrait") <= 0) return false;
     }
     const std::filesystem::path damaged("invalid-visibility.test");
     const auto vertices = stage.take.her.actor.rig.vertices.size() + stage.take.runner.actor.rig.vertices.size();
@@ -60,13 +66,27 @@ bool contacts(Review& stage) {
         std::ofstream(damaged, std::ios::binary).seekp(n - 1).put(0);
         bool rejected = false;
         try {
-            Visibility sample(damaged, stage.take);
+            Visibility sample(damaged, stage.take, damaged);
         } catch (const std::runtime_error&) {
             rejected = true;
         }
         std::filesystem::remove(damaged);
         if (!rejected) return false;
     }
+    // A correct visibility file may be paired with an old or truncated mask.
+    const std::filesystem::path ao("valid-visibility.test");
+    const std::filesystem::path masks("invalid-hands.test");
+    std::ofstream(ao, std::ios::binary).write(Visibility::code.data(), Visibility::code.size())
+         .seekp(expected - 1).put(0);
+    for (auto n : {Visibility::code.size(), vertices * 2 + 8 + 32}) {
+        std::ofstream(masks, std::ios::binary).seekp(n - 1).put(0);
+        try {
+            Visibility sample(ao, stage.take, masks);
+            return false;
+        } catch (const std::runtime_error&) {}
+    }
+    std::filesystem::remove(masks);
+    std::filesystem::remove(ao);
     stage.place(0, {}, float(width) / height);
     return true;
 }
