@@ -185,6 +185,17 @@ const { _source: markerSource, ...cues } = markers;
 header.push(`inline constexpr unsigned cues[]{${Object.values(cues).join(",")}};`);
 header.push("}");
 writeFileSync(`${out}/lookdev.hpp`, header.join("\n") + "\n");
+const fovStops = read("character").camera.vertical_fov_deg;
+const comfort = read("comfort");
+const standard = comfort.standard;
+const [minimum, base, maximum] = fovStops;
+if (!(minimum < base && base < maximum && base === view.fov)) throw Error("Invalid FOV limits");
+header = ["#pragma once", "namespace hmh::lens {"];
+constants("float", { minimum, base, maximum, crop:comfort.crop, pull:standard.camera_motion,
+  bob:standard.head_bob, shake:standard.shake, kick:standard.fov_kick });
+header.push(`inline constexpr bool fringe = ${standard.chromatic_aberration}, shutter = ${standard.motion_blur};`);
+header.push("}");
+writeFileSync(`${out}/comfort.hpp`, header.join("\n") + "\n");
 const { _source: keySource, ...keys } = input.keys;
 const { _source: padSource, ...pad } = input.pad;
 const controls = { keys, pad, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };

@@ -58,7 +58,7 @@ if(NOT EMSCRIPTEN)
     add_executable(bake-contact tools/bake/occlusion.cpp)
     target_link_libraries(bake-contact PRIVATE transport performance)
 endif()
-add_library(review STATIC src/render/review.cpp src/render/live.cpp src/render/visibility.cpp src/render/contact.cpp src/render/iris.cpp src/render/weave.cpp src/render/contours.cpp src/world/track.cpp src/hair/cards.cpp)
+add_library(review STATIC src/render/review.cpp src/render/live.cpp src/render/follower.cpp src/render/visibility.cpp src/render/contact.cpp src/render/iris.cpp src/render/weave.cpp src/render/contours.cpp src/world/track.cpp src/hair/cards.cpp)
 target_link_libraries(review PUBLIC groom simulation promenade transport)
 if(EMSCRIPTEN)
     # Use the same strict SIMD target engine-animation already links.

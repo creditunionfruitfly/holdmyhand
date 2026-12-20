@@ -117,6 +117,9 @@ Hold follow(Performance& take, const run::Pose& pose, bool right) {
     Hold out;
     out.runner.x = float(pose.her - pose.his);
     out.centre = take.grip() + out.runner * .5f;
+    // Lift the live clasp by half a hand breadth. Both shoulders then
+    // solve to the same higher contact, independent of the chosen lens.
+    out.centre.y += config::handWidth * .5f;
     // Solve the shared depth, then the follower's eye position. No bone
     // scales and no post-skin separation of the two fitted hands.
     out.centre.z = lead.upper.position().z - lead.extension(out.centre + grip.her.wrist,grip.extension)
