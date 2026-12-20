@@ -35,7 +35,7 @@ execute_process(COMMAND "${NODE}" tools/configure.mjs "${generated}" "${HMH_GPU_
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
 add_library(simulation STATIC src/core/simulation.cpp src/rig/tether.cpp src/run/race.cpp src/run/pose.cpp)
 target_include_directories(simulation PUBLIC src "${generated}")
-add_library(performance STATIC src/rig/performance.cpp src/character/clasp.cpp)
+add_library(performance STATIC src/rig/performance.cpp src/rig/hold.cpp src/character/clasp.cpp)
 target_include_directories(performance PUBLIC src "${generated}")
 target_link_libraries(performance PUBLIC engine::animation)
 add_library(transport STATIC src/render/gi/bvh.cpp src/render/gi/trace.cpp src/render/gi/project.cpp
