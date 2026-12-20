@@ -269,5 +269,33 @@
       "tension": "Retain seven tenths of the one-link streamer length on the warm secondary tails at a low sail. Leave the centre clear."
     },
     "tension": 0.7
+  },
+  "field": {
+    "start": [-3.75, 0.1, 180],
+    "steps": [1.25, 1.25, 2],
+    "counts": [7, 4, 64],
+    "capture": [0, 1.65, 247],
+    "columns": [1135, 1400],
+    "spare": [294, 450],
+    "skyTop": [0.085, 0.27, 0.59],
+    "skyBase": [1.44, 0.98, 0.56],
+    "dust": [0.82, 0.48, 0.19],
+    "sun": [0.45, 0.42, -0.8],
+    "direct": [4.2, 3.024, 1.932],
+    "bias": 2,
+    "_source": {
+      "start": "Extend the Flood Clock lateral reach and first probe height. Start a bay before the first visible sand.",
+      "steps": "Twice the quay pitch across the track and up the body. Sample every two metres along the course, covering the finish and the far side of the second seam.",
+      "counts": "Seven stations across the two hand links and shoulders. Four levels clear the jump. A double row of 64 stations fills the two unused spans in tile 2. A third row fits next to the road mips on tile 10.",
+      "capture": "Camera height in run.json, on the line opposite the near palm at the centre of the spring in grove.crowns.",
+      "columns": "Inspected paris-light.pack 1207bc52 and temple-light.pack c3437c52, region after the ninth Flood Clock band and after the four roughness captures. Rows 0 through 55 at columns 1135–1262 and 1400–1463 match column 460 on all four lanes. Check at load.",
+      "spare": "Paris grid tile 10. First spare column after the narrow road reduction at x 293, first row after the three 150-receiver L2 bands. Leave the last two rows clear of the three Salt Road bands and the GGX patch.",
+      "skyTop": "Original linear cobalt swatch from the Salt Road dossier. Deep blue above the pale boundary layer.",
+      "skyBase": "Original airborne sand swatch above the horizon. Keep the dome under the quay sky exposure and warm the near-horizon indirect return.",
+      "dust": "Original amber aureole near the sun. Fourth power of the squared cosine to halve the first lobe width twice.",
+      "sun": "Measured direction from the three-view Salt Road Cycles study at the first roller, middle band and finish. Right, up, backward in the player axes. Use the same unit vector in the visibility bake and both players.",
+      "direct": "Original low-sun study. Scale the Cycles key of 7 by three fifths to keep warm sand and Her cuff in the existing Paris exposure. Channel ratios of 0.72 and 0.46 mirror the Scarp and Cane pigments at grazing light.",
+      "bias": "Paris and Flood Clock signed half encoding. Check each component before casting."
+    }
   }
 }
