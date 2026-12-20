@@ -533,7 +533,7 @@ holdmyhand/
 
 ## Getting started
 
-P1 provides these commands. The asset, character, hair, stage, bake, audio and performance stubs print `not implemented yet`. Install Git LFS first and fetch only the paths you work on. Blender is needed for authoring and exports. Code builds consume the compiled assets.
+P1 introduced these commands. The P3 tools now operate on the compiled character, Paris and audio files. Install Git LFS first and fetch only the paths you work on. Blender is needed for authoring and exports. Code builds consume the compiled assets.
 
 ```bash
 GIT_LFS_SKIP_SMUDGE=1 git clone --recurse-submodules https://github.com/creditunionfruitfly/holdmyhand.git
@@ -564,7 +564,8 @@ pnpm hair:check             # groom file: guides, lengths, roots, weights
 pnpm stages:check           # stage exports: collision, hazards, grids, dossiers, licenses
 pnpm bake --stage 1         # each chunk's probe grid, traced by the native bake tool, into the stage pack
 pnpm audio:check            # stems, loop points, loudness, sidecars
-pnpm assets --tier playtest # art/ and audio/ into assets/ (or --tier full)
+pnpm assets --tier playtest # verify player files and write out/assets/playtest.json
+pnpm assets --tier full     # also assemble out/assets/stage-1-full.pack
 pnpm smoke                  # headless Chromium on SwiftShader against the web build
 pnpm smoke:live             # the same smoke test against the live site
 pnpm smoke --build windows  # on the owner's GPU machine: the Windows player's autoplay
@@ -610,6 +611,8 @@ The deploy job runs in the `github-pages` environment with at least `pages: writ
 **Release assets.** Each file attached to a release must be under 2 GiB, and GitHub limits neither a release's total size nor its download bandwidth ([GitHub Docs](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)). The Windows player and full-resolution packs ship there, one asset per stage pack.
 
 **Git LFS.** `.gitattributes` routes binaries (`.pack`, `.rig`, `.hair.bin`, `.png`, `.jpg`, `.exr`, `.blend`, `.wav`, `.m4a`) to Git LFS. GitHub Free includes 10 GiB of LFS bandwidth a month, downloads by Actions count against the repository owner's bandwidth, and without a payment method, going over disables Git LFS until the next month ([GitHub Docs](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)). Workflows therefore fetch only `assets/**` (`git lfs pull --include`), never the `art/` and `audio/` sources, and restore `.git/lfs` from `actions/cache` first, so each object downloads once.
+
+**Player files.** Author the [character](tools/character/README.md), [Paris](tools/stages/README.md), [light field](tools/bake/README.md) and [sound](tools/audio/README.md) offline. Check in compiled LFS files and their provenance. Both players use only paths in `data/distribution.json`. After reviewing a new export, run `pnpm assets --tier full --record` and inspect the digest changes before running `pnpm check`. Packaging rejects a missing, stale or unresolved file. To inspect native textures on Windows, save a copy of the extracted player’s `assets/stages/paris.pack` and replace that file with the release’s `stage-1-full.pack`.
 
 **Pages limits.** Published sites may be no larger than 1 GB, deployments time out after 10 minutes, and bandwidth has a soft limit of 100 GB a month ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). Pages builds use `pnpm assets --tier playtest`; full-resolution packs come from `--tier full` and go to release assets. The slice keeps two snapshots: `/m0/` at the end of P1 and `/m1/` (`v0.1.0`) at the end of P5.
 
