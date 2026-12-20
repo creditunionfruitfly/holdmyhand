@@ -63,3 +63,42 @@ test("a second face on a bridge stone is detected even across a material seam", 
   checkSpan(bytes,0,6,3,3,seen);
   assert.equal(seen.size,2);
 });
+
+test("the native stage keeps every lower level and all playtest geometry", async () => {
+  const { fullStage, extension } = await import("../../tools/stages/detail.mjs");
+  const playtest = readFileSync("assets/stages/paris.pack");
+  const extra = readFileSync(extension);
+  const records = (bytes, full) => {
+    const levels = [];
+    checkPack(bytes, placements, { full, visit: info => levels.push(info) });
+    return levels;
+  };
+  const bytes = fullStage(playtest, extra);
+  const base = records(playtest, false), complete = records(bytes, true);
+  const start = base[0].header;
+  assert(bytes.subarray(0, start).equals(playtest.subarray(0, start)));
+  for (const [i, first] of base.entries()) {
+    const next = complete[i];
+    assert.equal(next.name, first.name);
+    const length = first.end - first.header - 16;
+    assert(bytes.subarray(next.end - length, next.end).equals(playtest.subarray(first.header+16, first.end)));
+    assert.equal(next.levels, first.levels + Number(first.upgrade));
+  }
+  const upgraded = complete.filter(image => image.upgrade);
+  const { materials, textures } = read("paris");
+  assert.equal(upgraded.length, 1 + textures.nativeSurfaces.length * 3);
+  for (const surface of materials) {
+    if (!surface.tile) continue;
+    for (const [kind, path] of surface.maps) {
+      const nativeWidth = Number(path.match(/^(\d+)k\//)[1]) * textures.kitSide;
+      assert.equal(complete.find(image => image.name === surface.id + "-" + kind).w, nativeWidth);
+    }
+  }
+  const parent = base.find(item => item.upgrade);
+  playtest[parent.end - 1] ^= 1;
+  assert.throws(() => fullStage(playtest, extra), /stale Paris layers/);
+  playtest[parent.end - 1] ^= 1;
+  extra[extra.length - 1] ^= 1;
+  assert.throws(() => fullStage(playtest, extra), /damaged Paris layers/);
+  assert.throws(() => fullStage(playtest, extra.subarray(0, -1)), /damaged Paris layers/);
+});

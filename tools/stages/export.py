@@ -26,6 +26,10 @@ texels = dome.reshape(side // 4, 2, side, 2, 4).mean((1, 3))
 texels[:, :, :3] /= settings['skyRange']
 assert np.isfinite(texels).all() and texels.min() >= 0 and texels.max() <= np.finfo('e').max
 texels.tofile(out / 'sky.f32')
+# The native Windows pack adds one level above the shared sky chain.
+dome[:, :, :3] /= settings['skyRange']
+assert np.isfinite(dome).all() and dome.min() >= 0 and dome.max() <= np.finfo('e').max
+dome.astype('<f2').tofile(out / 'sky-native.f16')
 bpy.data.images.remove(image)
 for obj in bpy.context.scene.objects:
     assert obj.matrix_world.determinant() > 0, obj.name

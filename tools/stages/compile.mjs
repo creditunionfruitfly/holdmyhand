@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { mkdirSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { compileScene } from "../../extern/raysynapse/engine/assets/gltf.mjs";
-import { radiance } from "../../extern/raysynapse/engine/assets/textures.mjs";
+import { extension, topLevels, fullStage } from "./detail.mjs";
+import { radiance, texture, transcoder } from "../../extern/raysynapse/engine/assets/textures.mjs";
 import { inspect, inputFile } from "./library.mjs";
 
 const work = resolve("out/stages");
@@ -19,19 +20,37 @@ const tool = join(base, "bin", process.platform === "win32" ? "basisu.exe" : "ba
 const cache = join(work, "cache");
 mkdirSync(cache, { recursive: true });
 
-function encode(id, kind) {
+function encode(id, kind, native = false) {
   const alpha = kind === "canopy";
   const source = alpha ? "art/stages/paris/canopy.png"
     : id === "Impressions" ? "art/stages/paris/editions.png" : inputFile(id, kind);
   const filter = kind === "nor_gl" ? ["-normal_map", "-mip_renorm"]
     : kind === "Diffuse" || alpha ? ["-mip_srgb"] : ["-linear"];
-  const side = String(id === "cobblestone_pavement" || alpha ? textures.closeSide : textures.kitSide);
+  const side = String(native || id === "cobblestone_pavement" || alpha ? textures.closeSide : textures.kitSide);
   const args = ["-ktx2", "-uastc", "-mipmap", ...(alpha ? [] : ["-no_alpha"]), ...filter,
     "-resample", side, side, "-max_threads", "1"];
   const key = createHash("sha256").update(readFileSync(source)).update(JSON.stringify(args)).digest("hex");
   const dest = join(cache, key + ".ktx2");
   if (!existsSync(dest)) execFileSync(tool, [...args, "-file", source, "-output_file", dest]);
   return new Uint8Array(readFileSync(dest));
+}
+
+if (process.argv.includes("--native")) {
+  const scene = readFileSync("assets/stages/paris.pack");
+  const basis = await transcoder(basisDirectory);
+  const bytes = topLevels(scene, ({ name, sky, format, w, h }) => {
+    if (sky) return readFileSync(join(work, "sky-native.f16"));
+    const [id, kind] = name.split("-");
+    const image = texture(basis, {
+      getImage: () => encode(id, kind, true), getMimeType: () => "image/ktx2",
+    }, kind === "Diffuse");
+    assert.deepEqual([image.width, image.height, image.format], [w * 2, h * 2, format]);
+    return image.mips[0];
+  });
+  const full = fullStage(scene, bytes);
+  writeFileSync(extension, bytes);
+  console.log("Native levels", bytes.length, "bytes. Full stage", full.length, "bytes.");
+  process.exit(0);
 }
 
 if (process.argv.includes("--cache")) {

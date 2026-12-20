@@ -22,3 +22,17 @@ pnpm stages:check
 The seven bookstalls share a sheet of original prints and bindings. Edit `art/stages/paris/editions.svg` and rasterize it to the adjacent opaque sRGB PNG at native size. The SVG contains the lettering as paths. The player uses only the compiled `Editions-Diffuse` mip chain. Keep UVs inside the gutters in `data/paris.json`. A moved edge or a missing binding fails `pnpm stages:check`. Recalculate the mean linear RGB in `data/daylight.json` after changing the palette and run `pnpm bake --stage 1` after changing static geometry.
 
 The pack includes sRGB albedo, linear normals and material channels, a cutout canopy and a half-float sky. The radiance scale lives in [paris.json](../../data/paris.json). Every image contains its full mip chain. Only the player pack belongs in the distribution.
+
+## Native Windows textures
+
+The Paris release adds one level at the top of seven mip chains. The **Pavers** and **Lutetian stone** materials use the 2048-pixel original colour, normal and packed surface maps. The sky uses the 4096-pixel upper hemisphere. The other authored tiles already run at source resolution. All lower levels, UVs, geometry, collisions and the separate light field stay the same.
+
+After exporting the Blender scene and building the normal playtest pack, run
+
+```sh
+node tools/stages/compile.mjs --native
+node tools/stages/detail.mjs
+pnpm stages:check
+```
+
+The exporter writes the original hemisphere to `out/stages/sky-native.f16`. The compiler transcodes the six stone maps and stores only the new levels in `assets/stages/paris-detail-full.pack`. This is an assembly input. It starts with `HMHMIP01`, then SHA-256 digests of the selected parent records and of the payload. The levels follow the order of the playtest images. The full stage assembled with `fullStage()` is a standard RaySynapse scene. The player loads it as `assets/stages/paris.pack` beside the existing `paris-light.pack`. Keep the playtest copy if you plan to switch back.

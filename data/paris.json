@@ -73,10 +73,12 @@
     "closeSide": 2048,
     "kitSide": 1024,
     "skySide": 2048,
+    "nativeSurfaces": ["cobblestone_floor_08", "white_sandstone_blocks_02"],
     "skyRange": 4,
     "_source": {
       "closeSide": "Use native 2K tiles under the eye camera for the 2.5 m setts.",
       "kitSide": "Use the same 1024 base dimension as the P3 actor maps for other surfaces.",
+      "nativeSurfaces": "Both tiles have 2048-pixel source maps in the material catalogue and a 1024-pixel playtest base. Full packs add the original 2K level. The eye-level pavement and foliage already use their native sizes.",
       "skySide": "Half the source EXR width. Each output texel integrates a 2 by 2 block from the upper hemisphere.",
       "skyRange": "The measured brightest pixel has a linear red value of 127975.195, near twice the 65504 limit of FP16. Two binary stops leave one stop of headroom."
     }
