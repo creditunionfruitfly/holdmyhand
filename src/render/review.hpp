@@ -41,6 +41,8 @@ struct Review {
     glm::vec3 grip{};
     Review(Track& track, const std::filesystem::path& folder, bool paris);
     void stationary();
-    engine::render::Perspective place(double frame, const ReviewOptions& options, float aspect);
+    engine::render::Perspective place(double frame, const ReviewOptions& options, float aspect,
+                                      hair::Dispatch send = nullptr);
+    void finish();
 };
 } // namespace hmh

@@ -43,6 +43,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME review-views COMMAND review-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(dispatch-tests visual/dispatch.cpp)
+target_link_libraries(dispatch-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(dispatch-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME separate-groom COMMAND dispatch-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(contour-tests visual/contours.cpp)
 target_link_libraries(contour-tests PRIVATE review)
 if(EMSCRIPTEN)

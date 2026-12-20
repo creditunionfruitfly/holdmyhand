@@ -280,6 +280,7 @@ Cards::Cards(Scene& scene, const Guides& groom, unsigned headNode)
         strip(scene, start, crownSteps + 1);
         start += 2 * (crownSteps + 1);
     }
+    count = start - vertex;
     scene.vertices.resize(start);
     scene.draws.push_back({headNode, material, first, unsigned(scene.indices.size() - first), {}, {}});
 }

@@ -1,6 +1,8 @@
 #pragma once
 #include "groom.hpp"
 #include <memory>
+#include <span>
+#include <stdexcept>
 #include "rig/performance.hpp"
 
 namespace hmh::hair {
@@ -36,6 +38,16 @@ public:
     explicit Guides(const std::filesystem::path& file, unsigned stride = cfg::guideStride);
     const glm::mat4& scalp() const { return last.head; }
     void load(const std::filesystem::path& path);
+    // An isolated renderer receives the solved points, including any
+    // subframe interpolation. Never mix them with another motion source.
+    void restore(const glm::mat4& head, std::span<const Strand> controls) {
+        if (controls.size() != size() || recording || tick >= 0)
+            throw std::logic_error("Unexpected external groom pose");
+        last.head = head;
+        for (unsigned i = 0; i < size(); ++i)
+            curves[i].current = controls[i];
+        blend = 1;
+    }
     void seek(rig::Performance& take, double frame, bool rightHand);
     std::size_t size() const { return curves.size(); }
     // All guide roots first, then the exposed temple bindings.
@@ -43,7 +55,7 @@ public:
     const Strand& rest(unsigned i) const { return curves[i].rest; }
     glm::vec3 point(unsigned i, unsigned k) const {
         const auto& s = curves[i];
-        if (recording) return s.current[k];
+        if (recording || blend == 1) return s.current[k];
         return glm::mix(s.previous[k], s.current[k], blend);
     }
 };
