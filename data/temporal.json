@@ -1,0 +1,15 @@
+{
+  "preroll": 129,
+  "first": 145,
+  "last": 182,
+  "regions": {
+    "expression": [541, 213, 76, 71],
+    "head": [489, 159, 213, 192],
+    "grip": [518, 532, 239, 163],
+    "railing": [777, 245, 310, 150],
+    "facade": [212, 115, 200, 308],
+    "canvas": [1, 1, 1278, 718],
+    "_source": "Pixel rectangles measured on the 1280 × 720 left-hand Paris look-back at frame 166. Left, top, width, height. Keep the outermost pixel out of spatial error statistics."
+  },
+  "_source": "P3 look-back study on bba8cbb. Start just before the previous left-foot plant at frame 131. Score frames 145–182, one full step around the shock cue including endpoints."
+}
