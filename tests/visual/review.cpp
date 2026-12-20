@@ -17,6 +17,10 @@ bool volume(const hair::Guides& groom) {
         bool shaded=false;
         for (unsigned i=0;i<groom.size();++i) {
             const auto p=groom.point(i,hair::cfg::points/2);
+            for (unsigned j=0;j<hair::cfg::points;++j) {
+                const auto point=groom.point(i,j);
+                if (field.visibility(i,j)!=field.visibility(point)) return false;
+            }
             const auto escape=field.visibility(p);
             const auto front=field.visibility(p+studio::span*d).x;
             const auto back=field.visibility(p-studio::span*d).x;
@@ -216,6 +220,7 @@ int main(int argc, char** argv) try {
         const auto& hairDraw=scene.draws.back();
         for (unsigned i=hairDraw.firstIndex; i<hairDraw.firstIndex+hairDraw.indexCount; ++i) {
             const auto& v=scene.vertices[scene.indices[i]];
+            if (!(v.uv.x>0 && v.uv.x<1 && v.uv.y>0 && v.uv.y<1)) return 25;
             if (!std::isfinite(glm::length(v.tangent)) || glm::any(glm::lessThan(v.position,hairDraw.minimum))
                 || glm::any(glm::greaterThan(v.position,hairDraw.maximum))) return 21;
         }

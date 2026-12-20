@@ -45,7 +45,7 @@ void Visibility::apply(engine::render::Scene& scene, double frame, bool right) c
         // Preserve the iris and sclera colours and the previous XYZ position.
         // R is visibility, G is the nail plate, B is the palmar surface.
         if (v.color.w == 0xffffff) {
-            const unsigned occlusion = unsigned(std::round(a[i] + (b[i] - a[i]) * t));
+            const unsigned occlusion = unsigned(double(a[i] + (b[i] - a[i]) * t) + .5);
             v.color.w = float(occlusion | (finish[i][0] << 8) | (finish[i][1] << 16));
         }
     }
