@@ -206,6 +206,24 @@ header.push("}");
 writeFileSync(`${out}/comfort.hpp`, header.join("\n") + "\n");
 const { _source: keySource, ...keys } = input.keys;
 const { _source: padSource, ...pad } = input.pad;
+const commands = Object.keys(keys);
+const list = xs=>xs.map(x=>JSON.stringify(x)).join(",");
+if (commands.some(id=>!strings.bindings[id] || !keys[id].length || !Number.isInteger(pad[id]) ||
+    pad[id]<0 || pad[id]>=input.buttons.length)) throw Error("Incomplete native controls");
+const asciiButtons = input.buttons.map(b=>({"←":"Left","→":"Right","↑":"Up","↓":"Down"}[b]??b));
+header=["#pragma once","#include <array>", "namespace hmh::input {",
+  "enum class Command { "+commands.join(", ")+", none };",
+  "inline constexpr const char* titles[]{"+list(commands.map(id=>strings.bindings[id]))+"};",
+  "inline constexpr const char* buttons[]{"+list(asciiButtons)+"};",
+  "inline constexpr unsigned defaults[]{"+commands.map(id=>pad[id]).join(",")+"};",
+  "struct Slot { Command command; const char* name; };",
+  "inline constexpr Slot slots[]{"];
+for(const id of commands)
+  for(const code of keys[id]) header.push(`    {Command::${id}, "${code}"},`);
+header.push("};");
+constants("int",{dead:input.stick.dead,range:input.stick.range});
+header.push("}");
+writeFileSync(`${out}/commands.hpp`,header.join("\n")+"\n");
 const controls = { keys, pad, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
 const { _source: standardNotes, ...normal } = standard;
 const { _source: stillNotes, ...reduced } = comfort.reduced_motion;

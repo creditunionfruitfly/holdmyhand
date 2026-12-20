@@ -25,6 +25,13 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS sim/paris.hash)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/sim/paris.hash" paris_golden)
 target_compile_definitions(race-tests PRIVATE PARIS_GOLDEN=0x${paris_golden}u)
 
+add_executable(controls-tests unit/controls.cpp)
+target_link_libraries(controls-tests PRIVATE controls)
+if(EMSCRIPTEN)
+    target_link_options(controls-tests PRIVATE -sENVIRONMENT=node)
+endif()
+add_test(NAME control-bindings COMMAND controls-tests)
+
 add_executable(pull-tests sim/pull.cpp)
 target_link_libraries(pull-tests PRIVATE simulation)
 if(EMSCRIPTEN)
