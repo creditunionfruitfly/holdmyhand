@@ -189,10 +189,13 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     static_assert(roadLength>=unsigned(sahara::finishFrame+1+
                   run::rules::hearts*(sahara::hold+sahara::release))*stride);
     const bool arid=race.desert && rig::course(pose.course).metres>=sahara::start;
-    tier = race.now.tier()+(scoreCount(crossed,arid)-1)*paceCount;
+    static_assert(cityLength>=unsigned(tokyo::finishFrame+1+
+                  run::rules::hearts*(sahara::hold+sahara::release))*stride);
+    const bool city=race.city && rig::course(pose.course).metres>=tokyo::start;
+    tier = race.now.tier()+(scoreCount(crossed,arid,city)-1)*paceCount;
     const auto start = history.size();
     contacts(race, pose);
-    levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert));
+    levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert,race.city));
     // Keep the last response on the effects fader. The player can
     // finish at any tempo, even just after losing a heart. Let the
     // bed settle and end the output on the actual final sample.
