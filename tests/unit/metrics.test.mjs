@@ -92,3 +92,32 @@ test("Journey measures the intervals straddling both sides of the sweep",()=>{
   assert.throws(()=>crossing(frames.slice(0,sweep.count),report),/Incomplete/);
   assert.match(markdown({scene:"journey",report,sweep}),/Transition in ms/);
 });
+
+test("a late frame at the dial does not disappear into the earlier crossing",()=>{
+  const {smoke,join,finish}=read("sahara");
+  const {takeSpeed,rampSteps,cadence}=read("performance").course;
+  const {hz,paris}=read("run"),{placements,temple,sahara}=read("hazards");
+  const gates=placements.length+temple.crossings.length+sahara.crossings.length;
+  const at=m=>hz*(m/takeSpeed+rampSteps/(2*cadence));
+  const step=at(finish)/smoke.ticks;
+  let ms=0;
+  const rows=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=(i+1)*step;
+    const slow=join.some(m=>at(m)>i*step && at(m)<=tick);
+    ms+=1000/hz*(slow?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const head="D3D12 adapter=Test device tracing=false\r\nSahara window=1280x720\r\n";
+  const text=head+rows.join("\n")+"\nSahara complete ticks="+smoke.ticks+" passed="+gates+
+    " hearts="+paris.hearts+" score="+smoke.score+" hand=right";
+  assert.throws(()=>windowsResult(text,"balanced","journey"),/finish/);
+  const {frames}=windowsResult(text,"balanced","sahara");
+  assert.throws(()=>summarize(frames,"journey"),/Invalid frame/);
+  const report=summarize(frames,"sahara");
+  const sweep=crossing(frames,report),dial=crossing(frames,report,true);
+  assert.equal(sweep.long,0);
+  assert.equal(dial.long,2);
+  assert.deepEqual([dial.start,dial.end],join);
+  const doc=markdown({scene:"sahara",report,sweep,dial});
+  assert.equal(doc.match(/Transition in ms/g).length,2);
+});

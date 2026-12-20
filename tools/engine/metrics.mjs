@@ -27,10 +27,13 @@ const {takeSpeed,cadence,rampSteps}=read("performance").course;
 const {chunk_m}=read("stages");
 const {hz}=read("run");
 const at=chunk=>hz*(chunk*chunk_m/takeSpeed+rampSteps/(2*cadence));
-const [entry,leave]=join.map(at);
-const done=Math.ceil(at(finish));
+const lock=join.map(n=>n*chunk_m);
+const sand=read("sahara");
+const done=Math.ceil(at(finish)), arch=Math.ceil(at(sand.finish/chunk_m));
 
-export function crossing(frames,report) {
+export function crossing(frames,report,desert=false) {
+  const [start,end]=desert?sand.join:lock;
+  const entry=at(start/chunk_m), leave=at(end/chunk_m);
   // Include both straddling intervals. A pause just as the new set
   // becomes visible should never disappear at a sample boundary.
   const i=frames.findIndex(r=>r.tick>=entry);
@@ -39,9 +42,9 @@ export function crossing(frames,report) {
   const span=frames.slice(i-1,j+1);
   const limit=budget.longMultiple*report.data.delivery[0];
   const intervals=span.slice(1).map((s,k)=>s.ms-span[k].ms);
-  const stats=summarize(span,"journey");
+  const stats=summarize(span,desert?"sahara":"journey");
   const long=intervals.filter(t=>t>limit).length;
-  return {start:join[0]*chunk_m,end:join[1]*chunk_m,limit,worst:Math.max(...intervals),
+  return {start,end,limit,worst:Math.max(...intervals),
     ...stats,long,perMinute:long*60000/stats.elapsed};
 }
 
@@ -50,7 +53,7 @@ export function summarize(frames,scene="lookdev") {
   const intervals = [];
   for (const [i,s] of frames.entries()) {
     assert(s.cpu.length === cpuPasses.length && s.passes.length === webPasses.length && s.gpu > 0);
-    assert(s.tick > 0 && Number.isFinite(s.ms) && s.tick <= (scene==="journey"?done:last), "Invalid frame");
+    assert(s.tick > 0 && Number.isFinite(s.ms) && s.tick <= (scene==="sahara"?arch:scene==="journey"?done:last), "Invalid frame");
     if (i===0) continue;
     assert(s.ms > frames[i-1].ms && s.tick >= frames[i-1].tick, "Frame order");
     intervals.push(s.ms-frames[i-1].ms);
@@ -71,17 +74,17 @@ export function summarize(frames,scene="lookdev") {
 }
 
 export function windowsResult(output,quality,scene="play") {
-  const journey=scene==="journey";
-  const route=journey?"Journey":"Paris";
-  const {smoke}=journey?read("world"):read("run").paris;
+  const desert=scene==="sahara", journey=desert || scene==="journey";
+  const route=desert?"Sahara":journey?"Journey":"Paris";
+  const {smoke}=desert?sand:journey?read("world"):read("run").paris;
   const adapter = output.match(/^D3D12 adapter=(.+) tracing=false/m)?.[1];
   const name = hardware({adapter,isFallbackAdapter:false}); // D3D12 skips software devices.
   let viewport;
   if(quality){
-    const match=output.match(journey?/^Journey window=(\d+)x(\d+)$/m:/^Paris window=(\d+)x(\d+)$/m);
+    const match=output.match(new RegExp("^"+route+" window=(\\d+)x(\\d+)$","m"));
     const {hearts}=read("run").paris;
-    const {placements,temple}=read("hazards");
-    const crossings=placements.length+(journey?temple.crossings.length:0);
+    const {placements,temple,sahara}=read("hazards");
+    const crossings=placements.length+(journey?temple.crossings.length:0)+(desert?sahara.crossings.length:0);
     assert(match && output.includes(route+" complete ticks="+smoke.ticks+" passed="+crossings+
       " hearts="+hearts+" score="+smoke.score+" hand="),"Missing "+route+" finish");
     const w=Number(match[1]),h=Number(match[2]);
@@ -105,11 +108,11 @@ export function markdown(entry) {
   const overview = r.within ? "GPU and submission passed." : gpu ? "Only GPU passed." :
     r.data.submit[1] <= budget.submission95 ? "Only submission passed." : "GPU and submission missed their budgets.";
   const view = build==="windows" ? "Direct3D 12, serialized" : "WebGPU, asynchronous";
-  const scene = ["play","journey"].includes(entry.scene) ? "live run" : "scripted take";
+  const scene = ["play","journey","sahara"].includes(entry.scene) ? "live run" : "scripted take";
   const mode = audio ? "sound enabled" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
   return [
-    "## "+(entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
+    "## "+(entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
     "",
     [commit,view,adapter,machine,width+"×"+height,scene,entry.quality??"cinematic",mode].join(" · "),
     "",
@@ -120,16 +123,16 @@ export function markdown(entry) {
     "| --- | ---: | ---: | ---: |",
     ...Object.entries(r.data).map(row),
     "",
-    ...(entry.sweep ? [
-      "From "+entry.sweep.start+" to "+entry.sweep.end+" m the transition ran at "+entry.sweep.fps.toFixed(1)+
-      " fps. The worst interval was "+entry.sweep.worst.toFixed(2)+" ms. "+
-      entry.sweep.long+" exceeded twice the full run median ("+entry.sweep.limit.toFixed(2)+" ms).",
+    ...[entry.sweep,entry.dial].filter(Boolean).flatMap(sweep=>[
+      "From "+sweep.start+" to "+sweep.end+" m the transition ran at "+sweep.fps.toFixed(1)+
+      " fps. The worst interval was "+sweep.worst.toFixed(2)+" ms. "+
+      sweep.long+" exceeded twice the full run median ("+sweep.limit.toFixed(2)+" ms).",
       "",
       "| Transition in ms | p50 | p95 | p99 |",
       "| --- | ---: | ---: | ---: |",
-      ...Object.entries(entry.sweep.data).map(row),
+      ...Object.entries(sweep.data).map(row),
       ""
-    ] : []),
+    ]),
     ...(r.data.worker ? ["The worker builds the groom in parallel. The locks row measures main-thread dispatch and final wait. The worker interval overlaps body deformation.", ""] : []),
     "The intervals measure calls to draw the moving picture. GPU passes may overlap. " +
       "Static light probes load from the bake. The run has no live probe solves.",
