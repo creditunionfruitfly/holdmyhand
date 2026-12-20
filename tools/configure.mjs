@@ -426,6 +426,49 @@ function saharaConfig() {
 }
 saharaConfig();
 
+// Tokyo's emergency walkways are level with the canyon. The train is
+// separate. Contact is with hanging cloth, never with the train itself.
+function tokyoConfig() {
+  const {join:[start,end],finish:last,sections}=read("tokyo");
+  const {tokyo:{crossings,...sizes},play:{radius,warnings},sahara}=read("hazards");
+  const {takeSpeed,cadence,rampSteps,dodgeMetres}=performance.course;
+  const station=z=>run.hz*(z/takeSpeed+rampSteps/(2*cadence));
+  const kinds=["arcade","cans","awning","vend","crowd","whisker","wake"];
+  const prior=sahara.crossings.at(-1);
+  const clear=prior[1]+(tether.link_m+sahara.stoneRadius)/(1+barrel.rollFraction);
+  if (!(start===sections[0] && start>clear && end-start===2*chunk_m && end<sections[1] &&
+        sections.every((v,i)=>Number.isFinite(v) && v>(sections[i-1]??0)) &&
+        last>sections.at(-2) && last+chunk_m===sections.at(-1) &&
+        sizes.underside===sahara.clothLow && sizes.bandDepth===sahara.wetDepth &&
+        crossings.length===placements.length && kinds.every(kind=>crossings.some(c=>c[0]===kind))))
+    throw Error("Invalid route through Tokyo");
+  header=["#pragma once",'#include "play.hpp"',"namespace hmh::tokyo {",
+    "enum class Hazard { "+kinds.join(", ")+" };",
+    "struct Gate { Hazard hazard; double frame, metres, x, halfWidth, halfDepth; unsigned chunk; run::rules::Warning signal; };",
+    "inline constexpr bool enabled = "+read("flags").tokyo+";",
+    "inline constexpr std::array<Gate, "+crossings.length+"> gates{{"];
+  for(const [i,[kind,z,x]] of crossings.entries()) {
+    const jump=kind==="wake" || kind==="cans";
+    const duck=kind==="whisker" || kind==="awning";
+    const cue=jump?"jump":duck?"slide":x<0?"right":"left";
+    const w=kind==="crowd"?sizes.crowdSpan:sizes.caseSpan;
+    const d=jump?sizes.bandDepth:duck?read("hazards").girder.width:
+      kind==="arcade"?sizes.caseRise:kind==="crowd"?w:sizes.caseDepth;
+    const lead=run.hz/cadence*warnings[jump?2:duck?3:0];
+    if(!(kinds.includes(kind) && z+d/2+tether.link_m<last &&
+        station(z)-lead>station(i?crossings[i-1][1]:end) && Number.isFinite(x) &&
+        (jump || duck ? x===0 : Math.abs(x)===w/2 && dodgeMetres>radius && w<blockout.trackWidth/2)))
+      throw Error("Invalid Tokyo crossing "+i);
+    header.push("    {Hazard::"+kind+", "+[station(z),z,x,jump||duck?blockout.trackWidth/2:w/2,d/2,
+      Math.floor(z/chunk_m)].join(", ")+", {run::rules::Cue::"+cue+", "+lead+"}},");
+  }
+  header.push("}};");
+  constants("double",{start,end,last,finishFrame:station(last),...sizes});
+  header.push("}");
+  writeFileSync(out+"/tokyo-config.hpp",header.join("\n")+"\n");
+}
+tokyoConfig();
+
 
 // The third projected shadow tile also has a constant-depth region
 // wide enough for a filtered environment capture.

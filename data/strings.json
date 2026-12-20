@@ -71,6 +71,21 @@
     "back": "Return to Paris",
     "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
   },
+  "tokyo": {
+    "route": "Tokyo",
+    "begin": "Run all four",
+    "practice": "Practice Tokyo",
+    "crossing": "Start at the canyon",
+    "full": "Back to full run",
+    "training": "Practice",
+    "practiceIntro": "Follow Her through the canyon into Tokyo. Clear ten obstacles and watch for the Rain Bell.",
+    "win": "Tokyo cleared",
+    "intro": "From the Seine to Tokyo in one run. Clear 40 obstacles together and slip past the Rain Bell.",
+    "long": "Continue to Tokyo",
+    "short": "End in Sahara",
+    "loading": "Loading the route from Paris to Tokyo…",
+    "_source": "Original Electric Rain review copy. Four stretches of ten crossings in hazards.json. Practice covers the last ten."
+  },
   "sahara": {
     "route": "Sahara",
     "begin": "Run all three",
@@ -120,12 +135,12 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",
     "awards": ["","","Close call","Hit"],
-    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple and Sahara enums."
+    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara and Tokyo enums."
   },
   "player": {
     "brand": "Hold My Hand",

@@ -94,6 +94,35 @@
       "crossings": "Flood Clock choreography. Columns are mechanism, metres from the start and lateral offset. Leave two and a half open bays after the seam. Alternate the clearances with lateral pairs and keep at least seven metres between centres, over four footsteps at the recorded cadence. See docs/references/temple.md."
     }
   },
+  "tokyo": {
+    "caseSpan": 1.04,
+    "caseDepth": 0.78,
+    "caseRise": 1.82,
+    "crowdSpan": 1.3,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["arcade", 325, -0.52],
+      ["cans", 333.5, 0],
+      ["arcade", 342, 0.52],
+      ["awning", 350.5, 0],
+      ["vend", 359, -0.52],
+      ["cans", 367.5, 0],
+      ["crowd", 376, 0.65],
+      ["crowd", 384.5, -0.65],
+      ["whisker", 393, 0],
+      ["wake", 401.5, 0]
+    ],
+    "_source": {
+      "caseSpan": "Original machine casing. One fifth of the four-link 5.2 m corridor. Put the inner edge on the centre line and leave more than a shoulder width for a dodge.",
+      "caseDepth": "Cabinet joinery. Three quarters of the 1.04 m case face. Keep the tip pivot along the lower front edge.",
+      "caseRise": "Cabinet joinery. Seven quarters of the 1.04 m face, just above the recorded eye line. The tip goes down-course.",
+      "crowdSpan": "An umbrella group occupies one tether link of width behind the moving lead edge.",
+      "bandDepth": "Use the verified Salt Road jump contact length for the spilled cans and the luminous wake.",
+      "underside": "The recorded low slide clears 1.09 m in run.json. Rest the rail awning and the long whisker on that plane.",
+      "crossings": "Tokyo dossier. Start two clock bays beyond the end of the seam. Give each warning 8.5 m, rounding five gait periods at 5.2 m/s up to the next half metre. X is a half case or half umbrella width from centre for dodge cues."
+    }
+  },
   "sahara": {
     "stoneRadius": 0.65,
     "wetDepth": 0.6,
