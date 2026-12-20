@@ -9,10 +9,16 @@ import atelier
 atelier.init('tokyo')
 import avenue
 import blocks
+import hazards
+import express
+import crowd
 
 avenue.boulevard()
 avenue.lights()
 blocks.blocks()
+express.build()
+hazards.build()
+crowd.build()
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:
     assert item.matrix_world.determinant()>0
@@ -24,4 +30,11 @@ for item in atelier.bpy.context.scene.objects:
             if min(p.x for p in pts)<atelier.width/2 and max(p.x for p in pts)>-atelier.width/2:
                 bed.extend(p.z for p in pts)
         assert max(bed)==0,item.name
+for j,(kind,y,x) in enumerate(atelier.course):
+    obj=atelier.bpy.data.objects['Gate-'+str(j)]
+    z=atelier.traps['underside'] if kind in ('whisker','awning') else 0
+    assert (obj.location-atelier.Vector((x,y,z))).length<atelier.solid['joint']
+    if kind in ('arcade','vend','crowd'):
+        span=atelier.traps['crowdSpan' if kind=='crowd' else 'caseSpan']
+        assert max(abs(v.co.x) for v in obj.data.vertices)<=span/2+atelier.solid['joint']*2
 atelier.save()
