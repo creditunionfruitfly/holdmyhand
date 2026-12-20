@@ -29,7 +29,7 @@
     "redness": "Cycles Principled Hair BSDF redness used in the same look development pass.",
     "damping": "Müller, Kim and Chentanez, 2012. Follow-the-Leader velocity correction as cited in README, Strand hair.",
     "root_tolerance_m": "One micrometre covers eight binary32 ULPs at head height (1–2 m) when reconstructing a barycentric position.",
-    "colliders": "Twelve fitted head, neck, shoulder and torso volumes in the Cycles take. Arm and hand capsules use the six additional segments between animated joint centres."
+    "colliders": "Fourteen fitted head, neck, shoulder, torso and thigh volumes in the Cycles take. Arm and hand capsules use the six additional segments between animated joint centres."
   },
   "root_tolerance_m": 0.000001,
   "preview": {
@@ -114,6 +114,8 @@
     {"joint":"spine_03","a":[-0.048,1.227,0.044],"b":[0.048,1.227,0.044],"r":0.13,"_source":"P3 motion study. Capsule endpoints and radius fitted in rest-space metres."},
     {"joint":"spine_03","a":[0,1.164,0.028],"b":[0,1.261,0.043],"r":0.133,"_source":"P3 motion study. Capsule endpoints and radius fitted in rest-space metres."},
     {"joint":"spine_02","a":[0,1.034,0.049],"b":[0,1.142,0.052],"r":0.137,"_source":"P3 motion study. Capsule endpoints and radius fitted in rest-space metres."},
-    {"joint":"spine_01","a":[0,0.99,0.046],"b":[0,1.05,0.059],"r":0.137,"_source":"P3 motion study. Capsule endpoints and radius fitted in rest-space metres."}
+    {"joint":"spine_01","a":[0,0.99,0.046],"b":[0,1.05,0.059],"r":0.137,"_source":"P3 motion study. Capsule endpoints and radius fitted in rest-space metres."},
+    {"joint":"thigh_l","a":[0.099782369,0.858970827,0.018090225],"b":[0.141526028,0.469940833,0.050040129],"r":0.105,"_source":"Rest thigh_l in art/character/rig/skeleton.json, from hip to knee in metres. The farthest Twill intersection in the original left take was 104.38 mm from the thigh axis. Round outward to 105 mm on both legs. The corrected full guide sweep clears both takes."},
+    {"joint":"thigh_r","a":[-0.099782369,0.858970827,0.018090225],"b":[-0.141526028,0.469940833,0.050040129],"r":0.105,"_source":"Rest thigh_r in art/character/rig/skeleton.json, from hip to knee in metres. The farthest Twill intersection in the original left take was 104.38 mm from the thigh axis. Round outward to 105 mm on both legs. The corrected full guide sweep clears both takes."}
   ]
 }
