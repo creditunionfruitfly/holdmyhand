@@ -1,0 +1,83 @@
+{
+  "swatch": 64,
+  "guard": 12,
+  "cheek": [
+    662,
+    746,
+    0.000550758
+  ],
+  "his": [
+    135,
+    211,
+    0.0006543
+  ],
+  "her": [
+    738,
+    555,
+    0.000331522
+  ],
+  "wrist": [
+    0.009,
+    0.049
+  ],
+  "skinStart": [
+    0.079,
+    0.119
+  ],
+  "skinTop": [
+    1.457,
+    1.479
+  ],
+  "bare": {
+    "his": [
+      160,
+      101,
+      64
+    ],
+    "her": [
+      201,
+      149,
+      122
+    ],
+    "cheek": [
+      221,
+      172,
+      149
+    ],
+    "_source": "Most frequent nonzero RGB8 triplet in the unmodified Blender atlas. Measured on portrait, palm-l and forearm-l before Basis encoding."
+  },
+  "shaft": {
+    "radius": 0.045,
+    "depth": 0.005,
+    "length": 0.0174,
+    "lengthSpread": 0.0008,
+    "diameter": 0.0000496,
+    "diameterSpread": 0.0000117,
+    "density": 180000,
+    "_source": {
+      "radius": "Measured forearm radius in metres. Flynn et al. 2006, Table I. https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4",
+      "depth": "Model hair bed thickness in metres. Used as the maximum lateral spread of a bowed line in the cylinder projection. Flynn et al. 2006, Table I. https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4",
+      "length": "Measured length in metres. Flynn et al. 2006, Table I. https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4",
+      "lengthSpread": "Reported length spread in metres. Flynn et al. 2006, Table I. https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4",
+      "diameter": "Measured diameter in metres. Flynn et al. 2006, Table I. https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4",
+      "diameterSpread": "Reported diameter spread in metres. Flynn et al. 2006, Table I. https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4",
+      "density": "18 hairs per square centimetre converted to square metres. Flynn et al. 2006, Table I. https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4"
+    }
+  },
+  "gain": {
+    "cheek": 0.84,
+    "her": 0.84,
+    "his": 0.625,
+    "_source": "P3 fine contrast calibration, 1280 by 720. At frame 0, horizontal luma RMS difference on the sunlit forearm (51 by 31 at 506,635) is 2.62 against 2.61 on the hand (35 by 25 at 636,605). At frame 166, the neck in the inspection lens is 1.44 against 1.68 on the cheek. Retain the same relative strength on her wrist."
+  },
+  "_source": {
+    "swatch": "Largest power of two square that stays within each inspected skin patch, in pixels. Six dyadic levels.",
+    "guard": "12 texel edge extension in the original P3 Blender UV bake.",
+    "cheek": "Centre x, y in the Blender portrait atlas followed by median metres per texel from the local glTF triangle area ratio. Rest position (40, 1530, 132) mm.",
+    "her": "Same measurement on palm-l at (486, 983, 196) mm.",
+    "his": "Same measurement on forearm-l at (520, 1065, 266) mm.",
+    "wrist": "Fade into the original Blender SkinBlend projection 9 to 49 mm behind the wrist along the lower arm, in metres.",
+    "skinStart": "Start and end of the front-facing Complexion mask in the P3 Blender head study, in metres of glTF Z.",
+    "skinTop": "Vertical blend limits of the same mask, in metres of glTF Y."
+  }
+}

@@ -17,6 +17,10 @@ pnpm character:check
 
 The compiler aligns the head and neck after Blender quantizes split normals. Positions and binding weights must already agree. RaySynapse compiles the two skins and transcodes UASTC mip chains to BC7. The guard reads the resulting packs, checks the whole timeline and rejects any morph touching the neck seam or body. Continuous pose and contact checks use the engine's animation player.
 
+The compiler also reads the three skin swatches recorded in `data/dermis.json`. These are locations in the original synthetic Blender colour bakes. The swatch scale is the median square root of rest triangle area divided by its UV area in pixels at the swatch. Remeasure after changing the UV layout. Channel differences at each scale are sampled in 3D bind space and blended into the wrists and neck before BC7 mip generation.
+
+For the runner, [Flynn et al., Table I](https://stacks.cdc.gov/view/cdc/191640/cdc_191640_DS1.pdf#page=4) provides a forearm cylinder and fine hair dimensions. The compiler integrates their projected area as a small colour variation on the cylinder and wraps it around each arm. This approximation has no strand silhouette. It keeps the existing material, normal map and draw count.
+
 The runner's two indigo sleeves share their last edge with the inside of the lighter rolled cuff. Keep those loops welded in Blender. The exporter splits them at the material boundary. The guard verifies their shared positions, normals and weights against [the measured count](../../data/performance.json). Any change to the order or shape of the garment vertices requires a [fresh contact bake](../bake/README.md) as well as the rig build.
 
 The take uses the four reactions and blinks. The remaining facial shapes, including the 15 speech channels, are available for separate animation. No dialogue track is included.
