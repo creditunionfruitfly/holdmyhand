@@ -11,7 +11,7 @@ const input = read("input");
 const performance = read("performance"), grip = read("grip");
 
 // Compile the same source measurements into both players. No runtime filesystem reads.
-const header = ["#pragma once", "namespace hmh::config {", "struct RGB { float r, g, b; };"];
+let header = ["#pragma once", "namespace hmh::config {", "struct RGB { float r, g, b; };"];
 function constants(type, values) {
   for (const [key, value] of Object.entries(values)) {
     if (key === "_source") continue;
@@ -55,6 +55,21 @@ constants("RGB", palette);
 header.push("}");
 mkdirSync(out, { recursive: true });
 writeFileSync(`${out}/config.hpp`, header.join("\n") + "\n");
+header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::hair::cfg {"];
+const hair = read("hair");
+const { guideStride, substeps, settle, ...motion } = hair.preview;
+constants("unsigned", { guides: hair.guides, points: hair.points_per_guide, strands: hair.strands,
+  guideStride, substeps, settle });
+constants("float", { damping: hair.damping, gravity: read("gait").gravity_mps2, ...motion });
+header.push("struct Proxy { const char* joint; glm::vec3 a,b; float radius; };",
+  "inline const Proxy colliders[]{");
+for (const { joint, a, b, r } of hair.colliders) {
+  const vec = p => "{" + p.map(n => n.toFixed(6) + "f").join(",") + "}";
+  if (!/^\w+$/.test(joint) || !(r > 0)) throw Error("Invalid hair collision proxy");
+  header.push(`  {"${joint}",${vec(a)},${vec(b)},${r}f},`);
+}
+header.push("};", "}");
+writeFileSync(`${out}/groom.hpp`, header.join("\n") + "\n");
 const web = { run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height } };
 writeFileSync(`${out}/settings.mjs`, Object.entries(web)
   .map(([key, value]) => `export const ${key} = ${JSON.stringify(value)};\n`).join(""));

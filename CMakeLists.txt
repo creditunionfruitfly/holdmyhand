@@ -35,6 +35,8 @@ target_include_directories(simulation PUBLIC src "${generated}")
 add_library(performance STATIC src/rig/performance.cpp)
 target_include_directories(performance PUBLIC src "${generated}")
 target_link_libraries(performance PUBLIC engine::animation)
+add_library(groom STATIC src/hair/guides.cpp)
+target_link_libraries(groom PUBLIC performance)
 
 if(HMH_PLAYER)
     add_executable(holdmyhand src/render/pipeline.cpp src/world/track.cpp)
