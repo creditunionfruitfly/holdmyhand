@@ -18,6 +18,6 @@ class PanelArt {
     void action(const run::Race&);
 public:
     engine::render::Scene& install(engine::render::Scene&,const std::filesystem::path&);
-    const engine::gpu::Hud& draw(const Menu&,const run::Race&,unsigned w,unsigned h);
+    const engine::gpu::Hud& draw(const Menu&,const run::Race&,unsigned w,unsigned h,bool feed=false);
 };
 } // namespace hmh::ui

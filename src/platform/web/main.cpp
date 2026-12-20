@@ -1,5 +1,7 @@
 #include "render/pipeline.hpp"
 #include "ui/board.hpp"
+#include "ui/panel.hpp"
+#include "density.hpp"
 #include "audio/clock.hpp"
 #include <emscripten/emscripten.h>
 
@@ -7,6 +9,7 @@ namespace {
 std::unique_ptr<hmh::Player> player;
 std::string adapter, failure;
 glm::vec2 hand;
+std::optional<hmh::ui::PanelArt> preview;
 
 EM_JS(void, startJob, (const void* pose, unsigned bytes, void* vertices, unsigned size,
                        void* lo, void* hi, unsigned stride, void* shadow, unsigned count), {
@@ -70,9 +73,11 @@ EMSCRIPTEN_KEEPALIVE int tempo(unsigned tier, unsigned writable) try {
 
 EMSCRIPTEN_KEEPALIVE int startRun(unsigned width, unsigned height, std::uint32_t seed,
                                   int review, int paris, unsigned stride, unsigned samples) try {
+    if (review==3) preview.emplace(); else preview.reset();
     player = std::make_unique<hmh::Player>(
         engine::gpu::Config{.width = width, .height = height, .shaderDirectory = "/shaders",
-                            .canvas = "#view"}, seed, review != 0, paris != 0, false, review == 2, stride, samples);
+                            .canvas = "#view"}, seed, review != 0, paris != 0, false, review >= 2, stride, samples,
+        preview ? &*preview : nullptr);
     adapter = player->adapter();
     return 0;
 } catch (const std::exception& error) {
@@ -170,7 +175,11 @@ EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsign
 }
 
 EMSCRIPTEN_KEEPALIVE int showTake() try {
-    hand = player->present();
+    if (preview) {
+        hmh::ui::Menu view;
+        if (player->race().now.tick) view.show(hmh::ui::Screen::running);
+        hand = player->composite(*preview,view,hmh::density::modes[0].width);
+    } else hand = player->present();
 #ifdef HMH_GPU_TIMING
     const auto& times = player->cpuTimes();
     EM_ASM({ Module['cpuTimes'] = HEAPF64.slice($0 >> 3, ($0 >> 3) + $1); }, times.ms.data(), times.ms.size());

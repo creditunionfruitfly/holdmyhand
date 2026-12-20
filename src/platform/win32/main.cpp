@@ -113,7 +113,7 @@ int main(int argc, char** argv) try {
                    live ? mode.samples : studio::stillSamples, live ? &panel : nullptr);
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
-    if (live) return desktop::paris(window.handle,player,panel,seed,hand,smoke,
+    if (live) return desktop::paris(window.handle,player,panel,seed,hand,smoke,mode.width,
                                     shaders.parent_path() / "assets/audio");
     using Clock = std::chrono::steady_clock;
     auto previous = Clock::now();
