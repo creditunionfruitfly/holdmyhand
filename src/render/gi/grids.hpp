@@ -9,8 +9,9 @@ using engine::materials::Environment;
 // The game uses the validated RSE1 texture on the differential-motion profile.
 // Tiles 0..7 store orthographic sun depth. 8 and 9 contain filtered radiance
 // from the street and river, the bridge integral and solar visibility.
-// Tile 10 is the continuous L2 field. Tile 11
-// contains the native BRDF integral and a pavement visibility field.
+// Tile 10 contains L2 with filtered ground shadows below. Tile 11 stores
+// the native BRDF integral and a pavement visibility field. See road.hpp
+// for the allocation of spare space in tiles 8, 9 and 11 to penumbrae.
 constexpr unsigned side = atlasSize - 2;
 constexpr unsigned columns = side * 4;
 constexpr unsigned rows = side * 2;

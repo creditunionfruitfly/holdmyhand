@@ -1,5 +1,5 @@
 #include "render/gi/day.hpp"
-#include "render/gi/shore.hpp"
+#include "render/gi/road.hpp"
 #include "world/paris.hpp"
 #include <chrono>
 #include <fstream>
@@ -43,6 +43,7 @@ int main(int argc, char** argv) try {
     kit.load(scene, argv[1]);
     std::ifstream mask(argv[2], std::ios::binary);
     std::vector<std::uint8_t> coverage(std::istreambuf_iterator<char>(mask), {});
+    const auto skyWidth = scene.textures.at(kit.sky).width;
     const gi::SolarDisc disc(gi::Hemisphere{scene.textures.at(kit.sky)});
     const auto tracer = gi::daylight(scene, scene.textures.at(kit.sky), std::move(coverage));
     scene = {};
@@ -70,6 +71,11 @@ int main(int argc, char** argv) try {
     lap("Solar visibility traced");
     rows(grid::reachSide, jobs, [&](unsigned x) { grid::archColumn(out, tracer, x); });
     lap("Bridge reflected");
+    grid::RoadLight road(disc, skyWidth);
+    rows(grid::roadSteps + 1, jobs, [&](unsigned y) { road.row(mesh, y); });
+    road.write(out);
+    std::cout << grid::roadPixels << " paving samples. ";
+    lap("Penumbrae integrated");
     grid::finish(out);
     const auto bytes = engine::materials::encodeEnvironment(out);
     std::ofstream file(argv[3], std::ios::binary);

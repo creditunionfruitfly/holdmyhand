@@ -197,7 +197,7 @@ const step = chunk_m / field.divisions;
 const [u0, v0] = field.coverOrigin, [du, dv] = field.coverSize;
 const sizes = { nx, ny, nz, atlasSize: field.atlasSize, reflectionSize: field.reflectionSize };
 const { frontage, bank, riverWidth, bridgeCentre, bridgeDeck, bargeBeam } = read("paris").set;
-const metric = { stepMetres: step, pavementX: frontage, pavementWidth: bank - frontage,
+const metric = { stepMetres: step, settsWidth: field.settsWidth, pavementX: frontage, pavementWidth: bank - frontage,
   coefficientBias: field.coefficientBias, minimumX: field.minimumX, riverClearance: field.riverClearance,
   bank, riverWidth, waterY: set.water, crossing: bridgeCentre - bridgeDeck / 2,
   bridgeDeck, lampHeight: set.lampHeight,

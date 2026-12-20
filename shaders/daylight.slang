@@ -74,6 +74,48 @@ float movingAccess(float3 receiver, uint mask) {
     return access;
 }
 
+// Shadow strips are sheared along the sun. The finest level occupies
+// spare squares in the two reflection tiles and beside the BRDF table.
+// One row overlaps at each transition, including channel boundaries.
+static const float roadSide = float(field_reflectionSize-2);
+static const float roadSteps = 21*(roadSide-1);
+float roadNode(float2 at) {
+    float x = clamp(at.x*roadSide-.5,0,roadSide-1);
+    float z = at.y/(roadSide-1);
+    uint strip = min(20u,uint(z)), block = strip/3;
+    uint tile = block<4 ? 8+block/2 : 11;
+    float2 base = float2(block<4 ? block%2 : block-3,block<4 ? 3 : 0)*roadSide;
+    float3 packed = fieldSample(tile,base+float2(x,(z-float(strip))*(roadSide-1)));
+    return float3(packed.x*2-1,packed.y*2,packed.z)[strip%3];
+}
+
+float roadMip(float2 at,float across,float along,float2 origin) {
+    float n = roadSide/across;
+    float stride = ceil(roadSteps/(3*along));
+    float2 uv = float2(at.y/along,clamp(at.x*n-.5,0,n-1));
+    uint strip = min(2u,uint(uv.x/stride));
+    uv.x -= float(strip)*stride;
+    return fieldSample(10,origin+uv)[strip];
+}
+
+float settsSun(float3 p,float2 dx,float2 dy) {
+    float shear = frame.direction.z/frame.direction.x;
+    float width = field_stepMetres*(field_nz-1);
+    float scale = roadSteps/(width+field_settsWidth*abs(shear));
+    float2 axis = float2(shear,-1);
+    float z = (dot(axis,p.xz)-field_start.z-.5*width)*scale+.5*roadSteps;
+    float2 at = float2(p.x/field_settsWidth+.5,clamp(z,0,roadSteps));
+    float size = length(float2(dot(axis,dx),dot(axis,dy)))*scale;
+    float2 start = float2(0,3*field_nx*field_ny);
+    float2 next = start+float2(0,roadSide/3);
+    float2 last = next+float2(ceil(roadSteps/27)+1,0);
+    [branch] if (size<=1) return roadNode(at);
+    [branch] if (size<=3) return lerp(roadNode(at),roadMip(at,3,3,start),(size-1)/2);
+    float mid = roadMip(at,9,9,next);
+    [branch] if (size<=9) return lerp(roadMip(at,3,3,start),mid,(size-3)/6);
+    return lerp(mid,roadMip(at,9,27,last),saturate((size-9)/18));
+}
+
 float groundAccess(float3 p) {
     float along = -p.z-field_start.z;
     float length = field_stepMetres*(field_nz-1);
