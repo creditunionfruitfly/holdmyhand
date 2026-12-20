@@ -1,3 +1,4 @@
+import {current,validate} from "../../tools/bake/sahara.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -19,4 +20,11 @@ test("reject a stale roller, sail, wet band or final mip",()=>{
     assert.throws(()=>checkSahara(bytes,copy),/dimensions/);
   }
   assert.throws(()=>checkSahara(bytes.subarray(0,-1)),/truncated/);
+});
+test("the Salt Road field identifies its geometry, sky and earlier projections",()=>{
+  const {probes,paths}=current();
+  assert.equal(paths,probes*JSON.parse(readFileSync("data/gi.json")).paths);
+  const block=readFileSync("assets/stages/sahara-light.pack");
+  block[block.length-1]^=1;
+  assert.throws(()=>validate(block),/damaged/);
 });
