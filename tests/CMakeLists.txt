@@ -125,6 +125,7 @@ if(EMSCRIPTEN)
     target_link_options(drape-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
 endif()
 add_test(NAME live-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character" --live)
+add_test(NAME spillway-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character" --journey)
 add_test(NAME guide-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
 add_executable(lens-tests visual/lens.cpp)

@@ -1,5 +1,6 @@
 #include "review.hpp"
 #include "rig/hold.hpp"
+#include "hair/air.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace hmh {
@@ -20,8 +21,9 @@ void Review::restart(std::uint32_t seed, bool right, bool separate) {
         const auto& b = race->now;
         const auto held = rig::follow(take,run::Pose(*race,1),hand);
         sound->advance(*race,take,held);
-        guides.step(take.her, b.tether.her.x - a.tether.her.x,
-                    rig::course(b.course).metres - rig::course(a.course).metres);
+        const auto metres = rig::course(b.course).metres;
+        guides.step(take.her, b.tether.her.x - a.tether.her.x, metres - rig::course(a.course).metres,
+                    journey ? hair::draft(metres) : glm::vec3{});
     });
 }
 

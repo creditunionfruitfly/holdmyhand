@@ -352,13 +352,13 @@ std::span<const Strand> Guides::apply(const Motion& plan) {
     return output;
 }
 
-void Guides::step(const rig::Performer& her, double rightMetres, double forwardMetres) {
+void Guides::step(const rig::Performer& her, double rightMetres, double forwardMetres, vec3 air) {
     if (output.empty()) throw std::logic_error("No live groom");
     auto target = pose(her,0);
     const vec3 speed = glm::dvec3(-rightMetres,0,forwardMetres) * double(config::hz);
     const vec3 accel = (speed-wind)*float(config::hz);
     wind = speed;
-    target.force = vec3(-speed.x,0,-speed.z*flow)*airDrag - accel*accelerationWeight;
+    target.force = (vec3(-speed.x,0,-speed.z*flow) + air)*airDrag - accel*accelerationWeight;
     target.force.y -= gravity;
     if (batch) batch->append(target);
     else solve(target);
