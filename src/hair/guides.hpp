@@ -25,6 +25,7 @@ class Guides {
     std::shared_ptr<Record> recording;
     Pose last{};
     std::vector<State> curves;
+    std::vector<std::array<glm::vec3, 3>> roots;
     int tick = -1;
     bool right{};
     float blend{};
@@ -37,6 +38,7 @@ public:
     void load(const std::filesystem::path& path);
     void seek(rig::Performance& take, double frame, bool rightHand);
     std::size_t size() const { return curves.size(); }
+    const auto& parting() const { return roots; }
     const Strand& rest(unsigned i) const { return curves[i].rest; }
     glm::vec3 point(unsigned i, unsigned k) const {
         const auto& s = curves[i];

@@ -101,12 +101,12 @@ for (const [key, value] of Object.entries(finish)) {
 }
 writeFileSync(`${out}/portrait.slang`, shader.join("\n") + "\n");
 const { cards, camera, lighting } = read("lookdev");
-const { pigment, root, pixels, ...fibres } = cards;
+const { pigment, root, pixels, swatches, crownPoints, crownSteps, dye, across, rearward, ...fibres } = cards;
 const { handEye, handAim, ...lenses } = camera;
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::studio {"];
-constants("unsigned", { pixels, stillSamples: presets.Cinematic.scene_samples });
+constants("unsigned", { pixels, swatches, crownPoints, crownSteps, stillSamples: presets.Cinematic.scene_samples });
 constants("float", { ...fibres, ...lenses, nearPlane: read("character").camera.near_m });
-constants("glm::vec3", { pigment, root, handEye, handAim });
+constants("glm::vec3", { pigment, root, handEye, handAim, dye, across, rearward });
 constants("glm::vec3", lighting);
 header.push(`inline constexpr bool enabled = ${read("flags").character_review};`);
 const { _source: markerSource, ...cues } = markers;
