@@ -245,7 +245,8 @@ bool features(Review& stage) {
                 if (!(glm::dot(target,axis) > 1-floorLimit)) return false;
             }
             std::set<std::array<float,3>> cheek;
-            bool leftEye = false, rightEye = false, tongue = false, tooth = false;
+            bool leftEye = false, rightEye = false, tongue = false;
+            std::array<unsigned,2> crownEnds{};
             for (auto i = actor.firstDraw; i < actor.firstDraw + actor.drawCount; ++i) {
                 const auto& draw = scene.draws[i];
                 const auto& name = scene.materials[draw.material].name;
@@ -266,8 +267,15 @@ bool features(Review& stage) {
                     const auto id = scene.indices[j];
                     const auto& v = scene.vertices[id];
                     if (name == "Enamel") {
-                        if (!(v.uv.x > 0 && v.uv.y > 0)) return false;
-                        tooth = true;
+                        if (!(v.uv.x > 0 && v.uv.y >= 0 && v.uv.y <= 1)) return false;
+                        if (std::abs(v.tangent.w)!=1) return false;
+                        auto& ends = crownEnds[v.tangent.w > 0];
+                        if (v.uv.y == 0) ends |= 1;
+                        if (v.uv.y == 1) ends |= 2;
+                        if (id - actor.firstVertex < actor.rig.vertices.size()) {
+                            const auto p = actor.rig.vertices[id - actor.firstVertex].position;
+                            if (p.z != v.uv.x) return false;
+                        }
                         continue;
                     }
                     const auto p = actor.rig.vertices.at(id-actor.firstVertex).position;
@@ -289,7 +297,8 @@ bool features(Review& stage) {
                 }
             }
             if (cheek.size()!=studio::liningPositions) return false;
-            if (!(leftEye && rightEye && tongue && tooth)) return false;
+            if (!(leftEye && rightEye && tongue)) return false;
+            for (auto ends : crownEnds) if (ends != 3) return false;
         }
     }
     stage.place(0, {}, float(width) / height);

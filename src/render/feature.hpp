@@ -22,7 +22,53 @@ class FeatureNormals {
         std::vector<Point> points;
     };
     Lens lenses[2];
-    std::vector<unsigned> oral;
+    std::vector<unsigned> tongue;
+    struct Crown {
+        unsigned id;
+        glm::vec2 uv;
+        float central;
+    };
+    std::vector<Crown> enamel;
+
+    // Each tooth is an island, including during jaw and head movement.
+    // Parameterise from the cutting edge towards the gum in bind space.
+    void arch(const engine::render::Scene& scene, const std::vector<unsigned>& ids) {
+        std::map<unsigned, std::vector<unsigned>> neighbours;
+        for (unsigned j = 0; j < ids.size(); ++j) {
+            const unsigned i = ids[j], k = ids[j - j % 3 + (j + 1) % 3];
+            neighbours[i].push_back(k);
+            neighbours[k].push_back(i);
+        }
+        if (neighbours.empty())
+            throw std::runtime_error("Missing teeth");
+        while (!neighbours.empty()) {
+            const auto seed = neighbours.begin()->first;
+            std::vector<unsigned> stack{seed}, tooth;
+            auto lo = scene.vertices[seed].position, hi = lo;
+            while (!stack.empty()) {
+                const auto id = stack.back();
+                stack.pop_back();
+                if (auto node = neighbours.extract(id)) {
+                    const auto p = scene.vertices[id].position;
+                    lo = glm::min(lo, p);
+                    hi = glm::max(hi, p);
+                    tooth.push_back(id);
+                    for (unsigned k : node.mapped())
+                        stack.push_back(k);
+                }
+            }
+            if (!(hi.y > lo.y && hi.x > lo.x))
+                throw std::runtime_error("Empty crown");
+            const bool upper = hi.y > studio::incisorY;
+            // Only the central pair lie within one crown width of the midline.
+            const bool central = std::abs((lo.x + hi.x) * .5f) < hi.x - lo.x;
+            for (auto id : tooth) {
+                const auto p = scene.vertices[id].position;
+                const float t = (p.y - lo.y) / (hi.y - lo.y);
+                enamel.push_back({id, {p.z, upper ? t : 1 - t}, central ? 1.f : -1.f});
+            }
+        }
+    }
     struct Cheek {
         unsigned id;
         float depth;
@@ -94,7 +140,7 @@ class FeatureNormals {
                 throw std::runtime_error("Missing optical joint");
             lens.fromBind = glm::mat3(bind->inverseBind);
         }
-        std::vector<unsigned> skin;
+        std::vector<unsigned> skin, crowns;
         std::vector<bool> seen(rig.vertices.size());
         for (unsigned d = actor.firstDraw; d < actor.firstDraw + actor.drawCount; ++d) {
             const auto& draw = scene.draws[d];
@@ -105,7 +151,11 @@ class FeatureNormals {
                 const auto start = scene.indices.begin() + draw.firstIndex;
                 skin.insert(skin.end(), start, start + draw.indexCount);
             }
-            if (name != "Iris" && name != "Tongue" && name != "Enamel")
+            if (name == "Enamel") {
+                const auto start = scene.indices.begin() + draw.firstIndex;
+                crowns.insert(crowns.end(), start, start + draw.indexCount);
+            }
+            if (name != "Iris" && name != "Tongue")
                 continue;
             for (unsigned i = draw.firstIndex; i < draw.firstIndex + draw.indexCount; ++i) {
                 const auto id = scene.indices[i];
@@ -116,7 +166,7 @@ class FeatureNormals {
                 seen[id - actor.firstVertex] = true;
                 auto p = scene.vertices[id].position;
                 if (name != "Iris") {
-                    oral.push_back(id);
+                    tongue.push_back(id);
                     continue;
                 }
                 const bool right = p.x < 0;
@@ -132,6 +182,7 @@ class FeatureNormals {
             }
         }
         lining(scene, skin);
+        arch(scene, crowns);
         for (const auto& lens : lenses)
             if (lens.points.empty())
                 throw std::runtime_error("No iris surface");
@@ -145,14 +196,19 @@ class FeatureNormals {
         }
         return glm::normalize(axis);
     }
-    void update(engine::render::Scene& scene, const rig::Performer& her, glm::vec3 eye,
-                float opening) const {
+    void update(engine::render::Scene& scene, const rig::Performer& her, glm::vec3 eye, float opening) const {
         // No portrait normal map. Positive tangent W stores oral depth,
         // then the lid pass uses the negative range for the liner falloff.
         for (const auto& point : portrait)
             scene.vertices[point.id].tangent.w = point.depth;
-        // Neither oral surface has an image map. Store the rest-space depth and height.
-        for (auto id : oral) {
+        // Both surfaces are untextured. Keep the depth in U. V follows
+        // the tooth from tip to neck, or stores absolute rest Y on the tongue.
+        for (const auto& point : enamel) {
+            auto& vertex = scene.vertices[point.id];
+            vertex.uv = point.uv;
+            vertex.tangent.w = point.central;
+        }
+        for (auto id : tongue) {
             const auto p = her.actor.rig.vertices[id - her.actor.firstVertex].position;
             scene.vertices[id].uv = {p.z, p.y};
         }
