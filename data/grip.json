@@ -1,0 +1,41 @@
+{
+  "stations": 9,
+  "wrists_m": [
+    0.12131844,
+    0.12896984,
+    0.13670691,
+    0.14446205,
+    0.15222867,
+    0.15934306,
+    0.16649763,
+    0.17368082,
+    0.18088388
+  ],
+  "reach_m": {
+    "her": [
+      0.244880513,
+      0.222394143
+    ],
+    "runner": [
+      0.254255467,
+      0.262418489
+    ],
+    "_source": "Lengths of upperarm_l and lowerarm_l in art/character/rig/skeleton.json. Measure the other arm separately when mirroring."
+  },
+  "eyes_m": [
+    1.566248204,
+    1.63974
+  ],
+  "rig_order": [
+    "her",
+    "runner"
+  ],
+  "_source": {
+    "stations": "Nine fitted poses in the original Blender grip study. Linear samples across the pull were checked at eighths between each pair in both handedness settings.",
+    "wrists_m": "Measured Euclidean separation of the hand bone origins in each fitted grip, from relaxed to full pull. Values describe the authoring poses, pending a runtime check.",
+    "eyes_m": "Height of eye_L at rest in art/character/rig/skeleton.json. The camera uses the animated eye centre.",
+    "rig_order": "Stable actor keys in art/character/rig/skeleton.json.",
+    "rounding_m": "Nine decimal places in the skeleton export. Two independently rounded 3D endpoints and the rounded length differ by at most (sqrt(3) + 0.5) units of the last digit, rounded up."
+  },
+  "rounding_m": 3e-9
+}

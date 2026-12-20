@@ -1,0 +1,8 @@
+source: >-
+  Original synthetic rig fits on CC0 MakeHuman joint topology and weights.
+  https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data
+tool: Blender 5.3.1
+date: "2026-12-19"
+license: original
+author_role: character
+derived_from_photos: false
