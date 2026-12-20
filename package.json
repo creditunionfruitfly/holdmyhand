@@ -8,12 +8,12 @@
     "node": "24.x"
   },
   "scripts": {
-    "check": "node tools/check.mjs && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
+    "check": "node tools/check.mjs && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node tools/audio/check.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
     "character:check": "node tools/character/check.mjs",
     "hair:check": "node tools/hair/check.mjs",
     "stages:check": "node tools/stages/check.mjs",
     "bake": "node tools/bake/build.mjs",
-    "audio:check": "node tools/stub.mjs",
+    "audio:check": "node tools/audio/check.mjs",
     "assets": "node tools/stub.mjs",
     "perf": "node tools/stub.mjs",
     "serve": "node tools/serve.mjs",

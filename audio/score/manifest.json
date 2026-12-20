@@ -1,0 +1,94 @@
+{
+  "title": "Encore un pas",
+  "stage": "paris",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "paris-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "reeds",
+          "file": "paris-stroll-reeds.wav",
+          "lufs": -23.4,
+          "sha256": "134f845c3e014fd92c418320b7a1a25f4df66df530db3eab9f939379bfe9f79e"
+        },
+        {
+          "part": "strings",
+          "file": "paris-stroll-strings.wav",
+          "lufs": -26.72,
+          "sha256": "7e2b5732d22939495bcc4416e448858f412eba0589bf64af77102414d082c5ec"
+        },
+        {
+          "part": "pulse",
+          "file": "paris-stroll-pulse.wav",
+          "lufs": -26.42,
+          "sha256": "c1b17776dd0e2efc07077dcade560435016ed61e5a115eee4f24bdd8a491003f"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "paris-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "reeds",
+          "file": "paris-run-reeds.wav",
+          "lufs": -23.8,
+          "sha256": "a80c4f82bbf56a8a86ff2c454d4fae9a46a6c66e89420469666cfb5a107d846e"
+        },
+        {
+          "part": "strings",
+          "file": "paris-run-strings.wav",
+          "lufs": -25.75,
+          "sha256": "b67f050cce66f69f83626338a1ff73447a42b9c7a1eb979521b4bad3c37a10e4"
+        },
+        {
+          "part": "pulse",
+          "file": "paris-run-pulse.wav",
+          "lufs": -26.45,
+          "sha256": "877326b63b7bde4e84c5b33490d90ef592985191493331e933538af629fa3dfb"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "paris-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "reeds",
+          "file": "paris-rush-reeds.wav",
+          "lufs": -23.4,
+          "sha256": "1862a2dafad53559d3b33b0e60b5145189ef95f06c81e0178c7291af0467eacb"
+        },
+        {
+          "part": "strings",
+          "file": "paris-rush-strings.wav",
+          "lufs": -25.22,
+          "sha256": "07559aa06d9b4efc63b189cdeb7b01d45070adea85b3de2abb3f3848e8d29f9e"
+        },
+        {
+          "part": "pulse",
+          "file": "paris-rush-pulse.wav",
+          "lufs": -25.93,
+          "sha256": "e7c5478dd627a6f61ac2c454a76e57bf1604ef6c24878e05481d2146565f61b8"
+        }
+      ]
+    }
+  ],
+  "_source": "Original MIDI conductor tracks. Quarter note tempo and 3/4 time. The middle arrangement fits twelve bars in the 16 second Paris cut. Bar, loop start and length are exact stereo frame counts at the rate in data/audio.json. Loudness measured on the delivered PCM per ITU-R BS.1770-5, in LUFS."
+}

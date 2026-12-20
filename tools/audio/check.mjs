@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { checkFolder } from "../provenance/check.mjs";
+import { pcm, measure, audio } from "./meter.mjs";
+
+const notes = "audio/score/";
+const asset = "assets/audio/";
+const manifest = JSON.parse(readFileSync(notes + "manifest.json"));
+export function inspectStem(record, bytes, length) {
+  const report = measure(pcm(bytes));
+  assert.equal(report.frames, length, "loop must end on the last stereo frame");
+  assert(report.peak <= -audio.headroom, "insufficient stem headroom");
+  assert(report.seam <= audio.seam, "loop seam");
+  assert(Math.abs(report.lufs - record.lufs) <= audio.meter.tolerance, "integrated loudness");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), record.sha256, "unreviewed PCM");
+  return report;
+}
+
+export function checkScore(score = manifest) {
+  const { bars, beatsPerBar, tiers } = score;
+  assert(Number.isInteger(bars) && bars > 0 && Number.isInteger(beatsPerBar) && beatsPerBar > 0);
+  assert(tiers.some(tier => tier.id === score.take));
+  const names = new Set(), paths = new Set(), rows = [];
+  let tempo = 0;
+  for (const { id, midi, bpm, bar, loopBegin, loopLength, stems } of tiers) {
+    assert(/^[a-z]+$/.test(id) && !names.has(id) && bpm > tempo);
+    names.add(id);
+    tempo = bpm;
+    assert.equal(midi, score.stage + "-" + id + ".mid");
+    const song = readFileSync(notes + midi);
+    assert.equal(song.toString("ascii",0,4), "MThd");
+    assert.equal(song.readUInt16BE(8), 1, "provide the separate instrument tracks");
+    assert(song.readUInt16BE(10) > stems.length);
+    assert(Number.isInteger(bar) && bar * bpm === audio.rate * beatsPerBar * 60, "fractional bar");
+    assert.equal(loopBegin, 0, "only unpadded PCM is shipped");
+    assert.equal(loopLength,bars * bar);
+    assert.deepEqual(stems.map(x => x.part), ["reeds","strings","pulse"]);
+    for (const stem of stems) {
+      assert.equal(stem.file, [score.stage,id,stem.part].join("-") + ".wav");
+      assert(!paths.has(stem.file));
+      paths.add(stem.file);
+      const { frames, peak, seam, lufs } = inspectStem(stem, readFileSync(asset + stem.file),loopLength);
+      rows.push({ tier:id, part:stem.part, frames, LUFS:lufs.toFixed(2),
+        dBFS:peak.toFixed(1), join:seam.toFixed(1) });
+    }
+  }
+  return rows;
+}
+
+if (import.meta.main) {
+  checkFolder("audio");
+  checkFolder("assets/audio");
+  console.table(checkScore());
+}
