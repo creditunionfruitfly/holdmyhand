@@ -1,0 +1,100 @@
+{
+  "title": "La piste du sel",
+  "stage": "sahara",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "sahara-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "steel",
+          "file": "sahara-stroll-steel.wav",
+          "lufs": -24.16,
+          "sha256": "364dbded817ea9dbc4c21ce58f8b6661973a105ddeaf7c905e7471d9f9fc6cbd"
+        },
+        {
+          "part": "ground",
+          "file": "sahara-stroll-ground.wav",
+          "lufs": -25.28,
+          "sha256": "040000aebe5a47604d0216deb3f72342995cd1e01bf6e755da57747ae0cb04e2"
+        },
+        {
+          "part": "hands",
+          "file": "sahara-stroll-hands.wav",
+          "lufs": -25.33,
+          "sha256": "254f2f183414d221dcca37de7c958f7f00472041cf81c5bff398511d6f7f5dfb"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "sahara-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "steel",
+          "file": "sahara-run-steel.wav",
+          "lufs": -24.15,
+          "sha256": "ade51c55894972b44f2314da80853d5dca1af1192337c2126e77ced4d4f5c259"
+        },
+        {
+          "part": "ground",
+          "file": "sahara-run-ground.wav",
+          "lufs": -25.28,
+          "sha256": "09eee8c8cba2ac7cc9712d7e5b414cab0a9fa47766bc73bf939ff40df3746c40"
+        },
+        {
+          "part": "hands",
+          "file": "sahara-run-hands.wav",
+          "lufs": -25.29,
+          "sha256": "1c17a5125328df9060055aa7a60299a0ff8af2cdaf38017ed96c5685a0de7354"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "sahara-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "steel",
+          "file": "sahara-rush-steel.wav",
+          "lufs": -24.15,
+          "sha256": "c9309c9b4ec3198486e60a8b38fc324653811b77fe27e4c91ec0ad124048f50c"
+        },
+        {
+          "part": "ground",
+          "file": "sahara-rush-ground.wav",
+          "lufs": -25.27,
+          "sha256": "42b7c5b6fdb07cff6f616d5cbe6dde2ae8767370f6841f1a4118b8ecafeec389"
+        },
+        {
+          "part": "hands",
+          "file": "sahara-rush-hands.wav",
+          "lufs": -25.28,
+          "sha256": "bcb99ba8fedd54f6cb756b95c5d40779a49b0393848262ca63012b55ab106d42"
+        }
+      ]
+    }
+  ],
+  "bendRange": 2,
+  "breaks": [
+    {"bar": 5, "eighths": [7, 5]},
+    {"bar": 7, "eighths": [7, 5]},
+    {"bar": 11, "eighths": [7, 5]}
+  ],
+  "_source": "Wire lead RPN 0 in the session sets pitch bend sensitivity to two semitones. On the Kit track each break begins with a crash and lands on the ride seven eighths later. Bar numbering starts at one. Original MIDI conductor tracks in 3/4. Match the tempo map and 12-bar phrases of Encore un pas so that a change can start on any downbeat. All offsets count stereo frames at the rate in data/audio.json. Integrated LUFS measured on the printed PCM per ITU-R BS.1770-5."
+}

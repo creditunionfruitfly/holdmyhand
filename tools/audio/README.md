@@ -28,6 +28,18 @@ The Flood Clock answers the upward gesture of the Paris tune with a falling horn
 
 The [stroll](../../audio/score/temple-stroll.mid) leaves gaps in the rim part. The [rush](../../audio/score/temple-rush.mid) puts a fingertip roll between the heavier hits. Each room tail wraps back onto its own print. All instruments and both room responses come from the original synthesis session. No recorded samples enter the score.
 
+## La piste du sel
+
+[Open the run score](../../audio/score/sahara-run.mid) with pitch automation enabled. The opening line climbs through a second halfway between E♭ and E. The third starts on F and bends halfway up to F♯. The guitar holds those pitches, then answers the Paris tune on the higher strings. The wire channel sets pitch bend sensitivity to two semitones with RPN 0 and releases the wheel before the loop. Keep it on a separate channel.
+
+The [stroll](../../audio/score/sahara-stroll.mid) leaves space after the bends. In the [rush](../../audio/score/sahara-rush.mid) the rattle doubles. Use the [three printed parts](../../audio/score/sahara.json) for the original sound.
+
+- **Steel** carries the lead and the rotary organ. A short, wide guitar return and a dotted eighth echo put the answer between picked notes.
+- **Ground** holds the fingerpicked part, an electric bass and two passes through a driven cabinet. The Rift track gives the fretted roots. The amp print adds a fifth and a doubled octave.
+- **Hands** takes the frame of hand drum strokes into a full kit. At bars five, seven and eleven a crash opens seven eighths and the ride starts another five. Keep the conductor in 3/4. Each pair of bars comes back to the shared downbeat.
+
+The instruments, pitch curves, cabinet and returns are original synthesis. The audio check reads every part to the end of its last bar and checks the two held quarter tones, the wheel reset and the displaced accents at every tempo.
+
 ## Checks
 
 Run `pnpm audio:check` from the root. The [manifest](../../audio/score/manifest.json) counts interleaved sample frames, with one value for each channel in a frame. Each stem has its own digest and measured integrated loudness. Check both channels at the wrap and audition two turns of the whole group. For an independent meter reading on a new print, use
