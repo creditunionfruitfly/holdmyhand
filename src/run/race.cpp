@@ -167,6 +167,7 @@ void Race::step(Input input) {
     react();
     if (!s.hearts) s.finish = Finish::lost;
     else if (s.course == lastFrame) s.finish = Finish::won;
+    events.emit(Advanced{});
     if (s.finish != Finish::live) events.emit(End{s.finish});
 }
 

@@ -52,6 +52,7 @@ struct Passed { unsigned index; Result result; unsigned bonus; bool chain; };
 struct Pull { double tension; };
 struct Level { unsigned tier; };
 struct End { Finish outcome; };
+struct Advanced {};
 
 class Race {
     unsigned warned{}, remaining{};
@@ -64,7 +65,7 @@ class Race {
     unsigned lastLook{};
     void resolve(Result result);
 public:
-    EventBus<Approach, Passed, Pull, Level, End> events;
+    EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
     const bool mirrored;
     explicit Race(std::uint32_t seed = config::seed);

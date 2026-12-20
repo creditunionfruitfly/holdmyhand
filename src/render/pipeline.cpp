@@ -59,10 +59,10 @@ struct Style : engine::render::ScenePolicy {
 } // namespace
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
-               [[maybe_unused]] bool measure)
+               [[maybe_unused]] bool measure, bool live)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live) : nullptr),
       pipeline(track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? studio::stillSamples : samples,
            .photometric = true, .reversedDepth = true,
@@ -73,6 +73,20 @@ Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool
            .differentialMotion = lookdev}),
       width(device.width), height(device.height) {
     if (review) review->field = {};
+}
+
+void Player::restart(std::uint32_t seed, bool right) {
+    if (!review || pending) throw std::logic_error("Invalid restart");
+    review->restart(seed,right);
+    lastSample = -1;
+}
+
+void Player::play(double seconds, hmh::run::Input input, unsigned w, unsigned h, hmh::View view,
+                  bool cut, hair::Dispatch send) {
+    if (!review || !review->race || pending) throw std::logic_error("Invalid play request");
+    review->timings.begin();
+    const auto frame = review->advance(seconds,input);
+    prepare(frame,w,h,{view,Light::soft,review->hand,true},cut || lastSample < 0,send);
 }
 
 void Player::resize(unsigned w, unsigned h) {
@@ -91,7 +105,7 @@ glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions op
 void Player::prepare(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut,
                      hair::Dispatch send) {
     if (!review || pending) throw std::logic_error("Unexpected review request");
-    review->timings.begin();
+    if (!review->race) review->timings.begin();
     cut |= w != width || h != height;
     resize(w, h);
     const bool sample = frame != lastSample || cut;
