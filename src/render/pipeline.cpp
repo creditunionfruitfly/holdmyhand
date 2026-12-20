@@ -100,6 +100,9 @@ glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions op
     // in the runner's moving coordinate system, including through the leap.
     effects.center = {0, studio::aimHeight, 0};
     effects.packedMotion = true;
+    // Identical views can integrate every subpixel, including silhouettes.
+    // Transitioning between this and motion resets the pipeline history.
+    effects.recenter = !moving;
     effects.indirect = 0;
     effects.extent = studio::studioRadius / (review->paris ? 1 : 2);
     effects.extendSunReceivers = review->paris;

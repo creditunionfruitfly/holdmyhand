@@ -185,7 +185,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     result += a.emissive.rgb;
     float transmittance = exp(-frame.fog.w*length(frame.eyeTime.xyz-i.position));
     if (!vault) result = lerp(frame.fog.rgb,result,transmittance);
-    o.hdr = float4(min(result*frame.reserved[1].x*frame.reserved[1].w,65000),1);
+    o.hdr = float4(min(result*frame.reserved[1].x*frame.reserved[1].w,exposedLimit),1);
 
     // Differential motion stores delta clip XYW and previous depth. Both
     // endpoints must refer to the same material point on a moving surface.

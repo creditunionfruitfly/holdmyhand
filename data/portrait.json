@@ -1,6 +1,10 @@
 {
   "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving"],
   "finish": {
+    "absoluteDepth": 0.005,
+    "relativeDepth": 0.015,
+    "velocityWeight": 0.05,
+    "exposedLimit": 65000,
     "palmRoughness": 0.614,
     "skinRadius": [1, 0.35, 0.2],
     "skinIOR": 1.45,
@@ -26,6 +30,10 @@
     "eyeDiameter": 0.123,
     "eyeWatts": 1.8,
     "_source": {
+      "absoluteDepth": "RaySynapse 059f0b5 device/shaders/resolve.slang. Minimum depth history tolerance, metres.",
+      "relativeDepth": "Same photometric resolve, fractional depth tolerance.",
+      "velocityWeight": "Same resolve, feedback speed coefficient per pixel.",
+      "exposedLimit": "Same resolve, maximum half-float attachment radiance with rounding headroom.",
       "palmRoughness": "Skin endpoint of the nail-to-palm roughness ramp in the P3 Blender Paris light study.",
       "skinRadius": "Normalized RGB subsurface radii in the P3 Cycles Principled BSDF. The review uses the ratios for the three terminator widths.",
       "skinIOR": "Effective air to epidermis interface. Model in Verdel et al. 2019, https://pmc.ncbi.nlm.nih.gov/articles/PMC6377901/.",
