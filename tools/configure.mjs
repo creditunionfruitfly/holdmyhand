@@ -199,7 +199,7 @@ header = ["#pragma once", "namespace hmh::lens {"];
 constants("unsigned", { flashLimit:comfort.max_flashes_per_second });
 constants("float", { open:opticsBudget.shutterAngle/360, split:opticsBudget.splitPixels,
   blurRadius:opticsBudget.maxBlurPixels });
-constants("float", { minimum, base, maximum, crop:comfort.crop, pull:standard.camera_motion,
+constants("float", { minimum, base, maximum, vibration:standard.haptics, crop:comfort.crop, pull:standard.camera_motion,
   bob:standard.head_bob, shake:standard.shake, kick:standard.fov_kick });
 header.push(`inline constexpr bool fringe = ${standard.chromatic_aberration}, shutter = ${standard.motion_blur};`);
 header.push("}");
