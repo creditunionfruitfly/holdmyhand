@@ -28,11 +28,23 @@ const {chunk_m}=read("stages");
 const {hz}=read("run");
 const at=chunk=>hz*(chunk*chunk_m/takeSpeed+rampSteps/(2*cadence));
 const lock=join.map(n=>n*chunk_m);
-const sand=read("sahara");
+const sand=read("sahara"),city=read("tokyo");
+const arrival=Math.ceil(at(city.finish/chunk_m));
+
+export function routeInfo(scene) {
+  const tokyo=scene==="tokyo",desert=tokyo || scene==="sahara",journey=desert || scene==="journey";
+  const stage=tokyo?"tokyo":desert?"sahara":journey?"temple":"paris";
+  const route=tokyo?"Tokyo":desert?"Sahara":journey?"Journey":"Paris";
+  const {smoke}=tokyo?city:desert?sand:journey?read("world"):read("run").paris;
+  const hazards=read("hazards");
+  const crossings=hazards.placements.length+(journey?hazards.temple.crossings.length:0)+
+    (desert?hazards.sahara.crossings.length:0)+(tokyo?hazards.tokyo.crossings.length:0);
+  return {tokyo,desert,journey,stage,route,smoke,crossings};
+}
 const done=Math.ceil(at(finish)), arch=Math.ceil(at(sand.finish/chunk_m));
 
-export function crossing(frames,report,desert=false) {
-  const [start,end]=desert?sand.join:lock;
+export function crossing(frames,report,scene="journey") {
+  const [start,end]=scene==="tokyo"?city.join:scene==="sahara"?sand.join:lock;
   const entry=at(start/chunk_m), leave=at(end/chunk_m);
   // Include both straddling intervals. A pause just as the new set
   // becomes visible should never disappear at a sample boundary.
@@ -42,18 +54,28 @@ export function crossing(frames,report,desert=false) {
   const span=frames.slice(i-1,j+1);
   const limit=budget.longMultiple*report.data.delivery[0];
   const intervals=span.slice(1).map((s,k)=>s.ms-span[k].ms);
-  const stats=summarize(span,desert?"sahara":"journey");
+  const stats=summarize(span,scene);
   const long=intervals.filter(t=>t>limit).length;
   return {start,end,limit,worst:Math.max(...intervals),
     ...stats,long,perMinute:long*60000/stats.elapsed};
 }
 
+// The street is shorter than the whole run. Report the district after
+// the dissolve independently so a slow finish cannot hide in the median.
+export function district(frames) {
+  const start=city.join[1];
+  const entry=at(start/chunk_m), i=frames.findIndex(r=>r.tick>=entry);
+  assert(i>0 && frames.at(-1).tick>=at((city.finish-chunk_m)/chunk_m),"Incomplete city");
+  return {start,end:city.finish,...summarize(frames.slice(i),"tokyo")};
+}
+
 export function summarize(frames,scene="lookdev") {
   assert(frames.length >= 2,"Need two or more frames");
+  const maximum=scene==="tokyo"?arrival:scene==="sahara"?arch:scene==="journey"?done:last;
   const intervals = [];
   for (const [i,s] of frames.entries()) {
     assert(s.cpu.length === cpuPasses.length && s.passes.length === webPasses.length && s.gpu > 0);
-    assert(s.tick > 0 && Number.isFinite(s.ms) && s.tick <= (scene==="sahara"?arch:scene==="journey"?done:last), "Invalid frame");
+    assert(s.tick > 0 && Number.isFinite(s.ms) && s.tick <= maximum, "Invalid frame");
     if (i===0) continue;
     assert(s.ms > frames[i-1].ms && s.tick >= frames[i-1].tick, "Frame order");
     intervals.push(s.ms-frames[i-1].ms);
@@ -74,17 +96,13 @@ export function summarize(frames,scene="lookdev") {
 }
 
 export function windowsResult(output,quality,scene="play") {
-  const desert=scene==="sahara", journey=desert || scene==="journey";
-  const route=desert?"Sahara":journey?"Journey":"Paris";
-  const {smoke}=desert?sand:journey?read("world"):read("run").paris;
+  const {route,smoke,crossings}=routeInfo(scene);
   const adapter = output.match(/^D3D12 adapter=(.+) tracing=false/m)?.[1];
   const name = hardware({adapter,isFallbackAdapter:false}); // D3D12 skips software devices.
   let viewport;
   if(quality){
     const match=output.match(new RegExp("^"+route+" window=(\\d+)x(\\d+)$","m"));
     const {hearts}=read("run").paris;
-    const {placements,temple,sahara}=read("hazards");
-    const crossings=placements.length+(journey?temple.crossings.length:0)+(desert?sahara.crossings.length:0);
     assert(match && output.includes(route+" complete ticks="+smoke.ticks+" passed="+crossings+
       " hearts="+hearts+" score="+smoke.score+" hand="),"Missing "+route+" finish");
     const w=Number(match[1]),h=Number(match[2]);
@@ -108,11 +126,11 @@ export function markdown(entry) {
   const overview = r.within ? "GPU and submission passed." : gpu ? "Only GPU passed." :
     r.data.submit[1] <= budget.submission95 ? "Only submission passed." : "GPU and submission missed their budgets.";
   const view = build==="windows" ? "Direct3D 12, serialized" : "WebGPU, asynchronous";
-  const scene = ["play","journey","sahara"].includes(entry.scene) ? "live run" : "scripted take";
+  const scene = ["play","journey","sahara","tokyo"].includes(entry.scene) ? "live run" : "scripted take";
   const mode = audio ? "sound enabled" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
   return [
-    "## "+(entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
+    "## "+(entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
     "",
     [commit,view,adapter,machine,width+"×"+height,scene,entry.quality??"cinematic",mode].join(" · "),
     "",
@@ -123,7 +141,7 @@ export function markdown(entry) {
     "| --- | ---: | ---: | ---: |",
     ...Object.entries(r.data).map(row),
     "",
-    ...[entry.sweep,entry.dial].filter(Boolean).flatMap(sweep=>[
+    ...[entry.sweep,entry.dial,entry.canyon].filter(Boolean).flatMap(sweep=>[
       "From "+sweep.start+" to "+sweep.end+" m the transition ran at "+sweep.fps.toFixed(1)+
       " fps. The worst interval was "+sweep.worst.toFixed(2)+" ms. "+
       sweep.long+" exceeded twice the full run median ("+sweep.limit.toFixed(2)+" ms).",
@@ -133,6 +151,14 @@ export function markdown(entry) {
       ...Object.entries(sweep.data).map(row),
       ""
     ]),
+    ...(entry.district ? [
+      "Electric Rain from "+entry.district.start+" to "+entry.district.end+" m averaged "+
+        entry.district.fps.toFixed(1)+" fps with "+entry.district.long+" long intervals.",
+      "",
+      "| Tokyo in ms | p50 | p95 | p99 |",
+      "| --- | ---: | ---: | ---: |",
+      ...Object.entries(entry.district.data).map(row),""
+    ] : []),
     ...(r.data.worker ? ["The worker builds the groom in parallel. The locks row measures main-thread dispatch and final wait. The worker interval overlaps body deformation.", ""] : []),
     "The intervals measure calls to draw the moving picture. GPU passes may overlap. " +
       "Static light probes load from the bake. The run has no live probe solves.",

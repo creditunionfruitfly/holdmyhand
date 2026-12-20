@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hardware, percentiles, summarize, crossing, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
+import { hardware, percentiles, summarize, crossing, district, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
 const budget = read("performance-budget");
 
 test("timing refuses unverified or fallback adapters", () => {
@@ -114,10 +114,41 @@ test("a late frame at the dial does not disappear into the earlier crossing",()=
   const {frames}=windowsResult(text,"balanced","sahara");
   assert.throws(()=>summarize(frames,"journey"),/Invalid frame/);
   const report=summarize(frames,"sahara");
-  const sweep=crossing(frames,report),dial=crossing(frames,report,true);
+  const sweep=crossing(frames,report),dial=crossing(frames,report,"sahara");
   assert.equal(sweep.long,0);
   assert.equal(dial.long,2);
   assert.deepEqual([dial.start,dial.end],join);
   const doc=markdown({scene:"sahara",report,sweep,dial});
   assert.equal(doc.match(/Transition in ms/g).length,2);
+});
+
+test("the canyon and final district are timed at course positions on a four-stage run",()=>{
+  const {smoke,join,finish}=read("tokyo");
+  const {takeSpeed,rampSteps,cadence}=read("performance").course;
+  const {hz,paris}=read("run"),{placements,temple,sahara,tokyo}=read("hazards");
+  const gates=placements.length+temple.crossings.length+sahara.crossings.length+tokyo.crossings.length;
+  const at=m=>hz*(m/takeSpeed+rampSteps/(2*cadence));
+  const step=at(finish)/smoke.ticks;
+  let ms=0;
+  const rows=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=(i+1)*step;
+    const slow=join.some(m=>at(m)>i*step && at(m)<=tick);
+    ms+=1000/hz*(slow?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const header="D3D12 adapter=Test device tracing=false\r\nTokyo window=1280x720\r\n";
+  const log=header+rows.join("\n")+"\nTokyo complete ticks="+smoke.ticks+" passed="+gates+
+    " hearts="+paris.hearts+" score="+smoke.score+" hand=left";
+  assert.throws(()=>windowsResult(log,"balanced","sahara"),/finish/);
+  const {frames}=windowsResult(log,"balanced","tokyo");
+  assert.throws(()=>summarize(frames,"sahara"),/Invalid frame/);
+  const report=summarize(frames,"tokyo"),canyon=crossing(frames,report,"tokyo");
+  const region=district(frames);
+  assert.equal(crossing(frames,report,"sahara").long,0);
+  assert.equal(canyon.long,2);
+  assert.deepEqual([canyon.start,canyon.end],join);
+  assert.equal(region.long,0);
+  assert.equal(region.count,frames.filter(f=>f.tick>=at(join[1])).length);
+  assert.throws(()=>district(frames.slice(0,-region.count)),/Incomplete city/);
+  assert.match(markdown({scene:"tokyo",report,canyon,district:region}),/Tokyo in ms/);
 });
