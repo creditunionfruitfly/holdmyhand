@@ -1,6 +1,22 @@
 {
   "link_m": 1.3,
   "substeps": 4,
+  "drive": {
+    "neutralStation": 3,
+    "restStation": 4,
+    "turnStation": 6,
+    "recoilPeriods": 0.125,
+    "followPeriods": 0.25,
+    "steerPeriods": 1,
+    "_source": {
+      "neutralStation": "Zero-based index in grip.json. Nearest fitted separation to the measured 144.0 mm wrist gap on reaching speed at frame 37.",
+      "restStation": "Centre station of the nine-pose grip study, one station of free travel after neutral.",
+      "turnStation": "Midpoint of the compliant half of the grip study. README The hand-hold rig and camera calls for a look threshold before the rigid limit.",
+      "recoilPeriods": "P2 control design. Relax within one eighth of a cadence period, one division of the nine-pose grip study. For two unit effective wrist masses use twice this squared time for inverse stiffness.",
+      "followPeriods": "P2 control design. Give Her a quarter of a running step to follow a directional change, twice the wrist response time.",
+      "steerPeriods": "P2 route design. Cross one measured dodge from centre in one running step at full lateral velocity. The change between the opposing pianos allows more than four steps."
+    }
+  },
   "standIn": {
     "stature": 1.62,
     "shoulder": 1.32,
@@ -11,6 +27,6 @@
   },
   "_source": {
     "link_m": "README Day 1: Foundation, rigid stand-in. See docs/research.md, The hand-hold rig.",
-    "substeps": "README Technical decisions D5. Reserved for XPBD."
+    "substeps": "README Technical decisions D5. XPBD constraint updates per fixed tick."
   }
 }

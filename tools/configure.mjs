@@ -43,6 +43,20 @@ constants("unsigned", { lastFrame: performance.frames - 1, shockFrame: markers.s
   leapFrame: markers.leap, slideFrame: markers.slide });
 constants("double", performance.course);
 constants("double", performance.validation);
+const drive = tether.drive;
+const [neutral, rest, turn] = [drive.neutralStation, drive.restStation, drive.turnStation]
+  .map(station => grip.wrists_m[station]);
+const limit = grip.wrists_m.at(-1), recoil = drive.recoilPeriods / performance.course.cadence;
+if (!(neutral > 0 && neutral < rest && rest < turn && turn < limit &&
+      Number.isSafeInteger(tether.substeps) && tether.substeps > 0 &&
+      recoil > 1 / (tether.substeps * run.hz) && drive.followPeriods >= drive.recoilPeriods &&
+      drive.steerPeriods > 0)) throw Error("Invalid tether drive");
+constants("unsigned", { tetherSteps: tether.substeps });
+constants("double", {
+  neutralGap: neutral, restGap: rest, rigidGap: limit, lookPull: (turn-rest)/(limit-rest),
+  compliance: 2 * recoil * recoil, recoil, follow: drive.followPeriods / performance.course.cadence,
+  strafeSpeed: performance.course.dodgeMetres * performance.course.cadence / drive.steerPeriods
+});
 const stance = Array(performance.frames).fill(0);
 for (const [side, code] of [["left", 1], ["right", 2]]) {
   for (const [start, end] of performance.stances[side]) {
