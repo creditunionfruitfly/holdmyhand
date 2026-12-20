@@ -1,3 +1,4 @@
+import { options } from "./preferences.mjs";
 import { configure, profile, caption } from "./bindings.mjs";
 import { game, strings, run } from "./settings.mjs";
 
@@ -32,7 +33,9 @@ function mount() {
         <p id="copy"></p>
         <div id="totals"></div>
         <div class="choices">${button(t.begin,"go","↵")} ${button(t.again,"restart","R")}</div>
-        <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button></div>
+        <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
+          <button id="adjust">${strings.camera.title}</button></div>
+        <label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
         <p id="record"></p>
       </div>
       <div class="shortcuts"><span><kbd>A</kbd><kbd>D</kbd> ${t.keys[0]}</span>
@@ -56,7 +59,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
   let phase = "ready", dirty = true, reset = true;
-  let right = query.has("hand") ? query.get("hand") !== "left" : prefs.values.right !== false;
+  let right = query.has("hand") ? query.get("hand") !== "left" : prefs.values.right === true;
   let pad;
   function labels(b) {
     const tag = a => pad ? game.buttons[b.pad[a]] : caption(b.keys[a][0]);
@@ -67,6 +70,11 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   }
   const {binding, modal, listen} = configure(root,game,prefs,l,labels);
   let previous, remaining = 0, edge = 0, board, hidden = false;
+  let adjusted = false;
+  const {panel,values:c} = options(root,prefs,query,()=>{
+    adjusted = dirty = true;
+    status.settled = false;
+  });
   const playing = () => phase === "running";
   Object.assign(status,{scene:"play",seed,state:"loading"});
   function menu(next) {
@@ -130,8 +138,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     } else if (action === "start") start();
   }
   addEventListener("keydown", e => {
-    if (!board || modal.open || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.matches?.("button") && (e.key === "Enter" || e.key === " ")) return;
+    if (!board || modal.open || panel.open || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.matches?.("button,input") && (e.key === "Enter" || e.key === " ")) return;
     const action = binding.down(e.code);
     if (!action) return;
     e.preventDefault();
@@ -179,6 +187,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     const old = binding.pressed;
     const actions = binding.poll(pad,playing());
     if (!board || document.hidden || !document.hasFocus()) return;
+    if (panel.open) return;
     if (modal.open) {
       for (const i of binding.pressed) if (!old.has(i)) listen(i);
     } else {
@@ -194,6 +203,12 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (playing() || dirty || remaining > 0) {
       size();
       const restart = reset;
+      if (adjusted) {
+        check(runtime._parisCamera(c.fov,c.camera_motion,c.head_bob,c.shake,c.fov_kick,
+          +c.chromatic_aberration,+c.motion_blur));
+        status.comfort = {...c};
+        adjusted = false;
+      }
       if (reset) {
         check(runtime._parisStart(seed,+right,+!!runtime.capture));
         el("beads").replaceChildren();

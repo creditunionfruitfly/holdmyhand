@@ -8,6 +8,20 @@
   "runtime": "The player could not load. Check your connection and reload the page.",
   "lost": "The graphics device was lost. Reload the page. ",
   "seed": "Use a whole-number seed from 0 to 4294967295.",
+  "camera": {
+    "title": "Settings",
+    "reduce": "Reduce motion",
+    "fov": "Field of view",
+    "camera_motion": "Camera pull and roll",
+    "head_bob": "Head-bob",
+    "fov_kick": "Field-of-view kick",
+    "shake": "Impact shake",
+    "motion_blur": "Motion blur",
+    "chromatic_aberration": "Chromatic aberration",
+    "haptics": "Controller vibration",
+    "reset": "Restore camera and vibration",
+    "_source": "README The hand-hold rig and camera. Original preference labels."
+  },
   "bindings": {
     "controls": "Controls",
     "choose": "Choose a binding to change it. Assigning an occupied key swaps the two actions.",

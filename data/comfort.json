@@ -1,15 +1,17 @@
 {
   "standard": {
+    "haptics": 1,
     "camera_motion": 1,
     "head_bob": 1,
     "shake": 1,
     "fov_kick": 1,
     "motion_blur": false,
     "chromatic_aberration": false,
-    "_source": "P2 first-person review defaults. Use the complete measured rig cadence. Limit banking to the fitted wrist travel over one link, impacts to the slack above neutral and FOV kick to the speed ratio. Optical effects are opt-in."
+    "_source": "P2 first-person review defaults. Use the complete measured rig cadence. Limit banking to the fitted wrist travel over one link, impacts to the slack above neutral and FOV kick to the speed ratio. Optical effects are opt-in. Pass the normalized contact signal through at full strength as specified in the hand-hold rig table."
   },
   "crop": 0.5,
   "reduced_motion": {
+    "haptics": 0,
     "camera_motion": 0,
     "head_bob": 0,
     "shake": 0,
