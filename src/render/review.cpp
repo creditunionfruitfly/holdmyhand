@@ -46,7 +46,7 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
     : stage(track), paris(bridge), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack"),
-      details(track.scene, take.her), contours(track.scene),
+      contact(track.scene, take.her), details(track.scene, take.her), contours(track.scene),
       guides(folder / "her.hair.bin"),
       cards(track.scene, guides, take.her.actor.node) {
     guides.load(folder / "sway.pack");
@@ -74,7 +74,6 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     take.publish(scene, world, true);
     visibility.apply(scene, frame, options.right);
     details.update(scene, take.her);
-    contours.update(scene);
     const float sign = options.right ? -1.f : 1.f;
     const auto centre = take.grip();
     grip = transform(centre);
@@ -111,6 +110,8 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     const auto key = paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
     cards.update(scene, guides, eye, glm::normalize(glm::transpose(glm::mat3(world)) * key));
+    contact.update(scene, guides, cards.opacity());
+    contours.update(scene);
     scene.updateWorld();
     float fovy = view == View::eyes ? glm::radians(fov) :
         2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));

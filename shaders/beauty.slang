@@ -162,6 +162,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool hand = kind==SURFACE_hand || kind==SURFACE_forearm;
     float nail = hand ? smoothstep(0,1,tint.g) : 0;
     float volar = hand ? saturate(tint.b) : 0;
+    bool underHair = kind==SURFACE_face || kind==SURFACE_poplin;
+    float returnLight = underHair ? saturate(tint.g) : 1;
+    float beam = underHair ? saturate(tint.b) : 1;
+    float fold = kind==SURFACE_poplin ? saturate(tint.r) : 1;
     float visibility = 1;
     if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
         // The inside normal of a folded cuff can be fully occluded by its
@@ -201,7 +205,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float normalFootprint = max(length(ddx(geometric)),length(ddy(geometric)));
     float shadow = filteredSun(i.position,geometric);
     [branch] if (outside && !vault) shadow *= mapSun(p,geometric,l);
-    float3 direct = shadow*frame.radiance.rgb;
+    float3 direct = shadow*frame.radiance.rgb*beam;
     float cavity = sqrt(visibility);
     if (hand || kind==SURFACE_face)
         cavity = lerp(cavity,1,skinReturn);
@@ -223,6 +227,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
                      + bounceLight(n,silk,topDiameter,silkPower,silkTint);
         }
     }
+    // Open solid angle on both sides of a lock. The secondary return
+    // passes through the fibres twice and preferentially loses blue.
+    float3 throughHair = exp(-2*melaninAmount*lerp(eumelanin,pheomelanin,redFraction));
+    float escapeCone = sqrt(returnLight);
+    if (underHair) diffuse *= lerp(throughHair*throughHair*skinReturn,1,escapeCone);
     float3 result;
     if (vault) {
         result = daylightSky(-v);
@@ -259,8 +268,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
                     + skinLight(glossNormal,v,width,outside)*visibility;
         // Reflected light under another finger travels farther through skin.
         // Retain a warm return there without bringing back the white lobe.
-        float3 lift = lerp(visibility,1,skinReturn*skinRadius);
-        result = colour*(diffuse*lift+direct*scatter/PI) + level*spec;
+        float3 lift = lerp(kind==SURFACE_face ? sqrt(visibility) : visibility,1,skinReturn*skinRadius);
+        result = colour*(diffuse*lift+direct*scatter/PI) + level*spec*returnLight;
     } else if (kind==SURFACE_eye || kind==SURFACE_iris) {
         // An offset catchlight travels with the camera. Reflect both the
         // narrow source and the broad sky, using the cap normal above the iris.
@@ -285,6 +294,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 base = colour*(diffuse + direct*saturate(dot(n,l))/PI);
         float film = kind==SURFACE_iris ? 1 : globeCoat;
         result = base*sqrt(nv) + (clear+sunGlint)*nv*nv*film;
+    } else if (kind==SURFACE_poplin) {
+        // A cuff is a doubled layer. Average the traced face with the
+        // open side so that a turned-in normal cannot blacken a sleeve.
+        result = colour*(diffuse*sqrt((1+fold)*.5) + direct*saturate(dot(n,l))/PI);
     } else if (kind==SURFACE_tear) {
         result = colour*cavity*(diffuse+direct*saturate(dot(n,l))/PI) +
                  globeCoat*skinLight(n,v,s.rough,outside)*cavity;

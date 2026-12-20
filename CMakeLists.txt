@@ -51,7 +51,7 @@ if(NOT EMSCRIPTEN)
     add_executable(bake-contact tools/bake/occlusion.cpp)
     target_link_libraries(bake-contact PRIVATE transport performance)
 endif()
-add_library(review STATIC src/render/review.cpp src/render/visibility.cpp src/render/contours.cpp src/world/track.cpp src/hair/cards.cpp)
+add_library(review STATIC src/render/review.cpp src/render/visibility.cpp src/render/contact.cpp src/render/contours.cpp src/world/track.cpp src/hair/cards.cpp)
 target_link_libraries(review PUBLIC groom simulation promenade transport)
 
 if(HMH_PLAYER)

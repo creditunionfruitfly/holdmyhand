@@ -68,6 +68,14 @@
       "pixels": "125000 strands divided by 512 review guides gives about 244 filaments each. Round up to a power of two."
     }
   },
+  "contact": {
+    "jawCentre": [0, 1.504, 0.098],
+    "jawRadius": 0.044,
+    "_source": {
+      "jawCentre": "Fit to the lower face in Her inverse head space at rest. The chin starts at 1.46 m. The median forward coordinate at 1.47 and 1.48 m is 98 mm.",
+      "jawRadius": "An inscribed sphere fitted to the same lower jaw. The half width at 1.48 m is 46 mm and the outer forward coordinate is 141 mm. Mean of 46 and 43 mm rounded down to whole millimetres."
+    }
+  },
   "contour": {
     "passes": 2,
     "_source": "Curved PN triangles, https://alex.vlachos.com/graphics/CurvedPNTriangles.pdf#page=3. The first subdivision leaves the 95th percentile edge error at 0.213 mm on the face at cue 166, above the 0.085 mm target at the close-up focus distance. Refine again where needed."
