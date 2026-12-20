@@ -8,6 +8,20 @@
   "runtime": "The player could not load. Check your connection and reload the page.",
   "lost": "The graphics device was lost. Reload the page. ",
   "seed": "Use a whole-number seed from 0 to 4294967295.",
+  "renderer": {
+    "_source": "P2 owner request for a lighter renderer targeting 60 Hz, using the measured opening stride on WebGPU.",
+    "title": "Renderer",
+    "hint": "Change renderer and reload Paris",
+    "loading": "Measuring the Paris run for your display…",
+    "names": {
+      "_source": "README Presets and the owner request for a lighter renderer. Each mode selects the matching entry in presets.json.",
+      "auto": "Automatic · 60 Hz target",
+      "performance": "Use lighter renderer",
+      "balanced": "Balanced",
+      "high": "High detail",
+      "cinematic": "Cinematic · 4× MSAA"
+    }
+  },
   "camera": {
     "title": "Settings",
     "reduce": "Reduce motion",

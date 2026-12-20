@@ -15,6 +15,20 @@
     background:linear-gradient(90deg,#0d1015ed 0%,#13151bba 19%,#18191e00 48%),linear-gradient(0deg,#0f111667,transparent 28%);
     padding:clamp(24px,5.4vh,80px) var(--edge)}
 #quay .mast {gap:14px;font-size:13px;letter-spacing:.28em}
+#quay #video {display:flex; align-items:center;gap:12px;margin-left:auto;letter-spacing:normal;
+    padding:6px 10px 6px 16px;border-radius:10px;background:#13181de8;border:1px solid #fffcf244}
+#quay #resolution {color:#efddbd;font-size:12px;font-weight:500}
+#quay #renderer {height:30px;border:none;color:var(--cream);background:none;cursor:pointer;
+    font:550 13px system-ui;appearance:none;padding:0 20px 0 0;max-width:48vw}
+#quay #video {position:relative}
+#quay #video::after {position:absolute;right:16px;content:"";pointer-events:none;
+    width:6px;height:6px;border:solid var(--brass);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#quay #renderer option {background:#171a1f}
+@media(max-width:720px) {
+  #quay #resolution {display:none}
+  #quay .mast {flex-wrap:wrap}
+  #quay #video {padding-inline:6px}
+}
 #quay .mast svg {height:27px;width:44px;color:var(--brass)}
 #quay .bill {margin-block:30px;width:min(33vw,440px)}
 #quay .ticket {gap:12px;color:var(--brass)}
