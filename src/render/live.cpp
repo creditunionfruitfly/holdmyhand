@@ -1,12 +1,15 @@
 #include "review.hpp"
+#include "input/review.hpp"
 #include "rig/hold.hpp"
 #include "hair/air.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace hmh {
-void Review::restart(std::uint32_t seed, bool right, bool separate) {
+void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
+    if(practice && !desert) throw std::logic_error("The dial needs the Salt Road");
     auto& attempt = race.emplace(seed,journey,desert);
+    if(practice) input::approach(attempt);
     // Sample a display period at its centre. At exactly the step rate,
     // rounded presentation timestamps then have half a tick of tolerance
     // on both sides. Do this once per attempt, never on resume.

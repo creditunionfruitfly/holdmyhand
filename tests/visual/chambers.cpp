@@ -58,6 +58,27 @@ int main(int argc,char** argv) {
         next+=config::chunkMetres/2.;
     }
     if (race.now.finish!=run::Finish::won || race.now.next!=race.count()) return 4;
+    if(sand) {
+        for (bool hand:{false,true}) {
+            review.restart(config::seed,hand,false,true);
+            const auto& lead=*review.race;
+            const auto frame=review.advance(0,{});
+            review.place(frame,{.right=hand},aspect);
+            if(!lead.practice || scene.nodes[prop].visible || !node->visible || palm->visible ||
+               draws!=scene.draws.data() || lead.now.score || lead.now.next!=run::Race::dunes ||
+               review.sound->sample!=lead.now.tick*audio::stride) return 10;
+            for(const auto& p:review.sound->points)
+                if(audio::clips[unsigned(p.sound)].bus==audio::Bus::voice ||
+                   p.sound==audio::Sound::aperture || p.sound==audio::Sound::boulder) return 11;
+            bool heard=false;
+            while(distanceAt(lead.now.course)<sahara::end) {
+                const auto t=review.advance(1./config::hz,{});
+                for(const auto& p:review.sound->points) heard|=p.sound==audio::Sound::sunwheel;
+                if(distanceAt(t)>=sahara::start) review.place(t,{.right=hand},aspect);
+            }
+            if (!heard || !palm->visible || !std::isfinite(glm::length(review.grip))) return 12;
+        }
+    }
     review.restart(config::seed,true);
     review.place(0,{.right=true},aspect);
     if (!scene.nodes[prop].visible || node->visible || (sand && palm->visible) || draws!=scene.draws.data()) return 5;

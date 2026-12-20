@@ -38,7 +38,7 @@ public:
         review->comfort = value;
         lastSample = -1;
     }
-    void restart(std::uint32_t seed, bool right, bool separate = false);
+    void restart(std::uint32_t seed, bool right, bool separate = false,bool practice = false);
     void play(double seconds, hmh::run::Input input, unsigned w, unsigned h, hmh::View view,
               bool cut, hair::Dispatch send = nullptr);
     void release() { if (review && review->race) review->race->release(); }

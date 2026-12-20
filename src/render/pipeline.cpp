@@ -102,10 +102,10 @@ Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool
     if (review) review->field = {};
 }
 
-void Player::restart(std::uint32_t seed, bool right, bool separate) {
+void Player::restart(std::uint32_t seed, bool right, bool separate,bool practice) {
     if (!review || pending) throw std::logic_error("Invalid restart");
     flashes.enabled = false;
-    review->restart(seed,right,separate);
+    review->restart(seed,right,separate,practice);
     lastSample = -1;
 }
 

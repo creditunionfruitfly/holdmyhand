@@ -52,7 +52,7 @@ struct Review {
     Follower follower;
     Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false,
            unsigned stride = hair::cfg::guideStride, bool through = false, bool toSahara = false);
-    void restart(std::uint32_t seed, bool right, bool separate = false);
+    void restart(std::uint32_t seed, bool right, bool separate = false,bool practice = false);
     void crossings(double frame);
     double advance(double seconds, run::Input input);
     void stationary();
