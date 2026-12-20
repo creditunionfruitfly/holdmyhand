@@ -187,6 +187,15 @@ export function inspect(actor, bytes, onGeometry) {
     assert.equal(shared.size, count, `missing ${label} vertices`);
   }
   if (lead) {
+    const { repeat, columns, rows } = perf.pinstripe;
+    const u = new Set(), v = new Set();
+    for (const draw of byName("Twill")) eachVertex(draw, i => {
+      u.add(bytes.readFloatLE(geometry + 64*i + 24));
+      v.add(bytes.readFloatLE(geometry + 64*i + 28));
+    });
+    assert.deepEqual([u.size, v.size, Math.min(...u), Math.max(...u)],
+                     [columns, rows, 0, repeat], "Twill fold grid or texture repeat");
+
     const [enamel] = byName("Enamel");
     // Inspect the actual glTF triangles without assuming Blender vertex
     // order or the diagonal chosen when a quad is split.

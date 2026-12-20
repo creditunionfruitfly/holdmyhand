@@ -2,7 +2,7 @@
   "playtest": [
     [
       "character/her.rig",
-      "268770e378e8b3f99c39a9d087a509b3861e4b8d2cbc6e5428402b453f0fb421"
+      "97c180ba0c2fd49b6efa3591ea48408acafdaab6d40a3c76a970aed8d0bfb24e"
     ],
     [
       "character/runner.rig",
@@ -14,11 +14,11 @@
     ],
     [
       "character/hands.pack",
-      "cb22166f498b25aa1bd299829c11644bcd90cdaa0a9c6153507ccd758e1381a4"
+      "f4fabfa27fb952834e8e83d5831be9addb983e8d499d5767ba1398dcca399b2e"
     ],
     [
       "character/visibility.pack",
-      "f134211d36591a9202a2bb3725bb8edb1388887ee0f3da244ad5b37582ad2c97"
+      "01d897d00b02f4416e490aabec2930b200c0c1df581fbb393566016874f7dca1"
     ],
     [
       "character/sway.pack",

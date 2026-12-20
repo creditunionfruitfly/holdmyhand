@@ -72,6 +72,16 @@ test("catch an unpicked cuff stitch on either arm", () => {
   }
 });
 
+test("reject a slipped Twill seam after fitting the costume", () => {
+  const bytes = readFileSync("assets/character/her.rig");
+  inspect("her", bytes, ({ draws, surfaces, geometry, elements }) => {
+    const draw = draws.find(d => surfaces[d.material].name === "Twill");
+    const i = bytes.readUInt32LE(elements + 4 * draw.first);
+    bytes.writeFloatLE(-1, geometry + 64 * i + 24);
+    assert.throws(() => inspect("her", bytes), /Twill fold grid/);
+  });
+});
+
 test("reject a missing texture tail and a generated name in a compiled rig", () => {
   const bytes = readFileSync("assets/character/her.rig");
   assert.throws(() => inspect("her", bytes.subarray(0, -1)), /truncated rig/);
