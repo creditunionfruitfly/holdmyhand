@@ -1,0 +1,151 @@
+#include "race.hpp"
+#include <cmath>
+
+namespace hmh::run {
+using namespace config;
+using namespace quay;
+using namespace rules;
+
+Race::Race(std::uint32_t value)
+    : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0) {}
+
+Cue Race::cue(unsigned i) const {
+    const auto value = signals.at(i).cue;
+    if (!mirrored) return value;
+    return value == Cue::left ? Cue::right : value == Cue::right ? Cue::left : value;
+}
+
+void Race::act(double delta) {
+    auto& motion = now.move;
+    if (remaining && motion.kind == Action::stride) {
+        const bool jumping = queued == Action::jump;
+        const auto& clip = jumping ? leap : duck;
+        const double windup = clip.peak - clip.first;
+        double left = windup;
+        // Buffer a real press through the final plant. Early presses outside
+        // this window and actions away from their obstacle execute freely.
+        for (unsigned i = now.next; i < crossings.size(); ++i) {
+            if (eta(i) > windup + assist) break;
+            if (eta(i) >= 0 && cue(i) == (jumping ? Cue::jump : Cue::slide))
+                left = eta(i);
+        }
+        if (left <= windup) {
+            const double shortest = clip.clear - clip.first;
+            motion = {queued, double(clip.first), windup / std::max(shortest, left)};
+            remaining = 0;
+        }
+    }
+    if (remaining) --remaining;
+    if (motion.kind == Action::stride) return;
+    const auto& clip = motion.clip();
+    const double fast = std::min(delta, std::max(0., (clip.peak-motion.frame) / motion.rate));
+    motion.frame += delta + fast * (motion.rate - 1);
+    if (motion.frame >= clip.last) motion = {};
+}
+
+void Race::resolve(Result result) {
+    auto& s = now;
+    const auto i = s.next++, tier = s.tier();
+    auto& mark = s.marks[i];
+    mark.result = result;
+    mark.frame = s.course;
+    unsigned bonus = 0;
+    bool complete = false;
+    if (result == Result::hit) {
+        --s.hearts;
+        s.chaos = s.chain = s.streak = 0;
+        s.impact = 1;
+    } else {
+        const bool precision = result == Result::nearMiss;
+        s.narrow += precision;
+        const auto earned = precision ? nearUnits : 1u;
+        complete = ++s.chain >= s.chainSize();
+        s.best = std::max(s.best, ++s.streak);
+        bonus = s.multiplier() * points * (earned + unsigned(complete));
+        s.score += bonus;
+        if (complete) {
+            ++s.chains;
+            s.chain = 0;
+        }
+        if (s.streak > 1 || precision)
+            s.chaos = std::min(unsigned(s.marks.size()), s.chaos + earned);
+    }
+    events.emit(Passed{i, result, bonus, complete});
+    if (s.tier() != tier) events.emit(Level{s.tier()});
+}
+
+void Race::check() {
+    auto& s = now;
+    if (s.next == crossings.size()) return;
+    const auto i = s.next;
+    const auto prop = crossings[i].prop;
+    const bool beam = prop == Prop::girder, small = prop == Prop::keg;
+    const bool rolls = prop == Prop::barrel || small;
+    const double depth = beam ? beamWidth/2 : small ? kegRadius : rolls ? barrelRadius : caseDepth/2;
+    const double dz = eta(i) * takeSpeed / hz * (rolls ? 1 + rollFraction : 1);
+    if (dz > front + depth) return;
+    const double span = beam ? config::link : small ? kegLength/2 : rolls ? barrelLength/2 : caseWidth/2;
+    // Sweep the whole pair. Once the lead has cleared, keep the following
+    // shoulder in the test until the trailing plane passes the prop.
+    const auto& t = s.tether;
+    const auto gap = [&](double x) { return std::abs(x - lateral(i)) - span - radius; };
+    double margin = std::min(gap(t.her.x), gap(t.his.x));
+    const auto& m = s.move;
+    const auto clears = [&](Action kind) {
+        return m.kind == kind && m.frame >= m.clip().clear && m.frame <= m.clip().lastClear;
+    };
+    const bool above = small && clears(Action::jump);
+    const bool below = beam && (crossings[i].pass ? !clears(Action::jump) : clears(Action::slide));
+    // The shoe and beam checks use the measured interval at the leading
+    // body. The trailing hands pass above a keg even in the lowest stance.
+    if (above || below || (small && dz < -depth)) margin = config::link;
+    auto& mark = s.marks[i];
+    mark.gap = std::min(mark.gap, margin);
+    if (mark.gap < 0) resolve(Result::hit);
+    else if (dz < -config::link - depth)
+        resolve(mark.gap < closeGap ? Result::nearMiss : Result::clear);
+}
+
+void Race::step(Input input) {
+    if (now.finish != Finish::live) return;
+    before = now;
+    if (input.press != Action::stride) {
+        queued = input.press;
+        remaining = buffer;
+    }
+    auto& s = now;
+    const double delta = s.speed();
+    act(delta);
+    ++s.tick;
+    s.course = std::min(s.course + delta, double(lastFrame));
+    while (warned < signals.size() && eta(warned) <= signals[warned].frames)
+        events.emit(Approach{warned++});
+    double tilt = 0;
+    if (s.move.kind != Action::stride) {
+        const auto& m = s.move;
+        const auto& c = m.clip();
+        const auto f = std::min((m.frame-c.first) / (c.clear-c.first), (c.last-m.frame) / (c.last-c.lastClear));
+        tilt = std::min(1., f) * (m.kind == Action::slide ? -1 : 1);
+    }
+    s.impact = std::max(0., s.impact - 1 / beat);
+    s.tether.step(std::isfinite(input.steer) ? input.steer : 0., tilt, s.impact);
+    events.emit(Pull{s.tether.tension});
+    check();
+    if (!s.hearts) s.finish = Finish::lost;
+    else if (s.course == lastFrame) s.finish = Finish::won;
+    if (s.finish != Finish::live) events.emit(End{s.finish});
+}
+
+double Race::advance(double seconds, Input input) {
+    if (input.press != Action::stride) {
+        queued = input.press;
+        remaining = buffer;
+    }
+    fraction += std::isfinite(seconds) ? std::clamp(seconds, 0., maxFrame) * hz : 0;
+    while (fraction >= 1) {
+        step({input.steer});
+        fraction -= 1;
+    }
+    return alpha();
+}
+} // namespace hmh::run
