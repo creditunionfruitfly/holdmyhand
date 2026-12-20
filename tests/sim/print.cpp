@@ -57,12 +57,17 @@ int main(int argc, char** argv) try {
         if (shortRoute.bank.size()!=sharedFrames+lockFrames || shortRoute.bed.size()!=journeyLength ||
             !shortRoute.music[2*paceCount].empty()) return 9;
     }
-    const Library session(root / "audio",true,true);
+    {
+        const Library sand(root / "audio",true,true);
+        if(sand.bank.size()!=sharedFrames+lockFrames+sandFrames || sand.bed.size()!=roadLength ||
+           !sand.music[3*paceCount].empty()) return 10;
+    }
+    const Library session(root / "audio",true,true,true);
     if (session.bank.size() != clips[std::size(clips)-1].offset + clips[std::size(clips)-1].frames ||
-        session.bed.size()!=roadLength) return 5;
-    for (unsigned from:{0u,paceCount}) for (unsigned old=0;old<paceCount;++old) for (unsigned next=0;next<paceCount;++next) {
-        Clock both(old+from,true,true);
-        const auto at=both.request(next+paceCount+from,from ? duration*2 : duration);
+        session.bed.size()!=cityLength) return 5;
+    for (unsigned from:{0u,paceCount,paceCount*2}) for (unsigned old=0;old<paceCount;++old) for (unsigned next=0;next<paceCount;++next) {
+        Clock both(old+from,true,true,true);
+        const auto at=both.request(next+paceCount+from,duration*(1+from/paceCount));
         const auto bar=both.at(at);
         std::vector<Stereo> fade(bar.end-at);
         renderBar(fade,session,bar);
