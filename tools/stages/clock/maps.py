@@ -111,6 +111,7 @@ def tile(key, index, spec):
     return np.mean(diffuse,axis=(0,1)).round(7).tolist()
 
 
-means = {k:tile(k,i,v) for i,(k,v) in enumerate(model['squares'].items()) if k!='_source'}
-(root/'means.json').write_text(json.dumps(means, indent=2)+'\n')
-print(means)
+if __name__ == "__main__":
+    means = {k:tile(k,i,v) for i,(k,v) in enumerate(model['squares'].items()) if k!='_source'}
+    (root/'means.json').write_text(json.dumps(means, indent=2)+'\n')
+    print(means)

@@ -8,8 +8,9 @@ import {ALL_EXTENSIONS} from "@gltf-transform/extensions";
 import {compileScene} from "../../../extern/raysynapse/engine/assets/gltf.mjs";
 import {transcoder,texture} from "../../../extern/raysynapse/engine/assets/textures.mjs";
 
-const {squares,mean} = JSON.parse(readFileSync("data/temple.json"));
-const work = resolve("out/stages/clock");
+const stage = process.argv.includes("--sahara") ? "sahara" : "temple";
+const {squares,mean} = JSON.parse(readFileSync("data/"+stage+".json"));
+const work = resolve("out/stages", stage==="temple" ? "clock" : stage);
 const cache = join(work,"cache");
 const means = JSON.parse(readFileSync(join(work,"means.json")));
 const {_source,...expected} = mean;
@@ -54,7 +55,7 @@ if (process.argv.includes("--cache")) {
 }
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-const doc = await io.read(join(work,"temple.glb"));
+const doc = await io.read(join(work,stage+".glb"));
 const cacheByName = new Map();
 for (const mat of doc.getRoot().listMaterials()) {
   const {square} = mat.getExtras();
@@ -73,7 +74,7 @@ for (const mat of doc.getRoot().listMaterials()) {
 assert.equal(cacheByName.size,Object.keys(expected).length*layers.length);
 const source = join(work,"finished.glb");
 await io.write(source,doc);
-const dest = join(work,"temple.pack");
+const dest = join(work,stage+".pack");
 const stats = await compileScene(source,dest,{
   basisDirectory,
   prepareTextures(images) {

@@ -57,3 +57,19 @@ node tools/stages/clock/pack.mjs
 ```
 
 Open `out/stages/clock/temple.blend` to inspect the editable instances. The runner moves along positive Y in Blender and negative Z in the resulting RaySynapse scene. Review the span report before accepting `out/stages/clock/temple.pack`. The exported neutral position of each moving gate is its crossing point. The runtime rotates the hanging blades about the exported pivots and translates the bolts relative to their centre line. Bring the pack and its light field forward together after changing the static geometry.
+
+## The Salt Road
+
+Use the [Sahara dossier](../../docs/references/sahara.md) and the [stage recipes](../../data/sahara.json).
+The sand, stratified rock, salt crust, palm leaves and sailcloth share the Flood Clock
+texel density and colour convention. All five sets start with a seed. Generate them
+in the Python environment above. Reuse the same Basis Universal checkout.
+
+```sh
+python3 tools/stages/sahara/maps.py
+node tools/stages/clock/pack.mjs --sahara --cache
+```
+
+Compare the measured returns in `out/stages/sahara/means.json` to the recipe.
+The encoder rejects a stale measurement or missing mip. The small tiles carry ten
+levels, the full tiles eleven. Keep the generated images and cache out of the player.
