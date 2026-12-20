@@ -7,9 +7,13 @@ cmake --build --preset cpu --target bake-contact
 out/cpu/bake-contact assets/character assets/character/visibility.pack
 ```
 
-Rebuild when a pose, cue, body surface or vertex order changes. The file starts with the eight bytes `HMHAO01\0`. Each hand holds one block for every cue and the final sample. Each block contains a linear byte per vertex in actor order, followed by the runner.
+Rebuild when a pose, cue, body surface or vertex order changes. The file starts with the eight bytes `HMHAO02\0`. Each hand holds one block for every cue and the final sample. Each block contains a linear byte per vertex in actor order, followed by the runner.
 
-The baker traces a cosine-weighted hemisphere on both actors out to the fitted palm radius. It measures visibility, without any colour or lamp intensity. The player interpolates the two surrounding bakes and keeps the iris and globe colours. Very fast changes between cues and moving hair need separate contact evaluation.
+The baker traces a cosine-weighted hemisphere on both actors out to the fitted palm radius. It measures visibility, without any colour or lamp intensity. The player interpolates the two surrounding bakes and keeps the iris and globe colours. The hair casts its shadow at draw time.
+
+A final pair of blocks covers the collar and jaw. Use the bind pose to collect skin vertices in ascending rig order. Each sample stores one byte per receiver. The last sample is always the last pose. The player interpolates at this higher rate independently of the main cue block. Reject older bakes and short reads.
+
+The secondary trace reaches one head diameter. The weight is the surface cosine times the projected area of the upper or lower hemisphere. Scale the latter by the studio floor to sky ratio in green. The squared result accounts for the skin shader's square root response. Combine the more occluded of the two estimates over the exposed neck, fading smoothly across the jaw and under the collar.
 
 # Paris light
 

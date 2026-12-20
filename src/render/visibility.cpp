@@ -5,18 +5,20 @@
 
 namespace hmh {
 Visibility::Visibility(const std::filesystem::path& file, const rig::Performance& take,
-                       const std::filesystem::path& maskFile)
+                       const std::filesystem::path& maskFile, const engine::render::Scene& scene)
     : start(take.her.actor.firstVertex),
-      count(unsigned(take.her.actor.rig.vertices.size() + take.runner.actor.rig.vertices.size())) {
+      count(unsigned(take.her.actor.rig.vertices.size() + take.runner.actor.rig.vertices.size())),
+      collar(scene, take) {
     const auto expected = 2 * frames.size() * count;
     std::ifstream input(file, std::ios::binary | std::ios::ate);
-    if (!input || std::size_t(input.tellg()) != code.size() + expected)
+    if (!input || std::size_t(input.tellg()) != code.size() + expected + collar.size())
         throw std::runtime_error("Missing or incomplete character visibility");
     input.seekg(0);
     std::array<char, code.size()> header{};
     bytes.resize(expected);
     if (!input.read(header.data(), header.size()) || header != code ||
-        !input.read(reinterpret_cast<char*>(bytes.data()), expected))
+        !input.read(reinterpret_cast<char*>(bytes.data()), expected) ||
+        !input.read(reinterpret_cast<char*>(collar.bytes.data()), collar.size()))
         throw std::runtime_error("Invalid character visibility header");
 
     // HMHMSK01 stores two UNORM8 values per rig vertex and a SHA-256
@@ -49,5 +51,6 @@ void Visibility::apply(engine::render::Scene& scene, double frame, bool right) c
             v.color.w = float(occlusion | (finish[i][0] << 8) | (finish[i][1] << 16));
         }
     }
+    collar.apply(actors, frame, right);
 }
 } // namespace hmh

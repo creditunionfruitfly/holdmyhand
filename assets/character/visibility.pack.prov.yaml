@@ -1,7 +1,8 @@
 source: >-
   Native visibility bake on assets/character/her.rig and runner.rig.
   Cosine-weighted geometric visibility at the performance cues, both hands.
-  Rebuilt after fitting the folded sleeve seams and smoothing the cotton.
+  Includes projected sky and ground access under the jaw at a higher
+  sampling rate, on the fitted folded-sleeve rig.
 tool: tools/bake/occlusion.cpp
 date: "2026-12-20"
 license: original

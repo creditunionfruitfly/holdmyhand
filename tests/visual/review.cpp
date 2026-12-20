@@ -236,6 +236,49 @@ bool floorLighting(const Review& stage) {
     return std::abs(bottom-mesh)<floorLimit;
 }
 
+bool shadowRate(Collar& collar, const rig::Performance& take) {
+    if (Collar::tick(0)!=0 || Collar::tick(Collar::samples-1)!=lastFrame) return false;
+    auto n=collar.points.size();
+    const auto& mesh=take.her.actor.rig.vertices;
+    unsigned previous=0;
+    for (auto [id,w]:collar.points) {
+        if (id>=mesh.size() || id<=previous || !(w>0 && w<=1)) return false;
+        previous=id;
+        const auto p=mesh[id].position;
+        if (p.y>=studio::jawCentre.y || p.y<=studio::collarTop-studio::jawRadius) return false;
+    }
+    // The last interval may be shorter. Keep both colour bytes intact,
+    // hit the two endpoints and sample the middle of every interval.
+    auto receiver=std::ranges::max_element(collar.points,{},&Collar::Receiver::fraction);
+    if (receiver->fraction!=1) return false;
+    collar.points={*receiver};
+    std::vector<engine::render::Vertex> vertices(mesh.size());
+    auto& tint=vertices[collar.points.front().id].color.w;
+    for (unsigned k=0;k<Collar::samples;++k) {
+        auto value=static_cast<unsigned char>(k%2 ? 255:0);
+        collar.bytes[k]=value;
+        collar.bytes[Collar::samples+k]=255-value;
+    }
+    for (unsigned k=0;k+1<Collar::samples;++k) {
+        unsigned a=Collar::tick(k),b=Collar::tick(k+1);
+        if (!(a<b && b-a<=Collar::stride)) return false;
+        for (bool right:{false,true}) {
+            unsigned left=k+(right ? Collar::samples:0);
+            unsigned pattern=0x125600;
+            for (double t : {0.,.5,1.}) {
+                tint=float(pattern|255);
+                collar.apply(vertices,a+(b-a)*t,right);
+                unsigned expected=unsigned(collar.bytes[left]*(1-t)+collar.bytes[left+1]*t+.5);
+                if (unsigned(tint)!=(pattern|expected)) return false;
+                tint=float(pattern);
+                collar.apply(vertices,a+(b-a)*t,right);
+                if (unsigned(tint)!=pattern) return false;
+            }
+        }
+    }
+    return n>0;
+}
+
 bool contacts(Review& stage) {
     auto& scene = stage.stage.scene;
     const auto palm = [&](std::string_view name) {
@@ -267,12 +310,14 @@ bool contacts(Review& stage) {
     }
     const std::filesystem::path damaged("invalid-visibility.test");
     const auto vertices = stage.take.her.actor.rig.vertices.size() + stage.take.runner.actor.rig.vertices.size();
-    const auto expected = Visibility::code.size() + vertices * 2 * Visibility::frames.size();
-    for (auto n : {Visibility::code.size(), expected}) {
+    Collar collar(scene,stage.take);
+    const auto expected = Visibility::code.size() + vertices * 2 * Visibility::frames.size() + collar.size();
+    if (!shadowRate(collar,stage.take)) return false;
+    for (auto n : {Visibility::code.size(), expected-1, expected}) {
         std::ofstream(damaged, std::ios::binary).seekp(n - 1).put(0);
         bool rejected = false;
         try {
-            Visibility sample(damaged, stage.take, damaged);
+            Visibility sample(damaged, stage.take, damaged, scene);
         } catch (const std::runtime_error&) {
             rejected = true;
         }
@@ -287,7 +332,7 @@ bool contacts(Review& stage) {
     for (auto n : {Visibility::code.size(), vertices * 2 + 8 + 32}) {
         std::ofstream(masks, std::ios::binary).seekp(n - 1).put(0);
         try {
-            Visibility sample(ao, stage.take, masks);
+            Visibility sample(ao, stage.take, masks, scene);
             return false;
         } catch (const std::runtime_error&) {}
     }
