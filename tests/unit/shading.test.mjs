@@ -197,3 +197,31 @@ test("the portrait return matches the warm panel and preserves the iris gradient
     assert.equal(Math.sign(out[2]-out[0]), Math.sign(rgb[2]-rgb[0]));
   }
 });
+
+test("the Paris turns cover equal time and bound the axial history correction", () => {
+  const { finish: { absoluteDepth, relativeDepth, axialGain, historyScale, velocityWeight } } =
+    JSON.parse(readFileSync("data/portrait.json"));
+  const { markers, frames } = JSON.parse(readFileSync("data/performance.json"));
+  const left = JSON.parse(readFileSync("data/temporal.json"));
+  const { right } = left;
+  for (const key of ["preroll", "first", "last"])
+    assert.equal(left[key]-markers.shock, right[key]-markers.exhilaration);
+  assert(left.preroll >= 0 && right.last < frames);
+  assert(right.regions.teeth && right.regions.grip);
+  const { view: { width, height } } = JSON.parse(readFileSync("data/stages.json"));
+  for (const { regions } of [left, right]) {
+    for (const name of Object.keys(regions).filter(name => name !== "_source")) {
+      const [x,y,w,h] = regions[name];
+      assert([x,y,w,h].every(n => Number.isInteger(n) && n > 0));
+      assert(x+w <= width && y+h <= height);
+    }
+  }
+  assert(absoluteDepth > 0 && relativeDepth > 0 && relativeDepth < 1);
+  assert(historyScale > 0 && historyScale <= 1 && velocityWeight > 0);
+  // A Catmull–Rom axis has total outer magnitude t(1-t)/2 and inner
+  // weight 1+t(1-t)/2. Both peak halfway between adjacent pixels.
+  // Even with all depth taps valid, the four outer differences must
+  // contribute less than one full unit of local contrast before clipping.
+  const peak = .5*.5/2;
+  assert(axialGain > 0 && 2*peak*(1+peak)*axialGain < 1);
+});

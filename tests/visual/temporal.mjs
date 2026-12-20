@@ -9,12 +9,17 @@ import { serve } from "../../tools/serve.mjs";
 const read = file => JSON.parse(readFileSync("data/" + file + ".json", "utf8"));
 const { view: { width, height } } = read("stages");
 const { hz } = read("run");
-const { preroll, first, last, regions } = read("temporal");
-const { markers: { shock } } = read("performance");
+const spec = read("temporal");
+const right = process.argv.includes("--right");
+const hand = right ? "right" : "left";
+const { preroll, first, last, regions } = right ? spec.right : spec;
+const { markers } = read("performance");
+const cue = right ? markers.exhilaration : markers.shock;
+assert(preroll < first && first <= cue && cue <= last);
 delete regions._source;
 for (const [x, y, w, h] of Object.values(regions))
   assert(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= height);
-const dest = "out/temporal";
+const dest = right ? "out/temporal/right" : "out/temporal";
 mkdirSync(dest, { recursive: true });
 const browser = await chromium.launch({ args: ["--mute-audio", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
 const { server, url } = await serve();
@@ -38,11 +43,11 @@ try {
       try { await draw(time); resolve(); } catch (error) { reject(error); }
     }));
   });
-  await page.goto(url + "?scene=lookdev&stage=paris&clean=1&frame=" + preroll);
+  await page.goto(url + "?scene=lookdev&stage=paris&clean=1&hand=" + hand + "&frame=" + preroll);
   await page.waitForFunction(() => window.ready || ["failed","unsupported"].includes(window.holdMyHand?.state));
   const state = await page.evaluate(() => window.holdMyHand);
   assert(state.capabilities && !state.capabilities.isFallbackAdapter, state.message);
-  const result = await page.evaluate(async ({ preroll, first, last, shock, regions, hz }) => {
+  const result = await page.evaluate(async ({ preroll, first, last, cue, hand, regions, hz }) => {
     const canvas = document.querySelector("canvas");
     const ctx = new OffscreenCanvas(canvas.width, canvas.height).getContext("2d", {willReadFrequently:true});
     const key = key => dispatchEvent(new KeyboardEvent("keydown", {key}));
@@ -57,7 +62,7 @@ try {
     const moving = [];
     const valid = t => {
       if (Math.abs(window.holdMyHand.tick-t) > Number.EPSILON * last * (last-preroll) ||
-          window.holdMyHand.state === "failed") throw Error("Review clock mismatch");
+          window.holdMyHand.hand !== hand || window.holdMyHand.state === "failed") throw Error("Review take mismatch");
     };
     await window.sample(0);
     key(" ");
@@ -66,7 +71,7 @@ try {
       await window.sample((t-preroll)*1000/hz);
       valid(t);
       if (t>=first) moving[t] = capture();
-      if (t===shock) motion = canvas.toDataURL();
+      if (t===cue) motion = canvas.toDataURL();
     }
     key("Home");
     for (let t=0;t<first;++t) key("ArrowRight");
@@ -75,7 +80,7 @@ try {
       if (t!==first) key("ArrowRight");
       do await window.sample(0); while (!window.holdMyHand.settled && window.holdMyHand.state !== "failed");
       valid(t);
-      if (t===shock) still = canvas.toDataURL();
+      if (t===cue) still = canvas.toDataURL();
       const frame = capture();
       if (!frame.some(x=>x!==frame[0])) throw Error("Blank reference");
       const residual = new Int16Array(frame.length);
@@ -93,12 +98,12 @@ try {
       previous = residual;
     }
     return {metrics, motion, still};
-  }, {preroll,first,last,shock,regions,hz});
+  }, {preroll,first,last,cue,hand,regions,hz});
   assert.deepEqual(errors,[]);
   for (const name of ["motion","still"])
     writeFileSync(dest+"/"+name+".png", Buffer.from(result[name].split(",")[1],"base64"));
   console.table(result.metrics);
-  writeFileSync(dest+"/metrics.json", JSON.stringify({first,last,adapter:state.capabilities,metrics:result.metrics},null,2)+"\n");
+  writeFileSync(dest+"/metrics.json", JSON.stringify({first,last,hand,cue,adapter:state.capabilities,metrics:result.metrics},null,2)+"\n");
 } finally {
   await browser.close();
   server.close();
