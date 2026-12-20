@@ -59,6 +59,10 @@ if(NOT EMSCRIPTEN)
 endif()
 add_library(review STATIC src/render/review.cpp src/render/visibility.cpp src/render/contact.cpp src/render/iris.cpp src/render/weave.cpp src/render/contours.cpp src/world/track.cpp src/hair/cards.cpp)
 target_link_libraries(review PUBLIC groom simulation promenade transport)
+if(EMSCRIPTEN)
+    # Use the same strict SIMD target engine-animation already links.
+    set_source_files_properties(src/hair/cards.cpp src/render/contact.cpp PROPERTIES COMPILE_OPTIONS -msimd128)
+endif()
 
 if(HMH_PLAYER)
     if(HMH_GPU_TIMING)

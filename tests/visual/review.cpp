@@ -203,7 +203,12 @@ bool volume(const hair::Guides& groom) {
             const auto p=groom.point(i,hair::cfg::points/2);
             for (unsigned j=0;j<hair::cfg::points;++j) {
                 const auto point=groom.point(i,j);
-                if (field.visibility(i,j)!=field.visibility(point)) return false;
+                const auto full=field.visibility(point);
+                if (field.visibility(i,j)!=full || field.sunlight(point)!=full.x) return false;
+                for (float sign:{-1.f,1.f}) {
+                    const auto edge=point+(sign*.5f*studio::span)*d;
+                    if (field.sunlight(edge)!=field.visibility(edge).x) return false;
+                }
             }
             const auto escape=field.visibility(p);
             const auto front=field.visibility(p+studio::span*d).x;
