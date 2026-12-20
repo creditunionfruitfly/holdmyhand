@@ -75,9 +75,9 @@ Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool
     if (review) review->field = {};
 }
 
-void Player::restart(std::uint32_t seed, bool right) {
+void Player::restart(std::uint32_t seed, bool right, bool separate) {
     if (!review || pending) throw std::logic_error("Invalid restart");
-    review->restart(seed,right);
+    review->restart(seed,right,separate);
     lastSample = -1;
 }
 

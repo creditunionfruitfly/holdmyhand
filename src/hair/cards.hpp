@@ -6,7 +6,7 @@ namespace hmh::hair {
 // Read the pose during dispatch. Fill the three destinations before
 // Review::finish. The scene keeps ownership of all output storage.
 struct Job {
-    const Guides& groom;
+    Guides& groom;
     glm::vec3 eye, sun;
     std::span<engine::render::Vertex> vertices;
     engine::render::Draw& draw;
@@ -23,6 +23,7 @@ struct Packet {
         head = job.groom.scalp();
         eye = job.eye;
         sun = job.sun;
+        if (job.groom.streaming()) return;
         for (unsigned i = 0; i < points.size(); ++i)
             for (unsigned j = 0; j < cfg::points; ++j)
                 points[i][j] = job.groom.point(i, j);
@@ -43,7 +44,7 @@ class Cards {
   public:
     const Opacity& opacity() const { return light; }
     Cards(engine::render::Scene& scene, const Guides& groom, unsigned headNode);
-    void dispatch(Dispatch send, engine::render::Scene& scene, const Guides& groom, glm::vec3 eye,
+    void dispatch(Dispatch send, engine::render::Scene& scene, Guides& groom, glm::vec3 eye,
                   glm::vec3 sun) {
         const auto scalp = glm::vec3(groom.scalp() * glm::vec4(cfg::colliders[0].b, 1));
         send({groom, eye, sun, std::span(scene.vertices).subspan(vertex, count), scene.draws[batch],

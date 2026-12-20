@@ -266,13 +266,24 @@ void Guides::solve(const Pose& to) {
     last = to;
 }
 
-void Guides::begin(const rig::Performer& her) {
+void Guides::begin(const rig::Performer& her, bool separate) {
     // Live motion owns the solver. Keep no recording cache for this run.
     recording.reset();
     tick = 0;
     wind = vec3(0);
-    last = pose(her,0);
+    const auto start = pose(her,0);
     output.resize(curves.size());
+    batch.reset();
+    if (separate) {
+        auto& plan = batch.emplace();
+        plan.reset = 1;
+        plan.append(start);
+    } else settleAt(start);
+    sample(her,1);
+}
+
+void Guides::settleAt(const Pose& start) {
+    last = start;
     for (auto& s : curves) {
         // At the ear a fast turn can sweep the first free chord through
         // the helix. Pin up to the start of collision coverage.
@@ -284,7 +295,34 @@ void Guides::begin(const rig::Performer& her) {
     }
     for (unsigned i = 0; i <= settle; ++i) solve(last);
     for (auto& s : curves) s.previous = s.current;
-    sample(her,1);
+}
+
+void Guides::partition(unsigned id, unsigned count) {
+    if (!count || id >= count || size() % count || tick >= 0 || recording || batch || !output.empty())
+        throw std::logic_error("Invalid groom partition");
+    const auto width = size() / count;
+    const auto first = curves.begin() + id*width;
+    curves = std::vector<State>(first, first + width);
+    roots.clear();
+    output.resize(width);
+}
+
+std::span<const Strand> Guides::apply(const Motion& plan) {
+    if (output.empty() || batch || plan.reset > 1 || plan.count > plan.ticks.size() ||
+        (plan.reset ? !plan.count : tick < 0) || !(plan.blend >= 0 && plan.blend <= 1))
+        throw std::logic_error("Invalid guide stream");
+    if (plan.reset) {
+        tick = 0;
+        settleAt(plan.ticks[0]);
+    }
+    for (unsigned i = plan.reset; i < plan.count; ++i) {
+        solve(plan.ticks[i]);
+        ++tick;
+    }
+    currentHead = plan.head;
+    blend = plan.blend;
+    interpolate();
+    return output;
 }
 
 void Guides::step(const rig::Performer& her, double rightMetres, double forwardMetres) {
@@ -295,13 +333,23 @@ void Guides::step(const rig::Performer& her, double rightMetres, double forwardM
     wind = speed;
     target.force = vec3(-speed.x,0,-speed.z*flow)*airDrag - accel*accelerationWeight;
     target.force.y -= gravity;
-    solve(target);
+    if (batch) batch->append(target);
+    else solve(target);
     ++tick;
 }
 
 void Guides::sample(const rig::Performer& her, float alpha) {
     if (output.empty() || !(alpha >= 0 && alpha <= 1)) throw std::logic_error("Invalid live groom time");
     currentHead = deformation(her,"head");
+    blend = alpha;
+    if (batch) {
+        batch->head = currentHead;
+        batch->blend = alpha;
+    } else interpolate();
+}
+
+void Guides::interpolate() {
+    const float alpha = blend;
     const auto rotation = glm::mat3(currentHead);
     for (unsigned i = 0; i < size(); ++i) {
         const auto& s = curves[i];

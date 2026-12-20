@@ -62,6 +62,7 @@ void Review::finish() {
     auto& scene = stage.scene;
     // Account for any remaining wait and transfer, once, before submission.
     timings.lap(FrameTimes::locks);
+    if (guides.streaming()) contact.cover(scene, guides);
     contact.beam(scene, cards.opacity());
     timings.lap(FrameTimes::contact);
     weave.update(scene);
@@ -84,6 +85,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     rig::Hold hold{};
     double lightFrame = frame;
     if (race) {
+        if (guides.streaming() && !send) throw std::logic_error("Live groom needs a receiver");
         if (hand != options.right) throw std::logic_error("Changed hands during a run");
         const run::Pose pose(*race,race->alpha());
         hold = rig::follow(take,pose,hand);
@@ -153,7 +155,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         cards.update(scene, guides, eye, source);
         timings.lap(FrameTimes::locks);
     }
-    contact.cover(scene, guides);
+    if (!guides.streaming()) contact.cover(scene, guides);
     timings.lap(FrameTimes::contact);
     if (!send) finish();
     float fovy = view == View::eyes ? glm::radians(fov) :

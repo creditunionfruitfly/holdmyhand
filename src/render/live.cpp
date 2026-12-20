@@ -3,12 +3,12 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace hmh {
-void Review::restart(std::uint32_t seed, bool right) {
+void Review::restart(std::uint32_t seed, bool right, bool separate) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
     auto& attempt = race.emplace(seed);
     hand = right;
     rig::follow(take,run::Pose(attempt,0),right);
-    guides.begin(take.her);
+    guides.begin(take.her,separate);
     attempt.events.on<run::Advanced>([this](run::Advanced) {
         const auto& a = race->before;
         const auto& b = race->now;
