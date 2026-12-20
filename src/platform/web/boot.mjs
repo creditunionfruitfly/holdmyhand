@@ -16,6 +16,13 @@ function stop(message, error) {
   $("main").hidden = false;
   $("h1").textContent = strings.title;
   $("p").textContent = message;
+  if (status.journey && error && !$("#return-to-paris")) {
+    const url=new URL(location.href);
+    url.searchParams.set("scene","play");
+    const link=document.createElement("a");
+    Object.assign(link,{id:"return-to-paris",href:url.href,textContent:strings.journey.back});
+    $("p").after(link);
+  }
 }
 
 function load(device) {
@@ -53,7 +60,9 @@ async function boot() {
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);
-  const play = query.has("scene") ? query.get("scene") === "play" : game.enabled;
+  const journey = query.has("scene") ? query.get("scene")==="journey" : game.journey;
+  const play = journey || (query.has("scene") ? query.get("scene")==="play" : game.enabled);
+  if (play) status.journey=journey;
   const lookdev = play || (query.has("scene") ? query.get("scene") === "lookdev" : review.enabled);
   const paris = play || query.get("stage") === "paris";
   const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack", "hands.pack", ...(play ? [] : ["sway.pack"])]
@@ -65,11 +74,12 @@ async function boot() {
     files.push("assets/ui/lettering.pack");
   }
   if (lookdev) {
-    $("p").textContent = paris ? "Loading the riverside and performance…" : "Loading the performance…";
+    $("p").textContent = journey ? strings.journey.loading : paris ? "Loading the riverside and performance…" : "Loading the performance…";
     runtime.FS.mkdirTree("/assets/character");
     if (paris) {
       runtime.FS.mkdirTree("/assets/stages");
       files.push("assets/stages/paris.pack", "assets/stages/paris-light.pack");
+      if (journey) files.push("assets/stages/temple.pack", "assets/stages/temple-light.pack");
     }
     await Promise.all(files.map(async path => {
       const response = await fetch(new URL(path, import.meta.url));
@@ -105,7 +115,7 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
-  if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples) < 0)
+  if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples, +journey) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
     tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,

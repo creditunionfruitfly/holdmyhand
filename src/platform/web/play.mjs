@@ -12,7 +12,7 @@ const logo = `<svg viewBox="0 0 52 32" aria-hidden="true"><g fill="none" stroke=
  <rect x="2" y="9" width="29" height="14" rx="7" transform="rotate(-38 16 16)"/>
  <rect x="21" y="9" width="29" height="14" rx="7" transform="rotate(-38 36 16)"/></g></svg>`;
 
-function mount() {
+function mount(route) {
   const css = document.createElement("link");
   css.rel = "stylesheet";
   css.href = new URL("./play.css",import.meta.url);
@@ -35,11 +35,12 @@ function mount() {
         </label>
       </div>
       <div class="bill">
-        <div class="ticket">${t.place} <i></i> ${t.route}</div>
+        <div class="ticket">${t.place} <i></i> ${route.route}</div>
         <h2 id="headline" aria-live="polite"></h2>
         <p id="copy"></p>
         <div id="totals"></div>
-        <div class="choices">${button(t.begin,"go","↵")} ${button(t.again,"restart","R")}</div>
+        <div class="choices">${button(route.begin,"go","↵")} ${button(t.again,"restart","R")}
+          <a id="change-route"></a></div>
         <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
           <button id="adjust">${strings.camera.title}</button></div>
         <div class="checks"><label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
@@ -52,7 +53,7 @@ function mount() {
     <div id="race">
       <div class="status"><div id="lives">${heart.repeat(game.hearts)}</div>
         <div class="meter"><i></i></div><small>${t.chaos} <b id="multiple"></b></small></div>
-      <div class="route"><small>${t.place} <b id="progress"></b></small><div id="beads"></div></div>
+      <div class="route"><small><span id="locale"></span> <b id="progress"></b></small><div id="beads"></div></div>
       <div class="tally"><b id="points"></b><button id="break" aria-label="${t.pause}">Ⅱ</button></div>
       <div id="call" role="status"><small id="obstacle"></small><b id="move"></b>
         <div class="rail"><i></i><b></b></div><div class="meter"><i></i></div></div>
@@ -63,7 +64,14 @@ function mount() {
 }
 
 export function compete({status, canvas, query, size, runtime, stop, seed}) {
-  const root = mount();
+  const route=status.journey ? strings.journey : t;
+  const record=status.journey ? "journeyBest" : "best";
+  const root = mount(route);
+  root.classList.toggle("journey",status.journey);
+  const url=new URL(location.href);
+  url.searchParams.set("scene",status.journey ? "play" : "journey");
+  Object.assign(root.querySelector("#change-route"),{href:url.href,
+    textContent:status.journey ? strings.journey.short : strings.journey.long});
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
   const display = chooser(root,status,strings.renderer,prefs);
@@ -101,21 +109,22 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     el("race").hidden = !playing();
     el("video").hidden = paused;
     el("headline").innerHTML = ready ? "Hold My<br><em>Hand</em>" :
-      paused ? t.paused : phase === "won" ? t.win : t.lose;
-    el("copy").textContent = ready ? t.intro : paused ? t.tip : "";
-    el("go").firstChild.textContent = ready ? t.begin : paused ? t.resume : t.again;
+      paused ? t.paused : phase === "won" ? route.win : t.lose;
+    el("copy").textContent = ready ? route.intro : paused ? t.tip : "";
+    el("go").firstChild.textContent = ready ? route.begin : paused ? t.resume : t.again;
     el("restart").hidden = !paused;
+    el("change-route").hidden=paused;
     el("side").hidden = paused;
     el("side").firstChild.textContent = t.grip + " · " + t.hands[+right];
     el("totals").innerHTML = !board || ready || playing() ? "" :
       [[t.score,board.score],[t.streak,board.best],[t.near,board.nearMisses]]
         .map(([name,n])=>`<div><b>${n}</b><small>${name}</small></div>`).join("");
-    if ((next==="won" || next==="lost") && board.score > (prefs.values.best || 0)) {
-      prefs.values.best = board.score;
+    if ((next==="won" || next==="lost") && board.score > (prefs.values[record] || 0)) {
+      prefs.values[record] = board.score;
       prefs.save();
     }
-    el("record").textContent = Number.isSafeInteger(prefs.values.best) ?
-      t.best+" · "+prefs.values.best.toLocaleString("en") : "";
+    el("record").textContent = Number.isSafeInteger(prefs.values[record]) ?
+      t.best+" · "+prefs.values[record].toLocaleString("en") : "";
     if (board) status.state = reset ? "loading" : phase;
     status.settled = false;
     dirty = true;
@@ -154,7 +163,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   addEventListener("keydown", e => {
     if (!board || modal.open || panel.open || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.matches?.("select")) return;
-    if (e.target.matches?.("button,input") && (e.key === "Enter" || e.key === " ")) return;
+    if (e.target.matches?.("button,input,a") && (e.key === "Enter" || e.key === " ")) return;
     const action = binding.down(e.code);
     if (!action) return;
     e.preventDefault();
@@ -170,6 +179,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     for (const [i,h] of [...el("lives").children].entries()) h.classList.toggle("empty",i>=s.hearts);
     el("points").textContent = s.score.toLocaleString("en");
     el("multiple").textContent = "×"+s.multiplier;
+    el("locale").textContent = s.stageIndex===2 ? strings.journey.route : t.place;
     el("progress").textContent = s.passed+" / "+s.count;
     root.style.setProperty("--chaos",percent(s.chaos));
     const beads = el("beads");

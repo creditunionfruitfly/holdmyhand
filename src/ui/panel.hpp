@@ -14,7 +14,7 @@ class PanelArt {
     using Ink = glm::vec4;
     void box(float x, float y, float w, float h, Ink ink);
     void text(std::string_view value, float x, float y, float size, Ink ink, float anchor=0);
-    void foyer(const Menu&,const run::State&);
+    void foyer(const Menu&,const run::Race&);
     void action(const run::Race&);
 public:
     engine::render::Scene& install(engine::render::Scene&,const std::filesystem::path&);

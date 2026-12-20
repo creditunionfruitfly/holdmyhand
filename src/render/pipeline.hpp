@@ -43,6 +43,7 @@ public:
               bool cut, hair::Dispatch send = nullptr);
     void release() { if (review && review->race) review->race->release(); }
     const audio::Live& mix() const { return review->sound.value(); }
+    bool journey() const { return review && review->journey; }
     const hmh::run::Race& race() const { return review->race.value(); }
     void prepare(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut, hair::Dispatch);
     glm::vec2 present();
