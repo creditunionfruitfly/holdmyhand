@@ -94,10 +94,12 @@ public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
     const bool mirrored, journey, desert;
+    bool practice{};
     explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false);
     static constexpr unsigned boundary = unsigned(quay::crossings.size());
     static constexpr unsigned dunes = boundary + unsigned(temple::gates.size());
     unsigned count() const { return desert ? dunes+unsigned(sahara::gates.size()) : journey ? dunes : boundary; }
+    unsigned firstGate() const { return practice ? dunes : 0; }
     double finish() const { return desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
     double at(unsigned i) const {
         if (i>=dunes) return sahara::gates.at(i-dunes).frame;

@@ -1,8 +1,9 @@
 #pragma once
 #include "run/race.hpp"
+#include <stdexcept>
 
 namespace hmh::input {
-// Recorded controls used only for the explicit smoke run and replay tests.
+// Deterministic inputs for smoke tests, replays and the practice lead-in.
 inline run::Input demo(const run::Race& race, bool vault=true, bool under=true) {
     using namespace run;
     const auto t=race.now.course;
@@ -25,5 +26,23 @@ inline run::Input demo(const run::Race& race, bool vault=true, bool under=true) 
     const auto button=vault && crossed(rules::demoJump) ? Action::jump :
         under && crossed(rules::demoSlide) ? Action::slide : Action::stride;
     return {race.mirrored ? -x : x,button};
+}
+
+// Prepare the Temple exit before binding an output host. Run the real course
+// so the speed, dodge, look, grip and wall clock of the score line up. No
+// automatic actions run once the player receives control.
+inline void approach(run::Race& race) {
+    using run::Race;
+    if (!race.desert || race.now.tick) throw std::logic_error("Practice needs a fresh Salt Road");
+    while (race.now.next<Race::dunes && race.now.finish==run::Finish::live)
+        race.step(demo(race));
+    if (race.now.next!=Race::dunes || race.now.hearts!=run::rules::hearts ||
+        race.now.course>=race.at(Race::dunes))
+        throw std::logic_error("Could not reach the Temple exit");
+    race.practice=true;
+    for (auto* pose:{&race.before,&race.now}) {
+        pose->streak=pose->best=pose->chain=pose->chains=pose->score=pose->narrow=0;
+    }
+    race.release();
 }
 } // namespace hmh::input

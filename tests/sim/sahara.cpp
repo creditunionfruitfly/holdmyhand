@@ -65,11 +65,38 @@ std::uint32_t play(unsigned seed, int miss=-1) {
 }
 }
 
+void practice(unsigned seed) {
+    Race race(seed,true,true), other(seed,true,true);
+    input::approach(race);
+    while (other.now.next<Race::dunes && other.now.finish==Finish::live) other.step(journey::clean(other));
+    const ui::Board first(race);
+    require(first.passed==0 && first.count==sahara::gates.size() && !first.visible &&
+            first.inTemple && !first.inSahara && !race.now.score && !race.now.best,
+            "Practice includes a previous score or crossing");
+    require(race.now.tick==other.now.tick && race.now.course==other.now.course &&
+            race.now.tether.her.x==other.now.tether.her.x && race.now.speed()==other.now.speed() &&
+            distanceAt(race.now.course)<sahara::start,"Wrong lead-in");
+    journey::Trace trace;
+    while(race.now.finish==Finish::live) {
+        race.step(journey::clean(race));
+        trace.frame(race.now);
+    }
+    const ui::Board last(race);
+    require(race.now.finish==Finish::won && last.passed==last.count && !last.visible &&
+            race.now.best==last.count && race.now.hearts==rules::hearts,"Broken practice");
+    if(seed==config::seed) {
+        require(trace.hash==DIAL_GOLDEN,"Practice replay changed");
+        std::cout<<"dial="<<std::hex<<trace.hash<<std::dec<<" start="<<other.now.tick
+                 <<" ticks="<<race.now.tick-other.now.tick<<" score="<<race.now.score<<"\n";
+    }
+}
+
 int main() try {
     const auto ref=play(config::seed);
     for (unsigned i=0;i<sahara::gates.size();++i) {
         play(config::seed,int(Race::dunes+i));
         play(config::seed+i+1);
+        practice(config::seed+i);
     }
     // Missing one of each kind must also end the run exactly once.
     Race drip(config::seed,true,true);
