@@ -3,6 +3,53 @@
   "clips": ["performance-left", "performance-right"],
   "neck_vertices": 48,
   "texture_side": 1024,
+  "validation": {
+    "floorLimit": 0.000001,
+    "slipLimit": 0.0001,
+    "_source": {
+      "floorLimit": "P3 native trace of both clips at 60 Hz, metres. Largest absolute stance height is below 0.45 micrometres. Round outward to a whole micrometre.",
+      "slipLimit": "Native trace of the lowest sole point at each interval midpoint. Peak world travel in stance was 0.09223 mm at frame 756, rounded outward to a tenth of a millimetre."
+    }
+  },
+  "stances": {
+    "left": [
+      [19, 29], [56, 66], [94, 103], [131, 140], [168, 178], [205, 215],
+      [242, 252], [280, 289], [317, 326], [378, 388], [415, 425], [453, 462],
+      [601, 611], [639, 648], [676, 686], [713, 723], [750, 760], [787, 797],
+      [825, 834], [862, 872], [899, 909], [936, 946]
+    ],
+    "right": [
+      [0, 10], [38, 47], [75, 85], [112, 122], [149, 159], [187, 196],
+      [224, 233], [261, 271], [298, 308], [335, 345], [397, 406], [434, 444],
+      [471, 481], [589, 592], [620, 630], [657, 667], [694, 704], [732, 741],
+      [769, 779], [806, 816], [843, 853], [881, 890], [918, 927], [955, 955]
+    ],
+    "_source": "Inclusive frames from the performance.blend foot plants. Alternating stances last 177.5 ms, interpolated bilaterally from gait.json at the recorded speed. Both sides use the same timing. Exclude the leap, slide and non-plant transitions."
+  },
+  "course": {
+    "takeSpeed": 5.2,
+    "cadence": 3.225,
+    "rampSteps": 2,
+    "dodgeMetres": 0.76,
+    "dodgeIn": 4.8,
+    "dodgeLeft": 7.8,
+    "cross": 11.3,
+    "dodgeRight": 14.6,
+    "returnIn": 16.6,
+    "dodgeOut": 19.4,
+    "_source": {
+      "takeSpeed": "The take was authored at the P1 speed in run.json, in metres per second. Keep it fixed when tuning live movement.",
+      "cadence": "Linear interpolation of gait.json calibration steps per second at the recorded speed.",
+      "rampSteps": "Blender take. The first two steps ramp from a stationary start to running speed.",
+      "dodgeMetres": "Lateral extent of the authored dodges in the motion-stage recording, measured from the centre line.",
+      "dodgeIn": "First lateral acceleration in the take, measured in step periods from the start.",
+      "dodgeLeft": "First settled lateral position in the take, in step periods.",
+      "cross": "Start of the second dodge in the take, in step periods.",
+      "dodgeRight": "Second settled lateral position in the take, in step periods.",
+      "returnIn": "Start of the return to the centre line in the take, in step periods.",
+      "dodgeOut": "End of the return to the centre line in the take, in step periods."
+    }
+  },
   "markers": {
     "ready": 0,
     "run": 37,

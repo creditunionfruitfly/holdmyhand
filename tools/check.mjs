@@ -13,7 +13,7 @@ export function sources(record, path) {
     const source = typeof _source === "string" ? _source : _source?.[key];
     assert(typeof source === "string" && source.trim(), `Missing _source for ${location}`);
     if (Array.isArray(value)) {
-      for (const item of value) if (item && typeof item === "object") sources(item, location);
+      for (const item of value.flat(Infinity)) if (item && typeof item === "object") sources(item, location);
     }
   }
 }

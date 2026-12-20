@@ -10,6 +10,8 @@ import { generate } from "../../.github/scripts/gen-pr-template.mjs";
 
 test("every constant needs evidence", () => {
   sources({ run: { speed: 1, _source: { speed: "measurement" } } }, "fixture");
+  sources({ intervals: [[1, 2], [5, 9]], _source: "timeline" }, "fixture");
+  assert.throws(() => sources({ intervals: [[{ at: 2 }]], _source: "timeline" }, "fixture"), /intervals.at/);
   assert.throws(() => sources({ a: 1, b: 2, _source: { a: "test" } }, "fixture"), /fixture.b/);
 });
 

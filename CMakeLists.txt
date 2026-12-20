@@ -32,6 +32,9 @@ execute_process(COMMAND "${NODE}" tools/configure.mjs "${generated}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
 add_library(simulation STATIC src/core/simulation.cpp)
 target_include_directories(simulation PUBLIC src "${generated}")
+add_library(performance STATIC src/rig/performance.cpp)
+target_include_directories(performance PUBLIC src "${generated}")
+target_link_libraries(performance PUBLIC engine::animation)
 
 if(HMH_PLAYER)
     add_executable(holdmyhand src/render/pipeline.cpp src/world/track.cpp)

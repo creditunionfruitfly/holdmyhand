@@ -8,6 +8,7 @@ const { sunDirection, ...dimensions } = blockout;
 const tether = read("tether"), presets = read("presets");
 const { _source: source, ...strings } = read("strings");
 const input = read("input");
+const performance = read("performance"), grip = read("grip");
 
 // Compile the same source measurements into both players. No runtime filesystem reads.
 const header = ["#pragma once", "namespace hmh::config {", "struct RGB { float r, g, b; };"];
@@ -27,6 +28,24 @@ constants("unsigned", {
   shadowSize: presets.shadow_resolution, chunks: Math.ceil(view.farClip / chunk_m) + 1
 });
 constants("double", { maxFrame: run.max_frame_seconds, speed: run.speed_mps, chunkMetres: chunk_m });
+const markers = performance.markers;
+constants("unsigned", { lastFrame: performance.frames - 1, shockFrame: markers.shock,
+  panicFrame: markers.panic, joyFrame: markers.exhilaration, smileFrame: markers.amusement });
+constants("double", performance.course);
+constants("double", performance.validation);
+const stance = Array(performance.frames).fill(0);
+for (const [side, code] of [["left", 1], ["right", 2]]) {
+  for (const [start, end] of performance.stances[side]) {
+    if (!(Number.isInteger(start) && start >= 0 && Number.isInteger(end) && end >= start &&
+          end < stance.length && !stance.slice(start, end + 1).some(Boolean)))
+      throw new Error("Invalid or overlapping stance");
+    stance.fill(code, start, end + 1);
+  }
+}
+header.push(`inline constexpr unsigned char footPlant[]{${stance.join(",")}};`);
+constants("float", { minGap: grip.wrists_m[0], maxGap: grip.wrists_m.at(-1),
+  herReach: grip.reach_m.her[0] + grip.reach_m.her[1],
+  runnerReach: grip.reach_m.runner[0] + grip.reach_m.runner[1] });
 constants("float", {
   eyeHeight: run.eye_height_m, link: tether.link_m, ...tether.standIn, ...dimensions, ...tower,
   fov: view.fov, nearClip: view.nearClip, farClip: view.farClip
