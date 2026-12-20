@@ -1,6 +1,6 @@
 // Physical WebGPU. Drive the exact gamepad clock and the real route buttons.
 import assert from "node:assert/strict";
-import { mkdirSync,writeFileSync } from "node:fs";
+import { mkdirSync,readFileSync,writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { serve } from "../../tools/serve.mjs";
 import { read,hardware } from "../../tools/engine/metrics.mjs";
@@ -38,14 +38,28 @@ async function visit(hand,miss) {
   try {
     await configure(page,read);
     await player(page,read,true);
-    const audible=!miss && !city;
+    const audible=!miss;
     const state=await load(page,url+"?scene="+scene+"&hand="+hand+
       (miss?"&practice="+approach:"")+(audible?"&preload=audio&audio=1":"&audio=0"));
     assert.equal(state.practice,miss);
     assert.equal(state.stage,miss?previous:"paris");
     assert.equal(state.hand,hand);
     assert.equal(state.state,"ready");
-    if(audible) assert(state.soundReady);
+    if(audible) {
+      assert(state.soundReady);
+      const {bed,parts,sources,cityRoute}=await page.evaluate(()=>{
+        const bank=window.Module.audioBank;
+        return {bed:bank.bed.length,parts:bank.music.map(group=>group.length),
+          sources:bank.samples.length,cityRoute:bank.tokyo};
+      });
+      assert.equal(cityRoute,city);
+      const names=["manifest","temple","sahara",...(city?["tokyo"]:[])];
+      const readPlan=folder=>names.map(n=>JSON.parse(readFileSync("audio/"+folder+"/"+n+".json")));
+      const fx=readPlan("sfx");
+      assert.equal(bed,fx.at(-1).stereo.frames);
+      assert.equal(sources,fx.reduce((n,x)=>n+x.mono.clips.length,0));
+      assert.deepEqual(parts,readPlan("score").flatMap(s=>s.tiers.map(t=>t.stems.length)));
+    }
     if(city) {
       assert(state.tokyo && state.sahara);
       assert.equal(new URL(await page.locator("#city-route").getAttribute("href")).searchParams.get("scene"),"sahara");
@@ -79,6 +93,20 @@ async function visit(hand,miss) {
     const dial=await play((join[0]+join[1])/2);
     trace.push(...dial.rows);
     assert.equal(dial.s.audio,audible?"enabled":"off");
+    if(audible) {
+      const {tier,pace,changes}=await page.evaluate(async()=>{
+        const {arrangement}=await import("./arrangement.mjs");
+        const pace=arrangement.score.tiers.length;
+        const bars=Module.scoreData;
+        const changes=[];
+        for(let j=0;j<bars.length;j+=5)
+          if(Math.floor(bars[j+3]/pace)!==Math.floor(bars[j+4]/pace))
+            changes.push([Math.floor(bars[j+4]/pace),Math.floor(bars[j+3]/pace)]);
+        return {tier:Module.mix.tier,pace,changes};
+      });
+      assert.equal(Math.floor(tier/pace),city?3:2);
+      assert.deepEqual(changes.at(-1),city?[2,3]:[1,2]);
+    }
     await image(approach);
     await frame("pause");
     const paused=await settle();
