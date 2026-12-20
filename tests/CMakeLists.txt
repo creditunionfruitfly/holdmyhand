@@ -68,10 +68,11 @@ endif()
 add_test(NAME groom-record COMMAND record-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
 add_executable(drape-tests visual/drape.cpp)
-target_link_libraries(drape-tests PRIVATE groom transport)
+target_link_libraries(drape-tests PRIVATE groom transport simulation)
 if(EMSCRIPTEN)
     target_link_options(drape-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
 endif()
+add_test(NAME live-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character" --live)
 add_test(NAME guide-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
 add_executable(review-tests visual/review.cpp)

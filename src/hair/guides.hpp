@@ -26,6 +26,9 @@ class Guides {
     };
     std::shared_ptr<Record> recording;
     Pose last{};
+    glm::mat4 currentHead{1};
+    glm::vec3 wind{};
+    std::vector<Strand> output;
     std::vector<State> curves;
     std::vector<std::array<glm::vec3, 3>> roots;
     int tick = -1;
@@ -36,7 +39,12 @@ class Guides {
 
 public:
     explicit Guides(const std::filesystem::path& file, unsigned stride = cfg::guideStride);
-    const glm::mat4& scalp() const { return last.head; }
+    const glm::mat4& scalp() const { return output.empty() ? last.head : currentHead; }
+    // Physical updates follow fixed ticks. Project intermediate points onto
+    // the interpolated scalp without feeding them back into the next tick.
+    void begin(const rig::Performer& her);
+    void step(const rig::Performer& her, double rightMetres, double forwardMetres);
+    void sample(const rig::Performer& her, float alpha);
     void load(const std::filesystem::path& path);
     // An isolated renderer receives the solved points, including any
     // subframe interpolation. Never mix them with another motion source.
@@ -54,6 +62,7 @@ public:
     const auto& parting() const { return roots; }
     const Strand& rest(unsigned i) const { return curves[i].rest; }
     glm::vec3 point(unsigned i, unsigned k) const {
+        if (!output.empty()) return output[i][k];
         const auto& s = curves[i];
         if (recording || blend == 1) return s.current[k];
         return glm::mix(s.previous[k], s.current[k], blend);

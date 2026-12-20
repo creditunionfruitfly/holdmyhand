@@ -1,4 +1,6 @@
 #include "hair/guides.hpp"
+#include "rig/hold.hpp"
+#include "../sim/journey.hpp"
 #include "render/gi/bvh.hpp"
 #include "lookdev.hpp"
 #include <algorithm>
@@ -77,16 +79,61 @@ gi::Bvh surfaces(const engine::render::Scene& scene, const rig::Performance& tak
         if (!present[i]) throw std::runtime_error("Missing animated surface " + std::string(names[i]));
     return gi::Bvh(std::move(triangles));
 }
+void live(engine::render::Scene& scene, rig::Performance& take, const std::filesystem::path& source, bool all) {
+    unsigned count{};
+    for (bool right : {false,true}) {
+        run::Race race;
+        hair::Guides groom(source);
+        rig::follow(take,run::Pose(race,0),right);
+        groom.begin(take.her);
+        while (race.now.finish == run::Finish::live) {
+            race.step(journey::precision(race));
+            const auto& a = race.before;
+            const auto& b = race.now;
+            const run::Pose pose(race,1);
+            const auto hold = rig::follow(take,pose,right);
+            groom.step(take.her,b.tether.her.x-a.tether.her.x,
+                       rig::course(b.course).metres-rig::course(a.course).metres);
+            // Cover the two live turn boundaries at the ear in CI. The
+            // longer test sweeps each tick and its preceding half-step.
+            const auto near = [](double x, double y) { return std::abs(x-y) < run::rules::beat; };
+            const auto& turn = run::rules::turns[unsigned(run::Reaction::exhilaration)];
+            if (!all && !(pose.reaction == run::Reaction::exhilaration &&
+                          (near(pose.face.frame,turn.first) || near(pose.face.frame,turn.last)))) continue;
+            for (float alpha : {1.f,.5f}) {
+                const auto sub = alpha == 1 ? hold : rig::follow(take,run::Pose(race,alpha),right);
+                groom.sample(take.her,alpha);
+                Envelope box;
+                box.include(groom);
+                take.publish(scene,glm::mat4(1));
+                const auto& actor = take.runner.actor;
+                for (unsigned j = 0; j < actor.rig.vertices.size(); ++j)
+                    scene.vertices[actor.firstVertex+j].position += sub.runner;
+                if (!clear(surfaces(scene,take,box),groom,b.tick,right))
+                    throw std::runtime_error("Live hair crosses the paired rig");
+                ++count;
+            }
+        }
+    }
+    if (!count) throw std::runtime_error("No live hair trace");
+    std::cout << count << " paired poses clear\n";
+}
 } // namespace
 
 int main(int argc, char** argv) try {
     using namespace hmh::config;
     const bool full = argc == 3 && std::string_view(argv[2]) == "--full";
-    if (argc != 2 && !full) return 2;
+    const bool playing = argc == 3 && (std::string_view(argv[2]) == "--live" ||
+                                        std::string_view(argv[2]) == "--live-full");
+    if (argc != 2 && !full && !playing) return 2;
     engine::render::Scene scene;
     const std::filesystem::path folder(argv[1]);
     rig::Performance take(scene, folder);
     const auto source = folder / "her.hair.bin";
+    if (playing) {
+        live(scene,take,source,std::string_view(argv[2]) == "--live-full");
+        return 0;
+    }
     hair::Guides clip(source), guides(source, 1);
     clip.load(folder / "sway.pack");
     const auto step = unsigned(std::ceil(double(hz) / cadence));
