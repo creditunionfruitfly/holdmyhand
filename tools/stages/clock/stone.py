@@ -38,8 +38,10 @@ def pavers(length):
     for s in [-1,1]:
         x = s*(width/2-solid['paving'][0])
         m.box('Bronze',(x,0,0),(band,length-joint,rim),rim)
-        m.box('Copper',(s*(width/2+rails[0]/2),0,rails[2]/2),
-              (rails[0],length-joint,rails[2]),edge)
+        # Sink the bevel below the paving so a grazing camera never
+        # sees the water through the joint between rail and deck.
+        m.box('Copper',(s*(width/2+rails[0]/2),0,(rails[2]-level/2)/2),
+              (rails[0],length-joint,rails[2]+level/2),edge)
         m.box('Ashlar',(s*(width/2+rails[0]/2),0,rails[2]),
               (rails[0]+kerb,length-joint,rails[1]),edge)
     return m.make(key)

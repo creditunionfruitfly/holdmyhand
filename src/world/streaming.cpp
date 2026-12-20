@@ -158,7 +158,11 @@ glm::mat4 Passage::mechanism(const run::Race& race,unsigned gate,unsigned flight
         const double since=std::clamp(t+(double(flights/2)-flight)*step,0.,travel);
         const double sign=gate%2 ? -1 : 1;
         x=sign*trackWidth*(since/travel-.5);
-        y=volleyY+fall(step)-fall(since);
+        // Put the shot arriving on the lead plant in the bottom
+        // socket. Keep the rest of the volley at or above it.
+        constexpr auto lead=(flights/2+flights-1)%flights;
+        const auto row=(flight+flights-lead)%flights;
+        y=volleyY+row*run::rules::beamWidth+fall(step)-fall(since);
         if (sign<0) {angle=std::numbers::pi;axis={0,1,0};}
         break;
     }

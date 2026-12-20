@@ -81,17 +81,38 @@ def volley():
     m.bar('Lacquer',(end/2,0,0),(end,0,0),bore,end=rim)
     m.bar('Guide',(-end,0,0),(-end/2,0,0),bore,end=rim)
     m.make('Bolt')
+    for launch in (-1,1):
+        sockets(launch)
+
+
+def sockets(launch):
+    # Both columns receive five bolts. The far mouths are lower by the
+    # vertical drop during flight, and the lowest shot crosses at volleyY.
+    t = link/read('performance')['course']['takeSpeed']
+    gravity = read('gait')['gravity_mps2']
+    fall = gravity*t*t/2
     m = Form()
     for s in [-1,1]:
         x = s*width/2
         m.box('Copper',(x,0,0),(rails[0],level*2,2*traps['volleyY']),edge)
+        offset = fall/4-(fall if s!=launch else 0)
         for k in range(parts['flights']):
-            z = beam*(k-parts['flights']//2)
-            m.bar('Lacquer',(x,0,z),(x-s*level,0,z),beam/2)
+            z = offset+beam*k
+            m.bar('Lacquer',(x-s*edge,0,z),(x-s*level,0,z),beam/2)
             m.bar('Bronze',(x-s*level,0,z),(x-s*(level+edge),0,z),beam/2)
             m.bar('Dolmen',(x-s*level,0,z),(x-s*(level+kerb),0,z),bore)
             m.box('Guide',(x,-level,z),(kerb,rim,rim*2))
-    m.make('Sockets')
+        # Burnished cap on the bank and two descending brass lines.
+        height = beam*parts['flights']
+        m.box('Bronze',(x,-level,offset+height),(rails[0],edge,edge),rim)
+        for line in range(2):
+            z=offset-(line+1)*level
+            for tip in (-1,1):
+                a=(x+tip*kerb,-level,z)
+                b=(x,-level,z-kerb)
+                m.bar('Lacquer',a,b,edge)
+                m.bar('Guide',(a[0],a[1]-edge,a[2]),(x,-level-edge,z-kerb),joint)
+    m.make('Sockets '+str(launch))
 
 
 def breakaway():
@@ -124,7 +145,8 @@ def build():
         elif trap=='floor':
             place('Break',tag,(0,z,0))
         elif trap=='darts':
-            place('Sockets','Sockets-'+str(i),(0,z,traps['volleyY']))
+            launch=1 if i%2 else -1
+            place('Sockets '+str(launch),'Sockets-'+str(i),(0,z,traps['volleyY']))
             for k in range(parts['flights']):
                 place('Bolt',tag+'-'+str(k),(0,z,traps['volleyY']))
         else:

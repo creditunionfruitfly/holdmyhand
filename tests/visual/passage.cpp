@@ -66,7 +66,28 @@ int main(int argc,char** argv) {
                 case temple::Trap::boulder: near(cross[3].y,temple::stoneRadius); break;
                 case temple::Trap::blade: near(cross[3].y,temple::swingTop); near(cross[1].y,1); break;
                 case temple::Trap::floor: require(cross[3].y < -temple::breakDepth/2); break;
-                case temple::Trap::darts: near(cross[3].y,temple::volleyY); break;
+                case temple::Trap::darts: {
+                    near(cross[3].y,temple::volleyY);
+                    const auto half=config::link/config::takeSpeed/2;
+                    const double gravity=quay::gravity;
+                    const auto step=half*config::hz;
+                    std::array<double,temple::flights> levels{};
+                    for(unsigned k=0;k<levels.size();++k) {
+                        const double start=g.frame+(double(k)-temple::flights/2)*step;
+                        const auto at=[&](double t){return path.mechanism(race,i,k,t)[3];};
+                        const auto launch=at(start), middle=at(start+step), end=at(start+2*step);
+                        levels[k]=middle.y;
+                        near(launch.y-middle.y,gravity*half*half/2);
+                        near(launch.y-end.y,2*gravity*half*half);
+                        near(launch.x,(i%2 ? 1 : -1)*temple::trackWidth/2);
+                        near(middle.x,0);
+                        near(end.x,-launch.x);
+                    }
+                    std::ranges::sort(levels);
+                    for(unsigned k=0;k<levels.size();++k)
+                        near(levels[k],temple::volleyY+k*run::rules::beamWidth);
+                    break;
+                }
             }
         }
     }

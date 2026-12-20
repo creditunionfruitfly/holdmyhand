@@ -45,6 +45,25 @@ const {mechanism} = read("temple");
 const nodes = new Map(doc.getRoot().listNodes().map(n=>[n.getName(),n]));
 for (const [i,[type,at,x]] of temple.crossings.entries()) {
   const y = {blade:temple.swingTop,floor:0,boulder:temple.stoneRadius,darts:temple.volleyY}[type];
+  if(type==="darts"){
+    const sockets=nodes.get("Sockets-"+i);
+    sockets.getTranslation().forEach((v,k)=>near(v,[0,y,-at][k]));
+    const lights=sockets.getMesh().listPrimitives().find(p=>p.getMaterial().getName()==="Clock Guide");
+    const v=lights.getAttribute("POSITION");
+    const points=Array.from({length:v.getCount()},(_,j)=>v.getElement(j,[]));
+    const {rim}=read("temple").kit;
+    const t=read("tether").link_m/read("performance").course.takeSpeed;
+    const drop=read("gait").gravity_mps2*t*t/2;
+    for(const sign of [-1,1]){
+      const first=drop/4-(sign===(i%2?1:-1)?0:drop);
+      for(let k=0;k<mechanism.flights;++k) {
+        const centre=first+k*read("hazards").girder.width;
+        for(const y of [centre-rim,centre+rim])
+          assert(points.some(([x,h])=>Math.sign(x)===sign && Math.abs(y-h)<joint/2),
+            "Socket does not match the projectile path");
+      }
+    }
+  }
   const copies = type==="darts"?mechanism.flights:1;
   for (let j=0;j<copies;j++) {
     const part = nodes.get("Gate-"+i+(copies===1?"":"-"+j));
