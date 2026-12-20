@@ -63,5 +63,12 @@ int main(int argc,char** argv) {
             check(std::equal(original,original+4,&field.rgba16f[i]));
         }
     check(glm::length(erg::sky({0,1,0}))>0);
+    field.rgba16f=before;
+    erg::load(field,root/"sahara-light.pack");
+    // At least one sky direction stays open over each centre-line eye.
+    for(unsigned z=0;z<erg::nz;++z) {
+        auto i=erg::address(0,z,erg::nx+erg::nx/2);
+        for(unsigned k=0;k<3;++k) check(field.rgba16f[i+k]>0);
+    }
     std::cout<<marked<<" unique RGB texels, all earlier lookups intact\n";
 }

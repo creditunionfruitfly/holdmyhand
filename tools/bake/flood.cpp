@@ -1,4 +1,4 @@
-#include "render/gi/flood.hpp"
+#include "set.hpp"
 #include "render/gi/day.hpp"
 #include <engine/materials/probes.hpp>
 #include <engine/assets/pack.hpp>
@@ -11,32 +11,6 @@ namespace r = engine::render;
 namespace fc = hmh::gi::flood;
 
 namespace {
-Tracer scene(const r::Scene& clock, const r::Texture& sky) {
-    std::vector<Triangle> triangles;
-    for (const auto& d : clock.draws) {
-        const auto& node=clock.nodes[d.node];
-        if (node.name.starts_with("Gate-") || node.name.starts_with("Orbit-") ||
-            node.name.starts_with("Regulator-")) continue;
-        const auto& mat=clock.materials[d.material];
-        vec3 paint=mat.base;
-        if (mat.albedo>=0) {
-            const auto& name=clock.textures.at(mat.albedo).name;
-            const auto m=std::ranges::find(fc::paint,name,&fc::Return::name);
-            if (m==std::end(fc::paint)) throw std::runtime_error("Missing tile mean for "+name);
-            paint*=m->colour;
-        }
-        const auto world=[&](const r::Vertex& v){return vec3(node.world*glm::vec4(v.position,1));};
-        for (unsigned off=d.firstIndex;off<d.firstIndex+d.indexCount;off+=3) {
-            const auto& a=clock.vertices[clock.indices[off]];
-            const auto& b=clock.vertices[clock.indices[off+1]];
-            const auto& c=clock.vertices[clock.indices[off+2]];
-            const auto rho=paint*vec3(a.color+b.color+c.color)/3.f;
-            triangles.push_back({world(a),world(b),world(c),rho,mat.emissive});
-        }
-    }
-    return Tracer(std::move(triangles),Hemisphere(sky).split());
-}
-
 void row(fc::Environment& out, const Tracer& tracer, unsigned z) {
     for (unsigned y=0;y<fc::ny;++y) for (unsigned x=0;x<fc::nx;++x) {
         const auto p=project(tracer.trace(fc::position(x,y,z)));
@@ -77,20 +51,6 @@ void row(fc::Environment& out, const Tracer& tracer, unsigned z) {
     }
 }
 
-void specular(fc::Environment& out, const Tracer& tracer) {
-    const vec3 eye(fc::capture.x,fc::capture.y,-fc::capture.z);
-    unsigned j=0;
-    auto cube=engine::materials::captureEnvironment(eye,[&](vec3 p,vec3 d) {
-        return tracer.radiance(p,d,j++%transport::paths);
-    },grid::reflectionSize,grid::reflectionSize/2,fc::side,transport::paths);
-    for (unsigned k=0;k<std::size(fc::levels);++k)
-        for (unsigned y=0;y<fc::face;++y)
-            for (unsigned x=0;x<fc::face;++x) {
-                auto src=fc::ibl::channel(fc::side,fc::levels[k],1+x,1+y);
-                auto dst=fc::packed(fc::bands*fc::nz+fc::face*k+x,y);
-                std::copy_n(cube.rgba16f.data()+src,4,out.rgba16f.data()+dst);
-            }
-}
 } // namespace
 
 int main(int argc,char** argv) try {
@@ -104,7 +64,7 @@ int main(int argc,char** argv) try {
     if (sky==sun.textures.end()) throw std::runtime_error("Missing sky");
     auto stage=engine::assets::loadScene(argv[2],{.validateSurface=true});
     stage.updateWorld();
-    const auto tracer=scene(stage,*sky);
+    const Tracer tracer(bake::geometry(stage,fc::paint),Hemisphere(*sky).split());
     stage={};
     sun={};
     std::cout<<tracer.surfaces().triangles().size()<<" static triangles, "
@@ -116,7 +76,10 @@ int main(int argc,char** argv) try {
             for (unsigned z=i;z<fc::nz;z+=jobs) row(block,tracer,z);
         }));
     for(auto& task:tasks) task.get();
-    specular(block,tracer);
+    bake::specular(tracer,fc::capture,[&](unsigned k,unsigned x,unsigned y,const auto* p){
+        const auto dst=fc::packed(fc::bands*fc::nz+fc::face*k+x,y);
+        std::copy_n(p,4,block.rgba16f.data()+dst);
+    });
     fc::install(base,block);
     fc::save(block,argv[4]);
     std::cout<<"Verified every aliased sun sample and saved "<<argv[4]<<std::endl;

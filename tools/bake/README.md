@@ -73,3 +73,17 @@ The little-endian HMHW recording contains the format version, frame count per ha
 Build the CPU preset, fetch the approved Paris and temple packs, then run `pnpm bake --stage 2`. The bake retains the Paris sky orientation and the shared solar colour. Moving parts stay out of the static hierarchy. The lamps, spillway and open roof light the scene at every probe, with the same path count and bounce limit as the quay. The last strip stores a capture in the final chamber and a separate local access term for the floor.
 
 The FLC1 packet contains four little-endian words (magic, row pitch in texels, height and CRC-32), followed by RGBA16F rows. The [atlas survey](../../docs/decisions/0006-flood-clock.md) describes publication. A change to the scene, tile returns, projection or sky invalidates the sidecar. Run `pnpm stages:check` and review before refreshing `data/distribution.json`.
+## The Salt Road
+
+With the CPU preset configured and the three stage packs fetched, run
+`pnpm bake --stage 3`. The desert uses a separate cobalt sky and warm key.
+Both follow the sun vector from the early terrain review. The same native
+tracer samples the room and the desert. Exclude moving sails, pennants and rollers.
+Capture the spring at eye height in the oasis.
+
+The ERG1 header uses the FLC1 layout with one contiguous array of texels. All
+nine RGB coefficients of each 64-sample band come first. Four roughness levels
+of the reflected spring occupy the remaining rectangle. The loader checks
+the earlier depths and the blank area to the right of the road reductions
+before changing the atlas. Run the `erg-layout` test to exercise every address.
+The sidecar pins both preceding fields, the stage and the solve settings.
