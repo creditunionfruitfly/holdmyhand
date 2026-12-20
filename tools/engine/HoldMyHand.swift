@@ -88,7 +88,7 @@ class Session:NSObject,NSApplicationDelegate {
         let child=Process()
         child.executableURL=executable
         child.arguments=["--no-first-run","--no-default-browser-check","--user-data-dir="+profile.path,
-                         "--app="+address+"?scene=play"]
+                         "--app="+address]
         let owner = process==nil
         if owner {
             process=child
@@ -106,7 +106,7 @@ class Session:NSObject,NSApplicationDelegate {
                 switch state {
                 case .ready:
                     guard let bound=listener?.port else { return }
-                    let url="http://\(local):\(bound.rawValue)\(prefix)"
+                    let url="http://\(local):\(bound.rawValue)\(prefix)?scene=journey"
                     if serveOnly { FileHandle.standardOutput.write(Data((url+"\n").utf8)) }
                     else { DispatchQueue.main.async { self.address=url; self.open() } }
                 case .failed(let error):

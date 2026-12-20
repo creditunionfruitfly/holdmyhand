@@ -548,12 +548,18 @@ cmake --preset windows
 cmake --build --preset windows
 ctest --preset windows
 out/windows/holdmyhand.exe                              # the Direct3D 12 player
+out/windows/holdmyhand.exe --scene journey              # Paris into the Cursed Temple
 
 # Browser: Emscripten 7.0.5 active (emsdk_env), with slangc on PATH
 cmake --preset web
 cmake --build --preset web
 ctest --preset web                                      # unit and simulation tests under Node
 pnpm serve                                              # http://localhost:8080/holdmyhand/, as Pages serves it
+
+# Local review on macOS, after building the web preset
+pnpm exec playwright install chromium --no-shell
+pnpm review:mac
+open out/paris-review/HoldMyHand.app
 
 # Any desktop OS: the CPU libraries, their tests and the bake tool
 cmake --preset cpu && cmake --build --preset cpu && ctest --preset cpu
@@ -571,6 +577,8 @@ pnpm smoke:live             # the same smoke test against the live site
 pnpm smoke --build windows  # on the owner's GPU machine: the Windows player's autoplay
 pnpm perf --stage 1 --build web   # on a reference GPU machine only: frame-time percentiles
 ```
+
+Open [Journey](http://localhost:8080/holdmyhand/?scene=journey) with the local server or launch **HoldMyHand.app**. Keep its Runtime folder alongside the app. Choose **Run Journey** for both stages or **Paris only** for the shorter route. They keep separate best scores. Use A/D or the arrows to steer, Space to jump, S to slide, M to swap hands, Escape to pause and R to start over.
 
 The `web` preset points `CMAKE_TOOLCHAIN_FILE` at Emscripten's from `EMSDK`. The `cpu` preset builds what RaySynapse supports on Linux and macOS (its CPU libraries and tests) plus the game's simulation, the probe tracer and the bake tool.
 
