@@ -396,6 +396,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float f = f0*(lookup.x-lookup.y)+lookup.y;
         result = lerp(colour*diffuse,reflection,f) +
                  (canal ? 1 : riverSun(p))*direct*specular(n,v,l,s.rough,waterIndex);
+        [branch] if (canal && p.y>field_waterY)
+            result=clockPool(p,dx,dy,result,diffuse,frame.eyeTime.w);
     } else if (canopy || kind==SURFACE_reed) {
         float transmission = lerp(saturate(dot(n,l)),abs(dot(n,l)),leafTransmit);
         result = colour*(diffuse + transmission*direct/PI);

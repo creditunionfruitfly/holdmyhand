@@ -89,26 +89,63 @@ float3 clockReflection(Surface s,float3 v) {
     float3 f=lerp(.04,s.base.rgb,s.metal);
     return clockRadiance(reflect(-v,s.n),s.rough)*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
 }
-// A curtain splits into rivulets. Travel down the wall in free-fall
-// time, widening each streak as its speed increases. At a distance,
-// integrate the fast strands into the slower sheet.
+
+// Value noise across the sheet and in the time of release from the sill.
+float veilNoise(float2 st) {
+    float2 f=frac(st);
+    f=f*f*(3-2*f);
+    float3 q=float3(floor(st),0);
+    float lower=lerp(clockNoise(q),clockNoise(q+float3(1,0,0)),f.x);
+    float upper=lerp(clockNoise(q+float3(0,1,0)),clockNoise(q+float3(1,1,0)),f.x);
+    return lerp(lower,upper,f.y);
+}
+
 float3 clockFall(float3 p,float3 dx,float3 dy,float3 diffuse,float3 colour,float seconds) {
-    float3 footprint=abs(dx)+abs(dy);
-    float fall=sqrt(2*max(0,flood_fallHeight-p.y)/flood_gravity);
-    float duration=sqrt(fall*fall+2*footprint.y/flood_gravity)-fall;
+    float3 pixel=abs(dx)+abs(dy);
+    float head=max(0,flood_fallHeight-p.y);
+    float fall=sqrt(2*head/flood_gravity);
+    float dt=sqrt(fall*fall+2*pixel.y/flood_gravity)-fall;
+    // Stretch the pattern toward the bottom of the wall as it accelerates.
+    float q=(abs(p.x)+p.z)/flood_ripple;
     float scale=sqrt(flood_gravity/flood_ripple);
-    float across=(abs(p.x)+p.z)/flood_rim;
-    float speed=(fall-seconds)*scale;
-    float span=max(duration*scale,(footprint.x+footprint.z)/flood_rim);
-    float contrast=1-smoothstep(0,PI,span);
-    float swell=sin(speed+sin(across*flood_grain)+p.x);
-    float broad=cos(across*flood_ripple+swell+sin(speed*flood_ripple));
-    float fine=sin(across+2*broad)*cos(speed+2*broad);
-    float lace=sin(across*PI+2*swell+fine)*cos(speed*PI+broad);
-    float current=broad+contrast*(fine+contrast*lace);
-    float white=saturate(.5+current*.5);
-    float spray=smoothstep(0,flood_blend,fall*scale);
-    float3 foam=lerp(colour,flood_shaft,white*spray);
-    float3 back=diffuse+flood_veil*flood_dayGain;
-    return foam*back*(.5+white*white*flood_dayGain)+flood_shelf*white;
+    float2 flow=float2(q,(fall-seconds)*scale);
+    float pixelWidth=max((pixel.x+pixel.z)/flood_ripple,dt*scale);
+    float billow=veilNoise(flow);
+    float curl=veilNoise(flow.yx*2+billow);
+    flow.x+=curl+billow;
+    // Fade the fine component toward its mean before the foam aliases.
+    float lace=veilNoise(flow*float2(4,2));
+    lace=lerp(lace,.5,smoothstep(.5,1,pixelWidth*4));
+    float fleck=veilNoise(flow*float2(8,4)+lace);
+    fleck=lerp(fleck,.5,smoothstep(.5,1,pixelWidth*8));
+    float white=(billow+curl+lace+fleck)*.25;
+    float foam=smoothstep(flood_clear,flood_air,white);
+    float aeration=smoothstep(0,flood_blend,head);
+    float3 light=diffuse+flood_veil;
+    float3 deep=colour*light*white;
+    float3 spray=flood_shaft*(light*white+flood_shelf);
+    return lerp(deep,spray,foam*aeration);
+}
+
+// The upper races cross the curtains before the lower pool. The impact
+// line is a periodic row of weirs, staggered one bay on the right wall.
+float3 clockPool(float3 p,float3 dx,float3 dy,float3 original,float3 light,float seconds) {
+    float z=-p.z-flood_firstWeir+(p.x>0 ? flood_bay : 0);
+    z-=flood_repeatWeir*floor(z/flood_repeatWeir+.5);
+    float2 offset=float2(abs(p.x)-flood_splashAt,max(0,abs(z)-flood_spout));
+    float r=length(offset);
+    [branch] if (r>flood_spout*2) return original;
+    float scale=sqrt(flood_gravity/flood_ripple);
+    float phase=seconds*scale;
+    float2 at=p.xz/flood_ripple;
+    float drift=veilNoise(at+float2(phase,-phase)*.5);
+    float mist=veilNoise(at*2+float2(phase,drift));
+    float footprint=length(abs(dx.xz)+abs(dy.xz))/flood_ripple;
+    float lost=smoothstep(.5,1,2*footprint);
+    float foam=lerp(mist,.5,lost);
+    float front=r/flood_ripple+drift;
+    float rings=.5+.5*cos(front*PI-phase);
+    float waterline=1-smoothstep(flood_ripple,flood_spout*2,r);
+    float fringe=saturate((foam+drift+rings*(1-lost))*.5);
+    return lerp(original,(light+flood_veil)*flood_shaft,waterline*fringe);
 }

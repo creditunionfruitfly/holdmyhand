@@ -170,6 +170,7 @@
     "_source": "Original sinkhole elevation. Three instances of the outer bank, five stacks per bay, seven ledges, a nine-point fracture profile. Group vegetation in seven exposed roots, eleven fronds of eight leaflet pairs. Five spillway mouths. Each sheet splits into three rivulets, with three panels across the curl and twenty intervals per flight. Even on the taller back wall the parabolic drop chord has a maximum sag of (7.5 + 3) × 1.24 / (4 × 20²) = 8.14 mm, below the 12.5 mm stone joint. Metre grid from the dossier. The 7.5 m drop is a bay and a half. The well line is one bay outside the piers. Lip, rock diameter, trough and tail use quarter-bay or metre units. Notch, split and recess set the asymmetric silhouettes as fractions of a slab."
   },
   "look": {
+    "clear": 0.36, "air": 0.63,
     "ripple": 0.25,
     "grain": 0.05,
     "rim": 0.09,
@@ -185,6 +186,8 @@
     "sunLeak": 0.159,
     "shelf": 0.17,
     "_source": {
+      "clear": "Unbroken sheet at or below the tenth percentile of the computed four flow bands. Sample the 64 by 16 flow domain at 16 midpoint samples per unit per axis. Measured 0.36007.",
+      "air": "Full entrained spray at the ninetieth percentile of the same field, measured 0.63244. See tests/unit/spill.test.mjs.",
       "ripple": "Sweep relief, one twentieth of a five-metre bay.",
       "grain": "World-space noise cell, half a kerb unit. Remains fixed when the camera turns.",
       "rim": "One hand breadth, from the measured clearance unit in tether.json.",
