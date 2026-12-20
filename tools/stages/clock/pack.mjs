@@ -8,7 +8,8 @@ import {ALL_EXTENSIONS} from "@gltf-transform/extensions";
 import {compileScene} from "../../../extern/raysynapse/engine/assets/gltf.mjs";
 import {transcoder,texture} from "../../../extern/raysynapse/engine/assets/textures.mjs";
 
-const stage = process.argv.includes("--tokyo") ? "tokyo" : process.argv.includes("--sahara") ? "sahara" : "temple";
+const stage = process.argv.includes("--miami") ? "miami" :
+  process.argv.includes("--tokyo") ? "tokyo" : process.argv.includes("--sahara") ? "sahara" : "temple";
 const {squares,mean} = JSON.parse(readFileSync("data/"+stage+".json"));
 const work = resolve("out/stages", stage==="temple" ? "clock" : stage);
 const cache = join(work,"cache");
