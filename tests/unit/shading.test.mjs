@@ -176,3 +176,24 @@ test("unresolved Seine waves broaden the lobe continuously through Nyquist", () 
   }
   assert(previous > s.waterRough);
 });
+
+
+test("the portrait return matches the warm panel and preserves the iris gradient", () => {
+  const { surface: { panel, panelWidth, silk, panelPower } } = JSON.parse(readFileSync("data/daylight.json"));
+  const { finish: { irisNeutral, irisGain } } = JSON.parse(readFileSync("data/portrait.json"));
+  const { sampler: { red, green, blue } } = JSON.parse(readFileSync("data/gi.json"));
+  const area = p => p.reduce((a, x) => a + x*x,(panelWidth/2)**2);
+  const card = [-panel[0], -panel[1], silk[2]];
+  const gain = area(card)/area(panel);
+  assert(card[1]<0 && card[2]>0 && gain>0 && gain<1);
+  assert(Math.abs(panelPower*gain/area(card) - panelPower/area(panel)) < 1e-12);
+  const y = rgb => red*rgb[0] + green*rgb[1] + blue*rgb[2];
+  assert(irisNeutral>0 && irisNeutral<1 && irisGain>0);
+  for (let j=0; j<8; ++j) {
+    const rgb = [0,1,2].map(k => (j>>k)&1);
+    const grey = y(rgb);
+    const out = rgb.map(x => ((1-irisNeutral)*x+irisNeutral*grey)*irisGain);
+    assert(Math.abs(y(out) - grey*irisGain) < 1e-12);
+    assert.equal(Math.sign(out[2]-out[0]), Math.sign(rgb[2]-rgb[0]));
+  }
+});

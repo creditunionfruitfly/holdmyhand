@@ -97,6 +97,7 @@ finish.cornealPower = optics.cornealRise *
 finish.textureSteps = weave.texels;
 finish.cottonCount = weave.poplin;
 finish.cuffCount = weave.chambray;
+finish.irisLuma = [sampler.red, sampler.green, sampler.blue];
 finish.keyVector = read("lookdev").lighting.diffuse;
 finish.melaninAmount = -Math.log(1 - hair.melanin);
 finish.redFraction = hair.redness;

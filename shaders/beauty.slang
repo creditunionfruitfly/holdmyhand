@@ -330,6 +330,15 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if (motionPacked(i.id)) {
             diffuse += bounceLight(tissue,panel,panelWidth,panelPower,panelTint)
                      + bounceLight(tissue,silk,topDiameter,silkPower,silkTint);
+            if (kind==SURFACE_face || kind==SURFACE_eye || kind==SURFACE_iris || kind==SURFACE_tear) {
+                // A low reflector opposite the key, as deep as the overhead silk.
+                // Match the peak return of the warm panel. Only the diffuse lobe
+                // sees this soft light, through the convex surface of the eye.
+                float3 card = float3(-panel.xy,silk.z);
+                float radius2 = squareOf(panelWidth*.5);
+                float gain = (dot(card,card)+radius2)/(dot(panel,panel)+radius2);
+                diffuse += bounceLight(n,card,panelWidth,panelPower*gain,panelTint);
+            }
         }
     }
     // Open solid angle on both sides of a lock. The secondary return
@@ -428,7 +437,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             float gain = lensGain(dot(n,l),k);
             float3 c = direct*saturate(dot(n,l))*gain/PI;
             float3 area = diffuse*lensGain(dot(n,forward),k);
-            base = colour*(area+c);
+            // Desaturate the pigment at constant luminance before applying
+            // the low-light gain. Leave the clear coat and glints intact.
+            float neutral = dot(colour,irisLuma);
+            base = lerp(colour,neutral,irisNeutral)*(area+c)*irisGain;
         }
         float film = kind==SURFACE_iris ? 1 : globeCoat;
         float aperture = saturate(i.tangent.w);
