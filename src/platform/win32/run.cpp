@@ -157,7 +157,7 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
     host.control.layout=menu.prefs.layout;
     player.comfort(menu.prefs.lens);
     if (!smoke) {
-        try { host.mix=std::make_unique<audio::StageSound>(audioFolder); }
+        try { host.mix=std::make_unique<audio::StageSound>(audioFolder,player.journey()); }
         catch (const std::exception& e) { host.mute(e); }
     }
     host.reset=true;

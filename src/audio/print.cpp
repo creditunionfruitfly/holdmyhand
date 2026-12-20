@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <fstream>
 #include <numbers>
+#include <iterator>
 #include <stdexcept>
 #include <string_view>
 
@@ -96,17 +97,22 @@ std::vector<Stereo> readStem(const path& file,unsigned frames) {
     return out;
 }
 
-Library::Library(const path& folder) : bed(bedLength) {
-    static_assert(bedLength >= duration);
-    const auto& last = std::end(clips)[-1];
-    const auto mono = load(folder / bankFile, last.offset + last.frames, 1);
-    bank.resize(mono.size());
-    std::ranges::transform(mono, bank.begin(), [](auto n) { return n * decode; });
-    add(bed, folder / bedFile);
-    for (unsigned i = 0; i < music.size(); ++i) {
-        music[i].resize(tiers[i].bar * bars);
-        for (const auto name : tiers[i].files)
-            add(music[i], folder / name);
+Library::Library(const path& folder,bool journey) : bed(journey ? journeyLength : bedLength) {
+    static_assert(bedLength >= duration && journeyLength>bedLength);
+    const auto append=[&](const char* name,unsigned length){
+        const auto samples=load(folder/name,length,1);
+        std::ranges::transform(samples,std::back_inserter(bank),[](auto n){return n*decode;});
+    };
+    append(bankFile,sharedFrames);
+    if (journey) {
+        const auto& last = std::end(clips)[-1];
+        append(lockFile,last.offset+last.frames-sharedFrames);
+    }
+    add(bed,folder/(journey ? waterFile : bedFile));
+    for (unsigned i=0;i<(journey ? 2 : 1)*paceCount;++i) {
+        const auto& tier=i<paceCount ? tiers[i] : templeTiers[i-paceCount];
+        music[i].resize(tier.bar*bars);
+        for (const auto name:tier.files) add(music[i],folder/name);
     }
 }
 
@@ -123,13 +129,23 @@ Print::Print(const Library& session, const Plan& plan) : effects(duration), voic
 }
 
 void renderBar(std::span<Stereo> out, const Library& session, const Bar& bar) {
-    if (out.size() != bar.end - bar.first || bar.end > duration)
+    if (out.size() != bar.end - bar.first || bar.end > session.bed.size())
         throw std::invalid_argument("Expected one bar of output");
     const auto& current = session.music.at(bar.tier);
     const auto& previous = session.music.at(bar.previous);
     for (unsigned i = 0; i < out.size(); ++i) {
         auto value = current.at(bar.offset() + i);
-        if (bar.change() && i < overlap) {
+        if (bar.crossing()) {
+            // Both instruments play this bar at the incoming tempo.
+            // If tempo changes too, retain the first attack of the old take.
+            auto from=session.music.at(bar.outgoing()).at(bar.offset()+i);
+            if (bar.previous!=bar.outgoing() && i<overlap) {
+                const auto a=float(i)/overlap;
+                from=previous.at(bar.former()+i)*(1-a)+from*a;
+            }
+            const float u=float(i)/bar.fade();
+            value=from*std::sqrt(1-u)+value*std::sqrt(u);
+        } else if (bar.change() && i < overlap) {
             const float u = glm::smoothstep(0.f, float(overlap), float(i));
             value = previous.at(bar.former() + i) * (1 - u) + value * u;
         }

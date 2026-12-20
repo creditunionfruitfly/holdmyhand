@@ -17,8 +17,8 @@ std::vector<Stereo> readStem(const std::filesystem::path& file,unsigned frames);
 struct Library {
     std::vector<float> bank;
     std::vector<Stereo> bed;
-    std::array<std::vector<Stereo>, std::size(tiers)> music;
-    explicit Library(const std::filesystem::path& folder);
+    std::array<std::vector<Stereo>, 2*paceCount> music;
+    explicit Library(const std::filesystem::path& folder,bool journey=false);
 };
 
 // Fixed take only. Independent faders, even when resuming mid-cue.

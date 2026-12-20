@@ -106,7 +106,7 @@ double fade(double x, double length, double attack, double release) {
 
 } // namespace
 
-Levels envelope(double t, const std::vector<Cue>& cues) {
+Levels envelope(double t, const std::vector<Cue>& cues, unsigned length) {
     double voice = 0, impact = 0;
     for (const Cue& cue : cues) {
         const double elapsed = t - double(cue.sample) / rate + timing::lead;
@@ -119,7 +119,7 @@ Levels envelope(double t, const std::vector<Cue>& cues) {
     }
     return {gain(level::score + level::voiceDip * voice + level::musicDip * impact),
             gain(level::street + level::streetDip * impact),
-            float(fade(t, double(duration) / rate, timing::fadeIn, timing::fadeOut))};
+            float(fade(t, double(length) / rate, timing::fadeIn, timing::fadeOut))};
 }
 
 Plan::Plan(rig::Performance& take, bool right) {

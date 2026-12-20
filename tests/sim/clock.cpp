@@ -17,12 +17,12 @@ void validate(const Clock& clock) {
         require(bar.first == position && bar.first < bar.end, "missed a sample");
         require(bar.number == number % bars, "musical phrase restarted");
         require(&bar == &clock.at(bar.first) && &bar == &clock.at(bar.end - 1), "seek to bar");
-        require(bar.offset() + bar.end - bar.first <= tiers[bar.tier].bar * bars, "overread");
-        require(bar.former() + overlap <= tiers[bar.previous].bar * bars, "overread on switch");
+        require(bar.offset() + bar.end - bar.first <= tiers[bar.tier%paceCount].bar * bars, "overread");
+        require(bar.former() + overlap <= tiers[bar.previous%paceCount].bar * bars, "overread on switch");
         position = bar.end;
         ++number;
     }
-    require(position == duration, "missing last bar");
+    require(position == clock.limit(), "missing last bar");
 }
 } // namespace
 
@@ -82,6 +82,31 @@ int main() try {
         auto start = clock.request(++requests % std::size(tiers), target);
         require(start >= target || start == duration, "request crossed lookahead");
         validate(clock);
+    }
+    for (unsigned old=0;old<paceCount;++old) for (unsigned next=0;next<paceCount;++next) {
+        Clock both(old,true);
+        const auto start=both.request(paceCount+next,duration);
+        const auto entering=both.at(start);
+        require(start>=duration && entering.crossing(),"missed the second stage");
+        require(entering.fade()==tiers[next].bar && entering.outgoing()==next,"wrong crossfade");
+        require(entering.end<=journeyLength && both.limit()==journeyLength,"wrong length");
+        validate(both);
+        Stream stream(true);
+        stream.seek(0,old);
+        unsigned point{};
+        auto fill=[&](const Bar& bar,unsigned from) {
+            require(from==point,"wrong resumed position");
+            if (from==start || from==start+entering.fade()/2)
+                require(bar.crossing() && bar.first==start && bar.number==entering.number,"lost fade on resume");
+            point=bar.end;
+        };
+        stream.fill(0,old,fill);
+        point=start-lookahead;
+        stream.fill(start-lookahead,paceCount+next,fill);
+        stream.fill(start,paceCount+next,fill);
+        point=start+entering.fade()/2;
+        stream.seek(point,paceCount+next);
+        stream.fill(point,paceCount+next,fill);
     }
     // One glissando knot, then a constant rate. Test every possible
     // position of a mid-cue seek against a direct trapezoid integral.
