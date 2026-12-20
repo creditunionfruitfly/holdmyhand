@@ -1,4 +1,5 @@
 #include "streaming.hpp"
+#include "bell.hpp"
 #include "core/course.hpp"
 #include <engine/assets/pack.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -94,6 +95,7 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
     const bool desert=kind==Set::canyon, urban=kind==Set::district;
     const auto base=unsigned(scene.nodes.size());
     std::vector<unsigned> found(urban?tokyo::gates.size():desert?sahara::gates.size():temple::gates.size());
+    std::array<bool,RainBell::size> joints{};
     const auto range=urban?tokyo::scenery:desert?sahara::scenery:temple::last+temple::scenery;
     for (unsigned j=0;j<set.nodes.size();++j) {
         auto& node=set.nodes[j];
@@ -146,6 +148,18 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
             if(!label.empty() || part.lane>=tokyo::walkers*(shoe ? 2 : 1) ||
                tokyo::gates.at(part.number).hazard!=tokyo::Hazard::crowd)
                 throw std::runtime_error("Unexpected crowd member");
+        } else if (urban) {
+            for(unsigned i=0;i<std::size(RainBell::names);++i) {
+                if(!label.starts_with(RainBell::names[i])) continue;
+                label.remove_prefix(RainBell::names[i].size());
+                part.part=Part::animal;
+                const auto n=parseIndex(label);
+                if(!label.empty() || n>=RainBell::counts[i]) throw std::runtime_error("Unknown Rain Bell part");
+                part.number=RainBell::index(RainBell::Joint(i),n);
+                if(joints[part.number]) throw std::runtime_error("Repeated Rain Bell part");
+                joints[part.number]=true;
+                break;
+            }
         } else if (desert && label.starts_with("Streamer-")) part.part=Part::streamer;
         else if (label.starts_with("Regulator-")) part.part=Part::regulator;
         else if (label.starts_with("Orbit-")) {
@@ -161,6 +175,8 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
         if (found[i]!=(bolts ? (1u<<temple::flights)-1 : 1))
             throw std::runtime_error("Incomplete stage mechanism");
     }
+    if(urban && std::ranges::find(joints,false)!=joints.end())
+        throw std::runtime_error("Incomplete Rain Bell");
     append(scene,set);
 }
 
@@ -297,6 +313,8 @@ glm::mat4 Passage::street(const run::Race& race,unsigned gate,double frame) {
         break;
     }
     auto base=glm::translate(glm::mat4(1),glm::vec3(x,y,z));
+    if(item.hazard==Hazard::whisker)
+        base[3]=glm::vec4(RainBell::pendant(distanceAt(frame),glm::vec3(base[3])),1);
     if(item.hazard==Hazard::crowd)
         return glm::rotate(base,float(-side*std::numbers::pi/2),glm::vec3(0,1,0));
     if(item.hazard==Hazard::awning)
@@ -331,6 +349,13 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
         arrived=!arrived;
         for (auto i:outgoing) scene.nodes[i].visible=!arrived;
     }
+    RainBell animal;
+    if(four() && metres>=tokyo::start) {
+        constexpr auto whisker=std::ranges::find(tokyo::gates,tokyo::Hazard::whisker,&tokyo::Gate::hazard)
+                              -tokyo::gates.begin();
+        static_assert(whisker<tokyo::gates.size());
+        animal.swim(metres,street(race,unsigned(whisker),frame));
+    }
     const auto eye=grid.split({0,0,-metres});
     const auto turn=float(frame/config::hz*config::cadence*std::numbers::pi/temple::teeth);
     for (auto& chunk:chunks) {
@@ -343,6 +368,10 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
                 desert ? metres>=sahara::start && (!four() || metres<tokyo::end) :
                 metres>=temple::start && (!three() || metres<sahara::end);
             if (!node.visible) continue;
+            if (part.part==Part::animal) {
+                node.local=animal.links[part.number];
+                continue;
+            }
             if (part.part==Part::mechanism) {
                 node.local=urban ? street(race,part.number,frame) :
                     desert ? crossing(race,part.number,frame) :
