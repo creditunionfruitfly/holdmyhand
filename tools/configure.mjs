@@ -218,6 +218,12 @@ const strides = Object.fromEntries(Object.entries(densities).map(([name,count])=
   return [name,stride];
 }));
 controls.strides = strides;
+controls.samples = Object.fromEntries(Object.keys(strides).map(key=>{
+  const name = key[0].toUpperCase()+key.slice(1);
+  const samples = presets[name].scene_samples;
+  if (samples !== 1 && samples !== 4) throw Error("Invalid sample count");
+  return [key,samples];
+}));
 header = ["#pragma once", "namespace hmh::density {"];
 constants("unsigned", strides);
 header.push("}");

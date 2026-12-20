@@ -40,10 +40,11 @@ Program program(std::string_view name) {
 struct Style : engine::render::ScenePolicy {
     const engine::render::Scene& scene;
     float travel;
+    bool single;
     const GroundLight* ground = nullptr;
     void configure(unsigned index, const engine::render::Material& mat, engine::render::DrawStyle& out) const {
         // The host program owns the optional two-component brush field.
-        out.detail.x = float(program(mat.name)) / 256;
+        out.detail.x = float(program(mat.name)) / 256 + float(single);
         out.detail.y = travel;
         // Positive W means unlit. On a lit receiver its negative range
         // selects the nearby contact volumes for this chunk.
@@ -60,19 +61,19 @@ struct Style : engine::render::ScenePolicy {
 } // namespace
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
-               [[maybe_unused]] bool measure, bool live, unsigned stride)
+               [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
           device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride) : nullptr),
       pipeline(track.scene, device,
-          {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? studio::stillSamples : samples,
+          {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? coverage : samples,
            .photometric = true, .reversedDepth = true,
            .environment = lookdev && paris ? &review->field : nullptr,
 #ifdef ENGINE_STUDIO_BENCHMARK
            .benchmark = measure,
 #endif
            .differentialMotion = lookdev}),
-      width(device.width), height(device.height) {
+      single(coverage == 1), width(device.width), height(device.height) {
     if (review) review->field = {};
 }
 
@@ -174,7 +175,7 @@ glm::vec2 Player::present() {
         effects.finish.bloom = print.edge;
     }
     const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
-    pipeline.draw(view, sun, effects, Style{{}, track.scene, travel, review->paris ? &review->ground : nullptr});
+    pipeline.draw(view, sun, effects, Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr});
     review->timings.lap(FrameTimes::submit);
     const auto hand = camera.project(review->grip);
     return hand ? hand->uv : glm::vec2(-1);

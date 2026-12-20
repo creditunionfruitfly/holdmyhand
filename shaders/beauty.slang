@@ -194,7 +194,8 @@ struct Sample {
 };
 Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Instance a = instances[i.id];
-    uint kind = uint(a.detail.x*256);
+    bool single = a.detail.x>=1;
+    uint kind = uint(frac(a.detail.x)*256);
     const bool outside = frame.reserved[0].w>0;
     float3 p = i.position-float3(0,0,a.detail.y);
     a.detail.xy = 0;
@@ -246,7 +247,16 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float2 stx=ddx(i.uv),sty=ddy(i.uv);
     if (fibre || canopy) {
         float density = fibre && (flags & 32u)!=0u ? fibreBase : 1;
-        o.coverage = areaMask(i.uv,stx,sty,fibre ? flags>>6 : 0u,density*tint.a*a.base.a);
+        [branch] if (single) {
+            // Only one depth sample. Rank overlapping locks by their fixed
+            // phase to avoid a screen-space dither that crawls over the part.
+            // The locked camera integrates a full Halton period.
+            uint phase = fibre ? flags>>6 : 0u;
+            float rank = fibre ? (phase*2+1)*sampleUnit : .5;
+            if (frame.finishBloom.w>0)
+                rank = frac(rank+frame.jitter.x*frame.screen.x);
+            if (s.base.a*density<=rank) discard;
+        } else o.coverage = areaMask(i.uv,stx,sty,fibre ? flags>>6 : 0u,density*tint.a*a.base.a);
         if (o.coverage==0u) discard;
     }
     float3 v = unit(frame.eyeTime.xyz-i.position);
