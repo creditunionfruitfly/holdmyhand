@@ -22,5 +22,8 @@ struct Cue {
 
 unsigned sampleAt(double seconds);
 float gain(double db);
+Sound cycle(Sound first, Sound last, unsigned n);
+void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned step,
+              bool landing, bool rising);
 std::vector<Cue> spotTake();
 } // namespace hmh::audio

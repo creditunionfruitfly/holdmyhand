@@ -1,0 +1,133 @@
+#include "live.hpp"
+#include "world/paris.hpp"
+#include <algorithm>
+#include <cmath>
+
+namespace hmh::audio {
+using namespace config;
+
+Live::Live() {
+    for (const auto& cue : spotTake())
+        if (cue.source == Anchor::obstacle)
+            scheduled.push_back(cue);
+    static_assert(std::size(tiers) == run::rules::tiers);
+}
+
+void Live::contacts(const run::Race& race, const run::Pose& pose) {
+    using enum Anchor;
+    using enum run::Action;
+    const auto add = [&](Sound id, Anchor where, double db) {
+        history.push_back({id, where, sample, gain(db), float(config::link), 0});
+    };
+    // The look layer starts at the spine. Only the lower-body clip can
+    // plant a shoe. Keep the opening contact silent and accent recovery.
+    const auto& s = race.now;
+    const bool acting = pose.action.weight > .5;
+    const auto legs = acting ? pose.action : pose.wrap.weight > .5 ? pose.wrap : pose.gait;
+    const auto plant = footPlant[unsigned(legs.frame)];
+    if (acting && airborne == run::Action::stride && pose.move == slide) {
+        add(Sound::land, hisRight, level::sit);
+        add(Sound::skid, skid, level::skid);
+        airborne = slide;
+    }
+    if (acting && pose.move == jump && !plant && pose.action.frame <= run::rules::leap.peak)
+        airborne = jump;
+    if (s.tick && plant && plant != foot) {
+        stepPair(history, sample, plant, step++, airborne == jump, airborne == slide);
+        airborne = run::Action::stride;
+    }
+    foot = plant;
+    if (s.impact > race.before.impact)
+        add(Sound::land, hands, level::landing);
+    // A hard pull has one onset. Wait for an unload and never
+    // overlap two versions of the same creak.
+    const bool pull = pose.tension >= lookPull;
+    if (pull && !tight && (!cuff || sample - lastPull >= clips[unsigned(Sound::sleeve0)].frames)) {
+        add(cycle(Sound::sleeve0, Sound::sleeve3, cuff++), hands, level::grip);
+        lastPull = sample;
+    }
+    tight = pull;
+    if (pose.reaction != run::Reaction::forward) {
+        struct Breath { unsigned frame; Sound voice; double db; };
+        constexpr Breath breaths[]{
+            {spot::intake, Sound::gasp, level::intake}, {spot::alarm, Sound::startle, level::alarm},
+            {spot::laugh, Sound::laugh, level::laugh}, {spot::exhale, Sound::smile, level::exhale}};
+        const auto breath = breaths[unsigned(pose.reaction)];
+        if (race.before.glance.start != s.glance.start) face = 0;
+        if (!acting && face < breath.frame && pose.face.frame >= breath.frame)
+            add(breath.voice, jaw, breath.db);
+    }
+    face = pose.face.frame;
+    // Crossing sounds follow course progress, even when the music changes
+    // speed. Once triggered, play the recording on the output clock.
+    while (index < scheduled.size() && scheduled[index].sample <= pose.course * audio::stride) {
+        auto cue = scheduled[index++];
+        cue.sample = sample;
+        history.push_back(cue);
+    }
+}
+
+void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
+    const run::Pose pose(race, 1);
+    sample = race.now.tick * stride;
+    tier = race.now.tier();
+    const auto start = history.size();
+    contacts(race, pose);
+    levels = envelope(double(sample) / rate, history);
+    const auto lane = pose.her + (take.rightHand ? -1 : 1) * run::rules::centre;
+    const auto metres = rig::course(pose.course).metres;
+    const auto world = [&](vec3 p) { return vec3(lane - p.x, p.y, -metres - p.z); };
+    const auto ear = world(take.runner.eyes() + hold.runner);
+    const auto velocity = sample ? (ear - listener) * float(hz) : vec3{};
+    listener = ear;
+    const auto source = [&](const Cue& cue) -> vec3 {
+        using enum Anchor;
+        switch (cue.source) {
+        case jaw: return world(take.her.joint("jaw")[3]);
+        case hands: return world(hold.centre);
+        case skid: return {ear.x, 0, ear.z - float(spot::skidForward)};
+        case obstacle: {
+            const auto event = quay::crossings[cue.crossing];
+            vec3 p = quay::pose(event, pose.course, 0)[3];
+            p.x = float(race.lateral(cue.crossing));
+            if (event.prop == quay::Prop::piano) p.y += float(quay::lowPoint / 2);
+            return p;
+        }
+        default: {
+            const bool hers = cue.source == herLeft || cue.source == herRight;
+            const bool left = cue.source == herLeft || cue.source == hisLeft;
+            const auto& actor = hers ? take.her : take.runner;
+            vec3 p = actor.joint(left ? "ball_l" : "ball_r")[3];
+            if (!hers) p += hold.runner;
+            p.y = 0;
+            return world(p);
+        }
+        }
+    };
+    for (auto i = start; i < history.size(); ++i) {
+        const auto& cue = history[i];
+        const vec3 p = source(cue);
+        const auto delay = unsigned(std::lround(glm::distance(p, ear) * rate / timing::air));
+        active.push_back({cue, p, {++serial, cue.sound, sample + delay, {}}});
+    }
+    points.clear();
+    std::erase_if(active, [&](Active& a) {
+        auto& [cue, prev, state] = a;
+        auto& k = state.knot;
+        // A footfall stays on the paving. A voice moves with the jaw.
+        const auto p = cue.source < Anchor::hands ? prev : source(cue);
+        k.relative = p - ear;
+        const bool body = cue.source >= Anchor::hands && cue.source != Anchor::obstacle;
+        const auto speed = body && cue.sample == sample ? velocity : (p - prev) * float(hz);
+        const auto ratio = doppler(k.relative, speed, velocity);
+        if (sample > state.arrival)
+            k.cursor += std::min(sample - state.arrival, stride) * (ratio + k.ratio) * .5f;
+        if (k.cursor >= cue.clip().frames) return true;
+        k.ratio = ratio;
+        k.amplitude = cue.level * cue.range / std::max(cue.range, glm::length(k.relative));
+        prev = p;
+        points.push_back(state);
+        return false;
+    });
+}
+} // namespace hmh::audio
