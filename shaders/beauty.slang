@@ -78,6 +78,16 @@ float lensGain(float cosine,float k) {
 float3 panelGloss(float3 n,float3 v,float3 pos,float size,float width,float3 incident) {
     return incident*specular(n,v,unit(pos),broaden(width,cone(size,pos)),skinIOR);
 }
+// The same small camera source reflects in wet surfaces. Preserve
+// its integrated power when the footprint widens in a moving shot.
+float cameraHighlight(float3 v,float3 r,float normalFootprint) {
+    float3 right = unit(cross(float3(0,1,0),v));
+    float3 axis = unit(eyeVector.z*v + eyeVector.x*right + eyeVector.y*cross(v,right));
+    float size = cone(eyeDiameter,eyeVector);
+    float blur = sqrt(squareOf(filmRoughness)+squareOf(normalFootprint));
+    float coneSize = sqrt(size*size+blur*blur);
+    return eyeWatts*squareOf(size/coneSize)*exp(-squareOf(length(r-axis)/coneSize));
+}
 float3 skinLight(float3 n,float3 v,float width,bool outside) {
     if (outside) {
         float3 low = panelTint*panelPower/(dot(panel,panel)+squareOf(panelWidth*.5));
@@ -333,12 +343,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         // narrow source and the broad sky, using the cap normal above the iris.
         float3 r = reflect(-v,n);
         float nv = saturate(dot(n,v));
-        float3 right = unit(cross(float3(0,1,0),v));
-        float3 axis = unit(eyeVector.z*v + eyeVector.x*right + eyeVector.y*cross(v,right));
-        float size = cone(eyeDiameter,eyeVector);
-        float blur = sqrt(squareOf(filmRoughness)+squareOf(normalFootprint));
-        float coneSize = sqrt(size*size+blur*blur);
-        float catchlight = eyeWatts*squareOf(size/coneSize)*exp(-squareOf(length(r-axis)/coneSize));
+        float catchlight = cameraHighlight(v,r,normalFootprint);
         float3 radiance = outside ? localRadiance(r,filmRoughness,false) : ambient;
         float f0 = squareOf((eyeIOR-1)/(eyeIOR+1));
         float3 clear = catchlight + radiance*lerp(f0,1,pow5(1-nv));
@@ -386,16 +391,27 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             float wet = tooth ? enamelCoat : tongueCoat;
             float sss = tooth ? enamelScatter : tongueScatter;
             float3 open = skyIntensity*(1+facing*facing)+diffuse*skinGloss;
-            float3 lamp = skinLight(n,v,s.rough,outside);
+            float3 lamp = skinLight(n,v,s.rough,outside) + cameraHighlight(v,reflect(-v,n),normalFootprint);
             float3 bounced = lerp(float3(cavity),1,sss*skinRadius);
             float arch = saturate((i.uv.x-oralDepth.x)/(oralDepth.z-oralDepth.x));
-            float crown = saturate((i.uv.y-crownHeight.y)/(crownHeight.z-crownHeight.y));
             float tip = saturate((i.uv.x-oralDepth.x)/(oralDepth.y-oralDepth.x));
-            float lip = tooth ? lerp(sqrt(arch),1,sss)*(1-wet*crown) :
-                                arch*tip*tip*tip;
-            float edge = min(abs(i.uv.y-crownHeight.y),abs(i.uv.y-crownHeight.x));
-            float3 enamel = lerp(colour,skyColour,sss*(1-smoothstep(0,crownHeight.y-crownHeight.x,edge)));
-            result = ((tooth ? enamel : colour)*open*bounced + lamp*(wet*cavity))*lip;
+            float lip = arch*tip*tip*tip;
+            if (tooth) {
+                // Interpolate the measured thirds from centre to centre.
+                // Widen the transition by the projected crown footprint.
+                float h = saturate(i.uv.y);
+                float pad = .5*length(float2(stx.y,sty.y));
+                bool central = i.tangent.w > 0;
+                float3 edge = central ? centralEdge : lateralEdge;
+                float3 body = central ? centralBody : lateralBody;
+                float3 neck = central ? centralNeck : lateralNeck;
+                float mid = smoothstep(1./6-pad,.5+pad,h);
+                float base = smoothstep(.5-pad,5./6+pad,h);
+                colour = lerp(lerp(edge,body,mid),neck,base);
+                colour = lerp(colour,skyColour,sss*(1-mid));
+                lip = lerp(sqrt(arch),1,sss)*(1-wet*h);
+            }
+            result = (colour*open*bounced + lamp*(wet*cavity))*lip;
         }
         if (kind==SURFACE_lash) result = colour*(1+side);
     }
