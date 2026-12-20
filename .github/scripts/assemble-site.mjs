@@ -3,15 +3,17 @@ import { copyFileSync, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { copyAssets, inventory } from "../../tools/assets.mjs";
 
 const git = ref => execFileSync("git", ["rev-parse", ref], { encoding: "utf8" }).trim();
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
 const tagPattern = /^v0\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const required = ["index.html", "boot.mjs", "settings.mjs", "holdmyhand.js", "holdmyhand.wasm",
                   "holdmyhand.data", "NOTICES.md", "CREDITS.md"];
-const asset = /^assets\/(?:[\w-]+\/)*[\w-]+\.(?:pack|rig|hair\.bin|wav|m4a)$/;
-const publicFile = path => required.includes(path) || ["review.mjs", "transport.mjs", "transport.css", "arrangement.mjs", "sound.mjs"].includes(path) || /^licenses\/[\w-]+\.txt$/.test(path)
-  || (asset.test(path) && !path.endsWith("-full.pack"));
+const licenses = ["compiler-rt", "dawn", "emscripten", "glm", "libcxx", "libcxxabi", "libunwind",
+                  "llvm-libc", "musl", "webgpu-cpp"];
+const publicFiles = new Set([...required, "review.mjs", "transport.mjs", "transport.css", "arrangement.mjs",
+  "sound.mjs", ...licenses.map(name => "licenses/" + name + ".txt")]);
 
 export function newest(tags) {
   const gates = new Map();
@@ -24,12 +26,12 @@ export function newest(tags) {
   return [...gates].sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)));
 }
 
-function copyPublic(from, destination, prefix = "") {
-  for (const path of globSync("**/*", { cwd: from })) {
-    const name = prefix + path.replaceAll("\\", "/");
-    if (!publicFile(name)) continue;
-    const file = join(from, path);
-    if (!lstatSync(file).isFile()) throw new Error(`Unexpected deployment entry ${file}`);
+function copyPublic(from, destination) {
+  for (const name of publicFiles) {
+    const file = join(from, name);
+    const info = lstatSync(file, { throwIfNoEntry: false });
+    if (!info) continue;
+    if (!info.isFile() || !lstatSync(dirname(file)).isDirectory()) throw new Error(`Unexpected deployment entry ${file}`);
     const target = join(destination, name);
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(file, target);
@@ -44,9 +46,10 @@ function verify(folder) {
 // Extract only named, regular player files. Never restore a symlink or traverse outside a gate.
 export function restore(zip, channel, tag, commit, destination) {
   const folder = join(destination, channel);
+  const allowed = new Set([...publicFiles, ...Array.from(inventory().keys(), key => "assets/" + key), "version.json"]);
   for (const entry of run("unzip", ["-Z1", zip]).split("\n")) {
     if (entry.endsWith("/")) continue;
-    if (!(publicFile(entry) || entry === "version.json")) throw new Error(`Unexpected archive entry ${entry}`);
+    if (!allowed.has(entry)) throw new Error(`Unexpected archive entry ${entry}`);
     const file = join(folder, entry);
     mkdirSync(dirname(file), { recursive: true });
     const bytes = execFileSync("unzip", ["-p", zip, entry], { maxBuffer: 1_000_000_000 });
@@ -80,7 +83,7 @@ if (import.meta.main) {
   const output = "_site";
   rmSync(output, { recursive: true, force: true });
   copyPublic("out/web/site", output);
-  copyPublic("assets", output, "assets/");
+  copyAssets("out/web/site", output);
   verify(output);
   const version = { channel: gate ? "m" + gate[1] : "main", commit: git("HEAD"),
     ref: values.snapshot ?? process.env.BUILD_REF ?? "refs/heads/main", builtAt: new Date().toISOString() };
