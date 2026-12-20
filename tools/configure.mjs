@@ -405,13 +405,17 @@ journeyConfig();
   }
   header.push("};","}");
   writeFileSync(out+"/flood-config.hpp",header.join("\n")+"\n");
-  const {look,kit,mechanism,palette} = read("temple");
+  const {look,kit,mechanism,palette,garden} = read("temple");
+  const bay=chunk_m/read("world").bays;
+  const impact=Math.sqrt((garden.drop+kit.step)/(garden.drop-read("paris").set.water));
   const {_source:notes,...grade}=look;
   const [,tint,gain]=palette.Pilot;
   const defs={...size,...vectors,bias,enter:join[0]*chunk_m,leave:join[1]*chunk_m,
     post:kit.pierX,lip:kit.pierX-read("gi").quay.settsWidth/2,lamp:mechanism.lamp,
     glass:mechanism.lampRadius,lampRise:mechanism.lampRise,lampTint:tint.map(c=>c*gain),
-    bank:kit.canalBank,fallHeight:read('temple').garden.drop,gravity:read('gait').gravity_mps2,...grade};
+    bank:kit.canalBank,fallHeight:garden.drop,gravity:read("gait").gravity_mps2,
+    bay,firstWeir:join[0]*chunk_m-chunk_m+bay/2,repeatWeir:bay*garden.banks,spout:garden.diameter/2,
+    splashAt:garden.well-garden.diameter-impact*garden.lip,...grade};
   const shader=Object.entries(defs).map(([key,value])=>{
     const type=Array.isArray(value)?"float3":key in size?"uint":"float";
     return "static const "+type+" flood_"+key+" = "+type+"("+[value].flat().join(", ")+");";
