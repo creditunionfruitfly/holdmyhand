@@ -86,6 +86,10 @@ constants("double", sampler);
 header.push("}");
 writeFileSync(`${out}/transport-config.hpp`, header.join("\n") + "\n");
 const { programs, finish, optics, adaptation, eyelids, weave } = read("portrait");
+// Axial curvature of the globe plus the parabolic corneal cap.
+const [rx, ry, rz] = optics.globeRadii;
+finish.cornealPower = optics.cornealRise *
+  (rz / (rx * ry) + 2 * optics.cornealRise / optics.cornealRadius ** 2);
 finish.textureSteps = weave.texels;
 finish.cottonCount = weave.poplin;
 finish.cuffCount = weave.chambray;

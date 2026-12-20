@@ -273,6 +273,10 @@ bool features(Review& stage) {
                     }
                     if (!(std::abs(glm::length(v.normal)-1) < floorLimit)) return false;
                     if (!(v.tangent.w>=0 && v.tangent.w<=1)) return false;
+                    const auto axis=vec3(v.tangent);
+                    if (!(std::abs(glm::length(axis)-1)<floorLimit)) return false;
+                    if (glm::dot(v.normal,axis)<=0 || glm::dot(stage.details.gaze(take.her),axis)<=0)
+                        return false;
                     const auto u=v.uv.x-(p.x<0?.5f:0.f);
                     if (!(u>0 && u<.5f && v.uv.y>0 && v.uv.y<1)) return false;
                     leftEye |= p.x > 0;

@@ -162,6 +162,7 @@ class FeatureNormals {
             for (const auto& point : lens.points) {
                 auto& vertex = scene.vertices[point.id];
                 vertex.normal = rotation * point.normal;
+                vertex.tangent = glm::vec4(rotation[2], 1);
                 const auto view = inverse * glm::normalize(eye - vertex.position);
                 const auto p = iris::through(point.location, point.normal, view);
                 vertex.uv = iris::tile(iris::focus(p, opening), &lens == &lenses[1]);
