@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
-import { inspectStem, checkScore } from "../../tools/audio/check.mjs";
+import { inspectStem, checkScore, checkSounds } from "../../tools/audio/check.mjs";
 
 const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
 
@@ -38,4 +38,14 @@ test("all layers switch on an exact bar", () => {
   const score = source();
   score.tiers[0].bar++;
   assert.throws(() => checkScore(score),/fractional/);
+});
+
+test("every short mono cue occupies its own range in the bank", () => {
+  const bank = JSON.parse(readFileSync("audio/sfx/manifest.json"));
+  const [first, second] = bank.mono.clips;
+  second.offset--;
+  assert.throws(() => checkSounds(bank), /overlap/);
+  second.offset++;
+  second.name = first.name;
+  assert.throws(() => checkSounds(bank));
 });
