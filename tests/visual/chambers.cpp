@@ -22,6 +22,9 @@ int main(int argc,char** argv) {
     if(sand!=(palm!=scene.nodes.end())) return 8;
     const auto bell=std::ranges::find(scene.nodes,"Bell-0",&engine::render::Node::name);
     if(city!=(bell!=scene.nodes.end())) return 13;
+    const std::string lights[]{"Train-0","Bell-0",
+        "Gate-"+std::to_string(tokyo::gates.size()-2),"Gate-"+std::to_string(tokyo::gates.size()-1)};
+    if(review.ground.lights()!=(city ? std::size(lights) : 0)) return 20;
     constexpr float aspect=float(config::width)/config::height;
     {
         using namespace studio::pupil;
@@ -66,6 +69,14 @@ int main(int argc,char** argv) {
             // The fallen case rests on its back, the remaining base
             // shadows end exactly at the surface of the wet street.
             scene.updateWorld();
+            for(unsigned i=0;i<review.ground.lights();++i) {
+                const auto slot=scene.draws[review.ground.count()+i].node;
+                const auto& lamp=scene.nodes[slot];
+                const auto it=std::ranges::find_if(scene.nodes,[&](auto& n) {
+                    return n.name==lights[i] && review.passage.city(unsigned(&n-scene.nodes.data()));
+                });
+                if(it==scene.nodes.end() || lamp.visible || lamp.world!=it->world) return 21;
+            }
             unsigned mask=0;
             for(unsigned i=review.ground.count();i<scene.deform.firstDraw;++i) {
                 const auto& draw=scene.draws[i];

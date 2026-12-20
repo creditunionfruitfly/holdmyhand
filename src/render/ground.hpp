@@ -22,6 +22,21 @@ class GroundLight {
         float half, radius, lift;
     };
     std::vector<Source> rigid, district;
+    // The wet film reads these four poses after the contact volumes.
+    // Keep the actual world objects free to use any material or LOD.
+    std::vector<unsigned> lamps;
+    void streetLights(const Scene& scene,const world::Passage& passage) {
+        const auto locate=[&](const std::string& name) {
+            for(unsigned i=0;i<scene.nodes.size();++i)
+                if(passage.city(i) && scene.nodes[i].name==name) return i;
+            throw std::runtime_error("Missing wet reflection source "+name);
+        };
+        lamps={locate("Train-0"),locate("Bell-0")};
+        for(auto type:{tokyo::Hazard::whisker,tokyo::Hazard::wake}) {
+            const auto it=std::ranges::find(tokyo::gates,type,&tokyo::Gate::hazard);
+            lamps.push_back(locate("Gate-"+std::to_string(it-tokyo::gates.begin())));
+        }
+    }
     const Source& source(const Scene& scene,unsigned i) const {
         if(i<district.size() && scene.nodes[district[i].node].visible) return district[i];
         return rigid[i];
@@ -43,6 +58,7 @@ class GroundLight {
 
   public:
     unsigned count() const { return unsigned(rigid.size() + soles.size()); }
+    unsigned lights() const { return unsigned(lamps.size()); }
     void prepare(Scene& scene, const quay::Paris& set, const world::Passage* passage=nullptr) {
         using namespace quay;
         for (auto [node, id] : set.props) {
@@ -89,11 +105,13 @@ class GroundLight {
         // The per-chunk mask makes a round trip through a shader float.
         if (count() > std::numeric_limits<float>::digits)
             throw std::runtime_error("Too many moving contacts");
+        if(passage && passage->four()) streetLights(scene,*passage);
         Draw slot = scene.draws.at(0);
-        scene.draws.insert(scene.draws.begin(), count(), slot);
-        for (unsigned i = 0; i < count(); ++i) {
+        const auto slots=count()+lights();
+        scene.draws.insert(scene.draws.begin(),slots,slot);
+        for (unsigned i = 0; i < slots; ++i) {
             scene.draws[i].node = unsigned(scene.nodes.size());
-            scene.nodes.push_back({.name = "Ground contact", .visible = false});
+            scene.nodes.push_back({.name = i<count() ? "Ground contact" : "Reflected lamp", .visible = false});
         }
     }
 
@@ -151,6 +169,9 @@ class GroundLight {
             p.y = lo.y + radius;
             set(p, radius, radius);
         }
+        // Passage has already posed each root in the floating origin.
+        for(const auto lamp:lamps)
+            scene.nodes[scene.draws[i++].node].local=scene.nodes[lamp].local;
     }
 
     unsigned mask(const Scene& scene, const Draw& draw) const {
