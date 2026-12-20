@@ -448,6 +448,36 @@ bool shadowRate(Collar& collar, const rig::Performance& take) {
     return n>0;
 }
 
+bool fingertips(const Review& stage) {
+    const auto& scene = stage.stage.scene;
+    for (auto* person : {&stage.take.her, &stage.take.runner}) {
+        const auto& actor = person->actor;
+        const auto& rig = actor.rig;
+        std::set<std::string> edge, bed;
+        for (unsigned i = 0; i < rig.influences.size(); ++i) {
+            const auto& w = rig.influences[i];
+            const auto index = std::ranges::max_element(w.weights) - w.weights.begin();
+            const auto bone = rig.bindings[w.bindings[index]].bone;
+            const auto& name = rig.bones[bone].name;
+            if (!name.ends_with("_03_l") && !name.ends_with("_03_r")) continue;
+            const auto& v = scene.vertices[actor.firstVertex + i];
+            const auto coverage = (unsigned(v.color.w) >> 8) & 255u;
+            if (!(v.tangent.w * rig.vertices[i].tangent.w >= 1)) return false;
+            if (coverage <= 255/2) continue;
+            const float distance = std::abs(v.tangent.w)-1;
+            if (distance < 1) edge.insert(name);
+            if (!(distance >= 0 && distance <= 1)) return false;
+            if (distance == 1) bed.insert(name);
+        }
+        for (auto side : {"_03_l", "_03_r"})
+            for (auto finger : {"thumb", "index", "middle", "ring", "pinky"}) {
+                const auto name = std::string(finger) + side;
+                if (!edge.contains(name) || !bed.contains(name)) return false;
+            }
+    }
+    return true;
+}
+
 bool contacts(Review& stage) {
     auto& scene = stage.stage.scene;
     const auto palm = [&](std::string_view name) {
@@ -471,6 +501,7 @@ bool contacts(Review& stage) {
     };
     for (bool right : {false, true}) {
         stage.place(0, {.right = right}, float(width) / height);
+        if (!fingertips(stage)) return false;
         const double clasp = palm(right ? "palm-l" : "palm-r");
         const double free = palm(right ? "palm-r" : "palm-l");
         std::cout << "contact=" << clasp << " free=" << free << '\n';
@@ -505,6 +536,13 @@ bool contacts(Review& stage) {
             return false;
         } catch (const std::runtime_error&) {}
     }
+    // A mask with the right size and header but no supported nail
+    // surface cannot define a local frame for the distal phalanx.
+    std::fstream(masks, std::ios::in | std::ios::out | std::ios::binary).write("HMHMSK01", 8);
+    try {
+        Visibility sample(ao, stage.take, masks, scene);
+        return false;
+    } catch (const std::runtime_error&) {}
     std::filesystem::remove(masks);
     std::filesystem::remove(ao);
     stage.place(0, {}, float(width) / height);

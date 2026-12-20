@@ -87,7 +87,9 @@ constants("float", { cost: partition.cost, ...ray });
 constants("double", sampler);
 header.push("}");
 writeFileSync(`${out}/transport-config.hpp`, header.join("\n") + "\n");
-const { programs, finish, optics, adaptation, eyelids, weave } = read("portrait");
+const { programs, finish, optics, adaptation, eyelids, weave, plates: nails } = read("portrait");
+finish.plateWidth = [nails.herDepth, nails.hisDepth];
+if (!finish.plateWidth.every(v => Number.isFinite(v) && v > 0)) throw Error("Invalid nail depth");
 // Axial curvature of the globe plus the parabolic corneal cap.
 const [rx, ry, rz] = optics.globeRadii;
 finish.cornealPower = optics.cornealRise *
@@ -123,6 +125,16 @@ constants("glm::vec3", lighting);
 const { eyeCentre, globeRadii, irisSpokes, ...lens } = optics;
 constants("glm::vec3", { eyeCentre, globeRadii });
 constants("unsigned", { irisSpokes });
+const { herDepth, hisDepth, ...plates } = nails;
+header.push("namespace plates {");
+constants("float", { herDepth, hisDepth });
+for (const [name, values] of Object.entries(plates)) {
+  if (name === "_source") continue;
+  if (!/^(his|her)(Aspect|Radius)$/.test(name) || values.length !== 5 ||
+      !values.every(v => Number.isFinite(v) && v > 0)) throw Error(name);
+  header.push("inline constexpr float " + name + "[]{" + values.map(v => v.toPrecision(8) + "f").join(",") + "};");
+}
+header.push("}");
 header.push("namespace lid {");
 const { upper, lower, liner, tear, maxOffset, upperRadius, lowerRadius, ...lashes } = eyelids;
 for (const [name, ids] of Object.entries({ upper, lower, liner, tear })) {
