@@ -4,6 +4,7 @@ import { checkFolder } from "../provenance/check.mjs";
 import { checkGroom } from "../hair/check.mjs";
 import { shapes, expressions, visemes } from "./names.mjs";
 import { checkRigs } from "./rig.mjs";
+import { checkHands } from "./hands.mjs";
 
 const read = file => JSON.parse(readFileSync(file, "utf8"));
 const length = (a, b) => Math.hypot(...a.map((v, i) => b[i] - v));
@@ -88,5 +89,6 @@ if (import.meta.main) {
   checkSources();
   checkGroom();
   console.table(checkRigs());
-  console.log("Skeletons, grip, groom, neck seam, expressions, clip timing, BC7 maps and provenance verified.");
+  checkHands();
+  console.log("Skeletons, grip, hand masks, groom, neck seam, expressions, clip timing, BC7 maps and provenance verified.");
 }

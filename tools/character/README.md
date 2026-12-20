@@ -18,3 +18,16 @@ pnpm character:check
 The compiler aligns the head and neck after Blender quantizes split normals. Positions and binding weights must already agree. RaySynapse compiles the two skins and transcodes UASTC mip chains to BC7. The guard reads the resulting packs, checks the whole timeline and rejects any morph touching the neck seam or body. Continuous pose and contact checks use the engine's animation player.
 
 The take uses the four reactions and blinks. The remaining facial shapes, including the 15 speech channels, are available for separate animation. No dialogue track is included.
+
+
+## Hand material masks
+
+The source bodies have two point attributes. `NailPlate` separates keratin and cuticle from skin. `Volar` distinguishes the palm from the back of each hand. Export writes their rest positions in glTF axes to the build folder. Compilation maps the values to the matching split vertices and checks every hand. To rebuild only the masks against the current rigs, run
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P tools/character/export.py -- --masks-only
+node tools/character/hands.mjs
+pnpm character:check
+```
+
+The player asset starts with `HMHMSK01`, then a byte pair per scene vertex in Her and Runner order. Both channels are zero on other materials. A trailing SHA-256 covers the scene vertex records and masks of both actors in order. The character check validates that digest and the presence of both sides of each hand.

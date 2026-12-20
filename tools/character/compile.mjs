@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { compileRig } from "../../extern/raysynapse/engine/animation/gltf.mjs";
 import { stitch } from "./seam.mjs";
+import { bakeHands } from "./hands.mjs";
 
 assert(process.env.BASIS_UNIVERSAL, "Set BASIS_UNIVERSAL to the pinned Basis Universal checkout");
 const base = resolve(process.env.BASIS_UNIVERSAL);
@@ -36,3 +37,5 @@ for (const actor of ["her", "runner"]) {
   const stats = await compileRig(input, output, { basisDirectory, texturePrefix: actor + "-", encodeImage });
   console.log(actor, stats);
 }
+
+bakeHands();
