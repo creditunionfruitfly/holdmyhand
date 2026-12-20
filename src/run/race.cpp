@@ -6,16 +6,18 @@ using namespace config;
 using namespace quay;
 using namespace rules;
 
-Race::Race(std::uint32_t value, bool through, bool toSahara, bool toTokyo)
+Race::Race(std::uint32_t value, Route destination)
     : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0),
-      journey(through || toSahara || toTokyo), desert(toSahara || toTokyo), city(toTokyo) {
+      journey(destination>=Route::temple), desert(destination>=Route::sahara),
+      city(destination>=Route::tokyo), coast(destination>=Route::miami) {
     if (!journey) return;
     // Derive each chunk independently. Skipping a draw or reordering a
     // load can never consume the next chamber's random value.
     for (unsigned i=0;i<count()-boundary;++i) {
         const auto j=i+boundary;
         const auto chunk = j<dunes ? temple::gates[i].chunk :
-                           j<streets ? sahara::gates[j-dunes].chunk : tokyo::gates[j-streets].chunk;
+                           j<streets ? sahara::gates[j-dunes].chunk :
+                           j<shore ? tokyo::gates[j-streets].chunk : miami::gates[j-shore].chunk;
         flipped[i] = ((Sfc32(value^chunk).next() ^ Sfc32(seed^chunk).next()) & 1) != 0;
     }
 }
@@ -23,11 +25,13 @@ Race::Race(std::uint32_t value, bool through, bool toSahara, bool toTokyo)
 double Race::lateral(unsigned i) const {
     if (i<boundary) return crossings[i].x * (mirrored ? -1 : 1);
     const auto lane = i<dunes ? temple::gates.at(i-boundary).x :
-                      i<streets ? sahara::gates.at(i-dunes).x : tokyo::gates.at(i-streets).x;
+                      i<streets ? sahara::gates.at(i-dunes).x :
+                      i<shore ? tokyo::gates.at(i-streets).x : miami::gates.at(i-shore).x;
     return lane * (flipped.at(i-boundary) ? -1 : 1);
 }
 
 double Race::warning(unsigned i) const {
+    if (i>=shore) return miami::gates.at(i-shore).signal.frames;
     if (i>=streets) return tokyo::gates.at(i-streets).signal.frames;
     if (i>=dunes) return sahara::gates.at(i-dunes).signal.frames;
     return i<boundary ? signals[i].frames : temple::gates.at(i-boundary).signal.frames;
@@ -36,7 +40,8 @@ double Race::warning(unsigned i) const {
 Cue Race::cue(unsigned i) const {
     const auto value = i<boundary ? signals[i].cue : i<dunes ?
                        temple::gates.at(i-boundary).signal.cue : i<streets ?
-                       sahara::gates.at(i-dunes).signal.cue : tokyo::gates.at(i-streets).signal.cue;
+                       sahara::gates.at(i-dunes).signal.cue : i<shore ?
+                       tokyo::gates.at(i-streets).signal.cue : miami::gates.at(i-shore).signal.cue;
     if (!(i<boundary ? mirrored : flipped.at(i-boundary))) return value;
     return value == Cue::left ? Cue::right : value == Cue::right ? Cue::left : value;
 }
@@ -108,12 +113,13 @@ void Race::resolve(Result result) {
 }
 
 void Race::mechanism(unsigned i) {
-    const auto* urban=i>=streets ? &tokyo::gates[i-streets] : nullptr;
+    const bool urban=i>=streets;
     const bool outside = i>=dunes && !urban;
     const bool rolls = urban ? false : outside ? sahara::gates[i-dunes].hazard==sahara::Hazard::tumble :
                                  temple::gates[i-boundary].trap==temple::Trap::boulder;
     const bool jumps = cue(i)==Cue::jump;
-    const auto span = urban ? urban->halfWidth : outside ? sahara::stoneRadius : temple::stoneRadius;
+    const auto span = i>=shore ? miami::gates[i-shore].halfWidth : urban ? tokyo::gates[i-streets].halfWidth :
+                      outside ? sahara::stoneRadius : temple::stoneRadius;
     const auto& move = now.move;
     const auto clears = [&](Action action) {
         return move.kind==action && move.frame>=move.clip().clear && move.frame<=move.clip().lastClear;
@@ -121,13 +127,13 @@ void Race::mechanism(unsigned i) {
     // The stone advances into the run. The hanging blade, dart sockets
     // and hinges on the falling blocks stay fixed in their cross sections.
     const auto band = outside ? sahara::wetDepth : temple::breakDepth;
-    // Tokyo cues use the swept footprint of the tipped box, canopy
-    // or crossing group. They are already in the lane before contact.
-    const auto depth = urban ? urban->halfDepth : rolls ? span : jumps ? band/2 : beamWidth/2;
+    // Tokyo and Miami use the swept width and depth of the landed prop.
+    const auto depth = i>=shore ? miami::gates[i-shore].halfDepth : urban ? tokyo::gates[i-streets].halfDepth :
+                       rolls ? span : jumps ? band/2 : beamWidth/2;
     const auto dz = eta(i)*takeSpeed/hz*(rolls ? 1+rollFraction : 1);
     if (dz>front+depth) return;
     auto& m = current();
-    if (rolls || (urban && urban->x!=0)) {
+    if (rolls || (urban && lateral(i)!=0)) {
         const auto& t = now.tether;
         const auto gap = [&](double x) { return std::abs(x-lateral(i))-span-radius; };
         m.gap = std::min({m.gap,gap(t.his.x),gap(t.her.x)});
@@ -193,9 +199,12 @@ void Race::react() {
     const bool hard = t.load.limited && t.her.x * t.hisSpeed < 0;
     // Keep the eyes ahead during the wind-up. A hard reversal takes
     // priority over celebrating a chain. Never restart a held turn.
+    // Keep the final Tokyo reaction intact when the next gate belongs
+    // to Miami. Its approach starts after the original finish.
+    const bool coda = s.next==shore && s.course<=tokyo::finishFrame;
     if (dodge && lastLook != s.next+1 && t.tension >= lookPull) {
         turn = {hard ? Reaction::panic : Reaction::shock, s.course};
-    } else if (pending == Reaction::amusement && previous == pending && s.next < count()) {
+    } else if (pending == Reaction::amusement && previous == pending && s.next < count() && !coda) {
         pending = Reaction::forward;
         return;
     } else if (pending != Reaction::forward && (!dodge || pending == Reaction::panic)) {

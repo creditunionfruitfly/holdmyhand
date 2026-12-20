@@ -33,8 +33,8 @@ inline run::Input demo(const run::Race& race, bool vault=true, bool under=true) 
 // automatic actions run once the player receives control.
 inline void approach(run::Race& race) {
     using run::Race;
-    if (!race.desert || race.now.tick) throw std::logic_error("Practice needs a fresh Salt Road");
-    const auto first=race.city ? Race::streets : Race::dunes;
+    if (!race.desert || race.now.tick) throw std::logic_error("Practice needs a fresh run");
+    const auto first=race.practiceGate();
     while (race.now.next<first && race.now.finish==run::Finish::live)
         race.step(demo(race));
     if (race.now.next!=first || race.now.hearts!=run::rules::hearts ||
