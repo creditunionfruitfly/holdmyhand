@@ -5,17 +5,26 @@ float clockNoise(float3 point) {
     t+=dot(t,t.yzx+flood_reach);
     return frac((t.x+t.y)*t.z);
 }
+// The reveal starts in the centre of the view and wraps around the
+// lock. Hang onto the distant river and far bank until the nearer wall
+// can replace them. One signed field for floors, water and verticals.
 float contactPlane(float3 p, float travel) {
     float t=(travel-flood_enter)/(flood_leave-flood_enter);
     if (t<=0) return -flood_horizon;
     if (t>=1) return flood_horizon;
-    float gap=-p.z-travel-flood_reach*(1-2*t)/(2*t*(1-t));
+    float behind=max(abs(p.x)-flood_bank,0);
+    float advance=(-p.z-travel)/(1+squareOf(behind/flood_reach))-behind;
+    float gap=advance-flood_reach*(1-2*t)/(2*t*(1-t));
     [branch] if (abs(gap)<flood_blend) {
-        // Identical world cells on the two opaque sets. The thin
-        // tracer follows the slightly rippled boundary on either bank.
-        float3 tile=floor(p/flood_grain);
-        float ripple=sin(p.x+cos(p.y))*cos(p.z/flood_blend);
-        gap+=flood_ripple*(ripple+clockNoise(tile)-.5);
+        // Break up a flat wipe into a pair of smooth river currents.
+        // Fine erosion is locked to world space at the very edge.
+        float2 a=p.xy/flood_blend;
+        float b=p.z/flood_blend;
+        float curl=sin(2*a.x+cos(2*a.y+b))+cos(2*a.y+sin(a.x-b));
+        float ripple=sin(p.x/flood_ripple+cos(a.y-b))*cos(p.y/flood_ripple);
+        float grit=clockNoise(floor(p/flood_grain))-.5;
+        float offset=flood_lip*curl+flood_ripple*(ripple+grit);
+        gap+=offset*(1-smoothstep(flood_lip,flood_blend,abs(gap)));
     }
     return gap;
 }
@@ -79,4 +88,27 @@ float3 clockReflection(Surface s,float3 v) {
     float3 lookup=fieldIntegral(nv,s.rough);
     float3 f=lerp(.04,s.base.rgb,s.metal);
     return clockRadiance(reflect(-v,s.n),s.rough)*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
+}
+// A curtain splits into rivulets. Travel down the wall in free-fall
+// time, widening each streak as its speed increases. At a distance,
+// integrate the fast strands into the slower sheet.
+float3 clockFall(float3 p,float3 dx,float3 dy,float3 diffuse,float3 colour,float seconds) {
+    float3 footprint=abs(dx)+abs(dy);
+    float fall=sqrt(2*max(0,flood_fallHeight-p.y)/flood_gravity);
+    float duration=sqrt(fall*fall+2*footprint.y/flood_gravity)-fall;
+    float scale=sqrt(flood_gravity/flood_ripple);
+    float across=(abs(p.x)+p.z)/flood_rim;
+    float speed=(fall-seconds)*scale;
+    float span=max(duration*scale,(footprint.x+footprint.z)/flood_rim);
+    float contrast=1-smoothstep(0,PI,span);
+    float swell=sin(speed+sin(across*flood_grain)+p.x);
+    float broad=cos(across*flood_ripple+swell+sin(speed*flood_ripple));
+    float fine=sin(across+2*broad)*cos(speed+2*broad);
+    float lace=sin(across*PI+2*swell+fine)*cos(speed*PI+broad);
+    float current=broad+contrast*(fine+contrast*lace);
+    float white=saturate(.5+current*.5);
+    float spray=smoothstep(0,flood_blend,fall*scale);
+    float3 foam=lerp(colour,flood_shaft,white*spray);
+    float3 back=diffuse+flood_veil*flood_dayGain;
+    return foam*back*(.5+white*white*flood_dayGain)+flood_shelf*white;
 }
