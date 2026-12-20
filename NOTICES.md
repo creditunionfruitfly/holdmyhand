@@ -46,3 +46,7 @@ The two original character rigs use generic MakeHuman hm08 topology, morph data 
 The offline actor exporter uses [glTF Transform Core and Extensions](https://github.com/donmccurdy/glTF-Transform/tree/v4.5.1) (MIT) to align split mesh normals. [Basis Universal 1.60](https://github.com/BinomialLLC/basis_universal/blob/323239a6a5ffa57d6570cfc403be99156e33a8b0/LICENSE) (Apache-2.0) encodes and transcodes the texture mip chains offline. Players receive the BC7 data.
 
 [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE) (Apache-2.0) drives Chromium for testing. [pngjs](https://github.com/pngjs/pngjs/blob/main/LICENSE) (MIT) reads screenshots. [YAML](https://github.com/eemeli/yaml/blob/main/LICENSE) (ISC) reads repository metadata. RaySynapse's glTF compilers and their dependencies are offline tools. The players include none of these packages or any example game artwork.
+
+## Paris surfaces and daylight
+
+The optional Paris environment uses material and lighting assets published by [Poly Haven](https://polyhaven.com/license) under the [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). [Credits](CREDITS.md) lists the contributors and original asset pages. The architecture, street furniture, hazard models and stage layout are original.

@@ -1,0 +1,95 @@
+{
+  "set": {
+    "frontage": -10.5,
+    "bank": 3.5,
+    "water": -3.0,
+    "riverWidth": 140,
+    "bridgeCentre": 152.5,
+    "bridgeDeck": 35,
+    "lampHeight": 4.77,
+    "treeHeight": 16,
+    "treeCircumference": 1.52,
+    "bargeLength": 38.5,
+    "bargeBeam": 5.05,
+    "corniceHeight": 20,
+    "_source": {
+      "frontage": "Original cross-section in docs/references/paris.md. Round 10 ha along 7 km to a 14 m esplanade, three quarters on the shop side.",
+      "bank": "Remaining quarter of the 14 m paved section between the run and the water, in metres.",
+      "water": "Set design. Three times the P1 metre-high guard rail below the camera path, in metres.",
+      "riverWidth": "Four 35 m bridge deck widths. Within the 30–200 m range in docs/references/paris.md.",
+      "bridgeCentre": "Set design. The near edge is one deck width past the P1 100 m camera range. The centre is another half width ahead.",
+      "bridgeDeck": "Dossier, Pont d’Iéna after widening, in metres.",
+      "lampHeight": "Dossier, Concorde lighting survey, in metres.",
+      "treeHeight": "Dossier, Paris Data tree 264742, in metres.",
+      "treeCircumference": "Dossier, Paris Data 152 cm trunk circumference converted to metres.",
+      "bargeLength": "Dossier, Freycinet gauge length in metres.",
+      "bargeBeam": "Dossier, Freycinet gauge beam in metres.",
+      "corniceHeight": "Dossier, height along an avenue at least 20 m wide."
+    }
+  },
+  "landmark": {
+    "towerX": 350,
+    "towerDistance": 1200,
+    "metresPerFoot": 0.3048,
+    "skyRadius": 1600,
+    "far": 2000,
+    "_source": {
+      "towerX": "Sight line. Ten bridge widths to the river side place the base near the right third in the left-hand view.",
+      "towerDistance": "Sight line test. Twelve P1 view lengths allow 330.10 m of height above the horizon at 16.4 degrees after the 81.15 m run.",
+      "metresPerFoot": "International foot definition. Use stages.json for the tower dimensions.",
+      "skyRadius": "Sixteen P1 view lengths cover the farthest corner of the 410 ft tower footprint.",
+      "far": "Two hundred P1 ten-metre chunks, beyond the sky radius."
+    }
+  },
+  "materials": [
+    {"id": "bark_platanus", "tile": 1.5, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Dimitrios Savva"], "maps": [
+      ["Diffuse", "1k/bark_platanus/bark_platanus_diff_1k.jpg", "4e302eeb6a66d50880484a08bd2c6e43974eb1636397d94d9c8bc54d508c2c1b"],
+      ["nor_gl", "1k/bark_platanus/bark_platanus_nor_gl_1k.jpg", "af36a887dc9cac3ea70902bc6e26b1d3f2608f39f96880f6e7766d93fefe43f5"],
+      ["arm", "1k/bark_platanus/bark_platanus_arm_1k.jpg", "d6ad1c4a3b3eff5afceb9b9efce8a87aec8a99609c7acf6135f39f8c633cdf93"]
+    ]},
+    {"id": "blue_metal_plate", "tile": 2.5, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Rob Tuytel"], "maps": [
+      ["Diffuse", "1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg", "a0162bffce47d4a35613a12af22571b28c18412dc5805cbb69eac343554ef750"],
+      ["nor_gl", "1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg", "970f0273c9e2e3b4fc8338bfd58a28c413b70ac4d1734d9dc8a136724bde56e6"],
+      ["arm", "1k/blue_metal_plate/blue_metal_plate_arm_1k.jpg", "9321b539fe9cf0136ea04c3405b95ae82383f31c258b9c0e37ff8a1e577b637f"]
+    ]},
+    {"id": "cobblestone_floor_08", "tile": 2.0, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Rob Tuytel"], "maps": [
+      ["Diffuse", "2k/cobblestone_floor_08/cobblestone_floor_08_diff_2k.jpg", "9aaf7db7f660f03d0c5c129c11e83caa828fb8bca63f8cd5154d450ffc4c340f"],
+      ["nor_gl", "2k/cobblestone_floor_08/cobblestone_floor_08_nor_gl_2k.jpg", "42dd5fc2da4a858f9c076c9ac5002857a1c064f8f4c4ffb12fafecffb84e96cc"],
+      ["arm", "2k/cobblestone_floor_08/cobblestone_floor_08_arm_2k.jpg", "c963cb6e73960e0a0562a2650d13fc6a259ef57e85945ed3b47d502697df4c03"]
+    ]},
+    {"id": "cobblestone_pavement", "tile": 2.5, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Charlotte Baglioni"], "maps": [
+      ["Diffuse", "2k/cobblestone_pavement/cobblestone_pavement_diff_2k.jpg", "e4c9917cd32faecd56986e029c63d8662ab99075448e5b3f0d862493577b731a"],
+      ["nor_gl", "2k/cobblestone_pavement/cobblestone_pavement_nor_gl_2k.jpg", "78834e893939745d66ae7adac38b060a29239b26b7fdbe3bf3200daf98751d70"],
+      ["arm", "2k/cobblestone_pavement/cobblestone_pavement_arm_2k.jpg", "5c7623d9f780b8b404e95d75738c7372354b206b1e6dc20c8c8195a46d4a5431"]
+    ]},
+    {"id": "dark_wood", "tile": 2.0, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Dario Barresi", "Dimitrios Savva", "Rico Cilliers"], "maps": [
+      ["Diffuse", "1k/dark_wood/dark_wood_diff_1k.jpg", "d68da31655bf47024af893156a6a01a6c95bb60f55d97e2dc9bdd47be320e5b5"],
+      ["nor_gl", "1k/dark_wood/dark_wood_nor_gl_1k.jpg", "c42541f1bda0a14b39f120c24407eeba699af8ac85b371c7cef98ffd7d7b13bf"],
+      ["arm", "1k/dark_wood/dark_wood_arm_1k.jpg", "01553cfe4659fa391ca05e0baf6e4f7f239927715ae2fd2cebec1413a69da1d6"]
+    ]},
+    {"id": "oak_veneer_05", "tile": 1.0, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Jenelle van Heerden"], "maps": [
+      ["Diffuse", "1k/oak_veneer_05/oak_veneer_05_diff_1k.jpg", "2c19382650f986c035b350a276c97c43687d83b0ba87c9fce4e73304b7027ffc"],
+      ["nor_gl", "1k/oak_veneer_05/oak_veneer_05_nor_gl_1k.jpg", "68c43175188f1a83fa034fe3ada13425ba9e10a409aec9c5846babdbd11375d8"],
+      ["arm", "1k/oak_veneer_05/oak_veneer_05_arm_1k.jpg", "69f6002f1975d623304738eb4501401e842c65459df13bfa42d5b305d2153390"]
+    ]},
+    {"id": "roof_slates_02", "tile": 3.0, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Rob Tuytel"], "maps": [
+      ["Diffuse", "1k/roof_slates_02/roof_slates_02_diff_1k.jpg", "de3d2729ab385c5f7dd7106d3b435c737f6d2c3ea8883cea37de53cec2a34867"],
+      ["nor_gl", "1k/roof_slates_02/roof_slates_02_nor_gl_1k.jpg", "32be0c0ba1565856156a315dc98a773d72f1a03415930657b8a8ad62bf60c1bf"],
+      ["arm", "1k/roof_slates_02/roof_slates_02_arm_1k.jpg", "a43d670bb04a70d32502e8b976b0cb97dd975ccab04b8a612ac6543f2b89ad2a"]
+    ]},
+    {"id": "white_sandstone_blocks_02", "tile": 2.0, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Rob Tuytel"], "maps": [
+      ["Diffuse", "2k/white_sandstone_blocks_02/white_sandstone_blocks_02_diff_2k.jpg", "a6bf9a91fcd5221dfa6ea458740916b03cdc9ce56796779471c8f400c6937dd3"],
+      ["nor_gl", "2k/white_sandstone_blocks_02/white_sandstone_blocks_02_nor_gl_2k.jpg", "e827a760c93df71f1d5695f4feeb4fe5c07b9dfc4bc4657191cf683e3c3645ed"],
+      ["arm", "2k/white_sandstone_blocks_02/white_sandstone_blocks_02_arm_2k.jpg", "f068fd8176fbe8979a4b49da324cdeafa5fd5d5107f8bff36335cd5295346d68"]
+    ]},
+    {"id": "yellow_plaster_02", "tile": 2.0, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Rob Tuytel"], "maps": [
+      ["Diffuse", "1k/yellow_plaster_02/yellow_plaster_02_diff_1k.jpg", "b8ba1c2a8d73c610371e6ff66e9e2c2385b85fee4073fffb3fd6ffe254e9a370"],
+      ["nor_gl", "1k/yellow_plaster_02/yellow_plaster_02_nor_gl_1k.jpg", "2babe196e8dbe8271415df77b116194fcc9bd4de93404661d48e06a25564e654"],
+      ["arm", "1k/yellow_plaster_02/yellow_plaster_02_arm_1k.jpg", "8624b3848f569924d6e21ddb0962f5c9912ad6aef0cbd4f50e1f19fdac5c64f7"]
+    ]},
+    {"id": "qwantani_sunset_puresky", "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Greg Zaal", "Jarod Guest"], "maps": [
+      ["hdri", "4k/qwantani_sunset_puresky_4k.exr", "62cdbdcc2c427a68feb08bce1ca572759d8847305bacab3a2112bb88b914f3a5"]
+    ]}
+  ],
+  "_source": "CC0-1.0 material identifiers, contributor lists and tile widths from https://api.polyhaven.com. Each map pins its role, relative asset path and the SHA-256 measured on 2026-12-20."
+}
