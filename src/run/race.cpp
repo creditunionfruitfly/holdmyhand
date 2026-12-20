@@ -22,24 +22,28 @@ void Race::act(double delta) {
         const auto& clip = jumping ? leap : duck;
         const double windup = clip.peak - clip.first;
         double left = windup;
-        // Buffer a real press through the final plant. Early presses outside
-        // this window and actions away from their obstacle execute freely.
+        // Begin the plant on the first tick that accepts the press.
+        // Stretch only the anticipation when the cue arrives early. The
+        // flight and recovery retain their fitted cadence.
         for (unsigned i = now.next; i < crossings.size(); ++i) {
             if (eta(i) > windup + assist) break;
             if (eta(i) >= 0 && cue(i) == (jumping ? Cue::jump : Cue::slide))
                 left = eta(i);
         }
-        if (left <= windup) {
-            const double shortest = clip.clear - clip.first;
-            motion = {queued, double(clip.first), windup / std::max(shortest, left)};
-            remaining = 0;
-        }
+        const double plant = clip.clear - clip.first;
+        const double lead = left > windup ? plant / (plant + left - windup) :
+                            windup / std::max(plant,left);
+        motion = {queued,double(clip.first),lead};
+        remaining = 0;
     }
     if (remaining) --remaining;
     if (motion.kind == Action::stride) return;
     const auto& clip = motion.clip();
-    const double fast = std::min(delta, std::max(0., (clip.peak-motion.frame) / motion.rate));
-    motion.frame += delta + fast * (motion.rate - 1);
+    // Keep late presses within the measured clearance window. A step
+    // straddling the boundary returns to normal speed partway through.
+    const auto end = motion.rate < 1 ? clip.clear : clip.peak;
+    const double adjusted = std::min(delta,std::max(0.,(end-motion.frame)/motion.rate));
+    motion.frame += delta + adjusted * (motion.rate - 1);
     if (motion.frame >= clip.last) motion = {};
 }
 
