@@ -1,0 +1,11 @@
+source: >-
+  Electric Rain. A fictional shopping street, crossing, original elevated
+  express, original Rain Bell creature and hand-drawn signage. Modelled
+  procedurally from data/tokyo.json and data/hazards.json using the stage
+  generators in tools/stages/tokyo and the shared Blender and BC7 export in
+  tools/stages/clock. No borrowed logos, models, fonts, scans or photographs.
+tool: Blender 5.3.1, NumPy 2.5.5, SciPy 1.18.1, Basis Universal 1.60 and RaySynapse 059f0b5
+date: "2026-12-20"
+license: original
+author_role: environment
+derived_from_photos: false
