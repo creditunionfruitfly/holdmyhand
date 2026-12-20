@@ -9,9 +9,11 @@ import { PNG } from "pngjs";
 import { serve } from "../../tools/serve.mjs";
 
 const { values } = parseArgs({ options: { live: { type: "boolean" }, build: { type: "string", default: "web" },
-  scene: { type: "string", default: "run" } } });
+  stage: { type: "string" }, scene: { type: "string", default: "run" } } });
 assert(["run", "lookdev"].includes(values.scene), "unknown scene");
 const review = values.scene === "lookdev";
+const paris = values.stage === "paris";
+assert(values.stage === undefined || (review && paris), "Use --stage paris with --scene lookdev");
 const data = name => JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
 const run = data("run"), { view, palette } = data("stages");
 const ticks = run.autoplay_seconds * run.hz;
@@ -23,11 +25,12 @@ const save = (name, record) => writeFileSync(join(dir, name + ".json"), JSON.str
 function windows(hand) {
   assert.equal(process.platform, "win32", "Windows smoke requires a Windows machine with a Direct3D 12 GPU.");
   const options = hand ? ["--scene", "lookdev", "--hand", hand] : [];
+  if (paris) options.push("--stage", "paris");
   const result = spawnSync(resolve("out/windows/holdmyhand.exe"), ["--smoke", "--seed", String(run.seed), ...options],
     { encoding: "utf8", timeout });
   if (result.error) throw result.error;
   console.log(result.stdout);
-  save(hand ? "windows-" + hand : "windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
+  save(hand ? "windows-" + (paris ? "paris-" : "") + hand : "windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
   assert.equal(result.status, 0, result.stderr || "Windows autoplay stopped early");
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /D3D12 adapter=.+ tracing=false/);
@@ -104,6 +107,7 @@ async function autoplay(browser, name, prefix, commit) {
     page.on("response", response => { if (response.status() >= 400) errors.push(response.url()); });
     page.on("requestfailed", request => errors.push(`${request.url()} ${request.failure()?.errorText}`));
     page.on("request", request => {
+      if (!paris && request.url().includes("/assets/stages/")) errors.push("Unexpected stage download");
       if (!review && request.url().includes("/assets/character/")) errors.push("Unexpected character download");
       if (/^https?:/.test(request.url()) && !request.url().startsWith(url)) errors.push("Escaped base: " + request.url());
     });
@@ -127,8 +131,8 @@ async function autoplay(browser, name, prefix, commit) {
     if (review) {
       const hand = name === "base-check" ? "right" : "left";
       const take = data("performance");
-      name += "-lookdev";
-      await page.goto(url + `?scene=lookdev&smoke=1&clean=1&hand=${hand}&frame=0`);
+      name += paris ? "-paris" : "-lookdev";
+      await page.goto(url + `?scene=lookdev&smoke=1&clean=1&hand=${hand}&frame=0${paris ? "&stage=paris" : ""}`);
       const wait = async (view, tick) => {
         await page.waitForFunction(([view, tick]) => {
           const s = window.holdMyHand;
@@ -140,6 +144,7 @@ async function autoplay(browser, name, prefix, commit) {
         assert.match(result.capabilities.adapter, /swiftshader/i);
         assert.equal(result.scene, "lookdev", result.message);
         assert.equal(result.hand, hand);
+        assert.equal(result.stage, paris ? "paris" : "studio");
         assert.equal(result.frames, take.frames);
         assert(result.capabilities.features.includes("texture-compression-bc"));
         assert.equal(result.capabilities.tracing, false);

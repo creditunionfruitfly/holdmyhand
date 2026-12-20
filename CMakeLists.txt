@@ -68,8 +68,19 @@ if(HMH_PLAYER)
         psScene fragment -DPHOTOMETRIC=1 -DDIFFERENTIAL_MOTION=1 -I "${generated}")
     add_custom_command(OUTPUT "${surface}" APPEND DEPENDS "${generated}/portrait.slang"
         "${generated}/field.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/daylight.slang")
-    add_custom_target(performer-shaders DEPENDS "${surface}" "${camera}")
-    set_property(TARGET performer-shaders PROPERTY FILES "${surface};${camera}")
+    # A take uses the four-sample photometric resolve. Select the game
+    # implementation only in this player. Engine tests stage their own files.
+    engine_shader(coverage "${profile}" physical-resolve4-ps
+        "${CMAKE_CURRENT_SOURCE_DIR}/shaders/coverage.slang" psResolve fragment
+        -DPHOTOMETRIC=1 -DFOUR_SAMPLES=1 -I "${generated}")
+    add_custom_command(OUTPUT "${coverage}" APPEND DEPENDS "${generated}/portrait.slang")
+    if(EMSCRIPTEN)
+        get_property(files TARGET holdmyhand PROPERTY LINK_OPTIONS)
+        list(FILTER files EXCLUDE REGEX "physical-resolve4-ps[.]wgsl@/shaders/")
+        set_property(TARGET holdmyhand PROPERTY LINK_OPTIONS "${files}")
+    endif()
+    add_custom_target(performer-shaders DEPENDS "${surface}" "${camera}" "${coverage}")
+    set_property(TARGET performer-shaders PROPERTY FILES "${surface};${camera};${coverage}")
     engine_stage_shaders(holdmyhand performer-shaders)
     if(EMSCRIPTEN)
         set(player "${CMAKE_BINARY_DIR}/site")
