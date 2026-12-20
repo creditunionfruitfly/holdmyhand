@@ -32,7 +32,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${seeds} tools/co
     tools/character/grasp.mjs art/character/rig/skeleton.json
     tools/audio/configure.mjs audio/score/manifest.json audio/sfx/manifest.json
     audio/score/temple.json audio/sfx/temple.json
-    audio/score/sahara.json audio/sfx/sahara.json)
+    audio/score/sahara.json audio/sfx/sahara.json
+    audio/score/tokyo.json audio/sfx/tokyo.json)
 execute_process(COMMAND "${NODE}" tools/configure.mjs "${generated}" "${HMH_GPU_TIMING}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
 add_library(simulation STATIC src/core/simulation.cpp src/rig/tether.cpp src/run/race.cpp src/run/pose.cpp)

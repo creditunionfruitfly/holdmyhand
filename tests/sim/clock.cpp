@@ -137,6 +137,28 @@ int main() try {
         stream.seek(half,2*paceCount+next);
         stream.fill(half,2*paceCount+next,emit);
         require(sent==2,"omitted crossing");
+
+        Clock city(previous,true,true,true);
+        city.request(previous+paceCount,duration);
+        city.request(previous+paceCount*2,duration*2);
+        const auto third=city.request(next+paceCount*3,duration*3);
+        const auto slide=city.at(third);
+        require(city.limit()==cityLength && third>second && slide.crossing(),"no city handoff");
+        require(slide.previous==paceCount*2+previous && slide.outgoing()==paceCount*2+next,
+                "missing final desert bar");
+        require(slide.fade()==tiers[next].bar && slide.end<=cityLength,"Tokyo fade");
+        require(city.at(cityLength-1).tier==next+paceCount*3,"lost the last bar");
+        validate(city);
+        Stream district(true,true,true);
+        district.seek(0,previous+paceCount*2);
+        district.fill(third-lookahead,next+paceCount*3,[](const Bar&,unsigned){});
+        const auto resume=third+slide.fade()/2;
+        district.seek(resume,next+3*paceCount);
+        bool found=false;
+        district.fill(resume,next+3*paceCount,[&](const Bar& b,unsigned p){
+            if(p==resume) found=b.first==third && b.crossing();
+        });
+        require(found,"resumed on a different bar");
         stream.seek(0,previous);
         stream.fill(0,previous,[&](const Bar& item,unsigned from){
             require(!from && !item.crossing() && item.tier==previous && !item.number,"failed reset");
