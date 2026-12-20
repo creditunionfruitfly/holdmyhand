@@ -76,18 +76,31 @@ bool lashContact(const Review& stage) {
     using namespace studio::lid;
     const auto& a=stage.take.her.actor;
     const auto& scene=stage.stage.scene;
+    // Reconstruct draw ranges independently from the runtime attachments.
+    auto firstUsed = [&](std::string_view name) {
+        unsigned index = unsigned(scene.vertices.size());
+        for (auto i = a.firstDraw; i < a.firstDraw + a.drawCount; ++i) {
+            const auto& d = scene.draws[i];
+            if (scene.materials[d.material].name == name && d.indexCount) {
+                const auto begin = scene.indices.begin() + d.firstIndex;
+                index = std::min(index, *std::min_element(begin, begin + d.indexCount));
+            }
+        }
+        return index - a.firstVertex;
+    };
+    const auto face=firstUsed("portrait"), fringe=firstUsed("Upper lashes"), tears=firstUsed("Tearline");
     auto position=[&](unsigned i) { return scene.vertices.at(a.firstVertex+i).position; };
     auto strip=[&](const auto& row,unsigned tube,unsigned lashes,unsigned count){
         for(auto id:row) {
             glm::dvec3 centre(0);
             for(unsigned n=0;n<sides;++n) centre+=glm::dvec3(position(tube++));
-            if (!(glm::distance(centre/double(sides),glm::dvec3(position(id)))<=floorLimit)) return false;
+            if (!(glm::distance(centre/double(sides),glm::dvec3(position(face+id)))<=floorLimit)) return false;
         }
         for(unsigned n=0;n<count;++n,lashes+=2*sections) {
             const vec3 root=.5f*(position(lashes)+position(lashes+1));
             float nearest=maxOffset;
             for(unsigned j=1;j<std::size(row);++j) {
-                const auto p=position(row[j-1]), d=position(row[j])-p;
+                const auto p=position(face+row[j-1]), d=position(face+row[j])-p;
                 float t=std::clamp(glm::dot(root-p,d)/glm::dot(d,d),0.f,1.f);
                 nearest=std::min(nearest,glm::distance(root,p+t*d));
             }
@@ -102,9 +115,9 @@ bool lashContact(const Review& stage) {
         return true;
     };
     for(unsigned side=0;side<2;++side) {
-        const auto first=unsigned(liner[side]+std::size(upper[side])*sides);
-        if (!strip(upper[side],liner[side],first,upperCount) ||
-            !strip(lower[side],tear[side],first+upperCount*2*sections,lowerCount)) return false;
+        const auto first=unsigned(fringe+liner[side]+std::size(upper[side])*sides);
+        if (!strip(upper[side],fringe+liner[side],first,upperCount) ||
+            !strip(lower[side],tears+tear[side],first+upperCount*2*sections,lowerCount)) return false;
     }
     return true;
 }

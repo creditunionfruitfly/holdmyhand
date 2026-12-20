@@ -29,6 +29,25 @@ class Lids {
     std::vector<unsigned> globe;
     std::vector<Ring> rim;
     std::vector<Lash> fibres;
+    template <std::size_t N> using Rows = std::array<std::array<unsigned, N>, 2>;
+    Rows<std::size(studio::lid::upper[0])> highIds{};
+    Rows<std::size(studio::lid::lower[0])> lowIds{};
+
+    // A costume export can move the entire head. Measure addresses on the
+    // actor in this scene and keep the authored order within each material.
+    static unsigned start(const engine::render::Scene& scene, const rig::Performer& her,
+                          std::string_view material) {
+        const auto& a = her.actor;
+        unsigned base = unsigned(a.rig.vertices.size());
+        for (unsigned i = a.firstDraw; i < a.firstDraw + a.drawCount; ++i) {
+            const auto& draw = scene.draws.at(i);
+            if (scene.materials.at(draw.material).name != material) continue;
+            for (unsigned k = draw.firstIndex; k < draw.firstIndex + draw.indexCount; ++k)
+                base = std::min(base, scene.indices.at(k) - a.firstVertex);
+        }
+        if (base == a.rig.vertices.size()) throw std::runtime_error("Missing lid surface");
+        return base;
+    }
     unsigned joint;
     glm::mat4 bind;
 
@@ -82,6 +101,13 @@ class Lids {
     Lids(const engine::render::Scene& scene, const rig::Performer& her) {
         using namespace studio::lid;
         const auto& a = her.actor;
+        const auto face = start(scene, her, "portrait");
+        const auto lashes = start(scene, her, "Upper lashes");
+        const auto tears = start(scene, her, "Tearline");
+        for (unsigned side = 0; side < 2; ++side) {
+            for (unsigned j = 0; j < highIds[side].size(); ++j) highIds[side][j] = face + upper[side][j];
+            for (unsigned j = 0; j < lowIds[side].size(); ++j) lowIds[side][j] = face + lower[side][j];
+        }
         joint = unsigned(a.rig.bone("head"));
         const auto it = std::ranges::find(a.rig.bindings, joint, &engine::animation::Binding::bone);
         if (it == a.rig.bindings.end())
@@ -104,7 +130,7 @@ class Lids {
                 }
                 const auto& vs = a.rig.vertices;
                 const auto p = vs[id].position;
-                const auto& rimIds = upper[p.x < 0];
+                const auto& rimIds = highIds[p.x < 0];
                 float d2 = std::numeric_limits<float>::max();
                 Shadow nearest{};
                 for (unsigned j = 1; j < std::size(rimIds); ++j) {
@@ -122,9 +148,9 @@ class Lids {
             }
         }
         for (unsigned side = 0; side < 2; ++side) {
-            const auto at = unsigned(liner[side] + std::size(upper[side]) * sides);
-            attach(scene, a.firstVertex, upper[side], liner[side], at, upperCount);
-            attach(scene, a.firstVertex, lower[side], tear[side], at + upperCount * 2 * sections, lowerCount);
+            const auto at = unsigned(lashes + liner[side] + std::size(upper[side]) * sides);
+            attach(scene, a.firstVertex, highIds[side], lashes + liner[side], at, upperCount);
+            attach(scene, a.firstVertex, lowIds[side], tears + tear[side], at + upperCount * 2 * sections, lowerCount);
         }
     }
     void update(engine::render::Scene& scene, const rig::Performer& her) const {
@@ -151,10 +177,10 @@ class Lids {
         };
         for (unsigned i = 0; i < 2; ++i) {
             for (unsigned j = 0; j < high[i].size(); ++j)
-                high[i][j] = local(v[upper[i][j]].position);
+                high[i][j] = local(v[highIds[i][j]].position);
             for (unsigned j = 0; j < low[i].size(); ++j) {
-                low[i][j] = local(v[lower[i][j]].position);
-                restLow[i][j] = rest[lower[i][j]].position;
+                low[i][j] = local(v[lowIds[i][j]].position);
+                restLow[i][j] = rest[lowIds[i][j]].position;
                 restLow[i][j].x = std::abs(restLow[i][j].x);
             }
         }

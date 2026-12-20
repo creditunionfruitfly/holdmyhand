@@ -52,15 +52,15 @@
   },
   "eyelids": {
     "upper": [
-      [75289, 75279, 75277, 73553, 73477, 73475, 73484, 73488, 73492, 73496, 73501],
-      [72383, 72374, 72372, 70471, 70384, 70382, 70391, 70398, 70402, 70407, 70411]
+      [5309, 5299, 5297, 3573, 3497, 3495, 3504, 3508, 3512, 3516, 3521],
+      [2403, 2394, 2392, 491, 404, 402, 411, 418, 422, 427, 431]
     ],
     "lower": [
-      [73587, 73551, 75354, 73547, 73543, 73539, 73535, 73529, 73525, 73521, 75351, 73516],
-      [70502, 70469, 72464, 70463, 70459, 70455, 70449, 70439, 70435, 70431, 72461, 70425]
+      [3607, 3571, 5374, 3567, 3563, 3559, 3555, 3549, 3545, 3541, 5371, 3536],
+      [522, 489, 2484, 483, 479, 475, 469, 459, 455, 451, 2481, 445]
     ],
-    "liner": [76343, 78140],
-    "tear": [79937, 80021],
+    "liner": [0, 1797],
+    "tear": [0, 84],
     "sides": 7,
     "sections": 5,
     "upperCount": 107,
@@ -69,10 +69,10 @@
     "upperRadius": 0.00076,
     "lowerRadius": 0.00037,
     "_source": {
-      "upper": "Outer lid margin of the portrait in her.rig, local vertex indices from nose to temple, positive then negative X. Chosen on the welded surface in the neutral pose. Each centre is within 1.15 mm of the corresponding liner ring.",
+      "upper": "Offsets from the first vertex using the portrait material in her.rig, including the neck. Walk the outer lid from nose to temple, positive then negative X. Chosen on the welded surface in the neutral pose. Each centre is within 1.15 mm of the corresponding liner ring.",
       "lower": "Same edge walk at the lower rim. Maximum separation from the tear-line rings at rest is 1.065 mm.",
-      "liner": "First vertex of each upper liner tube in the exported Upper lashes material, followed by upper and lower lashes.",
-      "tear": "First vertex of each lower lid tube in the Tearline material of the same export.",
+      "liner": "Tube starts relative to the first vertex using the exported Upper lashes material, followed by upper and lower lashes.",
+      "tear": "Tube starts relative to the first vertex using the Tearline material in the same export.",
       "sides": "Both tube sections in the Blender library are heptagons.",
       "sections": "Each authored lash has five pairs of edge vertices in root to tip order.",
       "upperCount": "Number of separate ten-vertex upper strips per eye in the P3 Blender library.",
