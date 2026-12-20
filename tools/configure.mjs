@@ -207,6 +207,9 @@ writeFileSync(`${out}/comfort.hpp`, header.join("\n") + "\n");
 const { _source: keySource, ...keys } = input.keys;
 const { _source: padSource, ...pad } = input.pad;
 const controls = { keys, pad, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
+const { _source: standardNotes, ...normal } = standard;
+const { _source: stillNotes, ...reduced } = comfort.reduced_motion;
+controls.comfort = {standard:normal,reduced,fov:fovStops};
 const web = { game:controls, budget: process.argv[3] === "ON" ? read("performance-budget") : null, run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height },
   review: { enabled: read("flags").character_review, frames: performance.frames, cues } };
 writeFileSync(`${out}/settings.mjs`, Object.entries(web)

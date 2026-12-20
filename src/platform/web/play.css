@@ -109,3 +109,29 @@
   #quay :is(td,th) {padding-block:1px}
   #quay .row:first-child {position:sticky;top:0;background:#171a1f}
 }
+
+#quay .tick {display:flex;gap:9px;align-items:center;cursor:pointer;font-size:14px;font-weight:550}
+#quay .tick input {width:17px;height:17px;margin:0;cursor:pointer;accent-color:var(--brass)}
+#quay .bill .tick {width:fit-content;padding:9px 0}
+#quay #adjust {padding:8px 12px}
+#quay #settings {margin:auto auto auto var(--edge);max-width:calc(100vw - var(--edge)*2);
+  width:clamp(330px,32vw,460px);max-height:94dvh;overscroll-behavior:contain;background:#13171bf7}
+#quay:has(#settings[open]) #foyer {visibility:hidden}
+#quay #settings::backdrop {background:linear-gradient(90deg,#07090ac4,transparent 50%);backdrop-filter:none}
+#quay #settings label:not(.tick) {display:grid;grid-template-columns:1fr auto;gap:5px;
+  font-size:14px;margin-block:16px}
+#quay #settings .tick {margin-block:14px}
+#quay #settings .row {position:sticky;top:-1em;background:#13171b;padding:6px 0}
+#quay #settings input[type=range] {grid-column:1/-1;margin:0;width:100%;cursor:pointer;accent-color:var(--brass)}
+#quay #settings output {border:0;color:var(--brass);padding:0;font:inherit}
+#quay #factory {padding:9px 12px;font-size:13px}
+@media(max-height:700px) {
+  #quay .bill {margin-block:12px}
+  #quay .bill h2 {margin-block:12px;font-size:clamp(45px,11vh,82px)}
+  #quay .choices {margin-top:16px}
+  #quay #settings label:not(.tick) {margin-block:10px;gap:2px}
+}
+@media(max-width:600px) {
+  #quay #settings {width:94vw}
+  #quay .setup {gap:8px}
+}

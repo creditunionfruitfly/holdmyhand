@@ -100,6 +100,15 @@ EMSCRIPTEN_KEEPALIVE int queueTake(double frame, unsigned width, unsigned height
     return -1;
 }
 
+EMSCRIPTEN_KEEPALIVE int parisCamera(float fov, float pull, float bob, float shake, float kick,
+                                     int fringe, int shutter) try {
+    player->comfort({fov,pull,bob,shake,kick,fringe != 0,shutter != 0});
+    return 0;
+} catch (const std::exception& error) {
+    failure = error.what();
+    return -1;
+}
+
 EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion) try {
     player->restart(seed,right != 0,motion != 0);
     return 0;

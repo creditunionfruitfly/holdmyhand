@@ -116,7 +116,7 @@ if(HMH_PLAYER)
         target_link_options(groom-worker PRIVATE -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=worker -sMODULARIZE=1
             -sEXPORT_ES6=1 --no-entry -sEXPORTED_RUNTIME_METHODS=FS,HEAPU8)
         add_dependencies(holdmyhand groom-worker)
-        foreach(asset prepare.mjs groom-worker.mjs index.html boot.mjs review.mjs play.mjs bindings.mjs play.css sound.mjs transport.mjs transport.css)
+        foreach(asset prepare.mjs groom-worker.mjs index.html boot.mjs review.mjs play.mjs preferences.mjs bindings.mjs play.css sound.mjs transport.mjs transport.css)
             configure_file(src/platform/web/${asset} "${player}/${asset}" COPYONLY)
         endforeach()
         if(HMH_GPU_TIMING)
