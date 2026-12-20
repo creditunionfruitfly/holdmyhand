@@ -67,18 +67,44 @@ def talus():
     # the same reconstructed relief as the shore. The running bed is clear.
     for y in range(front,finish['sections'][-1],chunk):
         m=Form()
+        def cobble(x,y0,w,n,mat):
+            z=ground(x,y+y0)
+            angle=rand(0,tau)
+            axis=rand(.5,1)
+            rise=rand(.5,1)
+            lean=rand(-cfg['variation'],cfg['variation'])
+            radii=[rand(1-cfg['variation'],1) for i in range(n)]
+            def layer(level,d):
+                ring=[]
+                for i,r in enumerate(radii):
+                    t=angle+tau*i/n
+                    q=r*d
+                    u=q*cos(t)
+                    v=q*sin(t)*axis
+                    k=level*rise+rand(-cfg['rim'],cfg['rim'])+lean*v
+                    ring.append((x+w*(u+lean*level),y0+w*v,z+w*k))
+                return ring
+            ledges=[layer(-1,.75),layer(0,1),layer(.5,rand(.5,1)),layer(1,rand(cfg['rim'],.5))]
+            shade=random.choice(cfg['tints'])
+            def tint(i):
+                t=i//n
+                c=shade*(.5+t/4)
+                return c,c,c
+            m.loft(ledges,mat,tint,cap=False)
+            m.poly(ledges[-1],[range(n)],mat,shade)
         for _ in range(cfg['debris']):
             sign=random.choice([-1,1])
             w=kerb+bay/4*random.random()**2
             x=sign*(edge+2*w+bay*random.random()**2)
             q=rand(0,chunk)
-            z=ground(x,y+q)
-            n=solid['shaftSides']//2
-            def layer(level,r):
-                return [(x+w*r*cos(t*tau/n),q+w*r*sin(t*tau/n),
-                         z+w*(level+rand(-cfg['rim'],cfg['rim']))) for t in range(n)]
-            m.loft([layer(-1,1),layer(0,1),layer(cfg['tints'][-1],.5)],
-                   'Stone' if random.getrandbits(1) else 'Ridge',random.choice(cfg['tints']))
+            n=solid['shaftSides']
+            mat='Stone' if random.getrandbits(1) else 'Ridge'
+            cobble(x,q,w,n,mat)
+            for i in range(cfg['strata']):
+                angle=rand(0,tau)
+                r=w*rand(cfg['rim']/2,cfg['variation'])
+                along=min(chunk,max(0,q+sin(angle)*w))
+                cobble(x+cos(angle)*w,along,r,n//2,mat)
         name='Debris-'+str(y)
         place(m.make(name),name,(0,y,0))
 

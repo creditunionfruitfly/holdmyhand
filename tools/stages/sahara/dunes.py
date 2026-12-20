@@ -40,13 +40,22 @@ def relief(x,y):
     # A changing toe pushes the crests out into individual scallops.
     toe = solid['shoulder']+bay*(1+sin(x/chunk+y/bay)+sin(y/chunk-x/bay)/2)/2
     h = min(steep*max(0,q-toe),h)
-    h += kerb*(sin(y*2/bay+x)+cos(y+x/bay))*ease(q/pitch)
+    # At low sun the earlier one-radian-per-metre swell read as
+    # regular stripes on the high slopes. Keep its short wavelengths
+    # around the toe. Blend into the longer bends of the escarpment.
+    toeWash=sin(y*2/bay+x)+cos(y+x/bay)
+    wind=sin(y/chunk+sin(x/bay)+cos((x-y)/bay))
+    lee=cos((y+x)/bay+wind)+sin(x/chunk+y/chunk+wind)
+    h+=kerb*(toeWash+(lee-toeWash)*ease(q/bay))*ease(q/pitch)
     h = min(steep*q,h)
     # The water cuts into the flat between two banks. Leave a low
     # sandstone shelf immediately beside the centre line.
-    t = basin(x,y)
-    rim = solid['bottom']*(1-ease(t-.5)) + kerb*sin(y+x)
-    h = min(h, rim + steep*pool[1 if x>0 else -1][2]*max(0,t-1))
+    centre,station,w,d=pool[1 if x>0 else -1]
+    radius=hypot((abs(x)-centre)/w,(y-station)/d)
+    edgeWash=1-ease((radius-1)/solid['swell'])
+    t=radius+(basin(x,y)-radius)*edgeWash
+    rim=solid['bottom']*(1-ease(t-.5))+kerb*sin(y+x)*edgeWash
+    h=min(h,rim+steep*w*max(0,t-1))
     return max(-q*steep,h)
 
 
@@ -76,6 +85,20 @@ def bounded(sign,rings,steps):
         for x in xs:
             for a,b in zip(ys,ys[1:]):
                 data[x,b] = min(data[x,b],data[x,a]+slope*abs(b-a))
+    # The angle constraint transports even centimetre-scale variations
+    # in the waterline uphill. Convolve the dry crests along the course
+    # with a bay-wide Gaussian after that projection.
+    half=round(bay/pitch)
+    kernel=[(k,exp(-2*(k/half)**2)) for k in range(-half,half+1)]
+    total=sum(w for k,w in kernel)
+    for x in rings:
+        line=[data[x,z] for z in steps]
+        line=[line[0]]*half+line+[line[-1]]*half
+        for i,z in enumerate(steps):
+            weight=ease((x-edge)/bay)*ease(basin(sign*x,z)-1)
+            if weight>0:
+                average=sum(line[half+i+k]*w for k,w in kernel)/total
+                data[x,z]+=weight*(average-data[x,z])
     for z in steps:
         # Keep the two coincident rim vertices watertight, including
         # the transverse ridges beyond the playable road.

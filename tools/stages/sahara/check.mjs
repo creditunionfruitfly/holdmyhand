@@ -55,7 +55,12 @@ export function checkSahara(bytes,gates=sahara.crossings) {
   });
   assert.equal(labels.size,Object.keys(palette).length-1);
   const mesh=skip(vertices*64), tris=skip(indices*4);
-  let submitted=0;
+  let submitted=0,steepest=0;
+  const vertex=i=>{
+    const slot=bytes.readUInt32LE(tris+4*i);
+    assert(slot<vertices,"missing vertex");
+    return mesh+64*slot;
+  };
   for(let j=0;j<draws;j++){
     const at=table+40*j;
     const [node,id,start,size]=[0,1,2,3].map(k=>bytes.readUInt32LE(at+4*k));
@@ -67,11 +72,29 @@ export function checkSahara(bytes,gates=sahara.crossings) {
       root.high[i]=Math.max(root.high[i],value(at,7+i));
     }
     submitted+=size/3;
+    if(root.key.startsWith("Sea-") && parts[id]==="Dune"){
+      // Vertical Y in the exported vertices. Bound the triangle itself,
+      // independently of the interpolated vertex normals or normal map.
+      for(let k=start;k<start+size;k+=3) {
+        const a=vertex(k), b=vertex(k+1), c=vertex(k+2);
+        const edge=(q,i)=>value(q,i)-value(a,i);
+        const nx=edge(b,1)*edge(c,2)-edge(b,2)*edge(c,1);
+        const ny=edge(b,2)*edge(c,0)-edge(b,0)*edge(c,2);
+        const nz=edge(b,0)*edge(c,1)-edge(b,1)*edge(c,0);
+        assert(ny>0,"flipped dune triangle");
+        steepest=Math.max(steepest,Math.atan2(Math.hypot(nx,nz),ny)*180/Math.PI);
+      }
+    }
+    if(root.key.startsWith("Debris-")) {
+      for(let k=start;k<start+size;k+=3) {
+        const side=Math.sign(value(vertex(k))+root.x);
+        for(let i=k;i<k+3;i++)
+          assert(side*(value(vertex(i))+root.x)>=half,"talus inside the running bed");
+      }
+    }
     if(root.key.startsWith("Bed-") || root.key.startsWith("Gate-")){
       for(let k=start;k<start+size;k++){
-        const index=bytes.readUInt32LE(tris+4*k);
-        assert(index<vertices,"missing vertex");
-        const v=mesh+64*index;
+        const v=vertex(k);
         const x=value(v), y=value(v,1), z=value(v,2);
         if(root.key.startsWith("Bed-")){
           if(root.z-z<=sections.at(-1)) near(root.y+y,0);
@@ -130,7 +153,8 @@ export function checkSahara(bytes,gates=sahara.crossings) {
     for(let n=side;n>=1;n/=2) skip(Math.ceil(n/4)**2*16);
   }
   assert.equal(p,bytes.length);
-  return {nodes,draws,vertices,submitted,maps,palms:count("Palm-"),crossings:gates.length,wet};
+  assert(steepest>0 && steepest<=kit.slip,"slope exceeds slip face");
+  return {nodes,draws,vertices,submitted,maps,steepest,palms:count("Palm-"),crossings:gates.length,wet};
 }
 
 if(import.meta.main) console.log("The Salt Road",checkSahara(readFileSync("assets/stages/sahara.pack")));

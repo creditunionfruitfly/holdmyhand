@@ -31,14 +31,14 @@ def frond(m,az,lift,length,shade):
         m.poly([base(a)-v*rib,base(b)-v*rib/2,base(b)+v*rib/2,base(a)+v*rib],
                [(0,1,2,3)],'Date',shade)
     for i in range(pairs):
-        t=(i+1)/(pairs+1)
+        t=(i+1+rand(-solid['shoulder'],solid['shoulder']))/(pairs+1)
         w=spread*sqrt(sin(t*pi))
         for sign in (-1,1):
-            bend=sign*w*v
+            bend=sign*w*v*rand(solid['summit'],1)
             o=base(t)
             p=o+length*u/pairs*(1+rand(0,1))
             high=(p+o)/2+bend/2+up*thin
-            tip=p+bend-up*w*rand(0,1)
+            tip=p+bend-up*w*rand(0,1)-u*rand(0,thin)
             back=base(t+1/pairs)
             c=rand(solid['summit'],1)
             m.poly([o,high,tip,back,high+u*thin],
@@ -47,13 +47,30 @@ def frond(m,az,lift,length,shade):
 
 def palm(key):
     m=Form()
-    sides=solid['shaftSides']//2
+    # Interleaved scars replace the stack of flat collars. Keep one
+    # continuous fluted shaft through the changing diameter.
+    sides=solid['shaftSides']
+    courses=[]
     for j in range(rings):
         t=j/rings
-        a=stalk(t)
-        b=stalk((j+1)/rings)
-        rad=r*(1-t/4)
-        m.bar('Cane',a,b,rad,rand(.5,1),end=rad+thin/2,sides=sides)
+        radius=r*(1-t/4)
+        for k in (0,1):
+            loop=[]
+            for i in range(sides):
+                az=tau*(i+j/2)/sides
+                crest=(i+j)%2
+                high=thin*(crest-.5)*.5
+                s=(j+k*.5)/rings
+                collar=(k+crest/2)*thin/4+solid['joint']*sin(az+j)
+                loop.append(stalk(s)+radial(az)*(radius+collar)+up*high)
+            courses.append(loop)
+    courses.append([stalk(1)+radial(tau*i/sides+pi*rings/sides)*r for i in range(sides)])
+    def tint(i):
+        row,col=divmod(i,sides)
+        grain=(cos(pi*row)+sin(tau*col/sides+row))/2
+        shine=(1+grain/4)*(.5+solid['swell']*row/len(courses))
+        return shine,shine*solid['summit'],shine*.5
+    m.loft(courses,'Cane',tint,cap=False,smooth=True)
     for i in range(count):
         t=i/(count-1)
         az=i*pi*(3-sqrt(5))
