@@ -4,7 +4,8 @@
 #include <span>
 
 namespace hmh {
-Visibility::Visibility(const std::filesystem::path& file, const rig::Performance& take)
+Visibility::Visibility(const std::filesystem::path& file, const rig::Performance& take,
+                       const std::filesystem::path& maskFile)
     : start(take.her.actor.firstVertex),
       count(unsigned(take.her.actor.rig.vertices.size() + take.runner.actor.rig.vertices.size())) {
     const auto expected = 2 * frames.size() * count;
@@ -17,6 +18,19 @@ Visibility::Visibility(const std::filesystem::path& file, const rig::Performance
     if (!input.read(header.data(), header.size()) || header != code ||
         !input.read(reinterpret_cast<char*>(bytes.data()), expected))
         throw std::runtime_error("Invalid character visibility header");
+
+    // HMHMSK01 stores two UNORM8 values per rig vertex and a SHA-256
+    // trailer. character:check validates the digest against both source rigs.
+    std::ifstream masks(maskFile, std::ios::binary | std::ios::ate);
+    const std::size_t payload = count * sizeof(finish.front());
+    if (!masks || std::size_t(masks.tellg()) != header.size() + payload + 32)
+        throw std::runtime_error("Missing or incomplete hand masks");
+    finish.resize(count);
+    masks.seekg(0);
+    if (!masks.read(header.data(), header.size()) ||
+        std::string_view(header.data(), header.size()) != "HMHMSK01" ||
+        !masks.read(reinterpret_cast<char*>(finish.data()), payload))
+        throw std::runtime_error("Invalid hand mask header");
 }
 
 void Visibility::apply(engine::render::Scene& scene, double frame, bool right) const {
@@ -29,9 +43,11 @@ void Visibility::apply(engine::render::Scene& scene, double frame, bool right) c
     for (unsigned i = 0; i < count; ++i) {
         auto& v = actors[i];
         // Preserve the iris and sclera colours and the previous XYZ position.
-        // White vertices have a free RGB triplet for scalar cosine visibility.
-        if (v.color.w == 0xffffff)
-            v.color.w = float(unsigned(std::round(a[i] + (b[i] - a[i]) * t)) * 0x010101u);
+        // R is visibility, G is the nail plate, B is the palmar surface.
+        if (v.color.w == 0xffffff) {
+            const unsigned occlusion = unsigned(std::round(a[i] + (b[i] - a[i]) * t));
+            v.color.w = float(occlusion | (finish[i][0] << 8) | (finish[i][1] << 16));
+        }
     }
 }
 } // namespace hmh

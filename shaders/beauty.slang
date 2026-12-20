@@ -56,6 +56,26 @@ float specular(float3 n,float3 v,float3 l,float rough,float ior) {
     float f = lerp(f0,1,pow5(1-saturate(dot(l,h))));
     return d*f*nl/max(2*lambda,1e-6);
 }
+// Convolve the reflection with the angular extent of a studio source.
+// In half-vector space the apparent radius is half the light's angle.
+float broaden(float rough,float aperture) {
+    float radius2 = .5*(1-sqrt(saturate(1-aperture*aperture)));
+    return sqrt(sqrt(lerp(squareOf(squareOf(rough)),1,radius2)));
+}
+float3 panelGloss(float3 n,float3 v,float3 pos,float size,float width,float3 incident) {
+    return incident*specular(n,v,unit(pos),broaden(width,cone(size,pos)),skinIOR);
+}
+float3 skinLight(float3 n,float3 v,float width,bool outside) {
+    if (outside) {
+        float3 low = panelTint*panelPower/(dot(panel,panel)+squareOf(panelWidth*.5));
+        float3 high = silkTint*silkPower/(dot(silk,silk)+squareOf(topDiameter*.5));
+        return (panelGloss(n,v,panel,panelWidth,width,low) +
+                panelGloss(n,v,silk,topDiameter,width,high))*panelScale/PI;
+    }
+    return panelGloss(n,v,fillVector,fillDiameter,width,fillTint*fillWatts/keyWatts)
+         + panelGloss(n,v,topVector,topDiameter,width,topTint*topWatts*dot(keyVector,keyVector)/
+                     (keyWatts*dot(topVector,topVector)));
+}
 // Far-field cylindrical fibre approximation. Normalized longitudinal
 // Gaussians and azimuthal lobes share one measured pigment distribution.
 // R reflects at the cuticle, TT crosses the fibre, TRT reflects once inside.
@@ -139,11 +159,14 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float sunDepth = tint.b;
     float dye = tint.r;
     if (fibre) tint.rgb = tint.rrr;
+    bool hand = kind==SURFACE_hand || kind==SURFACE_forearm;
+    float nail = hand ? smoothstep(0,1,tint.g) : 0;
+    float volar = hand ? saturate(tint.b) : 0;
     float visibility = 1;
     if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
         // The inside normal of a folded cuff can be fully occluded by its
         // outer shell. Treat both sides as cloth in open air there.
-        if (kind==SURFACE_face || kind==SURFACE_hand || kind==SURFACE_enamel || kind==SURFACE_mouth)
+        if (kind==SURFACE_face || hand || kind==SURFACE_enamel || kind==SURFACE_mouth)
             visibility = saturate(tint.r);
         tint.rgb = 1;
     }
@@ -178,7 +201,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     [branch] if (outside && !vault) shadow *= mapSun(p,geometric,l);
     float3 direct = shadow*frame.radiance.rgb;
     float cavity = sqrt(visibility);
-    if (kind==SURFACE_hand || kind==SURFACE_face)
+    if (hand || kind==SURFACE_face)
         cavity = lerp(cavity,1,skinReturn);
     s.ao *= cavity;
     direct *= sqrt(cavity);
@@ -210,15 +233,32 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     } else if (canopy) {
         float transmission = lerp(saturate(dot(n,l)),abs(dot(n,l)),leafTransmit);
         result = colour*(diffuse + transmission*direct/PI);
-    } else if (kind==SURFACE_face || kind==SURFACE_hand) {
+    } else if (kind==SURFACE_face || hand) {
         // Preserve warm diffuse return at grazing angles without a white rim.
         float nl = dot(n,l);
         float3 scatter = float3(smoothCosine(nl,keySpread),smoothCosine(nl,keySpread*skinRadius.y),
                                 smoothCosine(nl,keySpread*skinRadius.z));
-        float width = kind==SURFACE_hand ? palmRoughness : s.rough;
-        float rough = sqrt(lerp(width*width,1,keySpread*keySpread));
-        result = colour*(diffuse*s.ao+direct*scatter/PI) +
-                 direct*(2*skinGloss*specular(n,v,l,rough,skinIOR));
+        if (kind==SURFACE_forearm) {
+            // At the edge of the flattened hand atlas, the pale side of a nail
+            // can bleed onto the knuckle. Preserve the local red and detail.
+            float fraction = (1-nail)*(1-volar)*smoothstep(dorsalLimit,cuticleLimit,colour.b/max(colour.r,1e-6));
+            colour = lerp(colour,runnerDermis*(colour.r/runnerDermis.r),fraction);
+        } else if (kind==SURFACE_hand) {
+            // The plate turns ivory where the dorsal surface meets the pad.
+            float3 keratin = lerp(plateRose,plateTip,volar);
+            colour = lerp(colour,keratin,nail*plateCoat);
+        }
+        float width = hand ? lerp(dorsalRoughness,palmRoughness,volar) : s.rough;
+        width = lerp(width,plateRoughness,nail);
+        float level = lerp(2*skinGloss,2*skinGloss+(1-2*skinGloss)*plateCoat,nail);
+        float3 glossNormal = unit(lerp(n,geometric,nail));
+        float rough = broaden(width,keySpread);
+        float3 spec = direct*specular(glossNormal,v,l,rough,skinIOR)
+                    + skinLight(glossNormal,v,width,outside)*visibility;
+        // Reflected light under another finger travels farther through skin.
+        // Retain a warm return there without bringing back the white lobe.
+        float3 lift = lerp(visibility,1,skinReturn*skinRadius);
+        result = colour*(diffuse*lift+direct*scatter/PI) + level*spec;
     } else if (kind==SURFACE_eye || kind==SURFACE_iris) {
         float3 r = reflect(-v,n);
         float nv = saturate(dot(n,v));
