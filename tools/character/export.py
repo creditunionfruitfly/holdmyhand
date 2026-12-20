@@ -1,6 +1,9 @@
 """Blender 5.3.1. Export the two selected armature hierarchies from the actor library."""
 from pathlib import Path
 
+import struct
+import sys
+
 import bmesh
 import bpy
 
@@ -37,6 +40,20 @@ def triangulate(body):
         mesh.color_attributes.render_color_index = 0
 
 
+def hand_masks(body, actor):
+    """Keep the two point attributes at their exact glTF rest positions."""
+    mesh = body.data
+    nail, palm = (mesh.attributes[name] for name in ("NailPlate", "Volar"))
+    assert nail.domain == palm.domain == "POINT"
+    indices = {i for poly in mesh.polygons
+               if mesh.materials[poly.material_index].name.startswith(("palm-", "forearm-"))
+               for i in poly.vertices}
+    with (OUTPUT / (actor.lower() + ".hands")).open("wb") as out:
+        for i in sorted(indices):
+            x, y, z = mesh.vertices[i].co
+            out.write(struct.pack("<5f", x, z, -y, nail.data[i].value, palm.data[i].value))
+
+
 def export(scene, actor):
     armature = scene.objects[actor + " • rig"]
     triangulate(scene.objects[actor + " • body"])
@@ -65,4 +82,6 @@ if __name__ == "__main__":
     source = load()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name in ("Her", "Runner"):
-        export(source, name)
+        hand_masks(source.objects[name + " • body"], name)
+        if "--masks-only" not in sys.argv:
+            export(source, name)

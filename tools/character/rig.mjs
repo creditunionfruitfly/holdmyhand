@@ -9,7 +9,7 @@ const { hz } = json("data/run.json");
 
 // Character-specific checks on top of RaySynapse's pack and animation validation.
 // Field sizes follow engine/animation/pack.mjs and engine/assets/pack.mjs.
-export function inspect(actor, bytes) {
+export function inspect(actor, bytes, onGeometry) {
   let cursor = 0;
   function take(n) {
     const p = cursor;
@@ -132,6 +132,7 @@ export function inspect(actor, bytes) {
       eachVertex(part, i => facial.add(i));
     for (const i of moved) assert(facial.has(i), "morph on body");
   }
+  if (onGeometry) onGeometry({ actor, vertices, draws, surfaces, geometry, elements, bytes });
   return { actor, bindings, vertices, morphs, maps, frames: perf.frames, clips };
 }
 

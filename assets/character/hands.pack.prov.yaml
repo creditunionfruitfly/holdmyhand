@@ -1,0 +1,9 @@
+source: >-
+  Point-domain NailPlate and Volar masks in the two synthetic armatures
+  from art/character/rig/performance.blend, remapped to the original
+  scene vertex order of her.rig and runner.rig.
+tool: tools/character/export.py and tools/character/hands.mjs
+date: "2026-12-20"
+license: original
+author_role: character
+derived_from_photos: false

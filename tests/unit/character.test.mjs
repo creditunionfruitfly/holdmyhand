@@ -3,11 +3,20 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { checkSources, faceNames, skeleton } from "../../tools/character/check.mjs";
 import { shapes } from "../../tools/character/names.mjs";
+import { checkHands } from "../../tools/character/hands.mjs";
 import { inspect, checkRigs } from "../../tools/character/rig.mjs";
 
 test("the fitted rigs and channels match the character specification", checkSources);
 test("both compiled performances match the skeleton, face, textures and timeline", () => {
   assert.equal(checkRigs().length, 2);
+});
+
+test("hand masks cover both actors and match current scene vertex order", () => {
+  const bytes = readFileSync("assets/character/hands.pack");
+  checkHands(bytes);
+  assert.throws(() => checkHands(bytes.subarray(0, -1)), /stale/);
+  bytes[bytes.length-1] ^= 1;
+  assert.throws(() => checkHands(bytes), /damaged/);
 });
 
 test("reject a missing texture tail and a generated name in a compiled rig", () => {
