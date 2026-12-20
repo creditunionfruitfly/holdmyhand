@@ -1,0 +1,50 @@
+{
+  "stereo": {
+    "file": "temple-water.wav",
+    "sha256": "3cc9335f93426164e82f7506087a9977cc0227da5cc3a78d0d4b9780278a7bf9",
+    "frames": 1843200,
+    "lufs": -31.8
+  },
+  "mono": {
+    "file": "temple-motion.wav",
+    "sha256": "3a140ee15f753335c380384d4ee3aa6c52075a9e257ca769d864bf4e840ed119",
+    "clips": [
+      {
+        "name": "boulder",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 109440,
+        "lufs": -18.69
+      },
+      {
+        "name": "pendulum",
+        "bus": "effects",
+        "offset": 109440,
+        "frames": 96480,
+        "lufs": -19.19
+      },
+      {
+        "name": "fracture",
+        "bus": "effects",
+        "offset": 205920,
+        "frames": 84480,
+        "lufs": -18.96
+      },
+      {
+        "name": "dart",
+        "bus": "effects",
+        "offset": 290400,
+        "frames": 23520,
+        "lufs": -22.04
+      },
+      {
+        "name": "aperture",
+        "bus": "effects",
+        "offset": 313920,
+        "frames": 147840,
+        "lufs": -22.26
+      }
+    ]
+  },
+  "_source": "Journey room print, two loops of the 112.5 BPM guide. Exact half-open sample ranges and integrated LUFS measurements from the 48 kHz master, ITU-R BS.1770-5."
+}
