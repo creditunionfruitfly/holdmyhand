@@ -32,6 +32,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME rigid-track COMMAND track-tests)
 
+add_executable(clasp-tests sim/clasp.cpp)
+target_link_libraries(clasp-tests PRIVATE performance)
+if(EMSCRIPTEN)
+    target_link_options(clasp-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME hand-stations COMMAND clasp-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(performance-tests sim/performance.cpp)
 target_link_libraries(performance-tests PRIVATE performance)
 if(EMSCRIPTEN)

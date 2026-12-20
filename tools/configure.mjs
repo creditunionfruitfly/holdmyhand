@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync as write } from "node:fs";
 
+import { graspData } from "./character/grasp.mjs";
 import { audioSettings } from "./audio/configure.mjs";
 
 const out = process.argv[2];
@@ -79,6 +80,8 @@ constants("RGB", palette);
 header.push("}");
 mkdirSync(out, { recursive: true });
 writeFileSync(`${out}/config.hpp`, header.join("\n") + "\n");
+writeFileSync(`${out}/grasp.hpp`, graspData(
+  JSON.parse(readFileSync("art/character/rig/skeleton.json","utf8")), grip, read("handhold")));
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::hair::cfg {"];
 const hair = read("hair");
 const { guideStride, substeps, settle, ...motion } = hair.preview;
