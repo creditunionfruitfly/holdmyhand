@@ -143,7 +143,7 @@ float3 streetReflection(Surface s,float3 v,bool river) {
 
 // Each load supplies three consecutive depths. Correct each receiver to
 // its tangent plane before filtering to avoid stripes at grazing incidence.
-float mapSun(float3 p, float3 n, float3 sun) {
+float mapSun(float3 p, float3 n, float3 sun, bool passage) {
     float3 axis = sun/sun.x;
     float2 uv = (float2(-p.z,p.y)+p.x*float2(axis.z,-axis.y)-
                  float2(field_u0,field_v0))/float2(field_du,field_dv);
@@ -162,6 +162,13 @@ float mapSun(float3 p, float3 n, float3 sun) {
         [unroll] for (int i=0;i<2;i++) {
             float2 q = first+float2(3*i,j);
             float2 index = clamp(q/float2(3,1),0,size/float2(3,1)-1);
+            // Replicas are validated word for word before the upload.
+            if (passage && index.y<flood_nx*flood_ny &&
+                (index.x<flood_first+4*flood_nz ||
+                 (index.x>=flood_second && index.x<flood_second+4*flood_nz) ||
+                 (index.x>=flood_last && index.x<flood_last+flood_nz) ||
+                 (index.x>=flood_gloss && index.x<flood_gloss+4*(flood_side-2))))
+                index.x=flood_reference;
             int2 loc = int2(index+2*floor(index/fieldSide)+1);
             float3 mask = fieldAtlas.Load(int3(loc,0)).rgb;
             float3 dx = q.x-at.x+float3(0,1,2);

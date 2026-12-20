@@ -167,5 +167,37 @@
     "split": 0.24,
     "recess": 0.74,
     "_source": "Original sinkhole elevation. Three instances of the outer bank, five stacks per bay, seven ledges, a nine-point fracture profile. Group vegetation in seven exposed roots, eleven fronds of eight leaflet pairs. Five foaming spill strips and three descending rivulets. Metre grid from the dossier. The 7.5 m drop is a bay and a half. The well line is one bay outside the piers. Lip, rock diameter, trough and tail use quarter-bay or metre units. Notch, split and recess set the asymmetric silhouettes as fractions of a slab."
+  },
+  "look": {
+    "ripple": 0.25,
+    "grain": 0.05,
+    "rim": 0.09,
+    "reach": 10,
+    "blend": 2.6,
+    "edgeLight": [1, 0.58, 0.18],
+    "edgePower": 0.82,
+    "dayGain": 1.72,
+    "shaft": [0.76, 1, 1.17],
+    "veil": [0.17, 0.29, 0.32],
+    "horizon": 65,
+    "lampGain": 0.8,
+    "sunLeak": 0.159,
+    "shelf": 0.17,
+    "_source": {
+      "ripple": "Sweep relief, one twentieth of a five-metre bay.",
+      "grain": "World-space noise cell, half a kerb unit. Remains fixed when the camera turns.",
+      "rim": "One hand breadth, from the measured clearance unit in tether.json.",
+      "reach": "Half the 20 m transition. The threshold starts on the horizon and passes the eye halfway through the span.",
+      "blend": "Two hand links on either side of the seam. Integrate over the entire grip even at full extension.",
+      "edgeLight": "Original linear amber, between the two warm regulator glasses in temple.json.",
+      "edgePower": "Original seam tint study. Keep the advancing trace under the intensity of the amber handoff prompt against a pale slab.",
+      "dayGain": "Quay to temple mean blue ambient at hand height, 0.339 to 0.197 near the last dial. Divide 0.339 by 0.197 and round to two decimals.",
+      "shaft": "Cool grade from the open lock field at 106 to 115 m, projected RGB of 0.112, 0.142 and 0.199. Preserve the neutral green and compress the hue range toward daylight.",
+      "veil": "Original colour of airborne spray under the cool ceiling return. Linear RGB.",
+      "horizon": "Half-contrast distance in metres. One and a half chambers plus the next arch bay.",
+      "lampGain": "Art direction for the caged source. Reserve four fifths of the glass tint for the broad halo.",
+      "sunLeak": "Ratio of the blue return over the 126–135 m gallery to the open promenade at ground height, 0.048 to 0.303.",
+      "shelf": "Average blue ambient of the measured temple field at 1.1 m, 0.173 rounded to a hundredth."
+    }
   }
 }
