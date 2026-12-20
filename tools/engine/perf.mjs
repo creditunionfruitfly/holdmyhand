@@ -58,12 +58,14 @@ async function web(evidence) {
     if(play) await player(page,read);
     const query = new URLSearchParams(play ? {scene,timing:1,seed,hand,quality:tier,audio:+audio} :
       {scene,stage:"paris",timing:1,clean:1,frame:0,seed,hand});
+    if(journey && audio) query.set("preload","audio");
     await page.goto(url+"?"+query);
     await page.waitForFunction(()=>window.holdMyHand?.settled ||
       ["failed","unsupported"].includes(window.holdMyHand?.state));
     const initial = await page.evaluate(()=>window.holdMyHand);
     assert.equal(initial.state,play?"ready":"paused",initial.message);
     const adapter = hardware(initial.capabilities);
+    if(journey && audio) assert(initial.soundReady,"Missing local sound bank");
     assert(initial.capabilities.features.includes("timestamp-query"));
     await page.keyboard.press(play?"Enter":audio?"a":"Space");
     if(play && audio) await page.waitForFunction(()=>["enabled","unavailable"].includes(holdMyHand.audio));

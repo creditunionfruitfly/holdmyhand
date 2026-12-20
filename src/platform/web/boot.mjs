@@ -63,6 +63,13 @@ async function boot() {
   const journey = query.has("scene") ? query.get("scene")==="journey" : game.journey;
   const play = journey || (query.has("scene") ? query.get("scene")==="play" : game.enabled);
   if (play) status.journey=journey;
+  // A loopback preview can decode local prints while opening the stage.
+  // The regular site still waits for a gesture before fetching any audio.
+  const bank=play && location.hostname==="127.0.0.1" && query.get("preload")==="audio"
+    ? Promise.all([import("./bindings.mjs"),import("./sound.mjs")]).then(([prefs,sound])=>{
+        const enabled=query.has("audio") ? query.get("audio")!=="0" : prefs.profile("local").values.sound!==false;
+        if(enabled) return sound.prepareSound(journey);
+      }).catch(()=>undefined) : undefined;
   const lookdev = play || (query.has("scene") ? query.get("scene") === "lookdev" : review.enabled);
   const paris = play || query.get("stage") === "paris";
   const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack", "hands.pack", ...(play ? [] : ["sway.pack"])]
@@ -155,6 +162,10 @@ async function boot() {
     for (const path of files) runtime.FS.unlink("/" + path);
     status.stage = paris ? "paris" : "studio";
     if (play) {
+      if(bank) {
+        runtime.audioBank=await bank;
+        status.soundReady=!!runtime.audioBank;
+      }
       if (adaptive) {
         $("p").textContent = strings.renderer.loading;
         canvas.style.visibility = "hidden";
