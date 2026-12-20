@@ -139,6 +139,50 @@
     [
       "audio/temple-water.wav",
       "3cc9335f93426164e82f7506087a9977cc0227da5cc3a78d0d4b9780278a7bf9"
+    ],
+    [
+      "audio/sahara-stroll-steel.wav",
+      "364dbded817ea9dbc4c21ce58f8b6661973a105ddeaf7c905e7471d9f9fc6cbd"
+    ],
+    [
+      "audio/sahara-stroll-ground.wav",
+      "040000aebe5a47604d0216deb3f72342995cd1e01bf6e755da57747ae0cb04e2"
+    ],
+    [
+      "audio/sahara-stroll-hands.wav",
+      "254f2f183414d221dcca37de7c958f7f00472041cf81c5bff398511d6f7f5dfb"
+    ],
+    [
+      "audio/sahara-run-steel.wav",
+      "ade51c55894972b44f2314da80853d5dca1af1192337c2126e77ced4d4f5c259"
+    ],
+    [
+      "audio/sahara-run-ground.wav",
+      "09eee8c8cba2ac7cc9712d7e5b414cab0a9fa47766bc73bf939ff40df3746c40"
+    ],
+    [
+      "audio/sahara-run-hands.wav",
+      "1c17a5125328df9060055aa7a60299a0ff8af2cdaf38017ed96c5685a0de7354"
+    ],
+    [
+      "audio/sahara-rush-steel.wav",
+      "c9309c9b4ec3198486e60a8b38fc324653811b77fe27e4c91ec0ad124048f50c"
+    ],
+    [
+      "audio/sahara-rush-ground.wav",
+      "42b7c5b6fdb07cff6f616d5cbe6dde2ae8767370f6841f1a4118b8ecafeec389"
+    ],
+    [
+      "audio/sahara-rush-hands.wav",
+      "bcb99ba8fedd54f6cb756b95c5d40779a49b0393848262ca63012b55ab106d42"
+    ],
+    [
+      "audio/sahara-motion.wav",
+      "0744c8573bdcff066a334d1b0dd91536d10b68b54d4902fa29a5f0615310caf6"
+    ],
+    [
+      "audio/sahara-wind.wav",
+      "f882ae933bd22e85b3736ee3f6d0912f17b634766c5c3d8288cc6d254c549578"
     ]
   ],
   "full": [
@@ -146,7 +190,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG1 packet carries the desert irradiance and filtered spring reflection.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }

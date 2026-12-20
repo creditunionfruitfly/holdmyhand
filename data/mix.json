@@ -9,7 +9,8 @@
     "intake": -12.6, "alarm": -10.98, "laugh": -9.48, "exhale": -14.2,
     "score": -2.06, "street": 1.46, "voiceDip": -4.67, "musicDip": -1.6352, "streetDip": -5.35,
     "rock": -9.31, "edge": -7.81, "tiles": -6.04, "bolt": -10.96, "lock": -5.74,
-    "_source": "Flood Clock first mix in dB. Subtract the five LUFS readings in audio/sfx/temple.json from the isolation targets. Rock and lock at −28, blade at −27, fracture at −25, and one of five overlapping bolts at −33. Paris mix 2. Monitor keys sample the same 0–1 linear Web Audio slider at each quartile. Fader readings in dB relative to the printed PCM before listener distance. Combined take measured −20.37 LUFS, −4.85 dBFS sample peak before print gain. Voice and case automation are relative to the score and street faders."
+    "tumble": -8.72, "canvas": -9.12, "silt": -9.51, "caught": -6.22, "loose": -6.92, "sunwheel": -5.05, "furrow": -11.06,
+    "_source": "Salt Road first mix in dB. Subtract the mono readings in audio/sfx/sahara.json from the dry isolation targets in LUFS. Match the rock and opening to the first lock at −28. Canvas at −29 and silt at −31 leave room for a slide at −32 and a wet catch at −25. Release drops back to −28. Retain the Paris shoe accents for both sand banks. Flood Clock first mix in dB. Subtract the five LUFS readings in audio/sfx/temple.json from the isolation targets. Rock and lock at −28, blade at −27, fracture at −25, and one of five overlapping bolts at −33. Paris mix 2. Monitor keys sample the same 0–1 linear Web Audio slider at each quartile. Fader readings in dB relative to the printed PCM before listener distance. Combined take measured −20.37 LUFS, −4.85 dBFS sample peak before print gain. Voice and case automation are relative to the score and street faders."
   },
   "steps": {
     "dynamics": [0, -0.83, -1.72, -0.26, -1.08, 0.13, 0.45, -0.52],
@@ -26,6 +27,7 @@
     "intake": 146, "alarm": 282, "laugh": 631, "exhale": 794,
     "skid": 481, "skidForward": 0.24, "beamCentre": 0.946,
     "propLinks": 2, "beamLinks": 1.5,
+    "gust": 1.026, "bubbles": 0.62,
     "open": 1.18, "roll": 1.0, "swoop": 0.838, "split": 0.164,
     "_source": {
       "intake": "60 Hz take. Place the intake crest within the first jaw opening at frames 136–200.",
@@ -34,8 +36,10 @@
       "exhale": "Place the unvoiced second pulse at the end of the small smile, around frame 810.",
       "skid": "Last right stance ends at 481 before the low girder, performance.json.",
       "skidForward": "Source one girder height in front of the listener at ground level, hazards.json.",
-      "open": "Onset in seconds of the copper modes in the aperture print. Align to the middle of the river sweep.",
-      "roll": "Seconds to the central band impact in the boulder print, aligned to the crossing.",
+      "gust": "Strongest air displacement in the Salt Road canvas print, seconds to the ear passing under the seam.",
+      "bubbles": "Centre of the near turbulence in the first wide band of the silt print, seconds to the leading foot.",
+      "open": "Onset in seconds of the copper modes in the aperture and sunwheel prints. Align to the middle of the corresponding sweep.",
+      "roll": "Seconds to the central band impact in the boulder and tumble prints, aligned to the crossing.",
       "swoop": "Seconds to the sharp air displacement in the blade print. Align to the pursuing runner.",
       "split": "Seconds to the first slab impulse in the fracture print. The preceding fine cracks warn of release.",
       "beamCentre": "The air pulse in both beam sounds peaks 946 ms into the print. Offset that peak by the running time of one link to the ear.",
