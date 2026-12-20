@@ -1,6 +1,7 @@
 #pragma once
 #include "gi/grids.hpp"
 #include "world/paris.hpp"
+#include "world/streaming.hpp"
 #include "temple-config.hpp"
 #include <engine/animation/import.hpp>
 #include <algorithm>
@@ -26,7 +27,7 @@ class GroundLight {
 
   public:
     unsigned count() const { return unsigned(rigid.size() + soles.size()); }
-    void prepare(Scene& scene, const quay::Paris& set) {
+    void prepare(Scene& scene, const quay::Paris& set, const world::Passage* passage=nullptr) {
         using namespace quay;
         for (auto [node, id] : set.props) {
             if (!scene.nodes[node].name.starts_with("Pass-"))
@@ -48,6 +49,12 @@ class GroundLight {
         for (unsigned i=0;i<scene.nodes.size();++i) {
             const auto& name=scene.nodes[i].name;
             if (!name.starts_with("Gate-")) continue;
+            if (passage && passage->sand(i)) {
+                for(unsigned j=0;j<sahara::gates.size();++j)
+                    if(sahara::gates[j].hazard==sahara::Hazard::tumble && name=="Gate-"+std::to_string(j))
+                        rigid.push_back({i,float(sahara::stoneRadius),float(sahara::stoneRadius),0});
+                continue;
+            }
             for (unsigned j=0;j<temple::gates.size();++j)
                 if (temple::gates[j].trap==temple::Trap::boulder && name=="Gate-"+std::to_string(j))
                     rigid.push_back({i,float(temple::stoneRadius),float(temple::stoneRadius),0});
@@ -118,6 +125,7 @@ class GroundLight {
         const float z0 = placement[3].z + draw.minimum.z, z1 = placement[3].z + draw.maximum.z;
         unsigned bits = 0;
         for (unsigned i = 0; i < count(); ++i) {
+            if(i<rigid.size() && !scene.nodes[rigid[i].node].visible) continue;
             const auto& m = scene.nodes[scene.draws[i].node].world;
             const float reach = m[1].y + gi::grid::stepMetres;
             if (m[3].y <= reach + gi::grid::start.y && m[3].z >= z0 - reach && m[3].z <= z1 + reach)

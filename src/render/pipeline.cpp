@@ -6,6 +6,7 @@
 #include "programs.hpp"
 #include "daylight.hpp"
 #include "gi/day.hpp"
+#include "gi/erg.hpp"
 #include <string_view>
 #include <numbers>
 #include <cmath>
@@ -16,6 +17,10 @@ namespace gpu = engine::gpu;
 
 namespace {
 Program program(std::string_view name) {
+    if (name == "Salt Spring") return Program::spring;
+    if (name == "Salt Mud") return Program::mud;
+    if (name == "Salt Road") return Program::paving;
+    if (name == "Salt Date") return Program::reed;
     if (name == "Clock Steps") return Program::paving;
     if (name == "Clock Canal") return Program::canal;
     if (name == "Clock Spill") return Program::spill;
@@ -55,19 +60,22 @@ struct Style : engine::render::ScenePolicy {
         unsigned set=0;
         if (passage) {
             const auto node=scene.draws[index].node;
-            set=kind==Program::sky || index>=scene.deform.firstDraw ? 3u : passage->incoming(node) ? 2u : 1u;
+            set=kind==Program::sky || index>=scene.deform.firstDraw ? 3u :
+                passage->incoming(node) ? 2u : passage->sand(node) ? 0u : 1u;
+            if(passage->three()) set+=4;
         }
         out.detail.x = float(kind)/256 + float(single) + 2*set;
         out.detail.y = travel;
         // Positive W means unlit. On a lit receiver its negative range
         // selects the nearby contact volumes for this chunk.
-        if (ground && out.detail.w == 0 && kind == Program::paving)
+        if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud))
             out.detail.w = -float(ground->mask(scene, scene.draws[index]));
         // Static occlusion is already traced in the atlas. Keep the local
         // depth pass for moving props, both actors and the groom.
         if (travel >= 0 && index < scene.deform.firstDraw) {
             const auto& name = scene.nodes[scene.draws[index].node].name;
-            out.castsShadow = name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-");
+            out.castsShadow = name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-") ||
+                              name.starts_with("Streamer-");
         }
     }
 };
@@ -75,10 +83,10 @@ struct Style : engine::render::ScenePolicy {
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
                [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
-               ui::PanelArt* panel, bool journey)
+               ui::PanelArt* panel, bool journey, bool desert)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert) : nullptr),
       pipeline(panel ? panel->install(track.scene,device.shaderDirectory.parent_path() / "assets/ui/lettering.pack")
                      : track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? coverage : samples,
@@ -212,6 +220,11 @@ glm::vec2 Player::present() {
         effects.finish.bloom = print.edge;
     }
     const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
+    if (review->desert) {
+        effects.continuousLighting=true;
+        sun.direction=gi::erg::key(travel);
+        sun.radiance=glm::mix(sun.radiance,gi::erg::direct,gi::erg::phase(travel));
+    }
     const auto style = Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr,
                              review->journey ? &review->passage : nullptr};
     if (target) pipeline.renderTo(0,view,sun,effects,style);
