@@ -39,11 +39,17 @@
 #quay p {max-width:34ch;margin:0;color:#fff6e6de;line-height:1.55;font-weight:450;font-size:clamp(15px,1.28vw,19px)}
 #quay .choices,#quay .setup,#quay #totals {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #quay .choices {margin-top:30px}
-#quay #change-route {color:#fff6e6de;margin-inline:6px;text-underline-offset:4px;font-size:14px}
-#quay #change-route:hover {color:var(--brass)}
+#quay .legs {display:grid;gap:9px}
+#quay .legs[hidden] {display:none}
+#quay .legs a {color:#fff6e6de;margin-inline:6px;text-underline-offset:4px;font-size:14px}
+#quay .legs a:hover {color:var(--brass)}
 #quay.journey #beads {gap:2px}
 #quay.journey #beads i {width:clamp(4px,.8vw,14px)}
 #quay.journey #beads i:nth-child(10) {margin-right:6px}
+#quay.sahara #beads i {width:clamp(3px,.47vw,9px)}
+#quay.sahara #beads i:nth-child(20) {margin-right:6px}
+#quay.sahara .ticket {gap:8px}
+#quay.sahara .ticket i {width:18px}
 #quay #go {font-weight:750;min-width:min(19vw,280px);justify-content:space-between;padding:16px 20px;
     color:#201b1a;background:var(--brass);font-size:17px;letter-spacing:-.02em}
 #quay #go:hover {background:#ffe5ae}

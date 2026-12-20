@@ -35,12 +35,12 @@ function mount(route) {
         </label>
       </div>
       <div class="bill">
-        <div class="ticket">${t.place} <i></i> ${route.route}</div>
+        <div class="ticket">${t.place} <i></i> ${route===strings.sahara ? strings.journey.route+" <i></i> " : ""}${route.route}</div>
         <h2 id="headline" aria-live="polite"></h2>
         <p id="copy"></p>
         <div id="totals"></div>
         <div class="choices">${button(route.begin,"go","↵")} ${button(t.again,"restart","R")}
-          <a id="change-route"></a></div>
+          <span class="legs"><a id="change-route"></a><a id="more-route"></a></span></div>
         <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
           <button id="adjust">${strings.camera.title}</button></div>
         <div class="checks"><label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
@@ -64,14 +64,18 @@ function mount(route) {
 }
 
 export function compete({status, canvas, query, size, runtime, stop, seed}) {
-  const route=status.journey ? strings.journey : t;
-  const record=status.journey ? "journeyBest" : "best";
+  const route=status.sahara ? strings.sahara : status.journey ? strings.journey : t;
+  const record=status.sahara ? "saharaBest" : status.journey ? "journeyBest" : "best";
   const root = mount(route);
   root.classList.toggle("journey",status.journey);
+  root.classList.toggle("sahara",status.sahara);
   const url=new URL(location.href);
   url.searchParams.set("scene",status.journey ? "play" : "journey");
   Object.assign(root.querySelector("#change-route"),{href:url.href,
     textContent:status.journey ? strings.journey.short : strings.journey.long});
+  url.searchParams.set("scene",status.sahara ? "journey" : "sahara");
+  Object.assign(root.querySelector("#more-route"),{href:url.href,
+    textContent:status.sahara ? strings.sahara.short : strings.sahara.long});
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
   const display = chooser(root,status,strings.renderer,prefs);
@@ -113,7 +117,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     el("copy").textContent = ready ? route.intro : paused ? t.tip : "";
     el("go").firstChild.textContent = ready ? route.begin : paused ? t.resume : t.again;
     el("restart").hidden = !paused;
-    el("change-route").hidden=paused;
+    root.querySelector(".legs").hidden=paused;
     el("side").hidden = paused;
     el("side").firstChild.textContent = t.grip + " · " + t.hands[+right];
     el("totals").innerHTML = !board || ready || playing() ? "" :
@@ -179,7 +183,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     for (const [i,h] of [...el("lives").children].entries()) h.classList.toggle("empty",i>=s.hearts);
     el("points").textContent = s.score.toLocaleString("en");
     el("multiple").textContent = "×"+s.multiplier;
-    el("locale").textContent = s.stageIndex===2 ? strings.journey.route : t.place;
+    el("locale").textContent = s.stageIndex===3 ? strings.sahara.route : s.stageIndex===2 ? strings.journey.route : t.place;
     el("progress").textContent = s.passed+" / "+s.count;
     root.style.setProperty("--chaos",percent(s.chaos));
     const beads = el("beads");

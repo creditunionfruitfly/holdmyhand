@@ -60,9 +60,10 @@ async function boot() {
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);
-  const journey = query.has("scene") ? query.get("scene")==="journey" : game.journey;
+  const sahara = query.has("scene") ? query.get("scene")==="sahara" : game.sahara;
+  const journey = sahara || (query.has("scene") ? query.get("scene")==="journey" : game.journey);
   const play = journey || (query.has("scene") ? query.get("scene")==="play" : game.enabled);
-  if (play) status.journey=journey;
+  if (play) Object.assign(status,{journey,sahara});
   // A loopback preview can decode local prints while opening the stage.
   // The regular site still waits for a gesture before fetching any audio.
   const bank=play && location.hostname==="127.0.0.1" && query.get("preload")==="audio"
@@ -81,12 +82,13 @@ async function boot() {
     files.push("assets/ui/lettering.pack");
   }
   if (lookdev) {
-    $("p").textContent = journey ? strings.journey.loading : paris ? "Loading the riverside and performance…" : "Loading the performance…";
+    $("p").textContent = sahara ? strings.sahara.loading : journey ? strings.journey.loading : paris ? "Loading the riverside and performance…" : "Loading the performance…";
     runtime.FS.mkdirTree("/assets/character");
     if (paris) {
       runtime.FS.mkdirTree("/assets/stages");
       files.push("assets/stages/paris.pack", "assets/stages/paris-light.pack");
       if (journey) files.push("assets/stages/temple.pack", "assets/stages/temple-light.pack");
+      if (sahara) files.push("assets/stages/sahara.pack", "assets/stages/sahara-light.pack");
     }
     await Promise.all(files.map(async path => {
       const response = await fetch(new URL(path, import.meta.url));
@@ -122,7 +124,7 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
-  if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples, +journey) < 0)
+  if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples, sahara ? 2 : +journey) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
     tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,

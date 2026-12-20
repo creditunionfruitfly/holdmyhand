@@ -20,6 +20,7 @@
     "review:mac": "node tools/engine/launch.mjs",
     "smoke": "node tests/smoke/run.mjs",
     "smoke:journey": "node tests/smoke/journey.mjs",
+    "smoke:sahara": "node tests/smoke/journey.mjs --sahara",
     "smoke:live": "node tests/smoke/run.mjs --live"
   },
   "devDependencies": {
