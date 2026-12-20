@@ -56,7 +56,7 @@ class StageSound final : private IXAudio2EngineCallback {
     void fill(unsigned playhead) {
         clock.fill(playhead,tier.load(),[&](const Bar& bar,unsigned start){
             renderBar(std::span(music).subspan(bar.first,bar.end-bar.first),session,bar);
-            send(score,std::span<const Stereo>(music).subspan(start,bar.end-start),bar.end==duration);
+            send(score,std::span<const Stereo>(music).subspan(start,bar.end-start),bar.end==music.size());
         });
     }
 
@@ -78,7 +78,7 @@ class StageSound final : private IXAudio2EngineCallback {
         clock.seek(first,mix.tier);
         street=make(2);
         score=make(2);
-        send(street,std::span<const Stereo>(session.bed).subspan(first,duration-first),true);
+        send(street,std::span<const Stereo>(session.bed).subspan(first,music.size()-first),true);
         fill(first);
     }
 
@@ -127,7 +127,8 @@ class StageSound final : private IXAudio2EngineCallback {
     }
 
 public:
-    explicit StageSound(const std::filesystem::path& folder):session(folder),music(duration) {
+    explicit StageSound(const std::filesystem::path& folder,bool journey)
+        :session(folder,journey),music(journey ? journeyLength : duration),clock(journey) {
         win::check(XAudio2Create(device.GetAddressOf()));
         IXAudio2MasteringVoice* voice=nullptr;
         win::check(device->CreateMasteringVoice(&voice,2,rate));

@@ -70,10 +70,12 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
 void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
     const run::Pose pose(race, 1);
     sample = race.now.tick * stride;
-    tier = race.now.tier();
+    static_assert(journeyLength>=unsigned(temple::finishFrame+1)*stride);
+    const bool crossed=race.journey && rig::course(pose.course).metres>=temple::start;
+    tier = race.now.tier()+(crossed ? paceCount : 0);
     const auto start = history.size();
     contacts(race, pose);
-    levels = envelope(double(sample) / rate, history);
+    levels = envelope(double(sample) / rate, history, race.journey ? journeyLength : duration);
     const auto lane = pose.her + (take.rightHand ? -1 : 1) * run::rules::centre;
     const auto metres = rig::course(pose.course).metres;
     const auto world = [&](vec3 p) { return vec3(lane - p.x, p.y, -metres - p.z); };

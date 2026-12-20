@@ -18,20 +18,25 @@ static_assert(overlap < shortestBar() && overlap > 0);
 // across a tempo change. The previous print overlaps for one attack.
 struct Bar {
     unsigned first, end, number, tier, previous;
-    unsigned offset() const { return number * tiers[tier].bar; }
-    unsigned former() const { return number * tiers[previous].bar; }
+    unsigned offset() const { return number * tiers[tier%paceCount].bar; }
+    unsigned former() const { return number * tiers[previous%paceCount].bar; }
+    bool crossing() const { return tier/paceCount!=previous/paceCount; }
+    unsigned fade() const { return crossing() ? tiers[tier%paceCount].bar : overlap; }
+    unsigned outgoing() const { return paceCount*(previous/paceCount)+tier%paceCount; }
     bool change() const { return previous != tier; }
 };
 
 class Clock {
-    std::array<Bar, (duration + shortestBar() - 1) / shortestBar()> list{};
+    std::array<Bar, (journeyLength + shortestBar() - 1) / shortestBar()> list{};
+    unsigned length;
     unsigned count = 0;
 
   public:
-    explicit Clock(unsigned tier = takeTier);
+    explicit Clock(unsigned tier = takeTier,bool journey=false);
+    unsigned limit() const { return length; }
     std::span<const Bar> sequence() const { return {list.data(), count}; }
     const Bar& at(unsigned playhead) const;
-    // Returns the actual switch sample, or duration if the last downbeat
+    // Returns the actual switch sample, or limit() if the last downbeat
     // is already queued. Samples before writable can never be rewritten.
     unsigned request(unsigned tier, unsigned writable);
 };
@@ -43,6 +48,7 @@ class Stream {
     unsigned queued = 0, wanted = takeTier;
 
   public:
+    explicit Stream(bool journey=false):clock(takeTier,journey) {}
     void seek(unsigned sample, unsigned tier) {
         queued = sample;
         if (!sample || wanted != tier)
@@ -55,7 +61,7 @@ class Stream {
             wanted = tier;
         }
         queued = std::max(queued, now);
-        while (queued < duration && queued < now + lookahead) {
+        while (queued < clock.limit() && queued < now + lookahead) {
             const auto& bar = clock.at(queued);
             submit(bar, queued);
             queued = bar.end;

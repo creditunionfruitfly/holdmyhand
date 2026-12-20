@@ -3,22 +3,22 @@
 #include <cmath>
 
 namespace hmh::audio {
-Clock::Clock(unsigned tier) {
+Clock::Clock(unsigned tier,bool journey):length(journey ? journeyLength : duration) {
     request(tier, 0);
 }
 
 unsigned Clock::request(unsigned tier, unsigned writable) {
-    if (tier >= std::size(tiers))
+    if (tier >= paceCount*(limit()==duration ? 1u : 2u))
         throw std::out_of_range("No such score tier");
     unsigned i = 0;
     while (i < count && list[i].first < writable)
         ++i;
     const unsigned start = i ? list[i - 1].end : 0;
-    if (start >= duration)
-        return duration;
+    if (start >= length)
+        return length;
     unsigned cursor = start;
-    while (cursor < duration) {
-        const unsigned end = std::min(cursor + tiers[tier].bar, duration);
+    while (cursor < length) {
+        const unsigned end = std::min(cursor + tiers[tier%paceCount].bar, length);
         list[i] = {cursor, end, i % bars, tier, i ? list[i - 1].tier : tier};
         cursor = end;
         ++i;
@@ -28,7 +28,7 @@ unsigned Clock::request(unsigned tier, unsigned writable) {
 }
 
 const Bar& Clock::at(unsigned playhead) const {
-    if (playhead >= duration)
+    if (playhead >= length)
         throw std::out_of_range("Score finished");
     auto i = std::ranges::upper_bound(sequence(), playhead, {}, &Bar::first);
     return *std::prev(i);

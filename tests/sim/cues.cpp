@@ -13,7 +13,7 @@ int main() {
         return 1;
     std::array<unsigned, config::lastFrame + 1> landings{};
     std::array<unsigned, quay::crossings.size()> events{};
-    std::array<bool, std::size(clips)> used{};
+    std::array<bool, sharedClips> used{};
     for (const auto& cue : plan) {
         if (cue.sample >= duration || !(cue.level > 0 && cue.range > 0))
             return 2;

@@ -61,7 +61,7 @@ EMSCRIPTEN_KEEPALIVE int soundPlan(int right) try {
 
 EMSCRIPTEN_KEEPALIVE int tempo(unsigned tier, unsigned writable) try {
     using namespace hmh::audio;
-    static Clock music;
+    static Clock music(takeTier,player && player->journey());
     static_assert(sizeof(Bar) == 5 * sizeof(unsigned));
     const auto start = music.request(tier, writable);
     publishBars(&music.sequence()[0].first, music.sequence().size() * 5);
@@ -117,6 +117,7 @@ EMSCRIPTEN_KEEPALIVE int parisCamera(float fov, float pull, float bob, float sha
 
 EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion) try {
     player->restart(seed,right != 0,motion != 0);
+    EM_ASM({ Module['scoreData']=null; });
     return 0;
 } catch (const std::exception& error) {
     failure = error.what();

@@ -1,7 +1,9 @@
 import { arrangement } from "./arrangement.mjs";
 import { run, review } from "./settings.mjs";
 
-const { rate, active, stereo, mono, score, clock, room } = arrangement;
+const { rate, active, stereo, mono, score, clock, room, temple, water } = arrangement;
+const count=score.tiers.length;
+const voices=mono.clips.concat(water.mono.clips);
 const step = rate / run.hz, length = review.frames * step;
 const horizon = Math.round(rate * clock.lookahead / 1000);
 const attack = Math.round(rate * clock.fadeIn);
@@ -20,24 +22,30 @@ async function decode(context, file, channels, frames) {
   return buffer;
 }
 
-export async function openSound(runtime) {
+async function split(context,part) {
+  const last=part.clips.at(-1);
+  const bank=await decode(context,part.file,1,last.offset+last.frames);
+  // Playback-rate automation cannot carry a voice into another clip.
+  return part.clips.map(({offset,frames})=>{
+    const voice=context.createBuffer(1,frames,rate);
+    voice.copyToChannel(bank.getChannelData(0).subarray(offset,offset+frames),0);
+    return voice;
+  });
+}
+
+export async function openSound(runtime,journey=false) {
   const context = new AudioContext({sampleRate:rate, latencyHint:"interactive"});
   try {
-    const last = mono.clips.at(-1);
-    const [bank, bed, music] = await Promise.all([
-      decode(context, mono.file, 1, last.offset + last.frames),
-      decode(context, stereo.file, 2, stereo.frames),
-      Promise.all(score.tiers.map(tier =>
+    const bedTrack=journey ? water.stereo : stereo;
+    const tiers=journey ? score.tiers.concat(temple.tiers) : score.tiers;
+    const [shared,local,bed,music] = await Promise.all([
+      split(context,mono),journey ? split(context,water.mono) : [],
+      decode(context, bedTrack.file, 2, bedTrack.frames),
+      Promise.all(tiers.map(tier =>
         Promise.all(tier.stems.map(s => decode(context, s.file, 2, tier.loopLength))))),
       context.resume()
     ]);
-    // Rate automation can never carry a sound into the adjacent clip.
-    const samples = mono.clips.map(({offset, frames}) => {
-      const part = context.createBuffer(1, frames, rate);
-      part.copyToChannel(bank.getChannelData(0).subarray(offset, offset + frames), 0);
-      return part;
-    });
-    return new Concert(context, runtime, {samples, bed, music});
+    return new Concert(context,runtime,{samples:shared.concat(local),bed,music,journey});
   } catch (error) {
     await context.close();
     throw error;
@@ -128,7 +136,8 @@ class Playback {
         else curves[c].linearRampToValueAtTime(value,time);
       }
     }
-    this.source(this.prints.bed,this.bed).start(when, first/rate, (length-first)/rate);
+    this.length=this.prints.journey ? this.prints.bed.length : length;
+    this.source(this.prints.bed,this.bed).start(when, first/rate, (this.length-first)/rate);
     this.pump();
     this.timer = setInterval(() => this.pump(), clock.interval);
   }
@@ -177,21 +186,45 @@ class Playback {
       const [at,end,n,tier,old] = this.bars.subarray(this.bar,this.bar+5);
       const from = Math.max(at,head);
       if (from<end) {
-        this.phrase(n,tier,from-at,from,end,tier===old ? 0 : 1);
-        if (tier!==old && from<at+attack)
-          this.phrase(n,old,from-at,from,Math.min(at+attack,end),-1);
+        const crossing=Math.floor(old/count)!==Math.floor(tier/count);
+        const skip=from-at;
+        let outgoing=this.music,previous=old;
+        if (crossing) {
+          this.phrase(n,tier,skip,from,end,0,this.ramp(tier,skip,from,true));
+          outgoing=this.ramp(tier,skip,from,false);
+          previous=old-old%count+tier%count;
+        }
+        const entering=crossing ? previous : tier;
+        this.phrase(n,entering,skip,from,end,entering===old ? 0 : 1,outgoing);
+        if (entering!==old && skip<attack)
+          this.phrase(n,old,skip,from,Math.min(at+attack,end),-1,outgoing);
       }
       this.bar+=5;
     }
-    if (head>=length) clearInterval(this.timer);
+    if (head>=this.length) clearInterval(this.timer);
   }
 
-  phrase(n,tier,skip,from,end,fade) {
+  ramp(tier,skip,from,enter) {
+    // Resume on the same sample of the equal-power bar. Web Audio
+    // interpolates the knots independently of presentation frames.
+    const bus=startGain(this.ctx,this.music);
+    const width=score.tiers[tier%count].bar;
+    const seconds=(width-skip)/rate;
+    const n=Math.max(1,Math.ceil(seconds*run.hz));
+    const curve=Float32Array.from({length:n+1},(_,i)=>{
+      const u=(skip+(width-skip)*i/n)/width;
+      return Math.sqrt(enter ? u : 1-u);
+    });
+    bus.gain.setValueCurveAtTime(curve,this.epoch+from/rate,seconds);
+    return bus;
+  }
+
+  phrase(n,tier,skip,from,end,fade,destination=this.music) {
     const at = this.epoch + from/rate;
-    const pos = (n*score.tiers[tier].bar+skip)/rate;
-    let bus = this.music;
+    const pos = (n*score.tiers[tier%count].bar+skip)/rate;
+    let bus = destination;
     if (fade && skip<attack) {
-      bus = startGain(this.ctx,this.music);
+      bus = startGain(this.ctx,destination);
       const f = skip/attack;
       bus.gain.setValueAtTime(fade>0?f:1-f,at);
       bus.gain.linearRampToValueAtTime(fade>0?1:0,at+(attack-skip)/rate);
@@ -231,7 +264,7 @@ class Playback {
 
   emitter(id) {
     const pan = new PannerNode(this.ctx,{panningModel:"HRTF",rolloffFactor:0});
-    pan.connect(this[mono.clips[id].bus]);
+    pan.connect(this[voices[id].bus]);
     const weight = startGain(this.ctx,pan);
     const node = this.source(this.prints.samples[id],weight);
     return {node,params:[pan.positionX,pan.positionY,pan.positionZ,weight.gain,node.playbackRate]};
