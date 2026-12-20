@@ -25,3 +25,17 @@ The native tool reads the [Paris pack](../stages/README.md) and thresholds the o
 The [grid](../../data/gi.json) has sixteen equal intervals per chunk. The same probe serves both sides of a chunk boundary. Irradiance uses nine RGB coefficients per site. The street and water reflections use separate filtered panoramas, and the static sun projection covers the carriageway and sidewalks. Moving obstacles and both characters are omitted from the static bake. All measurements share the [EXR scale](../../data/daylight.json).
 
 The renderer borrows the standard environment binding at creation. Only the game’s review shaders interpret this particular atlas. Its layout is documented in [grids.hpp](../../src/render/gi/grids.hpp). The stock engine, capsule and studio require no changes to their materials.
+
+
+## Scripted groom playback
+
+The review stores displacements from the animated scalp, at 60 Hz for both hands. Rebuild after editing the guide solver, head motion, collisions or guides. From the repository root, with the character assets checked out, run
+
+```sh
+cmake --preset cpu
+cmake --build --preset cpu --target bake-groom record-tests
+out/cpu/bake-groom assets/character assets/character/sway.pack
+out/cpu/tests/record-tests assets/character --full
+```
+
+The little-endian HMHW recording contains the format version, frame count per hand, guide count, row width, metres per quantization unit, byte offsets and sparse residuals. Four-point interpolation predicts odd samples from the even ones along time and strand length. Sampling reconstructs just the required neighbourhood, then reprojects each segment to its measured length. The recording only applies to this take. Unscripted motion uses the solver.

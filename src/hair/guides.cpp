@@ -1,4 +1,5 @@
 #include "guides.hpp"
+#include "record.hpp"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -177,10 +178,35 @@ void Guides::solve(const Pose& to) {
     last = to;
 }
 
+void Guides::load(const std::filesystem::path& path) {
+    if (curves.size() != Record::count) throw std::logic_error("Groom density mismatch");
+    recording = std::make_shared<Record>(path);
+}
+
 void Guides::seek(rig::Performance& take, double frame, bool rightHand) {
     if (!std::isfinite(frame)) throw std::invalid_argument("Invalid groom time");
     frame = std::clamp(frame, 0., double(config::lastFrame));
     const int stop = int(std::ceil(frame));
+    if (recording) {
+        take.sample(frame, rightHand);
+        last.head = deformation(take.her, "head");
+        const auto a = recording->read(unsigned(frame), rightHand);
+        const auto b = recording->read(unsigned(stop), rightHand);
+        const float t = float(frame - std::floor(frame));
+        for (unsigned i = 0; i < curves.size(); ++i) {
+            auto& s = curves[i];
+            s.current[0] = last.head * glm::vec4(s.rest[0], 1);
+            for (unsigned j = 1; j < points; ++j) {
+                const vec3 rest = last.head * glm::vec4(s.rest[j], 1);
+                const auto target = s.pin[j] == 1 ? rest : rest + glm::mix((*a)[i][j], (*b)[i][j], t);
+                const auto parent = s.current[j-1];
+                // Restore exact segment length after quantization and interpolation.
+                s.current[j] = parent + unit(target - parent, vec3(0, -1, 0)) * s.length[j];
+            }
+        }
+        blend = 1;
+        return;
+    }
     if (tick < 0 || tick > stop || right != rightHand) {
         tick = 0;
         right = rightHand;

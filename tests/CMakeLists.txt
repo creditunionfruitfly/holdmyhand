@@ -29,6 +29,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME guide-motion COMMAND guide-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(record-tests visual/record.cpp)
+target_link_libraries(record-tests PRIVATE groom)
+if(EMSCRIPTEN)
+    target_link_options(record-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME groom-record COMMAND record-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(review-tests visual/review.cpp)
 target_link_libraries(review-tests PRIVATE review)
 if(EMSCRIPTEN)
