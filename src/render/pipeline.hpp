@@ -19,6 +19,7 @@ public:
     Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false);
     glm::vec2 inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut);
     void frame(double seconds, unsigned w, unsigned h);
+    rig::Performance* parisTake() { return review && review->paris ? &review->take : nullptr; }
     const Step& state() const { return run.current; }
     std::string adapter() const { return pipeline.adapter(); }
     bool tracing() const { return pipeline.tracing(); }
