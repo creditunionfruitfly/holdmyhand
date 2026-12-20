@@ -53,7 +53,7 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through)
     : stage(track), paris(bridge), journey(through), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
-      contact(track.scene, take.her), pupil(field), details(track.scene, take.her),
+      contact(track.scene, take.her), pupil(field,through), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
       contours(track.scene),
       guides(folder / "her.hair.bin",live ? stride : hair::cfg::guideStride),
