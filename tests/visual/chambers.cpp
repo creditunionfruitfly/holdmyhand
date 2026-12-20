@@ -42,10 +42,12 @@ int main(int argc,char** argv) {
     review.restart(config::seed,false);
     const auto& race=*review.race;
     double next=temple::start;
+    unsigned crossed=0;
     while (race.now.finish==run::Finish::live) {
         const auto frame=review.advance(1./config::hz,input::demo(race));
         auto [lane,d]=rig::course(frame);
-        if (d<next && race.now.finish==run::Finish::live) continue;
+        bool sample=city && crossed<tokyo::gates.size() && d>=tokyo::gates[crossed].metres;
+        if (d<next && !sample && race.now.finish==run::Finish::live) continue;
         const auto camera=review.place(frame,{},aspect);
         if (sand && d>=sahara::end && d<sahara::end+config::chunkMetres/2) {
             const auto ray=gi::erg::key(d);
@@ -60,10 +62,34 @@ int main(int argc,char** argv) {
             node->visible!=(d>=temple::start && (!sand || d<sahara::end)) ||
             (sand && palm->visible!=(d>=sahara::start && (!city || d<tokyo::end))) ||
             (city && bell->visible!=(d>=tokyo::start))) return 3;
-        next+=config::chunkMetres/2.;
+        if(sample) {
+            // The fallen case rests on its back, the remaining base
+            // shadows end exactly at the surface of the wet street.
+            scene.updateWorld();
+            unsigned mask=0;
+            for(unsigned i=review.ground.count();i<scene.deform.firstDraw;++i) {
+                const auto& draw=scene.draws[i];
+                if(scene.materials[draw.material].name=="Rain Rain") mask|=review.ground.mask(scene,draw);
+            }
+            const auto& gate=tokyo::gates[crossed++];
+            using enum tokyo::Hazard;
+            if(gate.hazard==arcade || gate.hazard==vend || gate.hazard==cans || gate.hazard==crowd) {
+                const auto offset=gate.metres-d;
+                unsigned found=0;
+                for(unsigned i=0;i<review.ground.count();++i) {
+                    if(!(mask&(1u<<i))) continue;
+                    const auto& m=scene.nodes[scene.draws[i].node].world;
+                    if(std::abs(m[3].z+offset)>gate.halfDepth || m[0].x<m[1].y) continue;
+                    if(std::abs(m[3].y-m[1].y)<config::floorLimit) ++found;
+                }
+                if(!found || (gate.hazard==arcade && found<3)) return 18;
+            }
+        }
+        if(d>=next) next+=config::chunkMetres/2.;
     }
     if (race.now.finish!=run::Finish::won || race.now.next!=race.count()) return 4;
     if(city) {
+        if(crossed!=tokyo::gates.size()) return 19;
         for(bool hand:{false,true}) {
             review.restart(config::seed,hand,false,true);
             const auto& lead=*review.race;

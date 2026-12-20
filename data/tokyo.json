@@ -291,6 +291,19 @@
     "pool": 0.24,
     "blur": 0.0625,
     "shine": 0.36,
+    "warm": [1, 0.059, 0.42],
+    "cool": [0.022, 0.73, 0.91],
+    "fillLevel": 0.43,
+    "windowGain": 0.65,
+    "rimGain": 0.54,
+    "stoneLevel": 0.54,
+    "backlight": 1.5,
+    "pearl": 0.38,
+    "shopHeight": 3,
+    "bay": 5,
+    "waterKey": 0.36,
+    "lampHalo": 0.24,
+    "skinFill": 0.72,
     "_source": {
       "horizon": "Half contrast at one block past the section from the first cabinet to the end of the scramble, in metres. Keep the silhouette clear on the dive.",
       "front": "Use the five metre reveal bay of the Flood Clock. Break the edge into vertical ribbons.",
@@ -299,7 +312,20 @@
       "stripe": "Linear wet lane paint. Use a value just darker than the metal shop trim.",
       "pool": "A quarter of the rain normal variation remains on the smoothest part of the surface, rounded down to match the steel blue swatch.",
       "blur": "Reserve one sixteenth of the rain slope for the separate long ripple.",
-      "shine": "Original wet tarmac study. Carry the pearl blue channel into the reflected trim near grazing."
+      "shine": "Original wet tarmac study. Carry the pearl blue channel into the reflected trim near grazing.",
+      "warm": "Linear petal swatch from the 16-panel marquee. Left-side bounce from the warm lanterns and pink lettering.",
+      "cool": "Linear aqua swatch, matched to the low strip on the elevated right-hand rail.",
+      "fillLevel": "Electric Rain exposure test at 346 m. The lit 16 px cuff patch at (597,407) measured 200/202/208 on the 1280 shot. Lower the neutral return by a little over one stop so pink and aqua have headroom.",
+      "windowGain": "Match the luminous window glazing gain in the original Tokyo palette. Leave broad transitions as one pair moves between shop bays.",
+      "rimGain": "Carry the 0.54 coat roughness swatch through the sheen on fibres. Tune against the brown lock at (510,300), 99/69/45 at 346 m in the 1280 rehearsal.",
+      "stoneLevel": "Print the non-emitting fronts at the coat swatch level to set them behind the higher-intensity signs. Electric Rain second street proof.",
+      "backlight": "Match the illuminated Ray trim under the folded canopy. Use that intensity on the edges facing the street, through the existing film curve.",
+      "pearl": "Grazing iridescence of the Rain Bell. Repeat the roughness of Pearl in the Electric Rain palette.",
+      "shopHeight": "Match the market awning height in the district kit, in metres.",
+      "bay": "Street lighting alternates across one bay at a time in the Electric Rain shop set. One bay is half a 10 m chunk.",
+      "waterKey": "The canyon key clips to white in the 300 m practice frame. Use only a diffuse term under the wet film, at the same level as the road reflection lobe.",
+      "lampHalo": "Reference from the wet film normal strength. Hold a soft rim of that weight below letter highlights.",
+      "skinFill": "Night portrait proof at 385 m. Keep the neutral key halfway between the first 43 percent fill and full intensity for the face and both hands. Light the fabric separately."
     }
   }
 }

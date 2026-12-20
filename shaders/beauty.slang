@@ -424,6 +424,17 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             }
         }
     }
+    [branch] if(city>0 && !vault) {
+        // The studio cards stay above black. Feed the two coloured sills
+        // into the diffuse lobe only, preserving pores and nail roughness.
+        bool actor=zone==3;
+        bool flesh=hand || kind==SURFACE_face;
+        float level=flesh ? city_skinFill : actor ? city_fillLevel : city_stoneLevel;
+        float3 card=shopCard(p,n);
+        float3 spill=card*((flesh || fibre) ? city_fillLevel : actor ? 1 : city_windowGain);
+        diffuse=lerp(diffuse,diffuse*level+spill,city);
+        direct*=lerp(1,level,city);
+    }
     // Open solid angle on both sides of a lock. The secondary return
     // passes through the fibres twice and preferentially loses blue.
     float3 throughHair = exp(-2*melaninAmount*lerp(eumelanin,pheomelanin,redFraction));
@@ -563,7 +574,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     } else if (fibre) {
         result = locks(s,unit(cross(i.normal,i.tangent.xyz)),v,l,diffuse,shadow,escape,sunDepth,dye,outside);
     } else {
-        result = colour*diffuse*s.ao*(1-s.metal) + direct*litSurface(s,a,v,l);
+        // The water film reflects the street capture. A second tight
+        // sun lobe would project the last desert disc down the wet road.
+        float3 response=wet ? colour*city_waterKey*saturate(dot(n,l))/PI : litSurface(s,a,v,l);
+        result = colour*diffuse*s.ao*(1-s.metal) + direct*response;
         [branch] if (outside && chamber<1 && !second) result+=(1-chamber)*streetReflection(s,v,river);
         [branch] if (desert>0) result+=desert*springReflection(s,v);
         [branch] if (chamber>0) result+=chamber*clockReflection(s,v);
@@ -605,7 +619,16 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         if (kind==SURFACE_lash) result = colour*(1+side);
     }
     if (a.detail.w>0) result = colour;
-    result += kind==SURFACE_neon ? a.emissive.rgb*colour : a.emissive.rgb;
+    if(kind==SURFACE_neon) {
+        float3 phosphor=colour*lerp(1,colour,city_lampHalo);
+        result=result*city_lampHalo+a.emissive.rgb*phosphor*city_backlight;
+    } else result+=a.emissive.rgb;
+    [branch] if(city>0 && !vault) {
+        if(zone==3 && (fibre || hand || woven || kind==SURFACE_face))
+            result+=city*shopEdge(p,geometric,v,colour,fibre)*cavity*
+                    (woven ? 1 : fibre ? city_skinFill : city_fillLevel);
+        if(kind==SURFACE_fluke) result+=opal(p,n,v,colour);
+    }
     float transmittance = exp(-frame.fog.w*length(frame.eyeTime.xyz-i.position));
     if (!vault) {
         result=lerp(frame.fog.rgb,result,lerp(transmittance,1,city));

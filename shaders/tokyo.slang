@@ -101,3 +101,51 @@ float3 wetStreet(Surface s,float3 p,float3 v,float3 geometric,float travel,bool 
     float strength=lerp(gloss,city_shine,wet*city_shine);
     return glow*(strength*gain*s.ao*saturate(geometric.y));
 }
+
+// Colour from the two banks of shop windows. The lamps are fixed to
+// the street. Moving the camera alone cannot move their pools of light.
+float2 shopSpill(float3 p) {
+    float t=-PI*p.z/city_bay;
+    float2 pools=float2(sin(t),cos(t));
+    float height=(p.y-city_shopHeight)/city_bay;
+    float2 lateral=float2(p.x,-p.x)/city_bay+1;
+    float2 reach=rcp(1+lateral*lateral+height*height);
+    return reach*(1+city_windowGain*pools);
+}
+
+float3 shopCard(float3 p,float3 n) {
+    float2 offset=shopSpill(p);
+    float grad=(city_shopHeight-p.y)/city_bay;
+    float2 facing=saturate(float2(-n.x,n.x)+n.y*grad);
+    float2 light=offset*facing*city_windowGain;
+    return light.x*city_warm+light.y*city_cool;
+}
+
+// Broad coloured filament response, independent of the high frequency
+// normal maps. Hair cards turn into the lens, so let their cutout edges
+// catch the near sill even when the ribbon normal is facing the camera.
+float3 shopEdge(float3 p,float3 n,float3 v,float3 pigment,bool hair) {
+    float2 pools=shopSpill(p);
+    float edge=1-saturate(dot(n,v));
+    float2 side=float2(-n.x,n.x);
+    if(hair) {
+        side=lerp(side,float2(-p.x,p.x),city_pool);
+        edge=lerp(edge,1,city_pool);
+    }
+    float2 weight=pools*saturate(side+city_pool)*edge;
+    float3 trim=weight.x*city_warm+weight.y*city_cool;
+    float3 sheen=lerp(sqrt(saturate(pigment)),float3(1),edge);
+    return city_rimGain*trim*sheen;
+}
+
+float3 opal(float3 p,float3 n,float3 v,float3 pigment) {
+    // The two sides of the ruff turn from teal to amethyst as it banks.
+    // Reflect the neutral underside lettering back up into the scale coat.
+    float facing=saturate(dot(v,n));
+    float3 iridescent=lerp(city_warm,city_edge,saturate(n.x+facing));
+    float fresnel=squareOf(1-facing);
+    float3 scutes=sqrt(saturate(pigment));
+    float3 rim=iridescent*(fresnel+city_pearl)*lerp(scutes,1,fresnel);
+    float3 belly=scutes*city_direct.bgr*saturate(-n.y);
+    return city_pearl*(rim+belly);
+}
