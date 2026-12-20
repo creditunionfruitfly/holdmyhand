@@ -14,6 +14,7 @@
 #include "gi/grids.hpp"
 #include "ground.hpp"
 #include "world/paris.hpp"
+#include "world/streaming.hpp"
 #include "world/track.hpp"
 #include <engine/render/camera.hpp>
 
@@ -28,8 +29,9 @@ struct ReviewOptions {
 struct Review {
     FrameTimes timings;
     Track& stage;
-    bool paris;
+    bool paris, journey;
     quay::Paris quay;
+    world::Passage passage;
     gi::grid::Environment field;
     GroundLight ground;
     rig::Performance take;
@@ -49,7 +51,7 @@ struct Review {
     Comfort comfort;
     Follower follower;
     Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false,
-           unsigned stride = hair::cfg::guideStride);
+           unsigned stride = hair::cfg::guideStride, bool through = false);
     void restart(std::uint32_t seed, bool right, bool separate = false);
     void crossings(double frame);
     double advance(double seconds, run::Input input);

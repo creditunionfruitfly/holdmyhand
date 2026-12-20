@@ -1,6 +1,7 @@
 #pragma once
 #include "gi/grids.hpp"
 #include "world/paris.hpp"
+#include "temple-config.hpp"
 #include <engine/animation/import.hpp>
 #include <algorithm>
 #include <limits>
@@ -43,6 +44,13 @@ class GroundLight {
             case Prop::girder:
                 break; // Always above the near field.
             }
+        }
+        for (unsigned i=0;i<scene.nodes.size();++i) {
+            const auto& name=scene.nodes[i].name;
+            if (!name.starts_with("Gate-")) continue;
+            for (unsigned j=0;j<temple::gates.size();++j)
+                if (temple::gates[j].trap==temple::Trap::boulder && name=="Gate-"+std::to_string(j))
+                    rigid.push_back({i,float(temple::stoneRadius),float(temple::stoneRadius),0});
         }
         // The per-chunk mask makes a round trip through a shader float.
         if (count() > std::numeric_limits<float>::digits)

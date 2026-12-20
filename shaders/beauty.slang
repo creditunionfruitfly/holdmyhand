@@ -14,7 +14,9 @@ float smoothCosine(float x,float r) {
     float v = clamp(x+r,0,2*r);
     return v*v/(4*r) + max(0,x-r);
 }
+#include "flood.slang"
 #include "daylight.slang"
+#include "chambers.slang"
 
 float filteredSun(float3 p, float3 n) {
     float4 f = frame.filterData;
@@ -194,10 +196,21 @@ struct Sample {
 };
 Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Instance a = instances[i.id];
-    bool single = a.detail.x>=1;
+    uint code=uint(a.detail.x);
+    bool single = (code&1u)!=0u;
+    uint zone=code>>1;
     uint kind = uint(frac(a.detail.x)*256);
     const bool outside = frame.reserved[0].w>0;
-    float3 p = i.position-float3(0,0,a.detail.y);
+    float travel=a.detail.y;
+    float3 p=i.position-float3(0,0,travel);
+    float gap=zone>0 ? contactPlane(p,travel) : -flood_horizon;
+    float edge=0;
+    float chamber=zone==2 ? 1 : zone==3 ? smoothstep(-flood_blend,flood_blend,gap) : 0;
+    if (zone==3 && kind==SURFACE_sky) chamber=smoothstep(flood_enter,flood_leave,travel);
+    [branch] if (zone==1 || zone==2) {
+        if ((zone==2)!=(gap>=0)) discard;
+        edge=1-smoothstep(0,flood_rim,abs(gap));
+    }
     a.detail.xy = 0;
     bool fibre = kind==SURFACE_groom;
     bool canopy = kind==SURFACE_canopy;
@@ -296,11 +309,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         colour = yarnColour*(1+tile.x*yarnBump);
     }
     bool vault = kind==SURFACE_sky;
-    bool river = kind==SURFACE_river;
+    bool canal = kind==SURFACE_canal;
+    bool river = kind==SURFACE_river || canal;
     if (river) {
         s.n = n = waves(p.xz,frame.eyeTime.w,dpdx,dpdy,s.rough);
         s.metal = 0;
-        colour *= waterTint;
+        if (!canal) colour *= waterTint;
     }
     float3 geometric = unit(i.normal)*(front?1:-1);
     float normalFootprint = max(length(ddx(geometric)),length(ddy(geometric)));
@@ -311,14 +325,16 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
                   kind==SURFACE_fabric || kind==SURFACE_paving || woven;
     bool sunlit = !vault && (!opaque || dot(n,l)>0);
     float shadow = sunlit ? filteredSun(i.position,geometric) : 0;
-    [branch] if (outside && sunlit && !river) {
+    float through=shadow*flood_sunLeak;
+    [branch] if (outside && sunlit && !river && chamber<1) {
         bool road = kind==SURFACE_paving && geometric.y>0 && abs(p.x)<=.5*field_settsWidth &&
                     abs(p.y)<field_start.y && -p.z>=field_start.z &&
                     -p.z<=field_start.z+field_stepMetres*(field_nz-1);
         [branch] if (road) shadow *= settsSun(p,dpdx,dpdy);
-        else shadow *= mapSun(p,geometric,l);
+        else shadow *= mapSun(p,geometric,l,zone!=0);
     }
-    float3 direct = shadow*frame.radiance.rgb*beam;
+    shadow=lerp(shadow,through,chamber);
+    float3 direct = shadow*frame.radiance.rgb*beam*lerp(1,flood_shaft,chamber);
     float cavity = sqrt(visibility);
     if (hand || kind==SURFACE_face)
         cavity = lerp(cavity,1,skinReturn);
@@ -339,9 +355,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 diffuse = ambient + (side*fillTint*fillWatts + upper*topTint*topWatts*
                                  dot(keyVector,keyVector)/dot(topVector,topVector))/(PI*keyWatts);
     [branch] if (outside && !vault) {
-        diffuse = irradiance(p,n);
+        [branch] if (chamber<1) diffuse=irradiance(p,n);
+        [branch] if (chamber>0) diffuse=lerp(diffuse,clockIrradiance(p,n)+gaugeLight(p,n),chamber);
         [branch] if (!motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
-            s.ao *= lerp(1,groundAccess(p),saturate(geometric.y));
+            s.ao *= lerp(1,zone==2 ? clockGround(p) : groundAccess(p),saturate(geometric.y));
         [branch] if (a.detail.w<0) s.ao *= movingAccess(i.position,uint(-a.detail.w));
         [branch] if (motionPacked(i.id)) {
             diffuse += bounceLight(tissue,panel,panelWidth,panelPower,panelTint)
@@ -364,15 +381,28 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (underHair) diffuse *= lerp(throughHair*throughHair*skinReturn,1,escapeCone);
     float3 result;
     if (vault) {
-        result = daylightSky(-v);
+        result = daylightSky(-v)*lerp(1,flood_shaft,chamber);
+    } else if (kind==SURFACE_spill) {
+        // Phase follows the free-fall time of the sheet. Fade the
+        // streaks to their area average below a display pixel.
+        float fall=sqrt(2*max(0,flood_fallHeight-p.y)/flood_gravity);
+        float freq=sqrt(flood_gravity/flood_ripple);
+        float phase=(fall-frame.eyeTime.w)*freq;
+        float t=p.z/flood_rim;
+        float white=sin(phase+sin(t)+t)*sin(phase-t);
+        // Reuse the position slopes taken before material branching.
+        float3 footprint=abs(dx)+abs(dy);
+        float duration=sqrt(fall*fall+2*footprint.y/flood_gravity)-fall;
+        float contrast=1-saturate(max(duration*freq,footprint.z/flood_rim)/PI);
+        result=colour*(diffuse+flood_shelf*(1+contrast*white));
     } else if (river) {
-        float3 reflection = riverRadiance(p,reflect(-v,n),s.rough);
+        float3 reflection = canal ? clockRadiance(reflect(-v,n),s.rough) : riverRadiance(p,reflect(-v,n),s.rough);
         float f0 = squareOf((waterIndex-1)/(waterIndex+1));
         float3 lookup = fieldIntegral(saturate(dot(v,n)),s.rough);
         float f = f0*(lookup.x-lookup.y)+lookup.y;
         result = lerp(colour*diffuse,reflection,f) +
-                 riverSun(p)*direct*specular(n,v,l,s.rough,waterIndex);
-    } else if (canopy) {
+                 (canal ? 1 : riverSun(p))*direct*specular(n,v,l,s.rough,waterIndex);
+    } else if (canopy || kind==SURFACE_reed) {
         float transmission = lerp(saturate(dot(n,l)),abs(dot(n,l)),leafTransmit);
         result = colour*(diffuse + transmission*direct/PI);
     } else if (kind==SURFACE_face || hand) {
@@ -413,6 +443,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             float3 r = reflect(-v,glossNormal);
             float filtered = broaden(plateRoughness,saturate(normalFootprint));
             float3 incoming = outside ? localRadiance(r,filtered,false) : ambient;
+            [branch] if (chamber>0) incoming=lerp(incoming,clockRadiance(r,filtered),chamber);
             float nv = saturate(dot(v,glossNormal));
             float f0 = squareOf((plateIOR-1)/(plateIOR+1));
             float f = lerp(f0,1,pow5(1-nv));
@@ -436,6 +467,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float nv = saturate(dot(n,v));
         float catchlight = cameraHighlight(v,r,normalFootprint);
         float3 radiance = outside ? localRadiance(r,filmRoughness,false) : ambient;
+        [branch] if (chamber>0) radiance=lerp(radiance,clockRadiance(r,filmRoughness),chamber);
         float f0 = squareOf((eyeIOR-1)/(eyeIOR+1));
         float3 clear = catchlight + radiance*lerp(f0,1,pow5(1-nv));
         // A finite fill panel supplies a broader secondary reflection.
@@ -476,7 +508,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result = locks(s,unit(cross(i.normal,i.tangent.xyz)),v,l,diffuse,shadow,escape,sunDepth,dye,outside);
     } else {
         result = colour*diffuse*s.ao*(1-s.metal) + direct*litSurface(s,a,v,l);
-        [branch] if (outside) result += streetReflection(s,v,river);
+        [branch] if (outside && chamber<1) result+=(1-chamber)*streetReflection(s,v,river);
+        [branch] if (chamber>0) result+=chamber*clockReflection(s,v);
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
         if (kind==SURFACE_mouth) result = colour*cavity*(skyIntensity*pow5(facing)+skyIntensity*skyIntensity);
@@ -512,7 +545,14 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (a.detail.w>0) result = colour;
     result += a.emissive.rgb;
     float transmittance = exp(-frame.fog.w*length(frame.eyeTime.xyz-i.position));
-    if (!vault) result = lerp(frame.fog.rgb,result,transmittance);
+    if (!vault) {
+        result=lerp(frame.fog.rgb,result,transmittance);
+        [branch] if (chamber>0) {
+            float mist=1-exp2(-length(frame.eyeTime.xyz-i.position)/flood_horizon);
+            result=lerp(result,flood_veil,chamber*mist);
+        }
+        result+=edge*flood_edgeLight*flood_edgePower;
+    }
     // The moving review owns scene alpha. Reserve the midpoint between
     // clear and opaque as a material tag. MSAA still controls visibility.
     bool filtered = (fibre || canopy) && frame.temporal.z>=0 && frame.finishBloom.w<=0;

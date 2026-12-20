@@ -2,6 +2,7 @@
 #include "rig/hold.hpp"
 #include "lookdev.hpp"
 #include "gi/day.hpp"
+#include "gi/flood.hpp"
 #include <engine/render/mesh.hpp>
 #include <engine/render/primitives.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -18,8 +19,12 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
     if (review.paris) {
         const auto stages = folder.parent_path() / "stages";
         review.quay.load(track.scene, stages / "paris.pack");
-        review.ground.prepare(track.scene, review.quay);
         review.field = gi::grid::load(stages / "paris-light.pack");
+        if (review.journey) {
+            review.passage.prepare(track.scene, stages / "temple.pack");
+            gi::flood::load(review.field, stages / "temple-light.pack");
+        }
+        review.ground.prepare(track.scene, review.quay);
         return track.scene;
     }
     r::MeshBuilder build;
@@ -45,8 +50,8 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride)
-    : stage(track), paris(bridge), take(prepare(*this, folder), folder),
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through)
+    : stage(track), paris(bridge), journey(through), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
       contact(track.scene, take.her), pupil(field), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
@@ -100,6 +105,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     if (paris) {
         quay.place(scene, frame);
         crossings(frame);
+        if (journey && race) passage.place(scene,*race,frame);
     } else {
         scene.nodes[stage.rig].local[3].z = float(metres - std::floor(metres));
     }
