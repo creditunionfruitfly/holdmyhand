@@ -70,6 +70,43 @@ bool optics(const Review& stage) {
     return true;
 }
 
+bool lashContact(const Review& stage) {
+    using namespace studio::lid;
+    const auto& a=stage.take.her.actor;
+    const auto& scene=stage.stage.scene;
+    auto position=[&](unsigned i) { return scene.vertices.at(a.firstVertex+i).position; };
+    auto strip=[&](const auto& row,unsigned tube,unsigned lashes,unsigned count){
+        for(auto id:row) {
+            glm::dvec3 centre(0);
+            for(unsigned n=0;n<sides;++n) centre+=glm::dvec3(position(tube++));
+            if (!(glm::distance(centre/double(sides),glm::dvec3(position(id)))<=floorLimit)) return false;
+        }
+        for(unsigned n=0;n<count;++n,lashes+=2*sections) {
+            const vec3 root=.5f*(position(lashes)+position(lashes+1));
+            float nearest=maxOffset;
+            for(unsigned j=1;j<std::size(row);++j) {
+                const auto p=position(row[j-1]), d=position(row[j])-p;
+                float t=std::clamp(glm::dot(root-p,d)/glm::dot(d,d),0.f,1.f);
+                nearest=std::min(nearest,glm::distance(root,p+t*d));
+            }
+            if (!(nearest<=floorLimit)) return false;
+            for (unsigned j=1;j<2*sections;++j) {
+                const auto length=glm::distance(a.rig.vertices[lashes].position,
+                                                a.rig.vertices[lashes+j].position);
+                if (!(std::abs(glm::distance(position(lashes),position(lashes+j))-length)<=floorLimit))
+                    return false;
+            }
+        }
+        return true;
+    };
+    for(unsigned side=0;side<2;++side) {
+        const auto first=unsigned(liner[side]+std::size(upper[side])*sides);
+        if (!strip(upper[side],liner[side],first,upperCount) ||
+            !strip(lower[side],tear[side],first+upperCount*2*sections,lowerCount)) return false;
+    }
+    return true;
+}
+
 bool filaments(const engine::render::Texture& mask) {
     // Minified coverage must converge to the same projected area. Each box
     // reduction introduces at most half an alpha code of rounding error.
@@ -211,7 +248,8 @@ bool features(Review& stage) {
                     for (unsigned j=draw.firstIndex; j<draw.firstIndex+draw.indexCount; ++j) {
                         const auto id=scene.indices[j];
                         float depth=scene.vertices[id].tangent.w;
-                        if (!(depth>=0 && depth<=studio::lipCut)) return false;
+                        if (!(depth>=-1 && depth<=studio::lipCut)) return false;
+                        if (depth<0) continue;
                         if (!depth || id-actor.firstVertex>=actor.rig.vertices.size()) continue;
                         const auto p=actor.rig.vertices[id-actor.firstVertex].position;
                         if (std::abs(studio::lipCut-p.z-depth)>floorLimit) return false;
@@ -234,6 +272,7 @@ bool features(Review& stage) {
                         continue;
                     }
                     if (!(std::abs(glm::length(v.normal)-1) < floorLimit)) return false;
+                    if (!(v.tangent.w>=0 && v.tangent.w<=1)) return false;
                     const auto u=v.uv.x-(p.x<0?.5f:0.f);
                     if (!(u>0 && u<.5f && v.uv.y>0 && v.uv.y<1)) return false;
                     leftEye |= p.x > 0;
@@ -511,6 +550,7 @@ int main(int argc, char** argv) try {
             const auto frames = full ? lastFrame : 0u;
             for (unsigned f = 0; f <= frames; ++f) {
                 const auto camera = stage.place(f, {.right = right}, float(width) / height);
+                if (!lashContact(stage)) return 32;
                 if (paris && !floorLighting(stage)) return 27;
                 const auto screen = camera.project(stage.grip);
                 if (!screen || !screen->inside) return 5;

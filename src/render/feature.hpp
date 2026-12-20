@@ -147,7 +147,8 @@ class FeatureNormals {
     }
     void update(engine::render::Scene& scene, const rig::Performer& her, glm::vec3 eye,
                 float opening) const {
-        // Portrait has no normal map. Reuse its tangent sign for the distance into the mouth.
+        // No portrait normal map. Positive tangent W stores oral depth,
+        // then the lid pass uses the negative range for the liner falloff.
         for (const auto& point : portrait)
             scene.vertices[point.id].tangent.w = point.depth;
         // Neither oral surface has an image map. Store the rest-space depth and height.

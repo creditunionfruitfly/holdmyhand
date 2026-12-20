@@ -30,6 +30,38 @@
       "cornealRadius": "Outer ring radius in the same Cycles study, metres."
     }
   },
+  "eyelids": {
+    "upper": [
+      [75289, 75279, 75277, 73553, 73477, 73475, 73484, 73488, 73492, 73496, 73501],
+      [72383, 72374, 72372, 70471, 70384, 70382, 70391, 70398, 70402, 70407, 70411]
+    ],
+    "lower": [
+      [73587, 73551, 75354, 73547, 73543, 73539, 73535, 73529, 73525, 73521, 75351, 73516],
+      [70502, 70469, 72464, 70463, 70459, 70455, 70449, 70439, 70435, 70431, 72461, 70425]
+    ],
+    "liner": [76343, 78140],
+    "tear": [79937, 80021],
+    "sides": 7,
+    "sections": 5,
+    "upperCount": 107,
+    "lowerCount": 65,
+    "maxOffset": 0.00115,
+    "upperRadius": 0.00076,
+    "lowerRadius": 0.00037,
+    "_source": {
+      "upper": "Outer lid margin of the portrait in her.rig, local vertex indices from nose to temple, positive then negative X. Chosen on the welded surface in the neutral pose. Each centre is within 1.15 mm of the corresponding liner ring.",
+      "lower": "Same edge walk at the lower rim. Maximum separation from the tear-line rings at rest is 1.065 mm.",
+      "liner": "First vertex of each upper liner tube in the exported Upper lashes material, followed by upper and lower lashes.",
+      "tear": "First vertex of each lower lid tube in the Tearline material of the same export.",
+      "sides": "Both tube sections in the Blender library are heptagons.",
+      "sections": "Each authored lash has five pairs of edge vertices in root to tip order.",
+      "upperCount": "Number of separate ten-vertex upper strips per eye in the P3 Blender library.",
+      "lowerCount": "Number of separate lower strips per eye in the same library.",
+      "maxOffset": "Maximum centre to edge distance in the neutral fit is 1.14432 mm. Round up to the next 0.01 mm.",
+      "upperRadius": "Maximum radius of the Blender upper liner tube in metres before tapering at the corners.",
+      "lowerRadius": "Maximum radius of the Blender tear line tube before tapering, metres."
+    }
+  },
   "adaptation": {
     "rest": 0.0054,
     "dark": 0.00775,
@@ -61,6 +93,7 @@
     "palmRoughness": 0.614,
     "dorsalRoughness": 0.535,
     "plateRoughness": 0.236,
+    "linerDye": [0.02217388, 0.00749903, 0.00856813],
     "plateCoat": 0.3,
     "plateRose": [0.5645, 0.2677, 0.254],
     "plateTip": [0.6159, 0.4756, 0.4404],
@@ -124,6 +157,7 @@
       "runnerDermis": "Linear RGB mean in a 14 by 14 region centred at (184,188) of the left forearm colour bake, on the back of the hand.",
       "dorsalLimit": "98th percentile of the linear blue to red ratio in the same knuckle patch.",
       "cuticleLimit": "Same percentile centred at (252,60) on the runner's index nail. Restrict that colour to the nail plate on both hands.",
+      "linerDye": "Upper lashes in the P3 Blender material. Original sRGB 291517 converted to linear.",
       "plateCoat": "Blender dermis clear-coat weight on the nail plate.",
       "skinRadius": "Normalized RGB subsurface radii in the P3 Cycles Principled BSDF. The review uses the ratios for the three terminator widths.",
       "skinIOR": "Effective air to epidermis interface. Model in Verdel et al. 2019, https://pmc.ncbi.nlm.nih.gov/articles/PMC6377901/.",

@@ -85,7 +85,7 @@ constants("float", { cost: partition.cost, ...ray });
 constants("double", sampler);
 header.push("}");
 writeFileSync(`${out}/transport-config.hpp`, header.join("\n") + "\n");
-const { programs, finish, optics, adaptation, weave } = read("portrait");
+const { programs, finish, optics, adaptation, eyelids, weave } = read("portrait");
 finish.textureSteps = weave.texels;
 finish.cottonCount = weave.poplin;
 finish.cuffCount = weave.chambray;
@@ -117,6 +117,19 @@ constants("glm::vec3", lighting);
 const { eyeCentre, globeRadii, irisSpokes, ...lens } = optics;
 constants("glm::vec3", { eyeCentre, globeRadii });
 constants("unsigned", { irisSpokes });
+header.push("namespace lid {");
+const { upper, lower, liner, tear, maxOffset, upperRadius, lowerRadius, ...lashes } = eyelids;
+for (const [name, ids] of Object.entries({ upper, lower, liner, tear })) {
+  const pair = Array.isArray(ids[0]);
+  if (ids.length !== 2 || (pair && ids[0].length !== ids[1].length) ||
+      !ids.flat().every(i => Number.isSafeInteger(i) && i >= 0)) throw Error(name);
+  const shape = pair ? "[2][" + ids[0].length + "]" : "[2]";
+  header.push("inline constexpr unsigned " + name + shape +
+    JSON.stringify(ids).replaceAll("[", "{").replaceAll("]", "}") + ";");
+}
+constants("unsigned", lashes);
+constants("float", { maxOffset, upperRadius, lowerRadius });
+header.push("}");
 header.push("namespace pupil {");
 constants("float", { ...adaptation, skyIntensity: finish.skyIntensity });
 constants("glm::vec3", { skyColour: finish.skyColour });
