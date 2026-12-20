@@ -208,12 +208,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float travel=a.detail.y;
     float3 p=i.position-float3(0,0,travel);
     bool second=three && travel>=erg_enter;
-    float gap=second ? sandFront(p,travel) : zone>0 ? contactPlane(p,travel) : -flood_horizon;
+    bool vault=kind==SURFACE_sky;
+    float gap=second ? sandFront(p,travel,zone!=3 || vault) : zone>0 ? contactPlane(p,travel) : -flood_horizon;
     float footprint=fwidth(gap);
     float edge=0;
     float mixFront=smoothstep(-flood_blend,flood_blend,gap);
-    if (kind==SURFACE_sky)
-        mixFront=second ? smoothstep(erg_enter,erg_release,travel) :
+    if (vault)
+        mixFront=second ? smoothstep(-flood_rim,flood_rim,gap) :
                           smoothstep(flood_enter,flood_leave,travel);
     float chamber=zone==2 ? 1 : zone==3 ? (second ? 1-mixFront : mixFront) : 0;
     float desert=zone==4 ? 1 : zone==3 && second ? mixFront : 0;
@@ -323,7 +324,6 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         s.n = n = unit(n-gradient*(yarnHeight*yarnBump*freq*textureSteps));
         colour = yarnColour*(1+tile.x*yarnBump);
     }
-    bool vault = kind==SURFACE_sky;
     bool canal = kind==SURFACE_canal;
     bool spring = kind==SURFACE_spring;
     bool river = kind==SURFACE_river || canal || spring;
@@ -402,6 +402,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (vault) {
         result = daylightSky(-v)*lerp(1,flood_shaft,chamber);
         [branch] if (desert>0) result=lerp(result,openSky(-v,sunArc(travel),viewPixel,travel),desert);
+        if (second && abs(gap)<flood_lip)
+            result+=clockCrest(gap,footprint)*flood_edgePower*erg_gold;
     } else if (kind==SURFACE_spill) {
         result=clockFall(p,dx,dy,diffuse,colour,frame.eyeTime.w);
     } else if (river) {
@@ -567,8 +569,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if (desert>0) {
             float dist=length(frame.eyeTime.xyz-i.position);
             float skyward=lerp(1,erg_skyDistance,saturate(-v.y));
-            float dust=1-exp2(-dist/(erg_horizon*skyward));
-            result=lerp(result,erg_skyBase,desert*dust);
+            float depth=dist/(erg_horizon*skyward);
+            float dust=1-exp2(-depth*saturate(depth));
+            float haze=saturate(dot(-v,unit(erg_sun)));
+            float3 air=lerp(erg_skyTop,erg_skyBase,squareOf(haze));
+            result=lerp(result,air,desert*dust);
         }
         [branch] if (edge>0) {
             float glow=1-smoothstep(flood_rim,flood_lip,abs(gap));

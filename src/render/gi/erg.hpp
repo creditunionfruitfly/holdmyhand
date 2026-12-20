@@ -37,7 +37,9 @@ inline vec3 sky(vec3 ray) {
     const auto cosine=std::max(0.f,glm::dot(l,ray));
     const auto c2=cosine*cosine;
     const auto blend=1-std::clamp(ray.y,0.f,1.f);
-    return glm::mix(skyTop,skyBase,blend*blend*blend)+dust*(c2*c2*c2*c2);
+    const auto c8=c2*c2*c2*c2;
+    const auto edge=blend*blend*blend;
+    return glm::mix(skyTop,skyBase,edge*edge*edge)+dust*(c8*c8*c8*c8);
 }
 
 inline Environment allocate() {
