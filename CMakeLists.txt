@@ -32,7 +32,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${seeds} tools/co
     tools/audio/configure.mjs audio/score/manifest.json audio/sfx/manifest.json)
 execute_process(COMMAND "${NODE}" tools/configure.mjs "${generated}" "${HMH_GPU_TIMING}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
-add_library(simulation STATIC src/core/simulation.cpp src/rig/tether.cpp src/run/race.cpp)
+add_library(simulation STATIC src/core/simulation.cpp src/rig/tether.cpp src/run/race.cpp src/run/pose.cpp)
 target_include_directories(simulation PUBLIC src "${generated}")
 add_library(performance STATIC src/rig/performance.cpp)
 target_include_directories(performance PUBLIC src "${generated}")

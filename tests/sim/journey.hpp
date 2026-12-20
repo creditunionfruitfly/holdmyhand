@@ -14,4 +14,11 @@ inline hmh::run::Input clean(const hmh::run::Race& race, bool vault = true, bool
                   under && crossed(466) ? Action::slide : Action::stride;
     return {race.mirrored ? -x : x, button};
 }
+inline hmh::run::Input precision(const hmh::run::Race& race) {
+    auto input = clean(race);
+    // Brush the waterside barrel after standing up.
+    if (race.now.course >= 605 && race.now.course < 609)
+        input.steer = race.mirrored ? -1 : 1;
+    return input;
+}
 } // namespace journey

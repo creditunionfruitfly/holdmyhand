@@ -1,4 +1,5 @@
 #include "journey.hpp"
+#include "run/pose.hpp"
 #include <bit>
 #include <iostream>
 #include <stdexcept>
@@ -19,6 +20,7 @@ struct Trace {
     }
     void frame(const State& s) {
         word(s.tick); word(s.hearts); word(s.chaos); word(s.score); word(s.streak);
+        word(unsigned(s.glance.kind)); word(std::bit_cast<std::uint64_t>(s.glance.start));
         word(s.chain); word(s.next); word(unsigned(s.finish)); word(unsigned(s.move.kind));
         const auto& t = s.tether;
         for (double v : {s.course, s.move.frame, s.impact, t.her.x, t.his.x,
@@ -86,5 +88,24 @@ int main() {
     stored.step({0,Action::slide});
     for (unsigned i=0; i<rules::buffer; ++i) stored.step({});
     expect(stored.now.move.kind == Action::slide);
+    Race close;
+    std::array<bool, std::size(rules::turns)> seen{};
+    while (close.now.finish == Finish::live) {
+        close.step(journey::precision(close));
+        const Pose pose(close, 1);
+        for (const auto layer : {pose.gait, pose.wrap, pose.face, pose.action})
+            if (layer.weight > 0)
+                expect(layer.frame >= 0 && layer.frame <= config::lastFrame && layer.weight <= 1);
+        if (pose.reaction == Reaction::forward) continue;
+        const unsigned id = unsigned(pose.reaction);
+        if (std::abs(pose.face.frame - rules::turns[id].peak) < 1) {
+            expect(pose.face.weight == 1 && pose.action.weight == 0);
+            if (pose.reaction == Reaction::amusement) expect(close.now.chains);
+            if (pose.reaction == Reaction::exhilaration) expect(close.now.narrow);
+            seen[id] = true;
+        }
+    }
+    expect(std::ranges::all_of(seen, [](bool t) { return t; }));
+    expect(close.now.hearts == rules::hearts && close.now.multiplier() == rules::tiers);
     expect(first == PARIS_GOLDEN);
 }
