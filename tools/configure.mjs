@@ -217,6 +217,12 @@ const strides = Object.fromEntries(Object.entries(densities).map(([name,count])=
     throw Error("Groom does not fit the player or partition count");
   return [name,stride];
 }));
+const { _source: sizeNotes, ...widths } = presets.widths;
+const modes = Object.keys(strides);
+if (modes.some((key,i)=> !Number.isSafeInteger(widths[key]) ||
+    widths[key] <= (widths[modes[i-1]] ?? 0) || !strings.renderer.names[key]))
+  throw Error("Invalid renderer settings");
+controls.widths = widths;
 controls.strides = strides;
 controls.samples = Object.fromEntries(Object.keys(strides).map(key=>{
   const name = key[0].toUpperCase()+key.slice(1);
@@ -226,6 +232,10 @@ controls.samples = Object.fromEntries(Object.keys(strides).map(key=>{
 }));
 header = ["#pragma once", "namespace hmh::density {"];
 constants("unsigned", strides);
+header.push("struct Mode { unsigned width, stride, samples; };", "inline constexpr Mode modes[]{");
+for (const key of modes)
+  header.push(`    {${widths[key]},${key},${controls.samples[key]}},`);
+header.push("};");
 header.push("}");
 writeFileSync(`${out}/density.hpp`, header.join("\n") + "\n");
 const web = { game:controls, budget: process.argv[3] === "ON" ? read("performance-budget") : null, run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height },

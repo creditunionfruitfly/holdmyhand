@@ -71,16 +71,31 @@ async function boot() {
       runtime.FS.writeFile("/" + path, new Uint8Array(await response.arrayBuffer()), { canOwn: true });
     }));
   }
-  const setting = query.get("quality");
-  const tier = play && Object.hasOwn(game.strides,setting) ? setting : "cinematic";
+  const published = location.hostname === "creditunionfruitfly.github.io";
+  if (published) {
+    const version = await (await fetch("./version.json", { cache:"no-store" })).json();
+    status.commit = version.commit;
+    status.channel = version.channel;
+  }
+  let quality, chosen;
+  if (play) {
+    quality = await import("./quality.mjs");
+    const { profile } = await import("./bindings.mjs");
+    chosen = quality.select(query,profile(status.channel ?? "local").values.quality,game.widths);
+  }
+  const adaptive = chosen === "auto";
+  const tier = !play ? "cinematic" : adaptive ? "performance" : chosen;
+  let ceiling = !play || adaptive ? view.width : game.widths[tier];
   const stride = game.strides[tier];
   const samples = game.samples[tier];
-  if (play) Object.assign(status,{quality:tier,samples});
+  if (play) Object.assign(status,{quality:chosen,samples,stride});
   function size() {
     const w = innerWidth || view.width, h = innerHeight || view.height;
-    const scale = Math.min(devicePixelRatio, Math.sqrt(view.width * view.height / (w * h)),
-                           device.limits.maxTextureDimension2D / Math.max(w, h));
-    const width = Math.max(1, Math.round(w * scale)), height = Math.max(1, Math.round(h * scale));
+    const max = device.limits.maxTextureDimension2D;
+    const scale = Math.min(devicePixelRatio, Math.sqrt(view.width * view.height / (w * h)),max/Math.max(w,h));
+    const [width,height] = play ? quality.dimensions(w,h,devicePixelRatio,max,view,ceiling)
+      : [w,h].map(n=>Math.max(1,Math.round(n*scale)));
+    if (play) Object.assign(status,{width,height});
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
@@ -106,11 +121,8 @@ async function boot() {
   $("#pause").onclick = () => pause(true);
   $("#resume").onclick = () => pause(false);
   const report = new URL("https://github.com/creditunionfruitfly/holdmyhand/issues/new?template=playtest.yml");
-  if (location.hostname === "creditunionfruitfly.github.io") {
-    const version = await (await fetch("./version.json", { cache: "no-store" })).json();
-    status.commit = version.commit;
-    status.channel = version.channel;
-    report.searchParams.set("title", `[Playtest ${version.commit.slice(0, 12)}] `);
+  if (published) {
+    report.searchParams.set("title", `[Playtest ${status.commit.slice(0, 12)}] `);
   }
   $("#report").href = report.href;
   if (lookdev) {
@@ -127,6 +139,15 @@ async function boot() {
     for (const path of files) runtime.FS.unlink("/" + path);
     status.stage = paris ? "paris" : "studio";
     if (play) {
+      if (adaptive) {
+        $("p").textContent = strings.renderer.loading;
+        canvas.style.visibility = "hidden";
+        const check = n=>{if (n<0) throw Error(runtime.UTF8ToString(runtime._runError()));};
+        status.probe = await quality.calibrate(runtime,device,seed,canvas.width,canvas.height,run.hz,check);
+        ceiling = quality.fit(status.probe,run.hz,view,game.widths);
+        size();
+        if (status.state==="failed") return;
+      }
       const { compete } = await import("./play.mjs");
       return compete({ status, canvas, query, size, runtime, stop, seed });
     }

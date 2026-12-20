@@ -1,3 +1,4 @@
+import { chooser } from "./quality.mjs";
 import { options } from "./preferences.mjs";
 import { configure, profile, caption } from "./bindings.mjs";
 import { game, strings, run } from "./settings.mjs";
@@ -26,7 +27,12 @@ function mount() {
       <div class="row"><small>${l.stick}</small><button type="button" id="restore">${l.defaults}</button></div>
     </form></dialog>
     <div id="foyer">
-      <div class="mast">${logo}${brand.edition}</div>
+      <div class="mast">${logo}${brand.edition}
+        <label id="video" title="${strings.renderer.hint}">
+          <span id="resolution"></span>
+          <select id="renderer" aria-label="${strings.renderer.title}"></select>
+        </label>
+      </div>
       <div class="bill">
         <div class="ticket">${t.place} <i></i> ${t.route}</div>
         <h2 id="headline" aria-live="polite"></h2>
@@ -58,6 +64,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const root = mount();
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
+  const display = chooser(root,status,strings.renderer,prefs);
   let phase = "ready", dirty = true, reset = true;
   let right = query.has("hand") ? query.get("hand") !== "left" : prefs.values.right === true;
   let pad;
@@ -87,6 +94,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     root.hidden = !board;
     el("foyer").hidden = playing();
     el("race").hidden = !playing();
+    el("video").hidden = paused;
     el("headline").innerHTML = ready ? "Hold My<br><em>Hand</em>" :
       paused ? t.paused : phase === "won" ? t.win : t.lose;
     el("copy").textContent = ready ? t.intro : paused ? t.tip : "";
@@ -139,6 +147,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   }
   addEventListener("keydown", e => {
     if (!board || modal.open || panel.open || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.matches?.("select")) return;
     if (e.target.matches?.("button,input") && (e.key === "Enter" || e.key === " ")) return;
     const action = binding.down(e.code);
     if (!action) return;
@@ -202,6 +211,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     poll();
     if (playing() || dirty || remaining > 0) {
       size();
+      if (!playing()) display();
       const restart = reset;
       if (adjusted) {
         check(runtime._parisCamera(c.fov,c.camera_motion,c.head_bob,c.shake,c.fov_kick,
@@ -228,6 +238,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       window.hmhTiming?.end(runtime.cpuTimes,worker);
       if (status.state === "failed") return;
       if (!dirty) {
+        if (!board) canvas.style.visibility = "";
         board = runtime.board;
         document.querySelector("main").hidden = true;
         root.hidden = hidden;
