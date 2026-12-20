@@ -21,7 +21,7 @@ This is an authored section. Distances are measured from the start of the [Paris
 | Hanging gallery | 120–160 m | Eight bays between the two open chambers |
 | Dial chamber | 160–200 m | Match the lock. Keep a further chunk of scenery beyond the finish for the look-back |
 | Dial | 10 m diameter | At 30 m its angular diameter is about 19°, a third of the reference vertical field of view |
-| Light field | 1 m spacing on the main line | Ten intervals per chunk. Include one chunk behind the lock for the approaching seam |
+| Light field | 1 m spacing on the main line | Ten intervals per chunk. Include four metres behind the lock for the approaching seam |
 
 ## Materials and light
 
