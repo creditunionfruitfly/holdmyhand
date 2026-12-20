@@ -18,7 +18,8 @@ function constants(type, values) {
     const fields = Array.isArray(value) ? value : [value];
     if (!/^[a-zA-Z]\w*$/.test(key) || !fields.every(Number.isFinite))
       throw new Error(`Invalid setting ${key}`);
-    const numbers = fields.map(n => type === "float" || type === "RGB" ? `${n}${Number.isInteger(n) ? ".0" : ""}f` : n);
+    const numbers = fields.map(n => ["float", "RGB", "glm::vec3"].includes(type)
+      ? `${n}${Number.isInteger(n) ? ".0" : ""}f` : n);
     header.push(`inline constexpr ${type} ${key}{${numbers.join(", ")}};`);
   }
 }
@@ -30,7 +31,8 @@ constants("unsigned", {
 constants("double", { maxFrame: run.max_frame_seconds, speed: run.speed_mps, chunkMetres: chunk_m });
 const markers = performance.markers;
 constants("unsigned", { lastFrame: performance.frames - 1, shockFrame: markers.shock,
-  panicFrame: markers.panic, joyFrame: markers.exhilaration, smileFrame: markers.amusement });
+  panicFrame: markers.panic, joyFrame: markers.exhilaration, smileFrame: markers.amusement,
+  leapFrame: markers.leap, slideFrame: markers.slide });
 constants("double", performance.course);
 constants("double", performance.validation);
 const stance = Array(performance.frames).fill(0);
@@ -70,6 +72,15 @@ for (const { joint, a, b, r } of hair.colliders) {
 }
 header.push("};", "}");
 writeFileSync(`${out}/groom.hpp`, header.join("\n") + "\n");
+const { cards, camera } = read("lookdev");
+const { pigment, root, pixels, ...fibres } = cards;
+const { handEye, handAim, ...lenses } = camera;
+header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::studio {"];
+constants("unsigned", { pixels });
+constants("float", { ...fibres, ...lenses, nearPlane: read("character").camera.near_m });
+constants("glm::vec3", { pigment, root, handEye, handAim });
+header.push("}");
+writeFileSync(`${out}/lookdev.hpp`, header.join("\n") + "\n");
 const web = { run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height } };
 writeFileSync(`${out}/settings.mjs`, Object.entries(web)
   .map(([key, value]) => `export const ${key} = ${JSON.stringify(value)};\n`).join(""));

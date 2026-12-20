@@ -1,0 +1,47 @@
+{
+  "cards": {
+    "span": 0.016,
+    "depth": 0.65,
+    "tipStart": 0.85,
+    "tipWidth": 0.07,
+    "pigment": [147, 112, 79],
+    "root": [75, 53, 35],
+    "roughness": 0.292,
+    "coat": 0.12,
+    "variation": 0.19,
+    "threshold": 0.5,
+    "pixels": 256,
+    "_source": {
+      "span": "Nearest two neighbours on every fourth guide. The 95th percentile distance at point 16 is 15.68 mm, rounded to whole millimetres.",
+      "depth": "README, Strand hair. Lower limit for the elliptical cross-section aspect ratio.",
+      "tipStart": "Cycles groom in the P3 take. Rapid radius fade starts at 85 percent of the guide.",
+      "tipWidth": "Final radius fraction on the Cycles groom.",
+      "pigment": "Blender material Sandy blonde, sRGB viewport swatch #93704F.",
+      "root": "Median sRGB hair sample from the rear view in the Cycles eye take, frame 181.",
+      "roughness": "Chiang material roughness in the P3 Cycles hair study.",
+      "coat": "Chiang material coat weight in the same study.",
+      "variation": "Random Colour value in the same study.",
+      "threshold": "glTF 2.0 default alpha cutoff for a masked material.",
+      "pixels": "125000 strands divided by 512 review guides gives about 244 filaments each. Round up to a power of two."
+    }
+  },
+  "camera": {
+    "laneEdge": 1.28,
+    "lineWidth": 0.018,
+    "paintDepth": 0.00054,
+    "markWidth": 0.152,
+    "yawOffset": 0.077,
+    "downOffset": 0.226,
+    "studioRadius": 4.72,
+    "studioHeight": 1.13,
+    "aimHeight": 0.86,
+    "focusBelowEye": 0.022,
+    "gate": 36,
+    "bodyLens": 74,
+    "faceLens": 108,
+    "gripLens": 63,
+    "handEye": [-0.28, 0.25, -0.46],
+    "handAim": [-0.04, -0.045, 0],
+    "_source": "P3 Cycles cameras. Distances in metres, film gate and lenses in millimetres, view direction offsets per metre ahead. The hand offsets are relative to the wrist midpoint in glTF axes."
+  }
+}

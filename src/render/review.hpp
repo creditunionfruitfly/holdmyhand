@@ -1,0 +1,24 @@
+#pragma once
+#include "hair/cards.hpp"
+#include "world/track.hpp"
+#include <engine/render/camera.hpp>
+
+namespace hmh {
+enum class View { eyes, front, side, rear, face, grip, palm, angle };
+enum class Light { soft, low, edge };
+struct ReviewOptions {
+    View view{};
+    Light light{};
+    bool right{}, paris{};
+};
+struct Review {
+    Track& stage;
+    bool paris;
+    rig::Performance take;
+    hair::Guides guides;
+    hair::Cards cards;
+    glm::vec3 grip{};
+    Review(Track& track, const std::filesystem::path& folder, bool paris);
+    engine::render::Perspective place(double frame, const ReviewOptions& options, float aspect);
+};
+} // namespace hmh
