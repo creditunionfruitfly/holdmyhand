@@ -18,6 +18,16 @@ Use the [printed stems](../../assets/audio/) to hear the original timbres. Align
 * **Strings** holds the offbeat guitar, answering mandolin and bowed lines. The two sides trade short phrases. Keep the centre clear for the people in front of the camera.
 * **Pulse** combines the plucked bass with brushes, rim and drum. It gives the scene a metre independent of the two runners. Never move a sole contact onto a beat.
 
+## Sous la vanne
+
+The Flood Clock answers the upward gesture of the Paris tune with a falling horn call. The three [temple prints](../../audio/score/temple.json) follow the same conductor. Keep each instrument on its own track when bringing the [MIDI](../../audio/score/temple-run.mid) into a session. The conductor carries the downbeat, time signature and the turn from D minor to D major.
+
+- **Hide** holds low and high frame drums with short rim notes. The low strokes break twelve sixteenths into groups of three, three, two, two and two. Let the hanging gallery ring on the seventh bar.
+- **Brass** puts the call on a pair of muted horns above a low tuba part. Breath pressure opens the high harmonics at the head of a note and settles on the longer vowels.
+- **Copper** answers in the upper register with metal bars and resonant bowls. Listen for the contour of the reeds inside the clock.
+
+The [stroll](../../audio/score/temple-stroll.mid) leaves gaps in the rim part. The [rush](../../audio/score/temple-rush.mid) puts a fingertip roll between the heavier hits. Each room tail wraps back onto its own print. All instruments and both room responses come from the original synthesis session. No recorded samples enter the score.
+
 ## Checks
 
 Run `pnpm audio:check` from the root. The [manifest](../../audio/score/manifest.json) counts interleaved sample frames, with one value for each channel in a frame. Each stem has its own digest and measured integrated loudness. Check both channels at the wrap and audition two turns of the whole group. For an independent meter reading on a new print, use

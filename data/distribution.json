@@ -87,6 +87,42 @@
     [
       "ui/lettering.pack",
       "92573252cc4a6db3d7bfc1752740cf5642a0448a831e6296da91b209aeda7737"
+    ],
+    [
+      "audio/temple-stroll-hide.wav",
+      "e011b038a3bac1f2f778eabf6fc078b4f27fb5687716da052b023ea5f588d4d4"
+    ],
+    [
+      "audio/temple-stroll-brass.wav",
+      "d593b1cbf43c9b3e6960174287c3244dd81fff18d8f1166e52e4ac0cc280bb91"
+    ],
+    [
+      "audio/temple-stroll-copper.wav",
+      "dca45882f6ebbb5d7d862bf32a7b51e7353a4f02154f06c59f430a2b4eaba2b4"
+    ],
+    [
+      "audio/temple-run-hide.wav",
+      "0f360c0bceed0125639ff49d40036f39bbcfe07b7620c4199d6b768c2f748e85"
+    ],
+    [
+      "audio/temple-run-brass.wav",
+      "5a6da7dcd65b99c6c160d051f67abd4060292f2597d5e649bcf4118e115f99dc"
+    ],
+    [
+      "audio/temple-run-copper.wav",
+      "adaa5ba07fe365c4ff912d2bdad30370a121980787b6a0fcaecb679f6df9cac2"
+    ],
+    [
+      "audio/temple-rush-hide.wav",
+      "401408fe9c0e355cdd0fc9f8725fb70191635a285965d4673c174db16e5bb960"
+    ],
+    [
+      "audio/temple-rush-brass.wav",
+      "f502ba704b0ada5ea488e777c2f22a4d7e4ee99a2da8089fd83a48332b2fe0fe"
+    ],
+    [
+      "audio/temple-rush-copper.wav",
+      "449a980dee39df068b62975059d98e7b6a2b2be548788cbbcd65dc7151b63662"
     ]
   ],
   "full": [
@@ -94,7 +130,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The two audio manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }

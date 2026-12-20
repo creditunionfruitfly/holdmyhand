@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
-import { inspectStem, checkScore, checkSounds } from "../../tools/audio/check.mjs";
+import { inspectStem, checkScore, checkSounds, pair } from "../../tools/audio/check.mjs";
 
 const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
 
@@ -38,6 +38,13 @@ test("all layers switch on an exact bar", () => {
   const score = source();
   score.tiers[0].bar++;
   assert.throws(() => checkScore(score),/fractional/);
+});
+
+test("the temple takes over on the same bar at every tempo", () => {
+  const second=JSON.parse(readFileSync("audio/score/temple.json"));
+  pair(source(),second);
+  second.tiers.at(-1).loopLength--;
+  assert.throws(()=>pair(source(),second),/share a clock/);
 });
 
 test("every short mono cue occupies its own range in the bank", () => {

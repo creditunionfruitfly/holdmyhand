@@ -1,0 +1,6 @@
+source: "Original Frame drums, Rims parts of Sous la vanne in audio/score/temple-stroll.mid. Written for Hold My Hand. Synthesized from oscillator banks, seeded noise, closed membrane modes and a generated room response. No samples or recorded impulse responses."
+tool: "Original Python session with NumPy 2.5.5 and SciPy 1.18.1"
+date: "2026-12-20"
+license: original
+author_role: audio
+derived_from_photos: false
