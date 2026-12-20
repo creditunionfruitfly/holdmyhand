@@ -81,6 +81,38 @@ bool features(Review& stage) {
     return true;
 }
 
+bool weave(Review& stage) {
+    const auto& scene=stage.stage.scene;
+    const auto atlas=std::ranges::find(scene.textures,"Shirting",&engine::render::Texture::name);
+    if (atlas==scene.textures.end() || atlas->format!=engine::render::Format::rgba8) return false;
+    if (atlas->height!=atlas->width || 1u<<(atlas->levels-1)!=atlas->width) return false;
+    std::size_t n=0;
+    for(unsigned x=atlas->width;x;x/=2)n+=4*x*x;
+    if (n!=atlas->bytes.size() || atlas->bytes.back()!=255) return false;
+    for(int i=1;i<=3;++i)
+        if (std::abs(int(atlas->bytes[n-1-i])-128)>int(atlas->levels)) return false;
+    const auto index=atlas-scene.textures.begin();
+    std::vector<std::pair<unsigned,glm::vec2>> points;
+    bool hers=false,his=false;
+    for (unsigned d=scene.deform.firstDraw;d<scene.draws.size();++d) {
+        const auto& draw=scene.draws[d];
+        if (scene.materials[draw.material].albedo!=index) continue;
+        hers |= draw.node==stage.take.her.actor.node;
+        his |= draw.node==stage.take.runner.actor.node;
+        for (unsigned i=draw.firstIndex;i<draw.firstIndex+draw.indexCount;++i) {
+            const auto id=scene.indices[i];
+            const auto uv=scene.vertices[id].uv;
+            if (!std::isfinite(glm::length(uv))) return false;
+            points.emplace_back(id,uv);
+        }
+    }
+    stage.place(leapFrame,{.right=true},float(width)/height);
+    for (auto [i,uv] : points)
+        if (scene.vertices[i].uv!=uv) return false;
+    stage.place(0,{},float(width)/height);
+    return hers && his;
+}
+
 bool shadows(Review& stage) {
     auto sample = [&](Light light, unsigned frame) {
         stage.place(frame, {.light=light}, float(width)/height);
@@ -185,6 +217,7 @@ int main(int argc, char** argv) try {
         if (!volume(stage.guides)) return 22;
         if (!paris && !features(stage)) return 23;
         if (!paris && !shadows(stage)) return 24;
+        if (!paris && !weave(stage)) return 26;
         const auto& scene = track.scene;
         if (paris != (stage.quay.sky >= 0) || paris != (stage.field.width > 0)) return 14;
         if (paris) {

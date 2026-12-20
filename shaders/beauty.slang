@@ -165,7 +165,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool underHair = kind==SURFACE_face || kind==SURFACE_poplin;
     float returnLight = underHair ? saturate(tint.g) : 1;
     float beam = underHair ? saturate(tint.b) : 1;
-    float fold = kind==SURFACE_poplin ? saturate(tint.r) : 1;
+    bool woven = kind==SURFACE_poplin || kind==SURFACE_chambray || kind==SURFACE_indigo;
+    float fold = woven ? saturate(tint.r) : 1;
     float visibility = 1;
     if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
         // The inside normal of a folded cuff can be fully occluded by its
@@ -175,6 +176,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             visibility = saturate(tint.r);
         tint.rgb = 1;
     }
+    float3 yarnColour = a.base.rgb;
+    if (woven) a.base.rgb = 1;
     Surface s = readSurface(i.uv,tint,i.normal,i.tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
@@ -193,6 +196,21 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 n = s.n;
     float3 colour = s.base.rgb;
     float2 dpdx=ddx(p.xz), dpdy=ddy(p.xz);
+    float3 dx=ddx(p),dy=ddy(p);
+    float2 stx=ddx(i.uv),sty=ddy(i.uv);
+    if (woven) {
+        // R is a dye deviation, GB carry the filtered weave slopes.
+        // Construct the local frame from the rest-space UV gradient.
+        float3 tile = colour*2-1;
+        float freq = kind==SURFACE_chambray ? cuffCount : cottonCount;
+        float3 x = cross(dy,n), y = cross(n,dx);
+        float3 t = x*stx.x+y*sty.x;
+        float3 b = x*stx.y+y*sty.y;
+        float scale = max(dot(t,t),dot(b,b));
+        float3 gradient = sign(dot(dx,x))*(t*tile.y+b*tile.z)*rsqrt(max(scale,1e-30));
+        s.n = n = unit(n-gradient*(yarnHeight*yarnBump*freq*textureSteps));
+        colour = yarnColour*(1+tile.x*yarnBump);
+    }
     bool vault = kind==SURFACE_sky;
     bool river = kind==SURFACE_river;
     if (river) {
@@ -294,10 +312,14 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 base = colour*(diffuse + direct*saturate(dot(n,l))/PI);
         float film = kind==SURFACE_iris ? 1 : globeCoat;
         result = base*sqrt(nv) + (clear+sunGlint)*nv*nv*film;
-    } else if (kind==SURFACE_poplin) {
+    } else if (woven) {
         // A cuff is a doubled layer. Average the traced face with the
         // open side so that a turned-in normal cannot blacken a sleeve.
-        result = colour*(diffuse*sqrt((1+fold)*.5) + direct*saturate(dot(n,l))/PI);
+        float nl = saturate(dot(n,l));
+        float grazing = pow5(1-saturate(dot(n,v)));
+        float3 fluff = sqrt(colour)*(grazing*yarnBump);
+        float crease = sqrt((1+fold)*.5);
+        result = (colour+fluff)*(diffuse*crease + direct*nl/PI);
     } else if (kind==SURFACE_tear) {
         result = colour*cavity*(diffuse+direct*saturate(dot(n,l))/PI) +
                  globeCoat*skinLight(n,v,s.rough,outside)*cavity;

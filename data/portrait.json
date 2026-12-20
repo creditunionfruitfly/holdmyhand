@@ -1,5 +1,19 @@
 {
-  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue", "poplin"],
+  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue", "poplin", "chambray", "indigo"],
+  "weave": {
+    "yarns": 128,
+    "texels": 4,
+    "poplin": 1550,
+    "chambray": 1800,
+    "roughness": 0.58,
+    "_source": {
+      "yarns": "The P3 Blender rolled cuff has a 66.5 mm maximum base radius. At 1800 cycles per metre, one radius spans 119.7 yarns. Round the repeat up to the next power of two.",
+      "texels": "Four phases per thread. The interlacing needs both edges, centre and trough. The repeat remains a power of two through the mip chain.",
+      "poplin": "Blender Poplin and Runner indigo noise frequency in object space, cycles per metre.",
+      "chambray": "Blender Runner chambray noise frequency in object space, cycles per metre.",
+      "roughness": "Blender fabric Noise Texture roughness. Used for the amplitude of successive slubs."
+    }
+  },
   "optics": {
     "eyeCentre": [0.029829, 1.56563, 0.116907],
     "globeRadii": [0.01645, 0.016, 0.01581],
@@ -18,6 +32,8 @@
     "relativeDepth": 0.015,
     "velocityWeight": 0.05,
     "exposedLimit": 65000,
+    "yarnBump": 0.16,
+    "yarnHeight": 0.00024,
     "palmRoughness": 0.614,
     "dorsalRoughness": 0.535,
     "plateRoughness": 0.236,
@@ -69,6 +85,8 @@
       "relativeDepth": "Same photometric resolve, fractional depth tolerance.",
       "velocityWeight": "Use the RaySynapse resolve coefficient on squared speed in pixels per frame. The moving turn test at 1280 by 720 reduced mean luma error from 1.438 to 1.381 and grip variation from 1.77 to 1.61 compared with linear speed.",
       "exposedLimit": "Same resolve, maximum half-float attachment radiance with rounding headroom.",
+      "yarnBump": "P3 Cycles poplin, indigo and chambray Bump node strength.",
+      "yarnHeight": "P3 Cycles cloth Bump distance in metres.",
       "palmRoughness": "Skin endpoint of the nail-to-palm roughness ramp in the P3 Blender Paris light study.",
       "dorsalRoughness": "Back-of-hand endpoint, Blender dermis material in the soft studio study.",
       "plateRoughness": "Nail endpoint of the same material. The mask comes from the NailPlate attribute in performance.blend.",
