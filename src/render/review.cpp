@@ -1,0 +1,103 @@
+#include "review.hpp"
+#include "lookdev.hpp"
+#include <engine/render/mesh.hpp>
+#include <engine/render/primitives.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <algorithm>
+
+namespace hmh {
+using namespace studio;
+using namespace config;
+using glm::vec3;
+namespace r = engine::render;
+namespace {
+r::Scene& prepare(Track& track, bool paris) {
+    if (paris) return track.scene;
+    r::MeshBuilder build;
+    const auto floor = build.material({.name = "Studio floor", .base = {roof.r, roof.g, roof.b, 1}});
+    const auto line = build.material({.name = "Lane", .base = {chalk.r, chalk.g, chalk.b, 1}});
+    const auto cube = build.geometry(r::box());
+    const auto group = build.group(glm::mat4(1), {}, "Studio");
+    const auto plane = glm::translate(glm::mat4(1), vec3(0, -kerb / 2, 0));
+    build.mesh(cube, floor, glm::scale(plane, vec3(farClip, kerb, farClip)), group);
+    auto marks = build.group(glm::mat4(1), group, "Metres");
+    track.rig = marks.index();
+    for (float side : {-1.f, 1.f}) {
+        const float x = side * laneEdge;
+        auto m = glm::translate(glm::mat4(1), {x, 0, 0});
+        build.mesh(cube, line, glm::scale(m, vec3(lineWidth, paintDepth, farClip)), group);
+        for (float z = -float(chunkMetres); z <= chunkMetres; ++z) {
+            auto pose = glm::translate(m, vec3(0, 0, z));
+            build.mesh(cube, line, glm::scale(pose, vec3(markWidth, paintDepth, lineWidth)), marks);
+        }
+    }
+    track.scene = build.finish();
+    return track.scene;
+}
+} // namespace
+
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
+    : stage(track), paris(bridge), take(prepare(track, bridge), folder),
+      guides(folder / "her.hair.bin"), cards(track.scene, guides, take.her.actor.node) {
+    place(0, {}, float(width) / height);
+}
+
+r::Perspective Review::place(double frame, const ReviewOptions& options, float aspect) {
+    auto& scene = stage.scene;
+    guides.seek(take, frame, options.right);
+    const auto [lane, metres] = rig::course(frame);
+    if (paris) {
+        const int chunk = int(metres / chunkMetres);
+        for (unsigned i = 0; i < chunks; ++i) {
+            const int slot = chunk + int(i) - 1;
+            const auto at = unsigned(slot + int(chunks)) % chunks;
+            scene.nodes[stage.sections[at]].local[3].z = float(metres - (slot + .5) * chunkMetres);
+        }
+    } else {
+        scene.nodes[stage.rig].local[3].z = float(metres - std::floor(metres));
+    }
+    const auto world = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
+    const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
+    take.publish(scene, world);
+    const float sign = options.right ? -1.f : 1.f;
+    const auto centre = take.grip();
+    grip = transform(centre);
+    const auto view = options.view;
+    const bool clasp = view == View::grip || view == View::palm;
+    scene.nodes[take.runner.actor.node].visible = view == View::eyes || clasp;
+    vec3 eye, aim;
+    float lens = bodyLens;
+    if (view == View::eyes) {
+        eye = take.runner.eyes();
+        aim = eye + vec3(sign * yawOffset, -downOffset, 1);
+    } else if (clasp) {
+        const vec3 mirror(sign, 1, 1);
+        vec3 offset = handEye;
+        if (view == View::palm) offset = vec3(-offset.x, -offset.y, offset.z);
+        eye = centre + offset * mirror;
+        aim = centre + handAim * mirror;
+        lens = gripLens;
+    } else if (view == View::face) {
+        aim = take.her.eyes() - vec3(0, focusBelowEye, 0);
+        const auto& actor = take.her.actor.rig;
+        const int head = actor.bone("head");
+        const auto binding = std::ranges::find(actor.bindings, unsigned(head), &engine::animation::Binding::bone);
+        const auto m = take.her.player.joints()[head] * binding->inverseBind;
+        eye = aim + glm::mat3(m) * vec3(0, 0, config::link);
+        lens = faceLens;
+    } else {
+        const auto pelvis = vec3(take.her.joint("pelvis")[3]);
+        aim = {pelvis.x, aimHeight + std::max(0.f, pelvis.y - aimHeight), 0};
+        const vec3 dir = view == View::rear ? vec3(0, 0, -1) : view == View::side ?
+            vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
+        eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
+    }
+    cards.update(scene, guides, eye);
+    scene.updateWorld();
+    float fovy = view == View::eyes ? glm::radians(fov) :
+        2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));
+    if (clasp || view == View::face)
+        fovy = 2 * std::atan(gate / (2 * lens * std::min(aspect, float(width) / height)));
+    return {transform(eye), glm::normalize(transform(aim) - transform(eye)), fovy, aspect, nearPlane, farClip};
+}
+} // namespace hmh

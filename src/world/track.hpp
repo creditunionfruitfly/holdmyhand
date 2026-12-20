@@ -8,7 +8,7 @@ struct Track {
     std::array<unsigned, config::chunks> sections{}, markers{};
     unsigned rig{};
 
-    Track();
+    explicit Track(bool standIn = true);
     float place(const Simulation& run, double distance);
 };
 } // namespace hmh

@@ -29,6 +29,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME guide-motion COMMAND guide-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(review-tests visual/review.cpp)
+target_link_libraries(review-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(review-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME review-views COMMAND review-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 foreach(check IN ITEMS tools/check.mjs tools/provenance/check.mjs tools/engine/check-patches.mjs
                        .github/scripts/gen-pr-template.mjs)
     add_test(NAME "${check}" COMMAND "${NODE}" "${check}" --check WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")

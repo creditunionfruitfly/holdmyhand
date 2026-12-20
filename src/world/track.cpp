@@ -11,7 +11,7 @@ using glm::vec3;
 
 static glm::mat4 at(vec3 p) { return glm::translate(glm::mat4(1), p); }
 
-Track::Track() {
+Track::Track(bool standIn) {
     r::MeshBuilder build;
     auto surface = [&](const char* name, RGB rgb) {
         return build.material({.name = name, .base = {rgb.r, rgb.g, rgb.b, 1}});
@@ -76,6 +76,11 @@ Track::Track() {
     beam({0, thirdFt, 0}, {0, heightFt, 0}, p / 8);
     for (auto [y, span] : {std::pair{firstFt, 3 * p}, {secondFt, 2 * p}, {thirdFt, p / 2}})
         build.mesh(cube, sleeve, glm::scale(at({0, y, 0}), {span, p / 4, p}), tower);
+    if (!standIn) {
+        scene = build.finish();
+        scene.updateWorld();
+        return;
+    }
     const float radius = shoulderWidth / 2;
     const vec3 lead{-shoulderWidth, stature / 2, -link};
     build.mesh(r::capsule(radius, stature - shoulderWidth), jacket, at(lead), player, "Capsule");
