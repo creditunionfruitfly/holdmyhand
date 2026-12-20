@@ -29,7 +29,7 @@ struct ReviewOptions {
 struct Review {
     FrameTimes timings;
     Track& stage;
-    bool paris, journey, desert;
+    bool paris, journey, desert, city;
     quay::Paris quay;
     world::Passage passage;
     gi::grid::Environment field;
@@ -51,7 +51,7 @@ struct Review {
     Comfort comfort;
     Follower follower;
     Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false,
-           unsigned stride = hair::cfg::guideStride, bool through = false, bool toSahara = false);
+           unsigned stride = hair::cfg::guideStride, bool through = false, bool toSahara = false, bool toTokyo = false);
     void restart(std::uint32_t seed, bool right, bool separate = false,bool practice = false);
     void crossings(double frame);
     double advance(double seconds, run::Input input);

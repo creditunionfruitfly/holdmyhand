@@ -193,6 +193,7 @@ if(EMSCRIPTEN)
     target_link_options(chamber-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
 endif()
 add_test(NAME continuous-shot COMMAND chamber-tests "${CMAKE_SOURCE_DIR}/assets/character")
+add_test(NAME blue-hour-shot COMMAND chamber-tests "${CMAKE_SOURCE_DIR}/assets/character" --tokyo)
 add_test(NAME salt-road-shot COMMAND chamber-tests "${CMAKE_SOURCE_DIR}/assets/character" --sahara)
 
 add_executable(passage-tests visual/passage.cpp)

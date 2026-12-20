@@ -6,7 +6,7 @@
 #include "programs.hpp"
 #include "daylight.hpp"
 #include "gi/day.hpp"
-#include "gi/erg.hpp"
+#include "gi/blue.hpp"
 #include <string_view>
 #include <numbers>
 #include <cmath>
@@ -17,6 +17,11 @@ namespace gpu = engine::gpu;
 
 namespace {
 Program program(std::string_view name) {
+    if (name == "Rain Rain") return Program::wet;
+    if (name == "Rain Paint") return Program::stripe;
+    if (name == "Rain Scale") return Program::fluke;
+    if (name == "Rain Screen" || name == "Rain Tube" || name == "Rain Office" || name == "Rain Ray")
+        return Program::neon;
     if (name == "Salt Silk" || name == "Salt Fire" || name == "Salt Trim") return Program::sail;
     if (name == "Salt Dune") return Program::sand;
     if (name == "Salt Spring") return Program::spring;
@@ -65,19 +70,23 @@ struct Style : engine::render::ScenePolicy {
             set=kind==Program::sky || index>=scene.deform.firstDraw ? 3u :
                 passage->incoming(node) ? 2u : passage->sand(node) ? 0u : 1u;
             if(passage->three()) set+=4;
+            if(passage->four()) set=passage->city(node) ? 8u : 8u+set;
         }
         out.detail.x = float(kind)/256 + float(single) + 2*set;
         out.detail.y = travel;
         // Positive W means unlit. On a lit receiver its negative range
         // selects the nearby contact volumes for this chunk.
-        if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud))
+        if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud ||
+                                           kind==Program::wet || kind==Program::stripe))
             out.detail.w = -float(ground->mask(scene, scene.draws[index]));
         // Static occlusion is already traced in the atlas. Keep the local
         // depth pass for moving props, both actors and the groom.
         if (travel >= 0 && index < scene.deform.firstDraw) {
             const auto& name = scene.nodes[scene.draws[index].node].name;
             out.castsShadow = name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-") ||
-                              name.starts_with("Streamer-");
+                              name.starts_with("Streamer-") || name.starts_with("March-") ||
+                              name.starts_with("Foot-") || name.starts_with("Bell-") ||
+                              name.starts_with("Spine-") || name.starts_with("Fin-") || name.starts_with("Fluke-");
         }
     }
 };
@@ -85,10 +94,10 @@ struct Style : engine::render::ScenePolicy {
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
                [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
-               ui::PanelArt* panel, bool journey, bool desert)
+               ui::PanelArt* panel, bool journey, bool desert, bool city)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city) : nullptr),
       pipeline(panel ? panel->install(track.scene,device.shaderDirectory.parent_path() / "assets/ui/lettering.pack")
                      : track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? coverage : samples,
@@ -230,6 +239,10 @@ glm::vec2 Player::present() {
         effects.continuousLighting=true;
         sun.direction=gi::erg::key(travel);
         sun.radiance=glm::mix(sun.radiance,gi::erg::direct,gi::erg::phase(travel));
+    }
+    if (review->city) {
+        sun.direction=gi::neon::key(travel);
+        sun.radiance=glm::mix(sun.radiance,gi::neon::direct,gi::neon::phase(travel));
     }
     const auto style = Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr,
                              review->journey ? &review->passage : nullptr};
