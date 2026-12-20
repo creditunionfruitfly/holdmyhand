@@ -106,7 +106,7 @@ class Session:NSObject,NSApplicationDelegate {
                 switch state {
                 case .ready:
                     guard let bound=listener?.port else { return }
-                    let url="http://\(local):\(bound.rawValue)\(prefix)?scene=sahara&preload=audio"
+                    let url="http://\(local):\(bound.rawValue)\(prefix)?scene=tokyo&preload=audio"
                     if serveOnly { FileHandle.standardOutput.write(Data((url+"\n").utf8)) }
                     else { DispatchQueue.main.async { self.address=url; self.open() } }
                 case .failed(let error):

@@ -20,7 +20,7 @@ try {
     exit.then(()=>{throw Error("preview could not listen");})
   ]);
   const url=new URL(".",entry).href;
-  assert.equal(entry,url+"?scene=sahara&preload=audio");
+  assert.equal(entry,url+"?scene=tokyo&preload=audio");
   assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/holdmyhand\/$/);
   for(const name of ["preview.json","AGENTS.md","%2e%2e/preview.json","src/platform/web/boot.mjs","timing.mjs"])
     assert.equal((await fetch(url+name)).status,404);
@@ -56,14 +56,22 @@ try {
   console.log(version.commit,hardware(ready.capabilities),ready.quality,ready.width,ready.height);
   assert.equal(ready.state,"ready");
   assert.equal(ready.journey,true);
-  assert(ready.sahara && !ready.practice);
+  assert(ready.sahara && ready.tokyo && !ready.practice);
+  const {placements,temple,sahara,tokyo}=read("hazards");
+  assert.equal(ready.count,[temple,sahara,tokyo].reduce((sum,s)=>sum+s.crossings.length,placements.length));
   assert.equal(ready.soundReady,true);
   assert.equal(ready.audio,"off");
   const files=prints.length;
   assert(files && files===new Set(prints).size);
   assert.equal(await page.evaluate(()=>playbacks),0);
-  assert.equal(await page.locator("#change-route").getAttribute("href"),url+"?scene=play&preload=audio");
-  assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").sahara.begin.toLowerCase()));
+  for(const [id,scene] of [["change","play"],["more","journey"],["city","sahara"]]) {
+    const link=page.locator("#"+id+"-route");
+    assert(await link.isVisible());
+    assert.equal(await link.getAttribute("href"),url+"?scene="+scene+"&preload=audio&tour=tokyo");
+  }
+  assert(prints.some(x=>x.endsWith("/tokyo-motion.wav")));
+  assert(prints.some(x=>x.endsWith("/tokyo-rain.wav")));
+  assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").tokyo.begin.toLowerCase()));
   await page.screenshot({path:output+"/home.png"});
   await page.keyboard.press("m");
   await wait("holdMyHand.hand==='right' && holdMyHand.settled");
@@ -89,21 +97,28 @@ try {
   assert.equal(muted.audio,"off");
   assert.equal(prints.length,files);
   await page.locator("#practice").click();
-  const entryTick=read("sahara").practice.start;
+  const entryTick=read("tokyo").practice.start;
   const clock=await wait("holdMyHand.state==='running' && holdMyHand.practice && holdMyHand.tick>"+entryTick);
-  assert.equal(clock.stage,"temple");
-  assert.equal(clock.count,read("hazards").sahara.crossings.length);
-  await wait("holdMyHand.stage==='sahara' && holdMyHand.state==='running'");
-  await page.screenshot({path:output+"/dial.png"});
+  assert.equal(clock.stage,"sahara");
+  assert.equal(clock.count,tokyo.crossings.length);
+  await wait("holdMyHand.stage==='tokyo' && holdMyHand.state==='running'");
+  await page.screenshot({path:output+"/canyon.png"});
   await page.keyboard.press("Escape");
   await wait("holdMyHand.state==='paused' && holdMyHand.settled");
   await page.locator("#practice").click();
   const full=await wait("holdMyHand.state==='ready' && holdMyHand.settled && !holdMyHand.practice");
   assert.equal(full.stage,"paris");
   assert.equal(full.tick,0);
+  // Follow the three-stage ticket all the way back to the four-stage menu.
+  await page.locator("#city-route").click();
+  const third=await wait("holdMyHand.state==='ready' && holdMyHand.settled && holdMyHand.sahara && !holdMyHand.tokyo");
+  assert.equal(third.count,ready.count-tokyo.crossings.length);
+  assert((await page.locator("#practice").innerText()).toLowerCase().includes(read("strings").sahara.practice.toLowerCase()));
+  await page.locator("#city-route").click();
+  await wait("holdMyHand.state==='ready' && holdMyHand.settled && holdMyHand.tokyo && !holdMyHand.practice");
   assert.equal(prints.length,files);
   assert.deepEqual(errors,[]);
-  console.log("Loopback, asset boundary, game, swap, steer, pause, restart, muted rehearsal and return to Paris passed");
+  console.log("Loopback, asset boundary, game, swap, steer, pause, restart, Practice Tokyo, return to Paris and shorter route passed");
 } finally {
   await browser?.close();
   app.kill();
