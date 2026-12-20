@@ -266,12 +266,64 @@ void Guides::solve(const Pose& to) {
     last = to;
 }
 
+void Guides::begin(const rig::Performer& her) {
+    // Live motion owns the solver. Keep no recording cache for this run.
+    recording.reset();
+    tick = 0;
+    wind = vec3(0);
+    last = pose(her,0);
+    output.resize(curves.size());
+    for (auto& s : curves) {
+        // At the ear a fast turn can sweep the first free chord through
+        // the helix. Pin up to the start of collision coverage.
+        for (unsigned k = 1; k < points; ++k)
+            if (s.rest[k].y >= collisionBelow) s.pin[k] = 1;
+        s.velocity.fill(vec3(0));
+        for (unsigned k = 0; k < points; ++k)
+            s.current[k] = last.head * glm::vec4(s.rest[k],1);
+    }
+    for (unsigned i = 0; i <= settle; ++i) solve(last);
+    for (auto& s : curves) s.previous = s.current;
+    sample(her,1);
+}
+
+void Guides::step(const rig::Performer& her, double rightMetres, double forwardMetres) {
+    if (output.empty()) throw std::logic_error("No live groom");
+    auto target = pose(her,0);
+    const vec3 speed = glm::dvec3(-rightMetres,0,forwardMetres) * double(config::hz);
+    const vec3 accel = (speed-wind)*float(config::hz);
+    wind = speed;
+    target.force = vec3(-speed.x,0,-speed.z*flow)*airDrag - accel*accelerationWeight;
+    target.force.y -= gravity;
+    solve(target);
+    ++tick;
+}
+
+void Guides::sample(const rig::Performer& her, float alpha) {
+    if (output.empty() || !(alpha >= 0 && alpha <= 1)) throw std::logic_error("Invalid live groom time");
+    currentHead = deformation(her,"head");
+    const auto rotation = glm::mat3(currentHead);
+    for (unsigned i = 0; i < size(); ++i) {
+        const auto& s = curves[i];
+        auto& o = output[i];
+        o[0] = currentHead * glm::vec4(s.rest[0],1);
+        auto lastPoint = glm::mix(s.previous[0],s.current[0],alpha);
+        for (unsigned k = 1; k < points; ++k) {
+            const auto p = glm::mix(s.previous[k],s.current[k],alpha);
+            const auto axis = s.pin[k] == 1 ? rotation*(s.rest[k]-s.rest[k-1]) : p-lastPoint;
+            o[k] = o[k-1] + s.length[k]*unit(axis,vec3(0,-1,0));
+            lastPoint = p;
+        }
+    }
+}
+
 void Guides::load(const std::filesystem::path& path) {
     if (curves.size() != Record::count) throw std::logic_error("Groom density mismatch");
     recording = std::make_shared<Record>(path);
 }
 
 void Guides::seek(rig::Performance& take, double frame, bool rightHand) {
+    if (!output.empty()) throw std::logic_error("Cannot seek a live groom");
     if (!std::isfinite(frame)) throw std::invalid_argument("Invalid groom time");
     frame = std::clamp(frame, 0., double(config::lastFrame));
     const int stop = int(std::ceil(frame));
