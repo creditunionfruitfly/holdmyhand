@@ -193,6 +193,48 @@ bool locks(const Review& stage) {
     return true;
 }
 
+// Recover each guide centre from the two strip edges. Use the guide
+// order and knots from the groom, independent of the four-lane layout.
+bool ribbons(const engine::render::Scene& scene, const hair::Guides& guides) {
+    using namespace studio;
+    using namespace hair::cfg;
+    const auto& draw = scene.draws.back();
+    auto cursor = scene.indices[draw.firstIndex];
+    vec3 low = guides.point(0,0), high = low;
+    for (unsigned i = cursor; i < scene.vertices.size(); ++i) {
+        const auto& v = scene.vertices[i];
+        if (!std::isfinite(glm::dot(v.position, v.normal)) || v.tangent.w != 1 ||
+            std::abs(glm::dot(v.normal,vec3(v.tangent))) > epsilon) return false;
+        low = glm::min(low,v.position);
+        high = glm::max(high,v.position);
+    }
+    if (low != draw.minimum || high != draw.maximum) return false;
+    for (unsigned i = 0; i < guides.size(); ++i) {
+        for (unsigned j = 0; j < points; ++j) {
+            const auto p = guides.point(i, j);
+            const auto expected = (j && j + 1 < points)
+                ? (guides.point(i,j-1) + p + p + guides.point(i,j+1)) * .25f : p;
+            const auto& a = scene.vertices.at(cursor);
+            const auto& b = scene.vertices.at(cursor+1);
+            if (glm::distance((a.position+b.position)*.5f,expected) > epsilon ||
+                a.uv.x >= b.uv.x || a.uv.y != b.uv.y || a.color.w != b.color.w ||
+                a.normal != b.normal || a.tangent != b.tangent) return false;
+            cursor += 2 * (j < crownPoints ? crownSteps : j < collarPoints ? 2 : 1);
+        }
+        cursor += 2 * points; // Loose layer
+    }
+    return cursor + 2 * guides.parting().size() * (crownSteps+1) == scene.vertices.size();
+}
+
+bool shortGroup(Review& stage, const std::filesystem::path& folder) {
+    hair::Guides pair(folder / "her.hair.bin", hair::cfg::guides / 2);
+    pair.seek(stage.take,0,false);
+    engine::render::Scene scene;
+    hair::Cards cards(scene,pair,0);
+    cards.update(scene,pair,stage.take.runner.eyes(),glm::normalize(studio::diffuse));
+    return ribbons(scene,pair);
+}
+
 bool volume(const hair::Guides& groom) {
     const auto origin = glm::vec3(groom.scalp()*glm::vec4(hair::cfg::colliders[0].b,1));
     hair::Opacity field;
@@ -565,6 +607,8 @@ int main(int argc, char** argv) try {
         Review stage(track, argv[1], paris);
         if (!paris && !contacts(stage)) return 13;
         if (!volume(stage.guides)) return 22;
+        if (!ribbons(track.scene,stage.guides)) return 33;
+        if (!paris && !shortGroup(stage,argv[1])) return 34;
         if (!paris && !features(stage)) return 23;
         if (!paris && !shadows(stage)) return 24;
         if (!paris && !weave(stage)) return 26;

@@ -19,10 +19,47 @@ constexpr unsigned mainPoints = cfg::points + crownPoints * (crownSteps - 1) + c
 constexpr unsigned subdivisions(unsigned i) {
     return i < crownPoints ? crownSteps : i < collarPoints ? 2u : 1u;
 }
+// Process four locks at the same distance from the scalp. Keep x,y,z
+// separate so dot products never need a horizontal reduction.
+using Lane = glm::vec4;
+struct Group {
+    Lane x, y, z;
+    Group(Lane a, Lane b, Lane c) : x(a), y(b), z(c) {}
+    Group() = default;
+    Group(vec3 p) : x(p.x), y(p.y), z(p.z) {}
+    vec3 get(unsigned k) const { return {x[k], y[k], z[k]}; }
+    void set(unsigned k, vec3 p) {
+        x[k] = p.x;
+        y[k] = p.y;
+        z[k] = p.z;
+    }
+    Group operator+(Group b) const { return {x + b.x, y + b.y, z + b.z}; }
+    Group operator-(Group b) const { return {x - b.x, y - b.y, z - b.z}; }
+    Group operator*(Lane b) const { return {x * b, y * b, z * b}; }
+    Group operator*(float b) const { return *this * Lane(b); }
+    Group cross(Group b) const { return {y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x}; }
+    Lane dot(Group b) const { return x * b.x + y * b.y + z * b.z; }
+    Group orient(Group ref) const {
+        const auto flip = glm::lessThan(dot(ref), Lane(0));
+        return {glm::mix(x, -x, flip), glm::mix(y, -y, flip), glm::mix(z, -z, flip)};
+    }
+    void enclose(Group& lo, Group& hi) const {
+        lo = {glm::min(lo.x, x), glm::min(lo.y, y), glm::min(lo.z, z)};
+        hi = {glm::max(hi.x, x), glm::max(hi.y, y), glm::max(hi.z, z)};
+    }
+    Group unit(Group fallback) const {
+        const Lane d = dot(*this);
+        const auto ok = glm::greaterThan(d, Lane(cfg::epsilon * cfg::epsilon));
+        const auto l = glm::sqrt(glm::mix(Lane(1), d, ok));
+        return {glm::mix(fallback.x, x / l, ok), glm::mix(fallback.y, y / l, ok),
+                glm::mix(fallback.z, z / l, ok)};
+    }
+};
+
 // Two averages of adjacent pairs remove the alternating zigzag without
 // pulling a root off the scalp. At the tips we keep the original endpoint.
-vec3 centreline(vec3 a, vec3 b, vec3 c) {
-    return b + (a + c - 2.f * b) * .25f;
+Group centreline(Group a, Group b, Group c) {
+    return b + (a + c - b * 2.f) * .25f;
 }
 constexpr unsigned maskWidth = pixels * swatches;
 constexpr unsigned maskRows = maskWidth;
@@ -260,95 +297,119 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
         const unsigned g = (loose ? 32u : 0u) + unsigned(double(31 * visible.y) + .5);
         return float(lock.pigment | g << 8 | unsigned(double(visible.x * 255) + .5) << 16);
     };
-    for (unsigned i = 0; i < groom.size(); ++i) {
-        const auto& lock = locks[i];
-        Strand fine;
-        std::array<glm::vec2, cfg::points> visible;
-        for (unsigned j = 0; j < cfg::points; ++j) {
-            const auto p = groom.point(i, j);
-            fine[j] = p + orbitFrame * lock.drift[j];
-            visible[j] = light.visibility(i, j);
+    constexpr unsigned lanes = Lane::length();
+    Group lo(draw.minimum), hi(draw.maximum);
+    constexpr unsigned step = 2 * (mainPoints + cfg::points);
+    for (unsigned i = 0; i < groom.size(); i += lanes) {
+        // Repeat the final guide when fewer than four remain. Only the
+        // valid lanes write geometry, so no extra strip reaches the draw.
+        const auto active = std::min<unsigned>(lanes, unsigned(groom.size()) - i);
+        std::array<Group, cfg::points> path, fine;
+        glm::vec2 visible[lanes][cfg::points];
+        Lane rx, ry;
+        for (unsigned k = 0; k < lanes; ++k) {
+            const auto id = i + std::min(k, active - 1);
+            const auto& lock = locks[id];
+            rx[k] = lock.turn.x;
+            ry[k] = lock.turn.y;
+            for (unsigned j = 0; j < cfg::points; ++j) {
+                const auto p = groom.point(id, j);
+                path[j].set(k, p);
+                fine[j].set(k, p + orbitFrame * lock.drift[j]);
+                visible[k][j] = light.visibility(id, j);
+            }
         }
-        vec3 width(1, 0, 0);
+        Group width(vec3(1, 0, 0));
         const Section* row = sections.data();
-        const auto section = [&](vec3 centre, vec3 along, bool loose) {
+        auto destination = next;
+        const auto section = [&](Group centre, Group along, bool loose) {
             const auto& s = *row++;
-            const auto facing = direction(eye - centre, width);
-            vec3 axis = facing;
+            const auto facing = (Group(eye) - centre).unit(width);
+            Group axis = facing;
             if (s.support < 1) {
-                auto radial = direction(centre - scalp, facing);
-                if (glm::dot(radial, facing) < 0)
-                    radial = -radial;
-                axis = glm::mix(radial, facing, s.support);
+                Group radial = (centre - scalp).unit(facing).orient(facing);
+                axis = radial * (1 - s.support) + facing * s.support;
             }
-            vec3 side = direction(glm::cross(along, axis), width);
-            if (glm::dot(side, width) < 0)
-                side = -side;
+            Group side = along.cross(axis).unit(width).orient(width);
             width = side;
-            auto n = direction(glm::cross(side, along), facing);
+            auto n = side.cross(along).unit(facing);
             if (!loose) {
-                // Preserve the exit direction at the root. Turn the local
-                // frame around the tangent without moving the guide.
-                auto r = lock.turn;
-                if (!s.node)
-                    r = glm::normalize(glm::mix(glm::vec2(1, 0), r, s.weight));
-                side = width * r.x + n * r.y;
-                n = n * r.x - width * r.y;
+                // Fade the roll angle in along the first chord only.
+                Lane x = rx, y = ry;
+                if (!s.node) {
+                    for (unsigned k = 0; k < lanes; ++k) {
+                        auto r = glm::normalize(glm::mix(glm::vec2(1, 0), glm::vec2(x[k], y[k]), s.weight));
+                        x[k] = r.x;
+                        y[k] = r.y;
+                    }
+                }
+                side = width * x + n * y;
+                n = n * x - width * y;
             }
-            const unsigned slot = (i + unsigned(loose)) % swatches;
-            const auto occlusion =
-                s.weight == 0 ? visible[s.node] : glm::mix(visible[s.node], visible[s.node + 1], s.weight);
-            const float paint = encode(lock, loose, occlusion);
             const auto spanVector = side * s.r;
-            const auto extent = glm::abs(spanVector);
-            draw.minimum = glm::min(draw.minimum, centre - extent);
-            draw.maximum = glm::max(draw.maximum, centre + extent);
-            auto& left = scene.vertices[next++];
-            auto& right = scene.vertices[next++];
-            left = {centre - spanVector,
-                    n,
-                    {(slot * pixels + .5f) / maskWidth, s.v},
-                    {side, 1},
-                    {left.position, paint}};
-            right = {centre + spanVector,
-                     n,
-                     {((slot + 1) * pixels - .5f) / maskWidth, s.v},
-                     {side, 1},
-                     {right.position, paint}};
+            const auto a = centre - spanVector, b = centre + spanVector;
+            // Keep independent lane bounds until all strips have been written.
+            a.enclose(lo, hi);
+            b.enclose(lo, hi);
+            for (unsigned k = 0; k < active; ++k) {
+                const auto& lock = locks[i + k];
+                const unsigned slot = (i + k + unsigned(loose)) % swatches;
+                const auto occlusion = s.weight == 0
+                                           ? visible[k][s.node]
+                                           : glm::mix(visible[k][s.node], visible[k][s.node + 1], s.weight);
+                const float paint = encode(lock, loose, occlusion);
+                auto& left = scene.vertices[destination + k * step];
+                auto& right = scene.vertices[destination + k * step + 1];
+                left = {a.get(k),
+                        n.get(k),
+                        {(slot * pixels + .5f) / maskWidth, s.v},
+                        {side.get(k), 1},
+                        {left.position, paint}};
+                right = {b.get(k),
+                         n.get(k),
+                         {((slot + 1) * pixels - .5f) / maskWidth, s.v},
+                         {side.get(k), 1},
+                         {right.position, paint}};
+            }
+            destination += 2;
         };
-        vec3 previous = groom.point(i, 0);
+        Group previous = path[0];
         // Hermite segments through the filtered centres with the original
         // guide's centred differences as tangents. The same derivative is
         // used on both sides of every knot down to the collar.
         for (unsigned j = 0; j < cfg::points; ++j) {
-            const vec3 p = groom.point(i, j);
-            const vec3 q = groom.point(i, std::min(cfg::points - 1, j + 1));
-            const vec3 tangent = (q - previous) * .5f;
+            const auto p = path[j], q = path[std::min(cfg::points - 1, j + 1)];
+            const auto tangent = (q - previous) * .5f;
             const auto start = j && j + 1 < cfg::points ? centreline(previous, p, q) : p;
-            section(start, direction(tangent, vec3(0, -1, 0)), false);
+            section(start, tangent.unit(vec3(0, -1, 0)), false);
             const unsigned steps = subdivisions(j);
             if (steps > 1) {
-                const auto nextControl = groom.point(i, j + 2);
+                const auto nextControl = path[j + 2];
                 const auto end = centreline(p, q, nextControl);
-                const vec3 tail = (nextControl - p) * .5f;
-                const vec3 a = 2.f * (start - end) + tangent + tail,
-                           b = 3.f * (end - start) - 2.f * tangent - tail;
+                const auto tail = (nextControl - p) * .5f;
+                const auto a = (start - end) * 2.f + tangent + tail,
+                           b = (end - start) * 3.f - tangent * 2.f - tail;
                 for (unsigned k = 1; k < steps; ++k) {
                     const float t = float(k) / steps;
-                    const vec3 point = start + t * (tangent + t * (b + t * a));
-                    const vec3 slope = tangent + t * (2.f * b + 3.f * t * a);
-                    section(point, direction(slope, tangent), false);
+                    const auto point = start + (tangent + (b + a * t) * t) * t;
+                    const auto slope = tangent + (b * 2.f + a * (3.f * t)) * t;
+                    section(point, slope.unit(tangent), false);
                 }
             }
             previous = p;
         }
         width = vec3(1, 0, 0);
         for (unsigned j = 0; j < cfg::points; ++j) {
-            const vec3 axis = fine[std::min(cfg::points - 1, j + 1)] - fine[j ? j - 1 : 0];
+            const auto axis = fine[std::min(cfg::points - 1, j + 1)] - fine[j ? j - 1 : 0];
             const auto mid =
                 j && j + 1 < cfg::points ? centreline(fine[j - 1], fine[j], fine[j + 1]) : fine[j];
-            section(mid, direction(axis, vec3(0, -1, 0)), true);
+            section(mid, axis.unit(vec3(0, -1, 0)), true);
         }
+        next += active * step;
+    }
+    for (unsigned k = 0; k < lanes; ++k) {
+        draw.minimum = glm::min(draw.minimum, lo.get(k));
+        draw.maximum = glm::max(draw.maximum, hi.get(k));
     }
     // Short full-density tufts bridge the sparse moving locks at the part.
     // Lift the first bend using the original Blender parting handle.
