@@ -9,6 +9,42 @@ using namespace hmh::config;
 using glm::vec3;
 
 namespace {
+bool filaments(const engine::render::Texture& mask) {
+    // Minified coverage must converge to the same projected area. Each box
+    // reduction introduces at most half an alpha code of rounding error.
+    if (mask.width != mask.height || mask.width != studio::swatches * studio::pixels ||
+        mask.levels == 0 || (1u << (mask.levels - 1)) != mask.width) return false;
+    std::size_t offset = 0;
+    double mean = 0;
+    for (unsigned side = mask.width; side; side /= 2) {
+        const auto end = offset + 4 * side * side;
+        if (end > mask.bytes.size()) return false;
+        std::uint64_t coverage = 0;
+        for (auto i = offset + 3; i < end; i += 4) coverage += mask.bytes[i];
+        const double area = double(coverage) / (side * side);
+        if (offset && std::abs(area - mean) > .5) return false;
+        mean = area;
+        offset = end;
+    }
+    if (offset != mask.bytes.size() || mean == 0 || mean == 255) return false;
+    for (unsigned j = 0; j < studio::swatches; ++j) {
+        const auto alpha = [&](unsigned x, unsigned y) {
+            return mask.bytes[4 * (x + j*studio::pixels + y*mask.width) + 3];
+        };
+        unsigned middle = 0, tip = 0;
+        bool opaque = false, feathered = false;
+        for (unsigned x = 0; x < studio::pixels; ++x) {
+            const auto value = alpha(x,mask.height/2);
+            opaque |= value >= 255 * (1 - studio::variation);
+            feathered |= value > 0 && value < 255;
+            middle += value;
+            tip += alpha(x,mask.height-1);
+        }
+        if (!opaque || !feathered || tip >= middle) return false;
+    }
+    return true;
+}
+
 bool volume(const hair::Guides& groom) {
     const auto origin = glm::vec3(groom.scalp()*glm::vec4(hair::cfg::colliders[0].b,1));
     hair::Opacity field;
@@ -235,21 +271,7 @@ int main(int argc, char** argv) try {
             if (!std::isfinite(glm::length(v.normal))) return 2;
         for (const auto i : scene.indices) if (i >= scene.vertices.size()) return 3;
         if (std::ranges::any_of(scene.nodes, [](const auto& n) { return n.name == "Capsule"; })) return 4;
-        const auto& mask = scene.textures.back();
-        if ((1u << (mask.levels - 1)) != mask.width || mask.width != studio::pixels*studio::swatches ||
-            mask.height != studio::pixels || stage.guides.parting().size() != hair::cfg::guides) return 10;
-        std::size_t expected = 0;
-        for (unsigned w=mask.width, h=mask.height; w; w/=2, h=std::max(1u,h/2)) expected += 4*w*h;
-        if (mask.bytes.size() != expected) return 19;
-        for (unsigned j=0;j<studio::swatches;++j) {
-            bool opaque=false, feathered=false;
-            for (unsigned x=0;x<studio::pixels;++x) {
-                const auto alpha = mask.bytes[4*(x+j*studio::pixels+mask.width*mask.height/2)+3];
-                opaque |= alpha >= 255 * (1 - studio::variation);
-                feathered |= alpha > 0 && alpha < 255;
-            }
-            if (!opaque || !feathered) return 20;
-        }
+        if (!filaments(scene.textures.back()) || stage.guides.parting().size() != hair::cfg::guides) return 10;
         const auto& hairDraw=scene.draws.back();
         for (unsigned i=hairDraw.firstIndex; i<hairDraw.firstIndex+hairDraw.indexCount; ++i) {
             const auto& v=scene.vertices[scene.indices[i]];
