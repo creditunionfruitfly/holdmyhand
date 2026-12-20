@@ -46,7 +46,7 @@ async function boot() {
   const runtime = await load(device);
   const lookdev = query.has("scene") ? query.get("scene") === "lookdev" : review.enabled;
   const paris = query.get("stage") === "paris";
-  const files = ["her.rig", "runner.rig", "her.hair.bin"];
+  const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack"];
   if (lookdev) {
     $("p").textContent = "Loading the performance…";
     runtime.FS.mkdirTree("/assets/character");
