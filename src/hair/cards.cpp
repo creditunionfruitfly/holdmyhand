@@ -79,6 +79,7 @@ Texture fibres(Sfc32& rng) {
     struct Thread {
         Curl fine;
         float x, end, radius;
+        float cluster{};
     };
     const float texels = pixels / span;
     for (unsigned slot = 0; slot < swatches; ++slot) {
@@ -101,6 +102,23 @@ Texture fibres(Sfc32& rng) {
             strands[i] = {curl(), x, glm::mix(tipStart, 1.f, noise(rng)),
                           filamentRadius * glm::mix(thin, thick, noise(rng))};
         }
+        // A group bends together. Give the sub-bundles within that bend
+        // independent colour. Use the width of the two-sided fine drift
+        // as the distance over which neighbouring fibres are correlated.
+        constexpr auto families = unsigned(span / (2 * wiggle) + .5f);
+        static_assert(families > groups && families < count);
+        constexpr float broad = (2 * wiggle) / midSpread;
+        static_assert(broad > 0 && broad < 1);
+        for (unsigned i = 0; i < count; ++i) {
+            const unsigned family = i * families / count;
+            // Draw from the opposite half of the swatch to avoid
+            // correlating a thread with its own family. Samples are
+            // uniform on [-1, 1], with variance 1/3.
+            const unsigned index = (family * count / families + count / 2) % count;
+            const float sample = strands[index].fine.colour * std::sqrt(3.f);
+            const auto j = i * groups / count;
+            strands[i].cluster = contrast * glm::mix(sample, locks[j].colour, broad);
+        }
         for (unsigned y = 0; y < maskRows; y++) {
             const float t = (y + .5f) / maskRows;
             const auto colour = glm::mix(root, pigment, glm::smoothstep(0.f, 1 - tipStart, t));
@@ -117,7 +135,7 @@ Texture fibres(Sfc32& rng) {
                 const float at = (.5f * span + x) * texels;
                 const float progress = glm::smoothstep(tipStart * s.end, s.end, t);
                 const float half = s.radius * texels * glm::mix(1.f, tipWidth, progress);
-                const float value = variation * (contrast * locks[j].colour + s.fine.colour);
+                const float value = variation * (s.cluster + s.fine.colour);
                 const int begin = std::max(0, int(std::floor(at - half)));
                 const int end = std::min(int(pixels), int(std::ceil(at + half)));
                 for (int k = begin; k < end; k++) {
