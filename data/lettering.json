@@ -1,0 +1,18 @@
+{
+  "sha256": "fb865a5087637ba194b14aef6f0558214f3c4b3ec939e3c0812c66de41036a47",
+  "cell": 64,
+  "em": 44,
+  "weight": 650,
+  "columns": 16,
+  "first": 32,
+  "last": 126,
+  "_source": {
+    "sha256": "SHA-256 of the Inter.woff2 distributed with Blender 5.3.1, under the SIL Open Font License 1.1. The compiled coverage and advance table alone ship with Paris.",
+    "cell": "The ASCII atlas uses one 1024 px page, the same side as the review shadow map. Divide by the engine HUD's sixteen columns.",
+    "em": "Paris titles use an up-to-44 px body at the reference window. Bake one source pixel per reference title pixel. Test the full alphabet against every cell edge.",
+    "weight": "Match the 650 weight already used on the browser keycaps in src/platform/web/play.css.",
+    "columns": "RaySynapse engine/device/hud.hpp, Hud::text defines a 16 by 16 glyph atlas.",
+    "first": "Printable ASCII starts at the space character.",
+    "last": "Printable ASCII ends at the tilde character."
+  }
+}
