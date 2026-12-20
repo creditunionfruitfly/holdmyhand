@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
 import { inspectStem, checkScore, checkSounds, pair } from "../../tools/audio/check.mjs";
 
+import { checkRain } from "../../tools/audio/bends.mjs";
+
 const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
 
 test("silent samples and a mono K-weighting reference", () => {
@@ -64,4 +66,17 @@ test("every short mono cue occupies its own range in the bank", () => {
   second.offset++;
   second.name = first.name;
   assert.throws(() => checkSounds(bank));
+});
+
+test("Tokyo keeps the pitch-wheel handoff and a four-beat pulse within the shared bars",()=>{
+  const score=JSON.parse(readFileSync("audio/score/tokyo.json"));
+  pair(source(),score,"tokyo");
+  for(const take of score.tiers) {
+    const song=readFileSync("audio/score/"+take.midi);
+    checkRain(song,score);
+    const mute=Buffer.from(song);
+    mute.write("Missing",mute.indexOf("Machine"));
+    assert.throws(()=>checkRain(mute,score),/missing Machine/);
+    assert.throws(()=>checkRain(song.subarray(0,song.length-1),score));
+  }
 });
