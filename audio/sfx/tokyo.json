@@ -1,0 +1,204 @@
+{
+  "stereo": {
+    "file": "tokyo-rain.wav",
+    "sha256": "27dbf91fd7b0b72b7213011dd8c6fe3c543ec7cd41061583ae9b5938b8e68648",
+    "frames": 4608000,
+    "lufs": -32.27
+  },
+  "mono": {
+    "file": "tokyo-motion.wav",
+    "sha256": "5a758d1e0346d281270189cd31a3a194d0c0f5627f227315d693faa7ec1a016e",
+    "clips": [
+      {
+        "name": "rainstart",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 175200,
+        "lufs": -21.91
+      },
+      {
+        "name": "arcade0",
+        "bus": "effects",
+        "offset": 175200,
+        "frames": 82080,
+        "lufs": -19.86
+      },
+      {
+        "name": "arcade1",
+        "bus": "effects",
+        "offset": 257280,
+        "frames": 82080,
+        "lufs": -19.91
+      },
+      {
+        "name": "tins",
+        "bus": "effects",
+        "offset": 339360,
+        "frames": 85248,
+        "lufs": -20.73
+      },
+      {
+        "name": "flap",
+        "bus": "effects",
+        "offset": 424608,
+        "frames": 86016,
+        "lufs": -20.1
+      },
+      {
+        "name": "vending",
+        "bus": "effects",
+        "offset": 510624,
+        "frames": 76368,
+        "lufs": -19.94
+      },
+      {
+        "name": "umbrella",
+        "bus": "effects",
+        "offset": 586992,
+        "frames": 87840,
+        "lufs": -20.98
+      },
+      {
+        "name": "express",
+        "bus": "effects",
+        "offset": 674832,
+        "frames": 146880,
+        "lufs": -20.51
+      },
+      {
+        "name": "cars",
+        "bus": "effects",
+        "offset": 821712,
+        "frames": 225162,
+        "lufs": -21.98
+      },
+      {
+        "name": "herald",
+        "bus": "effects",
+        "offset": 1046874,
+        "frames": 217920,
+        "lufs": -20.37
+      },
+      {
+        "name": "barbel",
+        "bus": "effects",
+        "offset": 1264794,
+        "frames": 101904,
+        "lufs": -20.49
+      },
+      {
+        "name": "glide",
+        "bus": "effects",
+        "offset": 1366698,
+        "frames": 125760,
+        "lufs": -21.56
+      },
+      {
+        "name": "wake",
+        "bus": "effects",
+        "offset": 1492458,
+        "frames": 98400,
+        "lufs": -20.43
+      },
+      {
+        "name": "runnel",
+        "bus": "effects",
+        "offset": 1590858,
+        "frames": 51744,
+        "lufs": -21.94
+      },
+      {
+        "name": "links",
+        "bus": "effects",
+        "offset": 1642602,
+        "frames": 87360,
+        "lufs": -20.38
+      },
+      {
+        "name": "drip0",
+        "bus": "effects",
+        "offset": 1729962,
+        "frames": 19296,
+        "lufs": -22.19
+      },
+      {
+        "name": "drip1",
+        "bus": "effects",
+        "offset": 1749258,
+        "frames": 19296,
+        "lufs": -22.23
+      },
+      {
+        "name": "drip2",
+        "bus": "effects",
+        "offset": 1768554,
+        "frames": 19296,
+        "lufs": -22.39
+      },
+      {
+        "name": "drip3",
+        "bus": "effects",
+        "offset": 1787850,
+        "frames": 19296,
+        "lufs": -22.59
+      },
+      {
+        "name": "drip4",
+        "bus": "effects",
+        "offset": 1807146,
+        "frames": 19296,
+        "lufs": -22.16
+      },
+      {
+        "name": "drip5",
+        "bus": "effects",
+        "offset": 1826442,
+        "frames": 19296,
+        "lufs": -22.15
+      },
+      {
+        "name": "splash0",
+        "bus": "effects",
+        "offset": 1845738,
+        "frames": 19296,
+        "lufs": -21.06
+      },
+      {
+        "name": "splash1",
+        "bus": "effects",
+        "offset": 1865034,
+        "frames": 19296,
+        "lufs": -21.25
+      },
+      {
+        "name": "splash2",
+        "bus": "effects",
+        "offset": 1884330,
+        "frames": 19296,
+        "lufs": -21.36
+      },
+      {
+        "name": "splash3",
+        "bus": "effects",
+        "offset": 1903626,
+        "frames": 19296,
+        "lufs": -21.05
+      },
+      {
+        "name": "splash4",
+        "bus": "effects",
+        "offset": 1922922,
+        "frames": 19296,
+        "lufs": -21.13
+      },
+      {
+        "name": "splash5",
+        "bus": "effects",
+        "offset": 1942218,
+        "frames": 19296,
+        "lufs": -21.13
+      }
+    ]
+  },
+  "_source": "Electric Rain. Six loops of the 135 BPM guide, including the first three loops of the Salt Road ambience. Match stereo frames until the last canyon. Mono cue ranges and integrated LUFS from the unpadded 48 kHz prints using ITU-R BS.1770-5."
+}
