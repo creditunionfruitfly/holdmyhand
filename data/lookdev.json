@@ -68,6 +68,10 @@
       "pixels": "125000 strands divided by 512 review guides gives about 244 filaments each. Round up to a power of two."
     }
   },
+  "contour": {
+    "passes": 2,
+    "_source": "Curved PN triangles, https://alex.vlachos.com/graphics/CurvedPNTriangles.pdf#page=3. The first subdivision leaves the 95th percentile edge error at 0.213 mm on the face at cue 166, above the 0.085 mm target at the close-up focus distance. Refine again where needed."
+  },
   "camera": {
     "laneEdge": 1.28,
     "lineWidth": 0.018,

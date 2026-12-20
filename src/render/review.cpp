@@ -45,7 +45,8 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 
 Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
     : stage(track), paris(bridge), take(prepare(*this, folder), folder),
-      visibility(folder / "visibility.pack", take, folder / "hands.pack"), guides(folder / "her.hair.bin"),
+      visibility(folder / "visibility.pack", take, folder / "hands.pack"), contours(track.scene),
+      guides(folder / "her.hair.bin"),
       cards(track.scene, guides, take.her.actor.node) {
     guides.load(folder / "sway.pack");
     place(0, {}, float(width) / height);
@@ -71,6 +72,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
     take.publish(scene, world, true);
     visibility.apply(scene, frame, options.right);
+    contours.update(scene);
     const float sign = options.right ? -1.f : 1.f;
     const auto centre = take.grip();
     grip = transform(centre);

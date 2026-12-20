@@ -1,6 +1,7 @@
 #pragma once
 #include "hair/cards.hpp"
 #include "visibility.hpp"
+#include "contours.hpp"
 #include "gi/grids.hpp"
 #include "world/paris.hpp"
 #include "world/track.hpp"
@@ -21,6 +22,7 @@ struct Review {
     gi::grid::Environment field;
     rig::Performance take;
     Visibility visibility;
+    Contours contours;
     hair::Guides guides;
     hair::Cards cards;
     glm::vec3 grip{};

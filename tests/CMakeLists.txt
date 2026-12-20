@@ -43,6 +43,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME review-views COMMAND review-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(contour-tests visual/contours.cpp)
+target_link_libraries(contour-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(contour-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME portrait-contours COMMAND contour-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(paris-tests visual/paris.cpp)
 target_link_libraries(paris-tests PRIVATE promenade)
 if(EMSCRIPTEN)
