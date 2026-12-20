@@ -140,16 +140,50 @@ float3 bounceLight(float3 n, float3 position, float diameter, float power, float
     return tint*(area*power*panelScale/(PI*PI*d2));
 }
 
+// The low sun is partly visible between the far roofs. This projection
+// covers the river surface, outside the bounds of the street shadow map.
+float3 riverSun(float3 p) {
+    float side = 2*float(field_reflectionSize-2);
+    float2 uv = (float2(p.x,-p.z)-float2(field_bank,field_start.z)) /
+                float2(field_riverWidth,field_crossing-field_start.z);
+    return fieldSample(9,side+clamp(uv*side-.5,0,side-1));
+}
+
+// Two cumulative samples integrate one column of the bridge over the
+// vertical reflection footprint. The unused interval sees the far probe.
+float4 archIntegral(float x,float y) {
+    float rows = float(field_reflectionSize-2);
+    float2 uv = 2*rows+float2(x,y);
+    return float4(fieldSample(8,uv),fieldSample(8,uv+float2(0,rows)).x);
+}
+
+float3 inArches(float3 p, float3 r, float t, float rough, float3 sky) {
+    float across = (p.x+t*r.x-field_bank)/field_riverWidth;
+    float rows = float(field_reflectionSize-2);
+    float x = clamp(across*2*rows-.5,0,2*rows-1);
+    float scale = 2*(rows-1)/field_bridgeDeck;
+    float h = max(0.,p.y+t*r.y-field_waterY)*scale;
+    float blur = max(.5,2*rough*rough*t*scale);
+    float a = max(h-blur,0.), b = min(h+blur,rows-1);
+    if (b<=a) return sky;
+    float4 light = (archIntegral(x,b)-archIntegral(x,a))/max(b-a,1.);
+    float fade = saturate((rows-1-a)/(2*blur));
+    float3 colour = max(0.,light.rgb) + sky*(1-saturate(light.w));
+    return lerp(sky,colour,fade);
+}
+
 float3 riverRadiance(float3 p, float3 r, float rough) {
     // The near face of the bridge and the opposite bank bound this reach.
     // Project the reflected direction into the capture's frame of reference.
-    float2 delta = float2(farBank-p.x,bridgeFace+p.z);
+    float2 delta = float2(field_bank+field_riverWidth-p.x,field_crossing+p.z);
     float2 direction = float2(r.x,-r.z);
     float2 t = delta/max(direction,float2(1e-6));
     float distance = min(t.x,t.y);
     float3 lookup = p + max(0.,distance)*r - float3(field_water.xy,-field_water.z);
     float3 d = distance>0 && any(direction>0) ? unit(lookup) : r;
-    return localRadiance(d,rough,true);
+    float3 sky = localRadiance(d,rough,true);
+    [branch] if (t.y>0 && t.y<t.x && direction.y>0) return inArches(p,r,t.y,rough,sky);
+    return sky;
 }
 
 // Fade each normal into an isotropic distribution of subpixel slopes.

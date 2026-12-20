@@ -10,6 +10,7 @@ namespace hmh::gi {
 struct Lighting {
     vec3 sun{0, 1, 0}, lux{};
     std::function<vec3(vec3)> sky;
+    std::function<vec3(vec3, float)> diffuseSky{}; // direction and solid angle per sample
 };
 using Bundle = std::array<vec3, transport::paths>;
 const Bundle& directions();

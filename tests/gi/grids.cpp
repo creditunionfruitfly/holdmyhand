@@ -1,4 +1,5 @@
-#include "render/gi/grids.hpp"
+#include "render/gi/shore.hpp"
+#include <glm/packing.hpp>
 #include <fstream>
 #include <iostream>
 
@@ -41,6 +42,32 @@ int main(int argc, char** argv) try {
         if (high != 1 || low >= .5f)
             return 10;
     }
+    const auto readField = [&](unsigned tile, unsigned x, unsigned y) {
+        const auto i = g::ibl::channel(g::atlasSize, tile, 1 + g::reachSide + x, 1 + g::reachSide + y);
+        return glm::unpackHalf2x16(atlas.rgba16f.at(i)).x;
+    };
+    bool sunlit = false, partial = false, shade = false, openings = false;
+    for (unsigned x = 0; x < g::reachSide; ++x) {
+        float previous = 0;
+        for (unsigned y = 0; y < g::reachSide; ++y) {
+            const float energy = readField(9, x, y);
+            if (energy > 1)
+                return 13;
+            sunlit |= energy == 1;
+            shade |= energy == 0;
+            partial |= energy > 0 && energy < 1;
+            if (y >= g::integralSide) {
+                // One new hit at most per increment of the vertical integral.
+                float current = readField(8, x, y);
+                if (current < previous || current > previous + 1 || (y == g::integralSide && current != 0))
+                    return 14;
+                previous = current;
+            }
+        }
+        openings |= previous > 0 && previous < g::archIntervals;
+    }
+    if (!(sunlit && partial && shade && openings))
+        return 15;
     auto temp = g::allocate();
     // A completely open plane gives unit access.
     const float r = g::riverClearance;

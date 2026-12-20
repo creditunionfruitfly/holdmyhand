@@ -173,7 +173,10 @@ const step = chunk_m / field.divisions;
 const [u0, v0] = field.coverOrigin, [du, dv] = field.coverSize;
 const sizes = { nx, ny, nz, atlasSize: field.atlasSize, reflectionSize: field.reflectionSize };
 const { frontage, bank, riverWidth, bridgeCentre, bridgeDeck, bargeBeam } = read("paris").set;
-const metric = { stepMetres: step, pavementX: frontage, pavementWidth: bank - frontage, coefficientBias: field.coefficientBias, minimumX: field.minimumX, riverClearance: field.riverClearance,
+const metric = { stepMetres: step, pavementX: frontage, pavementWidth: bank - frontage,
+  coefficientBias: field.coefficientBias, minimumX: field.minimumX, riverClearance: field.riverClearance,
+  bank, riverWidth, waterY: set.water, crossing: bridgeCentre - bridgeDeck / 2,
+  bridgeDeck, lampHeight: set.lampHeight,
   u0, v0, du, dv };
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::gi::grid {"];
 constants("unsigned", sizes);
@@ -190,7 +193,7 @@ const wakeBands = Math.floor(Math.log2(bargeBeam * light.surface.rippleScale));
 sky.push(`static const int wakeBands = ${wakeBands};`,
   `static const int rippleBands = ${Math.ceil(light.surface.rippleDetail)};`);
 for (const [key, val] of Object.entries({ ...light.surface,
-    farBank: bank + riverWidth, bridgeFace: bridgeCentre - bridgeDeck/2, gravity: read("gait").gravity_mps2,
+    gravity: read("gait").gravity_mps2,
     goldenAngle: Math.PI * (3 - Math.sqrt(5)) })) {
   if (key === "_source") continue;
   const values = [val].flat();

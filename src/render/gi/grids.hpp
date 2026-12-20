@@ -8,7 +8,8 @@ namespace hmh::gi::grid {
 using engine::materials::Environment;
 // The game uses the validated RSE1 texture on the differential-motion profile.
 // Tiles 0..7 store orthographic sun depth. 8 and 9 contain filtered radiance
-// from the street and river. Tile 10 is the continuous L2 field. Tile 11
+// from the street and river, the bridge integral and solar visibility.
+// Tile 10 is the continuous L2 field. Tile 11
 // contains the native BRDF integral and a pavement visibility field.
 constexpr unsigned side = atlasSize - 2;
 constexpr unsigned columns = side * 4;

@@ -1,6 +1,6 @@
 {
   "sun": {
-    "azimuth": 32,
+    "azimuth": 26,
     "ev": -0.24,
     "hazeDistance": 1200,
     "elevation": 6.0205078125,
@@ -12,7 +12,7 @@
     "_source": {
       "ev": "P3 Cycles comparison at the piano and beam. Relative exposure offset in stops from the unscaled EXR.",
       "hazeDistance": "Daylight design. Retain half of the contrast at the 1200 m landmark distance in paris.json.",
-      "azimuth": "P3 Cycles camera study. Degrees right of the route axis, placing the disc beyond the tower at both ends of the take.",
+      "azimuth": "P3 open-water study, degrees right of the route. Sample the specular point for a 1.65 m eye every two metres from 0 to 82 m. At 26 degrees the traced solar centre reaches the first 16 samples and the bridge then shades the river. At 32 degrees no sample saw direct sun. Elevation and spectral energy still come from the sky.",
       "elevation": "Qwantani linear EXR in paris.json. Brightest texel centre at row 955 of 2048, measured in degrees above the horizon.",
       "meridian": "Brightest texel centre at column 2457 of 4096 in degrees from the left edge.",
       "exclusion": "Integration radius in degrees. Measured radiance within 0.5 degrees retained 97 percent of the red integral at one degree and includes the filter footprint of the reduced sky.",

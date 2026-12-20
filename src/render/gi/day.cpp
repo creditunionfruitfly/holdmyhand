@@ -44,11 +44,101 @@ vec3 Hemisphere::sample(vec3 ray) const {
     return glm::mix(row(unsigned(y)), row(std::min(unsigned(y) + 1, height - 1)), glm::fract(y));
 }
 
+// Integrate lat-long texels by solid angle. A diffuse path covers a patch
+// of sky, even when its last direction grazes the brightest solar fringe.
+Hemisphere Hemisphere::reduce() const {
+    if (width % 2 || height % 2)
+        throw std::invalid_argument("Expected even sky dimensions");
+    Hemisphere out;
+    out.width = width / 2;
+    out.height = height / 2;
+    out.pixels.reserve(std::size_t(out.width) * out.height);
+    const double step = 2 * std::numbers::pi / width;
+    for (unsigned y = 0; y < height; y += 2) {
+        const double top = std::cos(y * step);
+        const auto share = float((top - std::cos((y + 1) * step)) / (top - std::cos((y + 2) * step)));
+        for (unsigned x = 0; x < width; x += 2) {
+            unsigned i = y * width + x;
+            out.pixels.push_back(
+                .5f * glm::mix(pixels[i + width] + pixels[i + width + 1], pixels[i] + pixels[i + 1], share));
+        }
+    }
+    return out;
+}
+
+SolarDisc::SolarDisc(const Hemisphere& source) {
+    const double elevation = glm::radians(double(day::elevation));
+    const double limit = std::cos(glm::radians(double(day::exclusion)));
+    const double step = 2 * std::numbers::pi / source.width;
+    const double meridian = glm::radians(double(day::meridian));
+    vec3 total{};
+    for (unsigned y = 0; y < source.height; ++y) {
+        const double theta = (y + .5) * step;
+        const double radius = std::sin(theta);
+        const double h = std::cos(theta);
+        if (std::abs(h - std::sin(elevation)) > glm::radians(day::exclusion))
+            continue;
+        for (unsigned x = 0; x < source.width; ++x) {
+            // Select texels in the EXR's frame. Turning the sky cannot
+            // change membership through rounding at the cap boundary.
+            const double b = (x + .5) * step - meridian;
+            if (h * std::sin(elevation) + radius * std::cos(elevation) * std::cos(b) <= limit)
+                continue;
+            const double a = b + glm::radians(double(day::azimuth));
+            const vec3 d(radius * std::sin(a), h, -radius * std::cos(a));
+            auto w = source.pixels[x + y * source.width] * float(radius);
+            samples.push_back({x + y * source.width, d, w});
+            total += w;
+        }
+    }
+    if (glm::any(glm::lessThanEqual(total, vec3(0))))
+        throw std::runtime_error("Empty solar disc");
+    for (auto& s : samples)
+        s.weight /= total;
+}
+vec3 SolarDisc::visible(const Bvh& scene, vec3 p) const {
+    vec3 open{};
+    for (auto s : samples)
+        if (!scene.blocked(p, s.direction))
+            open += s.weight;
+    return glm::min(open, vec3(1));
+}
+
 Lighting Hemisphere::split() && {
     const auto sun = sunlight();
     const float cutoff = std::cos(glm::radians(exclusion));
-    return {sun, direct, [sun, cutoff, sky = std::move(*this)](vec3 d) {
+    const float step = 2 * pi / width;
+    // Remove the exact texels used by the separate emitter before filtering.
+    const SolarDisc disc(*this);
+    for (const auto& s : disc.samples)
+        pixels[s.index] = vec3(0);
+    std::vector<Hemisphere> mips;
+    // Minimum footprint is pi / paths. Retain its two bracketing levels
+    // and all coarser ones for grazing rays.
+    float area = step * step;
+    auto next = reduce();
+    area *= 4;
+    while (next.height > 1 && area * 4 <= pi / transport::paths) {
+        next = next.reduce();
+        area *= 4;
+    }
+    mips.push_back(std::move(next));
+    while (mips.back().height > 1)
+        mips.push_back(mips.back().reduce());
+    return {sun, direct,
+            [sun, cutoff, sky = std::move(*this)](vec3 d) {
                 return d.y < 0 || glm::dot(d, sun) > cutoff ? vec3(0) : sky.sample(d);
+            },
+            [area, levels = std::move(mips)](vec3 d, float solidAngle) {
+                if (d.y < 0)
+                    return vec3(0);
+                const float level =
+                    std::clamp(.5f * std::log2(solidAngle / area), 0.f, float(levels.size() - 1));
+                const unsigned low = unsigned(level);
+                auto a = levels[low].sample(d);
+                if (low + 1 == levels.size())
+                    return a;
+                return glm::mix(a, levels[low + 1].sample(d), level - low);
             }};
 }
 

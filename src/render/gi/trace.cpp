@@ -64,7 +64,8 @@ const Bundle& directions() {
 Tracer::Tracer(std::vector<Triangle> scene, Lighting lighting, Cutouts masks)
     : geometry(std::move(scene), std::move(masks)), light(std::move(lighting)) {
     if (!(glm::length(light.sun) > 0 && std::isfinite(glm::length(light.sun))) || !light.sky ||
-        !glm::all(glm::greaterThanEqual(light.lux, vec3(0))) || !glm::all(glm::lessThan(light.lux, vec3(infinity))))
+        !glm::all(glm::greaterThanEqual(light.lux, vec3(0))) ||
+        !glm::all(glm::lessThan(light.lux, vec3(infinity))))
         throw std::invalid_argument("Invalid light rig");
     light.sun = glm::normalize(light.sun);
     Index id = 0;
@@ -109,8 +110,11 @@ vec3 Tracer::radiance(vec3 p, vec3 d, unsigned sample, unsigned bounces) const {
     float previousCosine = 0;
     for (unsigned step = 0;; ++step) {
         const auto hit = geometry.intersect(p, d);
-        if (!hit)
+        if (!hit) {
+            if (step && light.diffuseSky && previousCosine > 0)
+                return value + weight * light.diffuseSky(d, pi / (transport::paths * previousCosine));
             return value + weight * light.sky(d);
+        }
         const auto& t = geometry.triangles()[hit.index];
         vec3 n = unitNormal(t);
         const float facing = glm::dot(n, -d);

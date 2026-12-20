@@ -38,7 +38,35 @@ int main(int argc, char** argv) try {
     const auto range = day::direct * std::sin(glm::radians(day::exclusion));
     if (glm::any(glm::greaterThan(glm::abs(day::horizontal - day::direct * sunlight().y), range)))
         return 6;
+    // Sky reduction must preserve radiant energy even in the polar rows.
+    const auto integral = [](const Hemisphere& h) {
+        const double arc = 2 * std::numbers::pi / h.width;
+        glm::dvec3 sum{};
+        for (unsigned y = 0; y < h.height; ++y) {
+            const double area = arc * (std::cos(y * arc) - std::cos((y + 1) * arc));
+            for (unsigned x = 0; x < h.width; ++x)
+                sum += area * glm::dvec3(h.pixels[x + y * h.width]);
+        }
+        return sum;
+    };
+    const auto before = integral(sky);
+    const auto after = integral(sky.reduce());
+    if (glm::any(glm::greaterThan(glm::abs(after / before - 1.),
+                                  glm::dvec3(std::numeric_limits<float>::epsilon()))))
+        return 7;
+    const SolarDisc emitter(sky);
+    const auto openSun = emitter.visible(Bvh({}), {});
+    const float summation = float(emitter.samples.size()) * std::numeric_limits<float>::epsilon();
+    if (emitter.samples.empty() || glm::any(glm::lessThan(openSun, vec3(1 - summation))))
+        return 8;
+    // A large vertical flag in front of the sun removes every ray.
+    Bvh flag({{{-2, -2, -1}, {0, 2, -1}, {2, -2, -1}}});
+    if (emitter.visible(flag, {}) != vec3(0))
+        return 9;
     auto light = std::move(sky).split();
+    const auto fringe = light.diffuseSky(light.sun, std::numbers::pi_v<float> / transport::paths);
+    if (!(fringe.r > 0 && fringe.r < disc.r) || light.diffuseSky({0, -1, 0}, 1) != vec3(0))
+        return 10;
     if (light.sky(light.sun) != vec3(0) || light.sky({0, -1, 0}) != vec3(0))
         return 4;
     Tracer empty({}, light);
