@@ -226,7 +226,7 @@ header.push("};");
 constants("int",{dead:input.stick.dead,range:input.stick.range});
 header.push("}");
 writeFileSync(`${out}/commands.hpp`,header.join("\n")+"\n");
-const controls = { keys, pad, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
+const controls = { keys, pad, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
 const { _source: standardNotes, ...normal } = standard;
 const { _source: stillNotes, ...reduced } = comfort.reduced_motion;
 controls.comfort = {standard:normal,reduced,fov:fovStops};
