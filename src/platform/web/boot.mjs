@@ -112,7 +112,8 @@ async function boot() {
     if (query.get("groom") !== "serial" && navigator.hardwareConcurrency > 1 && window.Worker) {
       try {
         const { prepare } = await import("./prepare.mjs");
-        await prepare(runtime);
+        await prepare(runtime,play && query.get("groom") !== "worker");
+        if (runtime.parts) status.solverWorkers = runtime.parts;
       } catch (error) {
         console.warn("Using local groom processing", error);
       }

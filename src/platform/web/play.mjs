@@ -195,7 +195,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       size();
       const restart = reset;
       if (reset) {
-        check(runtime._parisStart(seed,+right));
+        check(runtime._parisStart(seed,+right,+!!runtime.capture));
         el("beads").replaceChildren();
         previous = undefined;
       }
@@ -225,7 +225,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     }
     requestAnimationFrame(draw);
   }
-  function draw(time) { frame(time).catch(error=>stop(error.message,true)); }
+  function draw(time) { return frame(time).catch(error=>stop(error.message,true)); }
   menu("ready");
   requestAnimationFrame(draw);
 }
