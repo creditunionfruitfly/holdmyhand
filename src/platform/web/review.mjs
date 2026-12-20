@@ -109,7 +109,7 @@ export function inspect({ status, canvas, query, size, runtime, stop }) {
                                +discontinuity, +!!runtime.send) < 0)
           throw Error(runtime.UTF8ToString(runtime._runError()));
         const worker = runtime.pending ? await runtime.pending : undefined;
-        if (runtime._showTake() < 0) throw Error(runtime.UTF8ToString(runtime._runError()));
+        if (runtime._showTake(0) < 0) throw Error(runtime.UTF8ToString(runtime._runError()));
         window.hmhTiming?.end(runtime.cpuTimes, worker);
       } catch (error) {
         return stop(error.message, true);

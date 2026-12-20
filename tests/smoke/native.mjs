@@ -7,9 +7,10 @@ import { PNG } from "pngjs";
 import { serve } from "../../tools/serve.mjs";
 import { read } from "../../tools/engine/metrics.mjs";
 
-const {server,url}=await serve({prefix:"/holdmyhand/base-check/"});
+const city=process.argv.includes("--tokyo");
+const {server,url}=await serve({prefix:"/holdmyhand/base-check/",folder:process.env.HMH_SITE});
 const {view}=read("stages"), {widths}=read("presets");
-const out="out/paris-review/evidence/native";
+const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/native"+(city?"-tokyo":"");
 mkdirSync(out,{recursive:true});
 const errors=[];
 let browser;
@@ -23,14 +24,15 @@ try {
     await page.waitForFunction("("+expr+") || window.holdMyHand?.message");
     assert.equal(await page.evaluate(()=>holdMyHand.message),undefined);
   };
-  await page.goto(url+"?scene=play&quality=balanced&hud=native&audio=0");
+  const scene=city ? "tokyo&practice=canyon" : "play";
+  await page.goto(url+"?scene="+scene+"&quality=balanced&hud=native&audio=0");
   await page.addStyleTag({content:"#quay {opacity:0}"});
   await wait("window.holdMyHand?.settled");
   const shot=async id=>PNG.sync.read(await page.screenshot({path:out+"/"+id+".png"}));
-  const home=async width=>{
+  const home=async (width,mode="menu")=>{
     await page.setViewportSize({width,height:width*view.height/view.width});
     await wait("holdMyHand.width==="+width+" && holdMyHand.settled");
-    const picture=await shot("menu-"+width);
+    const picture=await shot(mode+"-"+width);
     const {palette,layout}=read("lettering");
     const y=Math.round((layout.top+layout.meter/2)*width/view.width);
     const index=4*(y*picture.width+Math.round((layout.left+layout.indent)*width/view.width));
@@ -41,14 +43,25 @@ try {
   await home(widths.performance);
   await home(widths.balanced);
   await page.keyboard.press("Enter");
+  if(city) {
+    await wait("holdMyHand.stage==='tokyo' && holdMyHand.state==='running'");
+    assert.equal(await page.evaluate(()=>holdMyHand.count),read("hazards").tokyo.crossings.length);
+    await shot("canyon");
+  }
   await wait("holdMyHand.visible && holdMyHand.tick>0");
   await shot("crossing");
-  await page.keyboard.down("a");
+  const cue=await page.evaluate(()=>holdMyHand.cue);
+  assert(cue===0 || cue===1);
+  const key=cue===0 ? "a" : "d";
+  await page.keyboard.down(key);
   await wait("holdMyHand.positioned");
   await shot("safe");
-  await page.keyboard.up("a");
+  await page.keyboard.up(key);
+  await page.locator("#break").evaluate(el=>el.click());
+  await wait("holdMyHand.state==='paused' && holdMyHand.settled");
+  await home(widths.balanced,"paused");
   assert.deepEqual(errors,[]);
-  console.log("Native menu, two target sizes, return to scaled output and live steering passed");
+  console.log(scene,"native menu, two target sizes, return to scaled output and live steering passed");
 } finally {
   await browser?.close();
   server.close();

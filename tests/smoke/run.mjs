@@ -10,8 +10,11 @@ import { serve } from "../../tools/serve.mjs";
 
 const { values } = parseArgs({ options: { live: { type: "boolean" }, build: { type: "string", default: "web" },
   stage: { type: "string" }, scene: { type: "string", default: "run" } } });
-assert(["run", "lookdev", "play"].includes(values.scene), "unknown scene");
-const play = values.scene === "play";
+const courses = ["play", "journey", "sahara", "tokyo"];
+const course = courses.indexOf(values.scene);
+const play = course >= 0;
+assert(["run", "lookdev"].includes(values.scene) || play, "unknown scene");
+assert(course <= 0 || values.build === "windows", "Use pnpm smoke:" + values.scene + " on WebGPU");
 assert(!play || !values.live, "The live site must first enable Paris.");
 const review = values.scene === "lookdev";
 const paris = values.stage === "paris";
@@ -32,14 +35,16 @@ function windows(hand) {
     { encoding: "utf8", timeout });
   if (result.error) throw result.error;
   console.log(result.stdout);
-  save(hand ? "windows-" + (play ? "play-" : paris ? "paris-" : "") + hand : "windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
+  save(hand ? "windows-" + (play ? values.scene + "-" : paris ? "paris-" : "") + hand : "windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
   assert.equal(result.status, 0, result.stderr || "Windows autoplay stopped early");
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /D3D12 adapter=.+ tracing=false/);
   if (play) {
-    const {ticks,score}=run.paris.smoke;
-    const n=data("hazards").placements.length;
-    assert(result.stdout.includes(`Paris complete ticks=${ticks} passed=${n} hearts=${run.paris.hearts} score=${score} hand=${hand}`));
+    const {ticks,score}=course === 0 ? run.paris.smoke : data(course === 1 ? "world" : values.scene).smoke;
+    const {placements,temple,sahara,tokyo}=data("hazards");
+    const n=[temple,sahara,tokyo].slice(0,course).reduce((sum,stage)=>sum+stage.crossings.length,placements.length);
+    const name=["Paris","Journey","Sahara","Tokyo"][course];
+    assert(result.stdout.includes(`${name} complete ticks=${ticks} passed=${n} hearts=${run.paris.hearts} score=${score} hand=${hand}`));
   } else if (hand) assert(result.stdout.includes(`Performance complete hand=${hand} frames=${data("performance").frames}`));
   else assert(result.stdout.includes(`Autoplay complete ticks=${ticks} metres=${run.speed_mps * run.autoplay_seconds}`));
 }

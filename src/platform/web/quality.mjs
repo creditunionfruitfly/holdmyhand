@@ -23,7 +23,7 @@ export async function calibrate(runtime,device,seed,w,h,hz,check) {
     runtime.pending=null;
     check(runtime._parisStep(i===0?0:1/hz,0,0,w,h,0,+(i===0),+!!runtime.send,0));
     if (runtime.pending) await runtime.pending;
-    check(runtime._showTake());
+    check(runtime._showTake(0));
     const submitted=performance.now();
     await device.queue.onSubmittedWorkDone();
     if (i>=frames/2) {

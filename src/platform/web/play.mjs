@@ -89,6 +89,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
   const display = chooser(root,status,strings.renderer,prefs);
+  const screens = {ready:0,running:1,paused:2,won:3,lost:4}; // ui::Screen
   let phase = "ready", dirty = true, reset = true;
   let right = query.has("hand") ? query.get("hand") !== "left" : prefs.values.right === true;
   let pad;
@@ -291,7 +292,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       edge = tap = 0;
       if (playing()) feel.update(pad,now,c.haptics);
       const worker = runtime.pending ? await runtime.pending : undefined;
-      check(runtime._showTake());
+      check(runtime._showTake(screens[phase]));
       window.hmhTiming?.end(runtime.cpuTimes,worker);
       if (status.state === "failed") { feel.stop(); return; }
       if (!dirty) {
