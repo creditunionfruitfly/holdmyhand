@@ -94,6 +94,33 @@
       "crossings": "Flood Clock choreography. Columns are mechanism, metres from the start and lateral offset. Leave two and a half open bays after the seam. Alternate the clearances with lateral pairs and keep at least seven metres between centres, over four footsteps at the recorded cadence. See docs/references/temple.md."
     }
   },
+  "sahara": {
+    "stoneRadius": 0.65,
+    "wetDepth": 0.6,
+    "clothLow": 1.09,
+    "holdSteps": 1,
+    "releaseSteps": 2,
+    "crossings": [
+      ["tumble", 217.5, -0.65],
+      ["squall", 226, 0],
+      ["silt", 234, 0],
+      ["tumble", 242.5, 0.65],
+      ["silt", 251, 0],
+      ["tumble", 260, -0.65],
+      ["tumble", 268, 0.65],
+      ["squall", 276.5, 0],
+      ["silt", 285, 0],
+      ["tumble", 293, -0.65]
+    ],
+    "_source": {
+      "stoneRadius": "Tumble stones turn inside a one-link diameter, using the temple clearance envelope and the same pair of opposing lanes.",
+      "wetDepth": "Depth of the yielding band along the track in metres. Inherit the tested airborne clearance window of the broken floor in the temple.",
+      "clothLow": "Lowest seam of the wind-torn sail in metres. Use the slide clearance recorded in run.json.",
+      "holdSteps": "Original recovery timing in the Salt Road dossier. One planted step held in the wet band, using the measured pace of the run.",
+      "releaseSteps": "Ease back to speed over one left-right stride. Use both feet of the same measured gait.",
+      "crossings": "The Salt Road. Kind, metres, offset in metres. Leave two and a half bays before the first stone after the dissolve. Space gates by at least eight metres so even the slow recovery from a missed jump ends clear of the next contact."
+    }
+  },
   "placements": [
     ["barrel", 145, 0.475, "left"],
     ["piano", 193, 0.91, "left"],

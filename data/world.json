@@ -1,5 +1,5 @@
 {
-  "stages": ["paris", "temple"],
+  "stages": ["paris", "temple", "sahara"],
   "join": [8, 10],
   "chambers": [8, 12, 16, 20],
   "bays": 2,
@@ -34,7 +34,7 @@
     }
   },
   "_source": {
-    "stages": "README Stages, the first two entries in Journey.",
+    "stages": "README Stages, the first three entries in Journey.",
     "join": "ADR 0006. Sweep over two ten-metre chunks. Start at the last whole chunk line of the 81.15 m Paris run, clear of the final piano.",
     "chambers": "Entry and end chunk boundaries for the lock, gallery and dial in docs/references/temple.md.",
     "bays": "Two piers per chunk, see the five-metre module in the dossier.",
