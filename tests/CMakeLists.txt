@@ -32,6 +32,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME rigid-track COMMAND track-tests)
 
+add_executable(reach-tests sim/reach.cpp)
+target_link_libraries(reach-tests PRIVATE performance simulation)
+if(EMSCRIPTEN)
+    target_link_options(reach-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME paired-reach COMMAND reach-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(clasp-tests sim/clasp.cpp)
 target_link_libraries(clasp-tests PRIVATE performance)
 if(EMSCRIPTEN)
