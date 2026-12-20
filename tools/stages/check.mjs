@@ -5,7 +5,7 @@ import { inspect } from "./library.mjs";
 import { checkFolder } from "../provenance/check.mjs";
 
 const read = file => JSON.parse(readFileSync("data/" + file + ".json"));
-const { set, textures, materials } = read("paris");
+const { set, textures, materials, bookstalls } = read("paris");
 const { course, frames } = read("performance");
 const { hz } = read("run");
 const { link_m: link } = read("tether");
@@ -42,6 +42,47 @@ export function layout(events) {
 }
 
 // Inspect the SCENE001 envelope without allocating a second copy of its geometry.
+// Edges of a textured triangle must stay on the same print or spine.
+// Check every instance. The same UV data may have multiple placements.
+function checkBooks(bytes, material, draws, count, mesh, vertices, indices) {
+  const { columns, rows, spines, stalls, volumes, gutter } = bookstalls;
+  const side = textures.kitSide, width = side / columns, split = side-width;
+  const used = new Set();
+  const books = new Map();
+  function tile(index) {
+    assert(index < vertices);
+    const uv = mesh + 64*index + 24;
+    const x = bytes.readFloatLE(uv)*side, y = bytes.readFloatLE(uv+4)*side;
+    const binding = y >= split;
+    const w = binding ? side/spines : width;
+    const h = binding ? width : split/rows;
+    const g = gutter[Number(binding)];
+    const u = x % w, v = (binding ? y-split : y) % h;
+    assert(x < side && y < side && u>=g && v>=g && w-u>=g && h-v>=g, "bookstall gutter");
+    const row = Math.floor(y/h);
+    const id = (binding ? columns*rows : row*columns) + Math.floor(x/w);
+    used.add(id);
+    return id;
+  }
+  for (let i=0; i<count; ++i) {
+    const d = draws + 40*i;
+    if (bytes.readUInt32LE(d+4) !== material) continue;
+    const node = bytes.readUInt32LE(d);
+    const first = bytes.readUInt32LE(d+8), size = bytes.readUInt32LE(d+12);
+    assert(first+size<=indices && size%3===0);
+    const at = j => tile(bytes.readUInt32LE(mesh+64*vertices+4*(first+j)));
+    for (let j=0; j<size; j+=3) {
+      const id = at(j);
+      assert(at(j+1)===id && at(j+2)===id, "crossed print boundary");
+      if (id>=columns*rows) books.set(node,(books.get(node) ?? 0)+1);
+    }
+  }
+  assert.equal(used.size, columns*rows+spines, "missing bookstall artwork");
+  assert.equal(books.size, stalls, "missing bookstall");
+  for (const faces of books.values())
+    assert.equal(faces, volumes * 3 * 2, "each spine has a centre and two bevels");
+}
+
 // The native loader owns triangle, index, UV and transform validation.
 export function checkPack(bytes, events = placements) {
   assert.equal(bytes.toString("ascii", 0, 8), "SCENE001", "fetch assets/stages with Git LFS");
@@ -67,26 +108,34 @@ export function checkPack(bytes, events = placements) {
     }
   }
   assert(!expected.size, "missing hazards or suspension cables");
-  take(draws * 40);
+  const records = take(draws * 40);
   const names = new Set();
+  let editions = -1, printed = -1;
   for (let i = 0; i < surfaces; ++i) {
     const key = name();
     assert(!names.has(key));
     names.add(key);
     const at = take(64);
+    if (key === "Impressions") {
+      printed = i;
+      editions = bytes.readInt32LE(at + 44);
+      assert(editions >= 0 && editions < images, "unbound bookstall prints");
+    }
     if (key === "Canopy") {
       assert(bytes.readFloatLE(at + 40) > 0 && bytes.readInt32LE(at + 44) >= 0, "missing leaf mask");
       assert.equal(bytes.readInt32LE(at + 60), 1, "one-sided foliage");
     }
   }
-  for (const key of ["Setts", "La Seine", "Heavens", "Canopy", "Lutetian stone"]) assert(names.has(key));
-  take(vertices * 64 + indices * 4);
-  const missing = new Set(["Foliage", "Sky radiance"]);
+  for (const key of ["Setts", "La Seine", "Heavens", "Canopy", "Lutetian stone", "Impressions"]) assert(names.has(key));
+  const mesh = take(vertices * 64 + indices * 4);
+  checkBooks(bytes, printed, records, draws, mesh, vertices, indices);
+  const missing = new Set(["Foliage", "Editions-Diffuse", "Sky radiance"]);
   for (const { id, maps, tile } of materials) if (tile)
     for (const [kind] of maps) missing.add(id + "-" + kind);
   for (let i = 0; i < images; ++i) {
     const key = name();
     assert(missing.delete(key), "unexpected texture " + key);
+    if (i === editions) assert.equal(key, "Editions-Diffuse", "wrong bookstall texture");
     const sky = key === "Sky radiance";
     const colour = key === "Foliage" || key.endsWith("-Diffuse");
     const close = key === "Foliage" || key.startsWith("cobblestone_pavement-");

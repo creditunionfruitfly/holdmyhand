@@ -4,6 +4,8 @@ source: >-
   data/paris.json and data/hazards.json. See docs/references/paris.md.
   Open keyboard, folded music rack, inlaid panels, contrasting cask staves
   and riveted girder webs modeled in the same library.
+  Seven bookstalls with picture mounts, hardbacks, curved cloth spines
+  and recessed paper blocks. The Impressions UVs use editions.png.
   The library holds the meshes and UV layout without external files.
 tool: Blender 5.3.1
 date: "2026-12-20"

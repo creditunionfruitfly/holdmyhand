@@ -100,6 +100,7 @@
     "white_sandstone_blocks_02-Diffuse": [0.463362, 0.385697, 0.293583],
     "yellow_plaster_02-Diffuse": [0.136894, 0.097898, 0.057461],
     "Foliage": [0.238537, 0.277006, 0.053591],
-    "_source": "Area averages of the source texels in the nine diffuse tiles listed in paris.json and art/stages/paris/canopy.png. Decode sRGB to linear per channel before summing. Use pixels above half opacity for foliage. Measured from uncompressed pixels in Blender 5.3.1."
+    "Editions-Diffuse": [0.536632, 0.394796, 0.242428],
+    "_source": "Area averages of the source texels in the nine diffuse tiles listed in paris.json and art/stages/paris/canopy.png. Decode sRGB to linear per channel before summing. Use pixels above half opacity for foliage. Measured from uncompressed pixels in Blender 5.3.1. Editions-Diffuse is the same linear mean of all 1024 squared opaque texels in art/stages/paris/editions.png, measured at rasterization."
   }
 }

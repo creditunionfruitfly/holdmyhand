@@ -1,6 +1,6 @@
 source: >-
   Static path-traced daylight for assets/stages/paris.pack. Uses the original
-  art/stages/paris/canopy.png mask, the CC0 materials and sky in CREDITS.md,
+  art/stages/paris/canopy.png mask and editions.png palette, the CC0 materials and sky in CREDITS.md,
   surveyed albedos in data/daylight.json and the field in data/gi.json.
   Includes pavement visibility, filtered diffuse sky, bridge radiance and
   the projected solar disc from the same stage and linear sky. The paving

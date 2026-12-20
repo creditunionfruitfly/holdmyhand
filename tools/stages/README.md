@@ -19,4 +19,6 @@ node tools/stages/compile.mjs
 pnpm stages:check
 ```
 
+The seven bookstalls share a sheet of original prints and bindings. Edit `art/stages/paris/editions.svg` and rasterize it to the adjacent opaque sRGB PNG at native size. The SVG contains the lettering as paths. The player uses only the compiled `Editions-Diffuse` mip chain. Keep UVs inside the gutters in `data/paris.json`. A moved edge or a missing binding fails `pnpm stages:check`. Recalculate the mean linear RGB in `data/daylight.json` after changing the palette and run `pnpm bake --stage 1` after changing static geometry.
+
 The pack includes sRGB albedo, linear normals and material channels, a cutout canopy and a half-float sky. The radiance scale lives in [paris.json](../../data/paris.json). Every image contains its full mip chain. Only the player pack belongs in the distribution.
