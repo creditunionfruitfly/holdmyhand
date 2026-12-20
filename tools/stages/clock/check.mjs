@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 
 const read = file=>JSON.parse(readFileSync("data/"+file+".json"));
-const {squares,palette,mean,mechanism,kit} = read("temple");
+const {squares,palette,mean,mechanism,kit,garden} = read("temple");
 const {temple} = read("hazards");
 const {settsWidth} = read("gi").quay;
 const {chunk_m:chunk} = read("stages");
@@ -61,18 +61,30 @@ export function checkTemple(data, events=temple.crossings) {
       usage.add(image);
     }
   }
-  const road=[];
+  const road=[],falls=new Set();
+  const [across,steps]=garden.sprayMesh;
+  const drop=garden.drop-read("paris").set.water;
+  assert(drop*(1+garden.split)/(4*steps*steps)<kit.joint,"visible chord across the lip");
   for(let j=0;j<draws;j++) {
     const off=table+40*j;
     const [node,mat,first,count]=[0,1,2,3].map(k=>data.readUInt32LE(off+4*k));
     assert(node<nodes && mat<surfaces && count && !(count%3) && first+count<=i,"invalid draw");
     const {key,p}=points[node];
+    if(labels[mat]==="Clock Spill"){
+      assert(key.startsWith("Fall-") || key.startsWith("Behind-"));
+      assert.equal(count,6*across*steps*garden.springs*(1+garden.trickle),"missing rivulet");
+      near(f(off+20),0);
+      near(f(off+32),drop);
+      falls.add(key);
+    }
     if(key.startsWith("Path-") && labels[mat]==="Clock Dolmen"){
       near(f(off+16),-settsWidth/2);
       near(f(off+28),settsWidth/2);
       road.push([-p[2]-f(off+36),-p[2]-f(off+24)]);
     }
   }
+  const curtains=[...seen].filter(k=>k.startsWith("Fall-") || k.startsWith("Behind-"));
+  assert(curtains.length>2*garden.banks && curtains.every(k=>falls.has(k)),"no spillway");
   road.sort(([a],[b])=>a-b);
   assert(road.length && road[0][0]<=join[0]*chunk && road.at(-1)[1]>=finish*chunk);
   const breaks=events.filter(([type])=>type==="floor");
@@ -96,7 +108,7 @@ export function checkTemple(data, events=temple.crossings) {
     for(let w=side;w>=1;w/=2) take(Math.ceil(w/4)**2*16);
   }
   assert.equal(pos,data.length);
-  return {nodes,draws,surfaces,images,crossings:events.length,breaks:hole};
+  return {nodes,draws,surfaces,images,falls:falls.size,crossings:events.length,breaks:hole};
 }
 
 if(import.meta.main) console.log("Cursed Temple",checkTemple(readFileSync("assets/stages/temple.pack")));
