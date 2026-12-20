@@ -98,7 +98,7 @@ if (new Set(programs).size !== programs.length || programs.length > 255 ||
 writeFileSync(`${out}/programs.hpp`,
   `#pragma once\nnamespace hmh { enum class Program { ${programs.join(", ")} }; }\n`);
 const shader = programs.map((name, i) => `static const uint SURFACE_${name} = ${i};`);
-for (const [key, value] of Object.entries(finish)) {
+for (const [key, value] of Object.entries({ ...finish, ...read("daylight").grade })) {
   if (key === "_source") continue;
   const values = [value].flat();
   if (!/^[A-Za-z]\w*$/.test(key) || !values.every(Number.isFinite)) throw Error(key);
