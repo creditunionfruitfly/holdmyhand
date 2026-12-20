@@ -15,10 +15,12 @@ const app=spawn("./HoldMyHand.app/Contents/MacOS/HoldMyHand",["--serve-only"],{c
 const exit=once(app,"exit");
 let browser;
 try {
-  const url=await Promise.race([
+  const entry=await Promise.race([
     once(app.stdout,"data").then(([chunk])=>chunk.toString().trim()),
     exit.then(()=>{throw Error("preview could not listen");})
   ]);
+  const url=new URL(".",entry).href;
+  assert.equal(entry,url+"?scene=journey");
   assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/holdmyhand\/$/);
   for(const name of ["preview.json","AGENTS.md","%2e%2e/preview.json","src/platform/web/boot.mjs","timing.mjs"])
     assert.equal((await fetch(url+name)).status,404);
@@ -34,7 +36,7 @@ try {
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error") errors.push(m.text());});
   page.on("request",r=>{if(!r.url().startsWith(url))errors.push(r.url());});
-  await page.goto(url+"?scene=play");
+  await page.goto(entry);
   const wait=async expr=>{
     await page.waitForFunction("window.holdMyHand?.message || ("+expr+")");
     const s=await page.evaluate(()=>holdMyHand);
@@ -44,6 +46,9 @@ try {
   const ready=await wait("window.holdMyHand?.settled");
   console.log(version.commit,hardware(ready.capabilities),ready.quality,ready.width,ready.height);
   assert.equal(ready.state,"ready");
+  assert.equal(ready.journey,true);
+  assert.equal(await page.locator("#change-route").getAttribute("href"),url+"?scene=play");
+  assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").journey.begin.toLowerCase()));
   await page.screenshot({path:output+"/home.png"});
   await page.keyboard.press("m");
   await wait("holdMyHand.hand==='right' && holdMyHand.settled");
