@@ -8,5 +8,63 @@
   "runtime": "The player could not load. Check your connection and reload the page.",
   "lost": "The graphics device was lost. Reload the page. ",
   "seed": "Use a whole-number seed from 0 to 4294967295.",
+  "player": {
+    "brand": "Hold My Hand",
+    "edition": "Chaos Run",
+    "studio": "Studio",
+    "title": "Playback settings",
+    "hide": "Hide controls",
+    "sound": "Play with sound",
+    "on": "Sound on",
+    "load": "Loading sound",
+    "retry": "Audio unavailable. Try again.",
+    "play": "Play",
+    "pause": "Pause",
+    "replay": "Replay",
+    "place": "Frame",
+    "camera": "Camera",
+    "angles": [
+      "Your eyes",
+      "Front",
+      "Side",
+      "Behind Her",
+      "Her face",
+      "Joined hands",
+      "Palms",
+      "Three-quarter"
+    ],
+    "hand": "Your hand",
+    "sides": [
+      "Left",
+      "Right"
+    ],
+    "light": "Light",
+    "lights": [
+      "Soft",
+      "Low sun",
+      "Rim"
+    ],
+    "music": "Music",
+    "effects": "Effects",
+    "voice": "Voice",
+    "tempo": "Tempo",
+    "keys": "Space to play   ·   M to swap hands   ·   H to hide",
+    "mark": "Moment",
+    "moments": [
+      "Start",
+      "Stride",
+      "Shock",
+      "Panic",
+      "Jump",
+      "Slide",
+      "Exhilaration",
+      "Amusement"
+    ],
+    "_source": "Original English controls for the performance review. Order follows the camera, hand and light enums and performance.json markers.",
+    "clean": "Click the scene to show controls",
+    "label": "Performance review",
+    "frames": "Timeline",
+    "film": "Her in motion"
+  },
   "_source": "README Day 1: Foundation and Getting started. Original English interface copy. Owner direction for P3. Only Her appears in game copy."
 }

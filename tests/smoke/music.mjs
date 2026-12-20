@@ -70,6 +70,30 @@ try {
   }
   assert.equal(prints.length,report.files);
   assert(prints.every(path => path.startsWith(url+"assets/audio/")));
+  if (!software) {
+    // The clean view can be toggled even while the camera is pinned.
+    if (await page.isHidden("#settings")) await page.keyboard.press("h");
+    await page.click("#settings");
+    await page.locator("#mixer select").nth(1).selectOption({index:1});
+    await page.locator("#mixer input").first().fill("0.5");
+    await page.click("#settings");
+    await page.click("#listen");
+    await page.waitForFunction(() => holdMyHand.audio === "enabled" && holdMyHand.tick > 0);
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => holdMyHand.state === "paused");
+    assert.equal(await page.evaluate(() => holdMyHand.hand), "right");
+    await page.keyboard.press("F6");
+    await page.waitForFunction(t => holdMyHand.tick === t,report.slide);
+    await page.click("#clean");
+    assert(await page.isHidden("#transport"));
+    await page.keyboard.press("h");
+    await page.click("#listen");
+    await page.waitForFunction(() => holdMyHand.audio === "off");
+    await page.emulateMedia({ reducedMotion:"reduce" });
+    await page.goto(url + "?scene=lookdev");
+    await page.waitForFunction(() => window.holdMyHand?.state === "paused");
+    assert(await page.isHidden("#listen"));
+  }
   assert.deepEqual(errors,[]);
   console.log(report);
 } finally {

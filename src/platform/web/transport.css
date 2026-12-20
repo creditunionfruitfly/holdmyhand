@@ -1,0 +1,96 @@
+#performance {
+  --gold: #ffcf82;
+  --ink: #1c1c1d;
+  --pad: clamp(16px, 3.2vw, 52px);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  color: #fff7e8;
+  accent-color: var(--gold);
+}
+#performance :is(header,footer) {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 22px);
+  padding-inline: var(--pad);
+}
+#performance header {
+  top: 0;
+  padding-block: max(env(safe-area-inset-top), 3.5vh) 5vh;
+  background: linear-gradient(#101219ac, transparent);
+}
+#performance footer {
+  bottom: 0;
+  padding-block: 5vh max(env(safe-area-inset-bottom), 3.1vh);
+  background: linear-gradient(transparent,#0a0f17cd);
+}
+#performance :is(button,aside,input,select) { pointer-events: auto }
+#performance button, #mixer, #message { background: #161b22e8; color: inherit; border: 1px solid #fff3 }
+#performance button {
+  display: grid;
+  place-content: center;
+  padding: 0;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+#performance svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; color: inherit }
+#performance .title { margin-right: auto; text-shadow: 0 2px 8px #151819a8 }
+#performance i { display: block; font: italic 500 clamp(26px,3.1vw,51px)/1 Georgia,serif; letter-spacing: -.045em }
+#performance b { display: block; margin: 8px 0 0 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .24em }
+#performance em { font-weight: 400; color: var(--gold); padding: 0 .4em }
+#performance #listen { display: flex; align-items: center; gap: 9px; padding-inline: 16px; width: auto; border-radius: 50px; font-size: 13px }
+#performance #listen[aria-pressed=false], #performance #transport { color: var(--ink); background: var(--gold) }
+#performance #listen[aria-pressed=true] svg { color: var(--gold) }
+#performance #listen:disabled { cursor: wait }
+#performance #transport { width: 46px; height: 46px }
+#transport svg { fill: currentColor }
+#performance #clean { border: none; background: transparent; box-shadow: none; width: 26px }
+#performance #clean:hover { color: var(--gold) }
+#performance time { font: 600 14px/1 ui-monospace, monospace; font-variant-numeric: tabular-nums }
+#performance select { border: 0; padding: 8px 4px; font: inherit; background: transparent; color: inherit; cursor: pointer }
+#performance option { background: var(--ink) }
+#strip { position: relative; display: flex; flex: 1; min-width: 0 }
+#strip span { position: absolute; top: calc(50% - 3px); width: 2px; height: 6px; background: ivory; border-radius: 2px }
+#timeline {
+  appearance: none; margin: 0; height: 36px; width: 100%; cursor: pointer;
+  background: linear-gradient(to right,var(--gold) var(--progress), #fff6 var(--progress)) center / 100% 3px no-repeat;
+}
+#timeline::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--gold) }
+#mixer, #message {
+  position: absolute;
+  top: max(110px, 14vh);
+  right: var(--pad);
+  width: min(310px,100% - 2 * var(--pad));
+  max-height: 65%;
+  overflow: auto;
+  border-radius: 18px;
+  padding: 14px 23px;
+  box-shadow: 0 12px 40px #0d173435;
+}
+#mixer label { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #fff2; min-height: 44px }
+#mixer select { color: var(--gold); text-align: right }
+#mixer input { margin: 0; width: 56%; height: 35px; cursor: pointer }
+#mixer small { display: block; margin: 13px 0 4px; font-size: 11px; text-align: center; font-weight: 450; color: #e3e0d9 }
+@media(max-width:620px) {
+  #performance b { font-size: 9px; letter-spacing: .16em }
+  #performance #listen { padding: 0; width: 42px }
+  #performance #listen span, #moment { display: none }
+  #performance { --pad: 14px }
+  #performance time { font-size: 12px }
+  #performance footer { padding-bottom: max(6px, env(safe-area-inset-bottom)) }
+}
+@media(max-height:520px) {
+  #performance i { font-size: 25px }
+  #performance b { display: none }
+  #performance #transport { width: 38px; height: 38px }
+  #performance footer { padding-bottom: max(4px, env(safe-area-inset-bottom)) }
+  #strip { transform: translateY(7px) }
+  #mixer label { min-height: 36px }
+  #mixer small { display: none }
+  #mixer { padding-block: 6px; top: 66px; max-height: calc(100% - 148px) }
+}

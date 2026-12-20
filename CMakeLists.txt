@@ -94,7 +94,7 @@ if(HMH_PLAYER)
         set_target_properties(holdmyhand PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${player}" SUFFIX ".js")
         target_link_options(holdmyhand PRIVATE -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web
             -sNO_EXIT_RUNTIME=1 --no-entry -sEXPORTED_RUNTIME_METHODS=UTF8ToString,FS)
-        foreach(asset index.html boot.mjs review.mjs sound.mjs)
+        foreach(asset index.html boot.mjs review.mjs sound.mjs transport.mjs transport.css)
             configure_file(src/platform/web/${asset} "${player}/${asset}" COPYONLY)
         endforeach()
         configure_file("${generated}/arrangement.mjs" "${player}/arrangement.mjs" COPYONLY)
