@@ -368,7 +368,11 @@ function journeyConfig() {
   }
   header.push("}};");
   constants("double",{start,end,last,finishFrame:frameAt(last),bay:chunk_m/bays,...sizes});
-  const {kit,mechanism} = read("temple");
+  const {kit,mechanism,garden} = read("temple");
+  if (!(chambers.length===4 && Number.isInteger(garden.banks) && garden.banks>1))
+    throw Error("Invalid spillway rhythm");
+  constants("double",{galleryBegin:chambers[1]*chunk_m,galleryEnd:chambers[2]*chunk_m});
+  constants("unsigned",{banks:garden.banks});
   if (!(mechanism.flights>0 && mechanism.flights<32 && mechanism.flights%2===1))
     throw Error("The centre bolt must have a socket");
   constants("unsigned",{flights:mechanism.flights,teeth:mechanism.teeth});

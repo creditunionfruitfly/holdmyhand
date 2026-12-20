@@ -68,7 +68,8 @@ public:
     // Workers own disjoint ranges and retain velocity between messages.
     void partition(unsigned id, unsigned count);
     std::span<const Strand> apply(const Motion&);
-    void step(const rig::Performer& her, double rightMetres, double forwardMetres);
+    void step(const rig::Performer& her, double rightMetres, double forwardMetres,
+              glm::vec3 air = {});
     void sample(const rig::Performer& her, float alpha);
     void load(const std::filesystem::path& path);
     // An isolated renderer receives the solved points, including any

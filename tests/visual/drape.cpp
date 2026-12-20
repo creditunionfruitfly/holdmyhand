@@ -1,4 +1,5 @@
 #include "hair/guides.hpp"
+#include "hair/air.hpp"
 #include "rig/hold.hpp"
 #include "../sim/journey.hpp"
 #include "render/gi/bvh.hpp"
@@ -79,26 +80,39 @@ gi::Bvh surfaces(const engine::render::Scene& scene, const rig::Performance& tak
         if (!present[i]) throw std::runtime_error("Missing animated surface " + std::string(names[i]));
     return gi::Bvh(std::move(triangles));
 }
-void live(engine::render::Scene& scene, rig::Performance& take, const std::filesystem::path& source, bool all) {
+void live(engine::render::Scene& scene, rig::Performance& take, const std::filesystem::path& source,
+          bool all, bool through, bool precision) {
     unsigned count{};
     for (bool right : {false,true}) {
-        run::Race race;
+        run::Race race(config::seed,through);
+        bool west{}, east{};
         hair::Guides groom(source);
         rig::follow(take,run::Pose(race,0),right);
         groom.begin(take.her);
         while (race.now.finish == run::Finish::live) {
-            race.step(journey::precision(race));
+            race.step(precision ? journey::precision(race) : journey::clean(race));
             const auto& a = race.before;
             const auto& b = race.now;
             const run::Pose pose(race,1);
             const auto hold = rig::follow(take,pose,right);
+            const auto metres = rig::course(b.course).metres;
+            const auto air = through ? hair::draft(metres) : glm::vec3{};
             groom.step(take.her,b.tether.her.x-a.tether.her.x,
-                       rig::course(b.course).metres-rig::course(a.course).metres);
+                       metres-rig::course(a.course).metres,air);
+            const auto z = metres + config::link;
+            const auto previous = rig::course(a.course).metres + config::link;
+            const auto centre = temple::bay*(std::floor(z/temple::bay)+.5);
+            const bool crest = air.x != 0 && previous < centre && z >= centre;
+            if (air.x != 0 && (z <= temple::start || air.y >= 0 ||
+                (z >= temple::galleryBegin && z < temple::galleryEnd)))
+                throw std::runtime_error("Unexpected flow in the gallery or Paris");
+            west |= crest && air.x > 0;
+            east |= crest && air.x < 0;
             // Cover the two live turn boundaries at the ear in CI. The
             // longer test sweeps each tick and its preceding half-step.
             const auto near = [](double x, double y) { return std::abs(x-y) < run::rules::beat; };
             const auto& turn = run::rules::turns[unsigned(run::Reaction::exhilaration)];
-            if (!all && !(pose.reaction == run::Reaction::exhilaration &&
+            if (!all && !crest && !(pose.reaction == run::Reaction::exhilaration &&
                           (near(pose.face.frame,turn.first) || near(pose.face.frame,turn.last)))) continue;
             for (float alpha : {1.f,.5f}) {
                 const auto sub = alpha == 1 ? hold : rig::follow(take,run::Pose(race,alpha),right);
@@ -114,6 +128,8 @@ void live(engine::render::Scene& scene, rig::Performance& take, const std::files
                 ++count;
             }
         }
+        if (through && (!west || !east || race.now.finish != run::Finish::won))
+            throw std::runtime_error("Missed spillway or incomplete course");
     }
     if (!count) throw std::runtime_error("No live hair trace");
     std::cout << count << " paired poses clear\n";
@@ -123,15 +139,16 @@ void live(engine::render::Scene& scene, rig::Performance& take, const std::files
 int main(int argc, char** argv) try {
     using namespace hmh::config;
     const bool full = argc == 3 && std::string_view(argv[2]) == "--full";
-    const bool playing = argc == 3 && (std::string_view(argv[2]) == "--live" ||
-                                        std::string_view(argv[2]) == "--live-full");
+    const auto mode = argc == 3 ? std::string_view(argv[2]) : std::string_view{};
+    const bool through = mode == "--journey" || mode == "--journey-full" || mode == "--journey-brush-full";
+    const bool playing = through || mode == "--live" || mode == "--live-full";
     if (argc != 2 && !full && !playing) return 2;
     engine::render::Scene scene;
     const std::filesystem::path folder(argv[1]);
     rig::Performance take(scene, folder);
     const auto source = folder / "her.hair.bin";
     if (playing) {
-        live(scene,take,source,std::string_view(argv[2]) == "--live-full");
+        live(scene,take,source,mode.ends_with("-full"),through,!through || mode == "--journey-brush-full");
         return 0;
     }
     hair::Guides clip(source), guides(source, 1);
