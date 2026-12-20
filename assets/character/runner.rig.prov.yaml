@@ -1,6 +1,7 @@
 source: >-
   art/character/rig/performance.blend, first-person arms, hands and fitted sleeves
-  sewn to the rolled cuffs.
+  sewn to the rolled cuffs. Raised thread follows the pressed folds.
+  The Blender export mask omits only skin beneath the shirt.
   Forearm detail synthesized from the original hand pigment and projected fine hair.
   Original synthetic design and movements. CC0 base mesh data as credited in NOTICES.md.
 tool: Blender 5.3.1, tools/character/dermis.mjs, Basis Universal 1.60, RaySynapse 059f0b5

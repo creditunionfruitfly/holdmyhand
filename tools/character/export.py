@@ -25,6 +25,16 @@ def load():
     return scene
 
 
+def cuff_mask(body):
+    """Keep the complete arm editable. Cull only skin covered throughout both takes."""
+    key = "Concealed skin"
+    mask = body.modifiers[key]
+    assert (mask.type == "MASK" and mask.vertex_group == "UnderSleeve"
+            and mask.invert_vertex_group and body.modifiers[0] == mask)
+    bpy.context.view_layer.objects.active = body
+    assert "FINISHED" in bpy.ops.object.modifier_apply(modifier=key)
+
+
 def triangulate(body):
     # The glTF exporter needs triangles for tangent generation on the garment n-gons.
     mesh = body.data
@@ -81,6 +91,7 @@ def export(scene, actor):
 if __name__ == "__main__":
     source = load()
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    cuff_mask(source.objects["Runner • body"])
     for name in ("Her", "Runner"):
         hand_masks(source.objects[name + " • body"], name)
         if "--masks-only" not in sys.argv:

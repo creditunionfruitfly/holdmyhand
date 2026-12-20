@@ -112,6 +112,62 @@ export function inspect(actor, bytes, onGeometry) {
     assert(draw, "missing fitted surface");
     for (let i = 0; i < draw.size; ++i) fn(bytes.readUInt32LE(elements + 4 * (draw.first + i)));
   }
+  function stitches(draw) {
+    // The needle enters the cloth at a shared position. Separate ends
+    // keep the two normals because each arch bends in its own direction.
+    const links = new Map(), at = new Map(), coord = new Map();
+    let tri = [];
+    eachVertex(draw, i => {
+      if (!links.has(i)) {
+        const p = [0, 4, 8].map(k => bytes.readFloatLE(geometry + 64*i + k));
+        links.set(i, new Set());
+        coord.set(i, p);
+        const key = p.join();
+        at.set(key, (at.get(key) ?? 0) + 1);
+      }
+      tri.push(i);
+      if (tri.length === 3) {
+        for (const a of tri) for (const b of tri) if (a !== b) links.get(a).add(b);
+        tri = [];
+      }
+    });
+    const seam = new Map(), [min, max] = perf.topstitch.pitch_m;
+    while (links.size) {
+      const stack = [links.keys().next().value], holes = [];
+      let count = 0;
+      while (stack.length) {
+        const i = stack.pop();
+        if (!links.has(i)) continue;
+        stack.push(...links.get(i));
+        links.delete(i);
+        const p = coord.get(i);
+        if (at.get(p.join()) === 2) holes.push(p);
+        ++count;
+      }
+      assert(count === 6 && holes.length === 2, "split cuff stitch");
+      const [a, b] = holes, gap = Math.hypot(...a.map((x, k) => x-b[k]));
+      assert(gap >= min && gap <= max, "cuff stitch pitch");
+      for (const [x, y] of [[a.join(), b.join()], [b.join(), a.join()]]) {
+        if (!seam.has(x)) seam.set(x, new Set());
+        seam.get(x).add(y);
+      }
+    }
+    const rows = [];
+    while (seam.size) {
+      let count = 0, next = seam.keys().next().value;
+      const first = next;
+      do {
+        const adjacent = seam.get(next);
+        assert.equal(adjacent?.size, 2, "open cuff stitching");
+        seam.delete(next);
+        next = [...adjacent].find(key => seam.has(key)) ?? first;
+        ++count;
+      } while (next !== first);
+      rows.push(count);
+    }
+    assert.deepEqual(rows.sort((a, b) => a-b), perf.topstitch.rows, "cuff stitch rows");
+  }
+
   // At a material boundary the exporter duplicates vertices. The two
   // copies must deform identically under every clip and facial shape.
   function seam(label, a, b, count) {
@@ -176,10 +232,20 @@ export function inspect(actor, bytes, onGeometry) {
       eachVertex(part, i => facial.add(i));
     for (const i of moved) assert(facial.has(i), "morph on body");
   } else {
-    for (const suffix of ["", ".001"]) {
+    for (const [side, suffix] of [["l", ""], ["r", ".001"]]) {
+      const [, , elbow, wrist] = model.find(([name]) => name === "lowerarm_" + side);
+      const axis = wrist.map((x, k) => x-elbow[k]);
+      const reach = Math.hypot(...axis);
+      const [skin] = byName("forearm-" + side);
+      eachVertex(skin, i => {
+        const z = axis.reduce((sum, d, k) =>
+          sum + d * (bytes.readFloatLE(geometry + 64*i + 4*k) - elbow[k]), 0) / reach;
+        assert(z >= perf.topstitch.mask_m, "unmasked upper arm");
+      });
       const [body] = byName("Runner • indigo" + suffix);
       const [fold] = byName("Runner • chambray" + suffix);
       seam("cuff", body, fold, perf.cuff_vertices);
+      stitches(byName("Runner • twill" + suffix)[0]);
     }
   }
   if (onGeometry) onGeometry({ actor, vertices, draws, surfaces, geometry, elements, bytes });

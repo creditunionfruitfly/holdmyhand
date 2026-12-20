@@ -26,6 +26,20 @@ The runner's two indigo sleeves share their last edge with the inside of the lig
 The take uses the four reactions and blinks. The remaining facial shapes, including the 15 speech channels, are available for separate animation. No dialogue track is included.
 
 
+## Rolled sleeves
+
+Keep the runner's complete arms in the Blender library. On **Runner • body**, the first modifier uses the **UnderSleeve** group to hide skin beneath the indigo panels. Its boundary sits 28 mm down the forearm from the elbow in the rest pose. Apply that mask only to the export copy. An edited wrist must stay clear of it through the entire take.
+
+The pressed return is part of the chambray surface. Each cuff has two rows of thread at [18 stitches per inch](https://propercloth.com/reference/high-quality-dress-shirt/). The thread width follows the 0.24 mm yarn height in [portrait.json](../../data/portrait.json). Each six-point arch meets its neighbours at a needle entry with separate normals. `pnpm character:check` follows both closed rows on each arm and checks the measured spacing in [performance.json](../../data/performance.json).
+
+To check changes to the fit, run the following in Blender. Omit `-- --all` to check only markers and the last pose.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P tools/character/cuffs.py -- --all
+```
+
+The check applies the same mask and triangulation as the exporter. It tests the sleeve and cuff on both arms in both takes, including the free arm at peak elbow flexion. Only the inside return may touch the skin. The check uses the two fabric surfaces and leaves the overlapping threads out of the collision mesh.
+
 ## Hand material masks
 
 The source bodies have two point attributes. `NailPlate` separates keratin and cuticle from skin. `Volar` distinguishes the palm from the back of each hand. Export writes their rest positions in glTF axes to the build folder. Compilation maps the values to the matching split vertices and checks every hand. To rebuild only the masks against the current rigs, run

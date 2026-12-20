@@ -39,6 +39,39 @@ test("the rolled cuff and its sleeve stay sewn across the draw boundary", () => 
   });
 });
 
+test("exclude skin covered by the rolled sleeve", () => {
+  const bytes = readFileSync("assets/character/runner.rig");
+  inspect("runner", bytes, ({ geometry, draws, surfaces, elements }) => {
+    const d = draws.find(x => surfaces[x.material].name === "forearm-r");
+    const p = geometry + 64 * bytes.readUInt32LE(elements + 4*d.first);
+    const { runner } = JSON.parse(readFileSync("art/character/rig/skeleton.json"));
+    const [, , elbow] = runner.find(([name]) => name === "lowerarm_r");
+    elbow.forEach((x,k) => bytes.writeFloatLE(x, p+4*k));
+    assert.throws(() => inspect("runner", bytes), /unmasked upper arm/);
+  });
+});
+
+test("catch an unpicked cuff stitch on either arm", () => {
+  for (const suffix of ["", ".001"]) {
+    const bytes = readFileSync("assets/character/runner.rig");
+    inspect("runner", bytes, ({ geometry, draws, surfaces, elements }) => {
+      const d = draws.find(x => surfaces[x.material].name === "Runner • twill" + suffix);
+      const seen = new Map();
+      for (let j = d.first; j < d.first + d.size; ++j) {
+        const p = geometry + 64 * bytes.readUInt32LE(elements + 4*j);
+        const key = bytes.toString("hex", p, p+12);
+        if (seen.has(key) && p !== seen.get(key)) {
+          bytes[p] ^= 1;
+          assert.throws(() => inspect("runner", bytes), /split cuff stitch/);
+          return;
+        }
+        seen.set(key, p);
+      }
+      assert.fail("no needle entry on " + suffix);
+    });
+  }
+});
+
 test("reject a missing texture tail and a generated name in a compiled rig", () => {
   const bytes = readFileSync("assets/character/her.rig");
   assert.throws(() => inspect("her", bytes.subarray(0, -1)), /truncated rig/);
