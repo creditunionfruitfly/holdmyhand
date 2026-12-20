@@ -135,3 +135,18 @@ for (const [prop, frame, x, action] of placements) {
 }
 header.push("}};", "}");
 writeFileSync(`${out}/paris-config.hpp`, header.join("\n") + "\n");
+
+const light = read("daylight");
+header = ["#pragma once", "#include <glm/vec3.hpp>", "#include <string_view>", "namespace hmh::gi::day {"];
+const { direct, diffuse, horizontal, ...angles } = light.sun;
+constants("float", { ...angles, skyRange: read("paris").textures.skyRange });
+constants("glm::vec3", { direct, diffuse, horizontal });
+header.push("struct Paint { std::string_view name; glm::vec3 colour; };", "inline constexpr Paint mean[]{");
+for (const [id, rgb] of Object.entries(light.mean)) {
+  if (id === "_source") continue;
+  if (!/^[A-Za-z0-9_-]+$/.test(id) || rgb.length !== 3 || !rgb.every(c => c >= 0 && c <= 1))
+    throw Error("Invalid reflectance " + id);
+  header.push(`    {"${id}", {${rgb.map(c => c.toFixed(6) + "f").join(", ")}}},`);
+}
+header.push("};", "}");
+writeFileSync(`${out}/daylight.hpp`, header.join("\n") + "\n");
