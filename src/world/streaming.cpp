@@ -47,7 +47,7 @@ unsigned parseIndex(std::string_view& label) {
     unsigned value{};
     const auto end=label.data()+label.size();
     const auto [p,error]=std::from_chars(label.data(),end,value);
-    if (error!=std::errc{} || (p!=end && *p!='-')) throw std::runtime_error("Invalid temple root");
+    if (error!=std::errc{} || (p!=end && *p!='-')) throw std::runtime_error("Invalid stage root");
     label.remove_prefix(p-label.data()+(p!=end));
     return value;
 }
@@ -70,20 +70,35 @@ void Passage::prepare(r::Scene& scene, const std::filesystem::path& file) {
     begin=unsigned(scene.nodes.size());
     for (unsigned i=0;i<begin;++i) if (!sky[i] && scene.nodes[i].visible) outgoing.push_back(i);
 
-    std::array<unsigned,temple::gates.size()> found{};
+    stage(scene,set,false);
+    end=unsigned(scene.nodes.size());
+}
+
+void Passage::prepareSand(r::Scene& scene,const std::filesystem::path& file) {
+    if(!resident() || three() || scene.nodes.size()!=end)
+        throw std::logic_error("Prepare the Salt Road immediately after the clock");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    stage(scene,set,true);
+    far=unsigned(scene.nodes.size());
+}
+
+void Passage::stage(r::Scene& scene,r::Scene& set,bool desert) {
+    const auto base=unsigned(scene.nodes.size());
+    std::vector<unsigned> found(desert?sahara::gates.size():temple::gates.size());
+    const auto limit=desert?sahara::scenery:temple::last+temple::scenery;
     for (unsigned j=0;j<set.nodes.size();++j) {
         auto& node=set.nodes[j];
-        if (node.parent>=0) throw std::runtime_error("Expected independent temple transforms");
+        if (node.parent>=0) throw std::runtime_error("Expected independent stage transforms");
         const double metres=-node.local[3].z;
-        if (!(metres>=0 && metres<=temple::last+temple::scenery))
-            throw std::runtime_error("Temple root outside the track");
+        if (!(metres>=0 && metres<=limit))
+            throw std::runtime_error("Scene root outside the track");
         const auto id=unsigned(metres/config::chunkMetres);
         while (id>=chunks.size()) {
             const auto z=-double(chunks.size())*config::chunkMetres;
             chunks.push_back({grid.split({0,0,z}),{}});
         }
         const auto& origin=chunks[id].origin;
-        auto& part=chunks[id].parts.emplace_back(Attachment{begin+j,Part::stone});
+        auto& part=chunks[id].parts.emplace_back(Attachment{base+j,Part::stone});
         part.local=node.local;
         part.local[3].z=grid.relative(grid.split({0,0,-metres}),origin).z;
         std::string_view label=node.name;
@@ -91,13 +106,20 @@ void Passage::prepare(r::Scene& scene, const std::filesystem::path& file) {
             label.remove_prefix(std::string_view("Gate-").size());
             part.part=Part::mechanism;
             part.number=parseIndex(label);
-            const auto& gate=temple::gates.at(part.number);
-            if (gate.trap==temple::Trap::darts) part.lane=parseIndex(label);
+            double at;
+            if (desert) {
+                at=sahara::gates.at(part.number).metres;
+            } else {
+                const auto& gate=temple::gates.at(part.number);
+                if (gate.trap==temple::Trap::darts) part.lane=parseIndex(label);
+                at=gate.metres;
+            }
             if (!label.empty() || part.lane>=temple::flights ||
-                (found[part.number] & (1u<<part.lane)) || std::abs(metres-gate.metres)>temple::joint)
-                throw std::runtime_error("Unexpected temple attachment");
+                (found[part.number] & (1u<<part.lane)) || std::abs(metres-at)>temple::joint)
+                throw std::runtime_error("Unexpected stage attachment");
             found[part.number]|=1u<<part.lane;
-        } else if (label.starts_with("Regulator-")) part.part=Part::regulator;
+        } else if (desert && label.starts_with("Streamer-")) part.part=Part::streamer;
+        else if (label.starts_with("Regulator-")) part.part=Part::regulator;
         else if (label.starts_with("Orbit-")) {
             part.part=Part::orbit;
             label.remove_prefix(std::string_view("Orbit-").size());
@@ -107,12 +129,11 @@ void Passage::prepare(r::Scene& scene, const std::filesystem::path& file) {
         node.visible=false;
     }
     for (unsigned i=0;i<found.size();++i) {
-        const bool bolts=temple::gates[i].trap==temple::Trap::darts;
+        const bool bolts=!desert && temple::gates[i].trap==temple::Trap::darts;
         if (found[i]!=(bolts ? (1u<<temple::flights)-1 : 1))
-            throw std::runtime_error("Incomplete temple mechanism");
+            throw std::runtime_error("Incomplete stage mechanism");
     }
     append(scene,set);
-    end=unsigned(scene.nodes.size());
 }
 
 glm::mat4 Passage::mechanism(const run::Race& race,unsigned gate,unsigned flight,double frame) {
@@ -171,8 +192,38 @@ glm::mat4 Passage::mechanism(const run::Race& race,unsigned gate,unsigned flight
     return glm::rotate(base,float(angle),axis);
 }
 
+glm::mat4 Passage::crossing(const run::Race& race,unsigned gate,double frame) {
+    const auto& item=sahara::gates.at(gate);
+    const auto i=run::Race::dunes+gate;
+    const auto& status=race.now.mark(i);
+    const auto t=(frame-item.frame)/config::hz;
+    const double elapsed=(frame-status.frame)*config::takeSpeed/config::hz;
+    const double release=status.result==run::Result::hit ? glm::smoothstep(0.,run::rules::front,elapsed) : 0.;
+    double x=race.lateral(i), y=0, z=distanceAt(frame)-item.metres, angle=0;
+    switch(item.hazard) {
+    case sahara::Hazard::tumble: {
+        const double span=temple::trackWidth;
+        const double travel=std::clamp(t*config::takeSpeed*quay::rollFraction,-span,span);
+        x+=std::copysign(config::link*release,x);
+        y=sahara::stoneRadius;
+        z+=travel;
+        angle=travel/y;
+        break;
+    }
+    case sahara::Hazard::squall:
+        // The lower seam remains the pivot. Tilt the loose top in the
+        // gust and let the entire sail rise away from a missed slide.
+        y=sahara::clothLow+config::link*release;
+        angle=sahara::deflection*std::sin(t*config::cadence*std::numbers::pi);
+        break;
+    case sahara::Hazard::silt: break;
+    }
+    auto base=glm::translate(glm::mat4(1),glm::vec3(x,y,z));
+    return glm::rotate(base,float(angle),glm::vec3(1,0,0));
+}
+
 void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
-    if (!resident() || !race.journey) throw std::logic_error("Journey missing resident sets");
+    if (!resident() || !race.journey || race.desert!=three()) throw std::logic_error("Journey missing resident sets");
     const auto metres=distanceAt(frame);
     if (arrived!=(metres>=temple::end)) {
         arrived=!arrived;
@@ -184,14 +235,22 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
         const auto z=grid.relative(chunk.origin,eye).z;
         for (const auto& part:chunk.parts) {
             auto& node=scene.nodes[part.node];
-            node.visible=metres>=temple::start;
+            const auto desert=sand(part.node);
+            node.visible=desert ? metres>=sahara::start :
+                metres>=temple::start && (!three() || metres<sahara::end);
             if (!node.visible) continue;
             if (part.part==Part::mechanism) {
-                node.local=mechanism(race,part.number,part.lane,frame);
+                node.local=desert ? crossing(race,part.number,frame) :
+                    mechanism(race,part.number,part.lane,frame);
                 continue;
             }
             node.local=part.local;
             node.local[3].z+=z;
+            if (part.part==Part::streamer) {
+                const double phase=(frame/config::hz*config::cadence-part.local[3].x/config::link)
+                    *std::numbers::pi;
+                node.local=rotate(node.local,float(sahara::deflection*std::sin(phase)));
+            }
             if (part.part==Part::regulator) node.local=rotate(node.local,turn);
             if (part.part==Part::orbit) node.local=rotate(node.local,part.lane ? turn : -turn);
         }

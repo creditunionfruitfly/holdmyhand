@@ -5,10 +5,10 @@
 #include <filesystem>
 
 namespace hmh::world {
-// Both review stages are decoded before the Pipeline receives the scene.
-// No scene topology or asset IO changes between the two finish lines.
+// All requested stages are decoded before the Pipeline receives the scene.
+// No scene topology or asset IO changes between finish lines.
 class Passage {
-    enum class Part { stone, mechanism, regulator, orbit };
+    enum class Part { stone, mechanism, regulator, orbit, streamer };
     struct Attachment {
         unsigned node;
         Part part;
@@ -23,12 +23,18 @@ class Passage {
     std::vector<Chunk> chunks;
     std::vector<unsigned> outgoing;
     unsigned begin{}, end{};
+    unsigned far{};
     bool arrived{};
+    void stage(engine::render::Scene&,engine::render::Scene&,bool desert);
 public:
     void prepare(engine::render::Scene&, const std::filesystem::path& file);
+    void prepareSand(engine::render::Scene&, const std::filesystem::path& file);
     void place(engine::render::Scene&,const run::Race&,double frame);
     bool resident() const { return end>begin; }
     bool incoming(unsigned node) const { return node>=begin && node<end; }
+    bool three() const { return far>end; }
+    bool sand(unsigned node) const { return node>=end && node<far; }
+    static glm::mat4 crossing(const run::Race&,unsigned gate,double frame);
     static glm::mat4 mechanism(const run::Race&,unsigned gate,unsigned flight,double frame);
 };
 } // namespace hmh::world

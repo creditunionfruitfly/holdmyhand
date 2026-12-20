@@ -91,5 +91,56 @@ int main(int argc,char** argv) {
             }
         }
     }
+    const auto second=unsigned(scene.nodes.size());
+    const auto nextMap=scene.textures.size();
+    path.prepareSand(scene,root/"sahara.pack");
+    require(path.three() && path.sand(second) && !path.incoming(second));
+    for(const auto& d:scene.draws) {
+        const auto& m=scene.materials.at(d.material);
+        require(path.sand(d.node)==m.name.starts_with("Salt "));
+        for(int n:{m.albedo,m.normal,m.orm})
+            if(n>=0) require(unsigned(n)<scene.textures.size() && (unsigned(n)>=nextMap)==path.sand(d.node));
+    }
+    const auto* drawBuffer=scene.draws.data();
+    const auto* vertexBuffer=scene.vertices.data();
+    const auto* transforms=scene.nodes.data();
+    for(auto seed:{config::seed,config::seed+1}) {
+        run::Race race(seed,true,true);
+        for(double d:{0.,temple::start,temple::end,sahara::start,sahara::start+config::chunkMetres,
+                      sahara::end,sahara::last,0.}) {
+            auto frame=d>0 ? frameAt(d)+1 : 0;
+            paris.place(scene,frame);
+            path.place(scene,race,frame);
+            require(scene.nodes[paris.props.front().node].visible==(d<temple::end));
+            require(scene.nodes[first].visible==(d>=temple::start && d<sahara::end));
+            require(scene.nodes[second].visible==(d>=sahara::start));
+            require(transforms==scene.nodes.data() && drawBuffer==scene.draws.data() &&
+                    vertexBuffer==scene.vertices.data());
+        }
+        for(unsigned i=0;i<sahara::gates.size();++i) {
+            const auto& g=sahara::gates[i];
+            const auto at=path.crossing(race,i,g.frame);
+            near(at[3].x,race.lateral(run::Race::dunes+i));
+            near(at[3].z,0);
+            const auto frame=g.frame+config::hz*run::rules::front/config::takeSpeed;
+            race.now.desertMarks[i]={run::Result::hit,g.frame};
+            const auto struck=path.crossing(race,i,frame);
+            switch(g.hazard) {
+                case sahara::Hazard::tumble:
+                    near(at[3].y,sahara::stoneRadius);
+                    near(std::abs(struck[3].x-at[3].x),config::link);
+                    break;
+                case sahara::Hazard::squall:
+                    near(at[3].y,sahara::clothLow);
+                    near(at[1].y,1);
+                    near(struck[3].y-at[3].y,config::link);
+                    break;
+                case sahara::Hazard::silt:
+                    near(at[3].y,0);
+                    near(struck[3].y,0);
+                    break;
+            }
+        }
+    }
     std::cout<<"Fixed scene, "<<scene.nodes.size()<<" nodes. All crossings align.\n";
 }

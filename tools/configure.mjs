@@ -387,7 +387,7 @@ journeyConfig();
 // Distances along the Salt Road use the same clock as the first two
 // sets. A recovery changes the rate of travel, never the gate positions.
 function saharaConfig() {
-  const { join:[start,end], sections, finish:last }=read("sahara");
+  const { join:[start,end], sections, finish:last, kit:{reach:scenery}, sail:{fly} }=read("sahara");
   const { sahara, play:{warnings,radius} }=read("hazards");
   const { crossings, holdSteps, releaseSteps, ...sizes }=sahara;
   const { takeSpeed,cadence,rampSteps,dodgeMetres }=performance.course;
@@ -416,7 +416,8 @@ function saharaConfig() {
       ", {run::rules::Cue::"+cue+", "+lead+"}},");
   }
   header.push("}};");
-  constants("double",{start,end,last,finishFrame:frameAt(last),...sizes});
+  const deflection=Math.atan2(fly[2],2*fly[1]);
+  constants("double",{start,end,last,finishFrame:frameAt(last),scenery,deflection,...sizes});
   constants("unsigned",{hold:steps(holdSteps),release:steps(releaseSteps)});
   header.push("}");
   writeFileSync(out+"/sahara-config.hpp",header.join("\n")+"\n");
