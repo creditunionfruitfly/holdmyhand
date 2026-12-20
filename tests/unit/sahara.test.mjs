@@ -22,9 +22,15 @@ test("reject a stale roller, sail, wet band or final mip",()=>{
   assert.throws(()=>checkSahara(bytes.subarray(0,-1)),/truncated/);
 });
 test("the Salt Road field identifies its geometry, sky and earlier projections",()=>{
-  const {probes,paths}=current();
+  const {probes,paths,depths}=current();
+  assert(depths>probes);
   assert.equal(paths,probes*JSON.parse(readFileSync("data/gi.json")).paths);
   const block=readFileSync("assets/stages/sahara-light.pack");
-  block[block.length-1]^=1;
+  const tail=block.subarray(-2*depths);
+  assert.throws(()=>validate(block.subarray(0,-2)),/size/);
+  block[24]^=1;
+  assert.throws(()=>validate(block),/damaged desert light/);
+  block[24]^=1;
+  tail[tail.length-1]^=1;
   assert.throws(()=>validate(block),/damaged/);
 });

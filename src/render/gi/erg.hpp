@@ -2,6 +2,7 @@
 #include "flood.hpp"
 #include "erg-config.hpp"
 #include "road.hpp"
+#include "relief.hpp"
 #include "sahara-config.hpp"
 
 namespace hmh::gi::erg {
@@ -101,28 +102,35 @@ inline void install(Environment& field,const Environment& block) {
     grid::finish(field);
 }
 
-inline flood::Header header(const Environment& block) {
-    return {0x31475245,total,1,ibl::checksum(std::as_bytes(std::span(block.rgba16f)))}; // ERG1
+using Header=std::array<std::uint32_t,6>;
+inline Header header(const Environment& block,const relief::Map& depth) {
+    return {0x32475245,total,relief::across,relief::along, // ERG2
+            ibl::checksum(std::as_bytes(std::span(block.rgba16f))),
+            ibl::checksum(std::as_bytes(std::span(depth)))};
 }
 
-inline void save(const Environment& block,const std::filesystem::path& path) {
-    const auto h=header(block);
+inline void save(const Environment& block,const relief::Map& depth,const std::filesystem::path& path) {
+    const auto h=header(block,depth);
     std::ofstream file(path,std::ios::binary);
     file.write(reinterpret_cast<const char*>(h.data()),sizeof(h));
     file.write(reinterpret_cast<const char*>(block.rgba16f.data()),std::streamsize(total*8));
+    file.write(reinterpret_cast<const char*>(depth.data()),std::streamsize(relief::count*2));
     file.close();
     if(!file) throw std::runtime_error("Cannot write Salt Road light");
 }
 
 inline void load(Environment& field,const std::filesystem::path& path) {
     std::ifstream file(path,std::ios::binary|std::ios::ate);
-    flood::Header h{};
-    if(!file || file.tellg()!=std::streamoff(sizeof(h)+total*8))
+    Header h{};
+    if(!file || file.tellg()!=std::streamoff(sizeof(h)+total*8+relief::count*2))
         throw std::runtime_error("Missing or incomplete Salt Road light");
     auto block=allocate();
+    relief::Map depth(relief::count);
     file.seekg(0).read(reinterpret_cast<char*>(h.data()),sizeof(h));
     file.read(reinterpret_cast<char*>(block.rgba16f.data()),std::streamsize(total*8));
-    if(!file || h!=header(block)) throw std::runtime_error("Invalid Salt Road light");
+    file.read(reinterpret_cast<char*>(depth.data()),std::streamsize(relief::count*2));
+    if(!file || h!=header(block,depth)) throw std::runtime_error("Invalid Salt Road light");
     install(field,block);
+    relief::install(field,depth);
 }
 } // namespace hmh::gi::erg

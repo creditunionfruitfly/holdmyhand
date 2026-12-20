@@ -473,14 +473,16 @@ saharaConfig();
 // The six strips in tile two and three short strips next to the
 // quay mips leave the engine's atlas and binding layout unchanged.
 {
-  const {field,mean}=read("sahara");
+  const {field,mean,relief}=read("sahara");
   const {counts:[nx,ny,nz],columns:[first,second],spare:[left,top],bias,
     start,steps,capture,skyTop,skyBase,dust,sun,direct}=field;
-  const size={nx,ny,nz,first,second,left,top};
+  const {row0,folds,plate,startZ,innerPitch,outerPitch,loY,hiY,origin,digits}=relief;
+  const size={nx,ny,nz,first,second,left,top,row0,folds,plate,origin,digits};
+  const scales={bias,startZ,innerPitch,outerPitch,loY,hiY};
   const vectors={start,steps,capture,skyTop,skyBase,dust,sun,direct};
   header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::erg {"];
   constants("unsigned",size);
-  constants("float",{bias});
+  constants("float",scales);
   constants("glm::vec3",vectors);
   header.push("inline constexpr flood::Return paint[]{");
   for(const [key,value] of Object.entries(mean)) if(key!=="_source"){
@@ -497,7 +499,7 @@ saharaConfig();
   const {_source,...air}=look;
   const release=enter+(leave-enter)/4;
   const aperture=Math.atan2(kit.step*3,Math.hypot(dial-release,mechanism.gearY-field.capture[1]));
-  const defs={...size,...vectors,bias,...air,enter,leave,dial,height:mechanism.gearY,release,aperture};
+  const defs={...size,...vectors,...scales,...air,enter,leave,dial,height:mechanism.gearY,release,aperture};
   const shader=Object.entries(defs).map(([key,value])=>{
     const type=Array.isArray(value)?"float3":key in size?"uint":"float";
     return "static const "+type+" erg_"+key+" = "+type+"("+[value].flat().join(", ")+");";
