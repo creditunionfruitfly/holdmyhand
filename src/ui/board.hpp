@@ -6,15 +6,16 @@ namespace hmh::ui {
 struct Board {
     unsigned passed{}, count{}, cue{}, prop{};
     double countdown{}, timing{}, line{}, safeLow{}, safeHigh{}, approach{};
-    bool visible{}, ready{}, positioned{}, inTemple{}, inSahara{}, inTokyo{};
+    bool visible{}, ready{}, positioned{}, inTemple{}, inSahara{}, inTokyo{}, inMiami{};
     run::Result award{};
     double age{};
     explicit Board(const run::Race& race) {
         using namespace run;
         const auto& s = race.now;
-        inTokyo=race.city && distanceAt(s.course)>=(tokyo::start+tokyo::end)/2;
-        inSahara=!inTokyo && race.desert && distanceAt(s.course)>=(sahara::start+sahara::end)/2;
-        inTemple=!inTokyo && !inSahara && race.journey && distanceAt(s.course)>=(hmh::temple::start+hmh::temple::end)/2;
+        inMiami=race.coast && distanceAt(s.course)>=(miami::start+miami::end)/2;
+        inTokyo=!inMiami && race.city && distanceAt(s.course)>=(tokyo::start+tokyo::end)/2;
+        inSahara=!inMiami && !inTokyo && race.desert && distanceAt(s.course)>=(sahara::start+sahara::end)/2;
+        inTemple=!inMiami && !inTokyo && !inSahara && race.journey && distanceAt(s.course)>=(hmh::temple::start+hmh::temple::end)/2;
         passed = s.next-race.firstGate();
         count = race.count()-race.firstGate();
         if (passed) {
@@ -29,8 +30,11 @@ struct Board {
         cue = unsigned(task);
         constexpr auto first = unsigned(quay::Prop::girder)+1;
         constexpr auto salt=first+unsigned(temple::Trap::darts)+1;
-        if (s.next>=Race::streets)
-            prop = salt+unsigned(sahara::Hazard::silt)+1+unsigned(tokyo::gates[s.next-Race::streets].hazard);
+        constexpr auto city=salt+unsigned(sahara::Hazard::silt)+1;
+        if (s.next>=Race::shore)
+            prop = city+unsigned(tokyo::Hazard::wake)+1+unsigned(miami::gates[s.next-Race::shore].hazard);
+        else if (s.next>=Race::streets)
+            prop = city+unsigned(tokyo::gates[s.next-Race::streets].hazard);
         else if (s.next>=Race::dunes)
             prop = salt+unsigned(sahara::gates[s.next-Race::dunes].hazard);
         else prop = inside ? first+unsigned(temple::gates[s.next-Race::boundary].trap)
@@ -49,7 +53,8 @@ struct Board {
             positioned = s.move.kind == (jump ? Action::jump : Action::slide);
         } else {
             const double centre = race.lateral(s.next);
-            const double edge = s.next>=Race::streets ? tokyo::gates[s.next-Race::streets].halfWidth :
+            const double edge = s.next>=Race::shore ? miami::gates[s.next-Race::shore].halfWidth :
+                                s.next>=Race::streets ? tokyo::gates[s.next-Race::streets].halfWidth :
                                 s.next>=Race::dunes ? sahara::stoneRadius : inside ? temple::stoneRadius :
                 quay::crossings[s.next].prop==quay::Prop::piano ? quay::caseWidth/2 : quay::barrelLength/2;
             safeLow = -1;
