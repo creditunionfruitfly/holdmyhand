@@ -4,6 +4,7 @@
 #include "contours.hpp"
 #include "contact.hpp"
 #include "feature.hpp"
+#include "lids.hpp"
 #include "weave.hpp"
 #include "gi/grids.hpp"
 #include "ground.hpp"
@@ -30,6 +31,7 @@ struct Review {
     ContactLight contact;
     iris::Adaptation pupil;
     FeatureNormals details;
+    Lids lids;
     Weave weave;
     Contours contours;
     hair::Guides guides;

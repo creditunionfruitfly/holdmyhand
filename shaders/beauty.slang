@@ -180,7 +180,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 yarnColour = a.base.rgb;
     if (woven) a.base.rgb = 1;
     float4 tangent = i.tangent;
-    if (kind==SURFACE_face) tangent.w = 1;
+    if (kind==SURFACE_face || kind==SURFACE_eye || kind==SURFACE_iris) tangent.w = 1;
     Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
@@ -296,7 +296,9 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result = colour*(diffuse*lift+direct*scatter/PI) + level*spec*returnLight;
         if (kind==SURFACE_face) {
             // Past the lip line the incoming light is limited by the mouth opening.
-            float depth = i.tangent.w;
+            float dyeAtLid = saturate(-i.tangent.w);
+            result *= lerp(1,linerDye,squareOf(dyeAtLid));
+            float depth = max(i.tangent.w,0.);
             float arch = saturate(1-depth/(lipCut-oralDepth.x));
             float3 cheek = liningTint*skyIntensity*cavity*(arch*arch+skyIntensity*visibility);
             result = lerp(result,cheek,smoothstep(0,lipCut-oralDepth.y,depth));
@@ -324,7 +326,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 sunGlint = direct*specular(n,v,l,broaden(s.rough,saturate(normalFootprint)),eyeIOR);
         float3 base = colour*(diffuse + direct*saturate(dot(n,l))/PI);
         float film = kind==SURFACE_iris ? 1 : globeCoat;
-        result = base*sqrt(nv) + (clear+sunGlint)*nv*nv*film;
+        float aperture = saturate(i.tangent.w);
+        result = (base*sqrt(nv) + (clear+sunGlint)*nv*nv*film)*aperture;
     } else if (woven) {
         // A cuff is a doubled layer. Average the traced face with the
         // open side so that a turned-in normal cannot blacken a sleeve.
