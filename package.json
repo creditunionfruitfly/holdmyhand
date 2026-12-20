@@ -17,6 +17,7 @@
     "assets": "node tools/assets.mjs",
     "perf": "node tools/engine/perf.mjs",
     "serve": "node tools/serve.mjs",
+    "review:mac": "node tools/engine/launch.mjs",
     "smoke": "node tests/smoke/run.mjs",
     "smoke:live": "node tests/smoke/run.mjs --live"
   },
