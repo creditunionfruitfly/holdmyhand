@@ -171,7 +171,8 @@ const [nx, ny, nz] = field.counts;
 const step = chunk_m / field.divisions;
 const [u0, v0] = field.coverOrigin, [du, dv] = field.coverSize;
 const sizes = { nx, ny, nz, atlasSize: field.atlasSize, reflectionSize: field.reflectionSize };
-const metric = { stepMetres: step, coefficientBias: field.coefficientBias, minimumX: field.minimumX, riverClearance: field.riverClearance,
+const { frontage, bank, riverWidth, bridgeCentre, bridgeDeck, bargeBeam } = read("paris").set;
+const metric = { stepMetres: step, pavementX: frontage, pavementWidth: bank - frontage, coefficientBias: field.coefficientBias, minimumX: field.minimumX, riverClearance: field.riverClearance,
   u0, v0, du, dv };
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::gi::grid {"];
 constants("unsigned", sizes);
@@ -184,7 +185,6 @@ const sky = Object.entries({ ...sizes, ...metric, start: field.start, water: fie
   const type = Array.isArray(value) ? "float3" : key in sizes ? "uint" : "float";
   return `static const ${type} field_${key} = ${type}(${[value].flat().join(", ")});`;
 });
-const { bank, riverWidth, bridgeCentre, bridgeDeck, bargeBeam } = read("paris").set;
 const wakeBands = Math.floor(Math.log2(bargeBeam * light.surface.rippleScale));
 sky.push(`static const int wakeBands = ${wakeBands};`,
   `static const int rippleBands = ${Math.ceil(light.surface.rippleDetail)};`);

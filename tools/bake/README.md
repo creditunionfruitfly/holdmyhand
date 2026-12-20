@@ -26,6 +26,10 @@ The [grid](../../data/gi.json) has sixteen equal intervals per chunk. The same p
 
 The river probe must see open sky in the near field. Before capturing it, test the upward rays of the irradiance bundle out to one chunk. An obstructed ray fails the bake. The original survey at x = 10 m put the capture inside a barge, where the closest of 48 blocked rays hit the hull at 0.123 m. Moving out to x = 30 m cleared all 48. The game projects the reflection onto the bridge and far bank. At distance it converts the unresolved wave slopes to a wider highlight following [Bruneton, Neyret and Holzschuch, equation 4](https://anato-data.inrialpes.fr/Publications/2010/BNH10/article.pdf#page=3).
 
+Pavement samples cover the width between the building frontage and the river bank, from the first to the last longitudinal probe. Trace to the local kerb height and integrate the upward half of the same equal-area bundle there. Cosine weighting gives the fraction of open irradiance. Fade the near occluders out over one probe interval, where the larger-scale solve takes over. Apply the result only to indirect light. The direct shadow remains separate.
+
+The integral table occupies its native 126 by 126 texels at the top left of tile 11. The 384 rows below it hold six overlapping strips, two across and three in the colour channels. Each has 255 columns. Adjacent strips share one row so one bilinear sample suffices even at a boundary. Encoding red in the upper half and green in the lower half keeps the packet valid under RaySynapse’s integral checks. The shader and native decoder invert these ranges.
+
 The renderer borrows the standard environment binding at creation. Only the game’s review shaders interpret this particular atlas. Its layout is documented in [grids.hpp](../../src/render/gi/grids.hpp). The stock engine, capsule and studio require no changes to their materials.
 
 

@@ -9,13 +9,22 @@ using engine::materials::Environment;
 // The game uses the validated RSE1 texture on the differential-motion profile.
 // Tiles 0..7 store orthographic sun depth. 8 and 9 contain filtered radiance
 // from the street and river. Tile 10 is the continuous L2 field. Tile 11
-// retains the environment BRDF integral. One-texel borders stay intact.
+// contains the native BRDF integral and a pavement visibility field.
 constexpr unsigned side = atlasSize - 2;
 constexpr unsigned columns = side * 4;
 constexpr unsigned rows = side * 2;
 constexpr unsigned channels = 3;
 constexpr unsigned width = columns * channels;
 constexpr unsigned samples = nx * ny * nz;
+
+// One overlapping row per strip, so a filtered read stays in one channel.
+// The spare part of the integral tile holds these six strips in two columns.
+constexpr unsigned integralSide = reflectionSize - 2;
+constexpr unsigned contactColumns = side / 2;
+constexpr unsigned stripRows = side - integralSide;
+constexpr unsigned contactIntervals = 6 * (stripRows - 1);
+void contactRow(Environment& atlas, const Bvh& scene, unsigned row);
+float readContact(const Environment& atlas, unsigned x, unsigned z);
 
 Environment allocate();
 Environment load(const std::filesystem::path& path);
