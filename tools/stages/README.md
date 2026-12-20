@@ -73,3 +73,18 @@ node tools/stages/clock/pack.mjs --sahara --cache
 Compare the measured returns in `out/stages/sahara/means.json` to the recipe.
 The encoder rejects a stale measurement or missing mip. The small tiles carry ten
 levels, the full tiles eleven. Keep the generated images and cache out of the player.
+
+Generate and check the stage from the project root.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/stages/sahara/build.py
+node tools/stages/clock/pack.mjs --sahara
+```
+
+The Blender check measures the steepest dry dune, the flat landing strip,
+the stone radius and the sail opening. Inspect the editable scene in
+`out/stages/sahara/sahara.blend`. Bring the compiled scene to
+`assets/stages/sahara.pack` and update its provenance after an edit.
+Run `node tools/stages/sahara/check.mjs` to verify root transforms,
+vertex clearances, wet gaps, planting and material bindings in the packed bytes.
+Rebake the lighting whenever the geometry or swatches change.
