@@ -239,6 +239,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
                                  dot(keyVector,keyVector)/dot(topVector,topVector))/(PI*keyWatts);
     [branch] if (outside && !vault) {
         diffuse = irradiance(p,n);
+        [branch] if (!motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
+            s.ao *= lerp(1,groundAccess(p),saturate(geometric.y));
         [branch] if (motionPacked(i.id)) {
             diffuse += bounceLight(n,panel,panelWidth,panelPower,panelTint)
                      + bounceLight(n,silk,topDiameter,silkPower,silkTint);
@@ -255,7 +257,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     } else if (river) {
         float3 reflection = riverRadiance(p,reflect(-v,n),s.rough);
         float f0 = squareOf((waterIndex-1)/(waterIndex+1));
-        float3 lookup = envIntegral(fieldAtlas,wrap,1./field_atlasSize,saturate(dot(v,n)),s.rough);
+        float3 lookup = fieldIntegral(saturate(dot(v,n)),s.rough);
         float f = f0*(lookup.x-lookup.y)+lookup.y;
         result = lerp(colour*diffuse,reflection,f) +
                  direct*specular(n,v,l,s.rough,waterIndex);

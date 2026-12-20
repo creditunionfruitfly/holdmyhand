@@ -46,9 +46,32 @@ float3 localRadiance(float3 r,float rough,bool river) {
     return lerp(low,high,level-a);
 }
 
+// The BRDF table uses endpoint samples on both axes. Keep it at its
+// native resolution so the remaining rows can carry ground visibility.
+float3 fieldIntegral(float nv, float rough) {
+    return fieldSample(11,float2(sqrt(nv),rough)*float(field_reflectionSize-3));
+}
+
+float groundAccess(float3 p) {
+    float along = -p.z-field_start.z;
+    float length = field_stepMetres*(field_nz-1);
+    float across = p.x-field_pavementX;
+    float edge = min(min(across,field_pavementWidth-across),min(along,length-along));
+    [branch] if (edge<=0) return 1;
+    float columns = .5*fieldSide;
+    float rows = float(field_reflectionSize-2);
+    float z = along/length*6;
+    uint strip = min(5u,uint(z));
+    float x = clamp(across/field_pavementWidth*columns-.5,0,columns-1);
+    float y = rows + (z-float(strip))*(fieldSide-rows-1);
+    float3 packed = fieldSample(11,float2(x+(strip/3)*columns,y));
+    float3 access = float3(packed.x*2-1,packed.y*2,packed.z);
+    return lerp(1,access[strip%3],saturate(edge/field_stepMetres));
+}
+
 float3 streetReflection(Surface s,float3 v,bool river) {
     float nv = saturate(dot(s.n,v));
-    float3 lookup = envIntegral(fieldAtlas,wrap,1./field_atlasSize,nv,s.rough);
+    float3 lookup = fieldIntegral(nv,s.rough);
     float3 f = lerp(.04,s.base.rgb,s.metal);
     float3 sky = localRadiance(reflect(-v,s.n),s.rough,river);
     return sky*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;

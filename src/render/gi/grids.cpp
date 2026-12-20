@@ -1,5 +1,7 @@
 #include "grids.hpp"
 #include <engine/materials/probes.hpp>
+#include <algorithm>
+#include <glm/packing.hpp>
 #include <stdexcept>
 #include <fstream>
 
@@ -84,6 +86,61 @@ void shadowRow(Environment& atlas, const Bvh& scene, vec3 sun, float maxX, unsig
     }
 }
 
+namespace {
+// Trace over the pavement itself, including changes of kerb height. Cosine
+// weight the upward half of the same equal-area bundle used by the solve.
+float openGround(const Bvh& world, float x, float z) {
+    const vec3 above{x, start.y, -z};
+    const vec3 up{0, 1, 0};
+    auto deck = world.intersect(above, -up, stepMetres);
+    if (!deck)
+        return 1;
+    const vec3 p = above + (transport::offset - deck.t) * up;
+    float sum = 0, area = 0;
+    for (auto d : directions()) {
+        if (d.y <= 0)
+            continue;
+        area += d.y;
+        auto hit = world.intersect(p, d, stepMetres);
+        // Blend out at a probe spacing. The irradiance field already
+        // contains larger-scale shading from walls and trees.
+        sum += d.y * (hit ? glm::smoothstep(0.f, stepMetres, hit.t) : 1.f);
+    }
+    return std::clamp(sum / area, 0.f, 1.f);
+}
+
+std::size_t contactAddress(unsigned x, unsigned y) {
+    return ibl::channel(atlasSize, 11, 1 + x, 1 + integralSide + y);
+}
+} // namespace
+
+void contactRow(Environment& atlas, const Bvh& world, unsigned y) {
+    static_assert(2 * contactColumns == side);
+    for (unsigned i = 0; i < side; ++i) {
+        const float x = pavementX + (i % contactColumns + .5f) * pavementWidth / contactColumns;
+        vec3 access;
+        for (unsigned j = 0; j < 3; ++j) {
+            const auto strip = 3 * (i / contactColumns) + j;
+            const auto step = strip * (stripRows - 1) + y;
+            const float z = start.z + step * (stepMetres * (nz - 1) / contactIntervals);
+            access[j] = openGround(world, x, z);
+        }
+        // RSE1 integral tile requires R >= 1/4 and G <= R. Use two
+        // disjoint half ranges and leave B in the full unit interval.
+        ibl::store(atlas, contactAddress(i, y), {.5f + .5f * access.r, .5f * access.g, access.b});
+    }
+}
+
+float readContact(const Environment& atlas, unsigned x, unsigned z) {
+    if (x >= contactColumns || z > contactIntervals)
+        throw std::out_of_range("Pavement contact coordinate");
+    const auto strip = std::min(z / (stripRows - 1), 5u);
+    const auto lane = strip % 3;
+    const auto address = contactAddress(x + strip / 3 * contactColumns, z - strip * (stripRows - 1));
+    float raw = glm::unpackHalf2x16(atlas.rgba16f.at(address + lane)).x;
+    return lane == 0 ? 2 * raw - 1 : lane == 1 ? 2 * raw : raw;
+}
+
 void reflections(Environment& atlas, const Tracer& tracer, bool river) {
     const auto capture = river ? water : centre;
     const vec3 eye(capture.x, capture.y, -capture.z);
@@ -109,7 +166,8 @@ void reflections(Environment& atlas, const Tracer& tracer, bool river) {
         return;
     for (unsigned y = 0; y < side; ++y)
         for (unsigned x = 0; x < side; ++x)
-            copy(11, x * inner / side, y * inner / side, ibl::channel(atlasSize, 11, 1 + x, 1 + y));
+            copy(11, std::min(x, inner - 1), std::min(y, inner - 1),
+                 ibl::channel(atlasSize, 11, 1 + x, 1 + y));
 }
 
 void finish(Environment& out) {

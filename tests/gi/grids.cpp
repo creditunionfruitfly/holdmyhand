@@ -25,7 +25,46 @@ int main(int argc, char** argv) try {
         }
     if (lit.x <= 0 || !changes)
         return 5;
+    // Test the whole ground field in the actual bake. Every section
+    // includes both lit pavement and receivers next to furniture.
+    for (unsigned strip = 0; strip < 6; ++strip) {
+        float high = 0, low = 1;
+        for (unsigned y = 0; y < g::stripRows; ++y)
+            for (unsigned x = 0; x < g::contactColumns; ++x) {
+                const unsigned z = strip * (g::stripRows - 1) + y;
+                const float access = g::readContact(atlas, x, z);
+                if (!(access >= 0 && access <= 1))
+                    return 9;
+                low = std::min(low, access);
+                high = std::max(high, access);
+            }
+        if (high != 1 || low >= .5f)
+            return 10;
+    }
     auto temp = g::allocate();
+    // A completely open plane gives unit access.
+    const float r = g::riverClearance;
+    const vec3 deckPoint(g::pavementX, 0, -g::start.z);
+    const auto plate = [&](float y) {
+        return Triangle{deckPoint + vec3(-r, y, -r), deckPoint + vec3(0, y, r), deckPoint + vec3(r, y, -r)};
+    };
+    g::contactRow(temp, Bvh({plate(0)}), 0);
+    if (g::readContact(temp, 0, 0) != 1)
+        return 11;
+    // A board above the ray origin but still within one probe spacing.
+    g::contactRow(temp, Bvh({plate(0), plate(2 * g::start.y)}), 0);
+    // Intersect the infinite plane analytically. The test triangle
+    // covers the entire hemisphere out to the probe spacing.
+    double weighted = 0, area = 0;
+    for (unsigned i = 0; i < transport::paths / 2; ++i) {
+        const double cosine = 1 - (2 * i + 1.) / transport::paths;
+        const auto t = std::min(1., (2 * g::start.y - transport::offset) / (cosine * g::stepMetres));
+        area += cosine;
+        weighted += cosine * t * t * (3 - 2 * t);
+    }
+    // At most half a half-precision step in [0.5,1], then unpack red.
+    if (std::abs(g::readContact(temp, 0, 0) - weighted / area) > 1. / 2048)
+        return 12;
     Probe p{};
     for (unsigned i = 0; i < p.size(); ++i)
         p[i] = vec3(float(i), .5f, i ? -1.f : 0.f);
@@ -35,7 +74,6 @@ int main(int argc, char** argv) try {
     // Emulate a deck over the reflection probe. Catch a regression even
     // if the pack has not yet been regenerated after moving a barge.
     const auto origin = vec3(g::water.x, g::water.y + g::stepMetres, -g::water.z);
-    const float r = g::riverClearance;
     const Triangle deck{origin + vec3(-r, 0, -r), origin + vec3(0, 0, r), origin + vec3(r, 0, -r)};
     const Tracer obstructed({deck}, {{0, 1, 0}, {}, [](vec3) { return vec3(0); }});
     try {

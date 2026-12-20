@@ -60,6 +60,9 @@ int main(int argc, char** argv) try {
     lap("Static sunlight traced");
     rows(2, std::min(jobs, 2u), [&](unsigned river) { grid::reflections(out, tracer, river != 0); });
     lap("Reflections captured");
+    rows(grid::stripRows, jobs, [&](unsigned y) { grid::contactRow(out, mesh, y); });
+    std::cout << grid::contactColumns * (grid::contactIntervals + 1) << " pavement samples. ";
+    lap("Contact field integrated");
     grid::finish(out);
     const auto bytes = engine::materials::encodeEnvironment(out);
     std::ofstream file(argv[3], std::ios::binary);
