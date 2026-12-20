@@ -45,15 +45,29 @@ export function summarize(frames) {
     fps:intervals.length*1000/elapsed, elapsed, within, data};
 }
 
-export function windowsResult(output) {
+export function windowsResult(output,quality) {
   const adapter = output.match(/^D3D12 adapter=(.+) tracing=false/m)?.[1];
   const name = hardware({adapter,isFallbackAdapter:false}); // D3D12 skips software devices.
-  assert(output.includes("Performance complete"), "Missing final pose");
+  let viewport;
+  if(quality){
+    const match=output.match(/^Paris window=(\d+)x(\d+)$/m);
+    const {hearts,smoke}=read("run").paris;
+    const crossings=read("hazards").placements.length;
+    assert(match && output.includes("Paris complete ticks="+smoke.ticks+" passed="+crossings+
+      " hearts="+hearts+" score="+smoke.score+" hand="),"Missing Paris finish");
+    const w=Number(match[1]),h=Number(match[2]);
+    const side=read("presets").widths[quality];
+    assert(w>0 && h>0 && side>0);
+    const view=read("stages").view;
+    const scale=Math.min(1,Math.sqrt(side*side*view.height/(view.width*w*h)));
+    viewport={width:Math.round(w*scale),height:Math.round(h*scale)};
+  } else assert(output.includes("Performance complete"), "Missing final pose");
   const frames = output.split(/\r?\n/).filter(line=>line.startsWith("FRAME ")).map(line=>{
     const [tick,ms,gpu,light,scene,resolve,videoBytes,...cpu] = line.slice(6).split(" ").map(Number);
     return {tick,ms,gpu,passes:[light,scene,resolve],videoBytes,cpu};
   });
-  return {adapter:name,frames};
+  if(quality) assert.equal(frames.length,read("run").paris.smoke.ticks,"Incomplete Paris profile");
+  return {adapter:name,...viewport,frames};
 }
 
 export function markdown(entry) {
@@ -62,12 +76,13 @@ export function markdown(entry) {
   const overview = r.within ? "GPU and submission passed." : gpu ? "Only GPU passed." :
     r.data.submit[1] <= budget.submission95 ? "Only submission passed." : "GPU and submission missed their budgets.";
   const view = build==="windows" ? "Direct3D 12, serialized" : "WebGPU, asynchronous";
-  const mode = audio ? "audio clock" : "silent playback";
+  const scene = entry.scene==="play" ? "live run" : "scripted take";
+  const mode = audio ? "sound enabled" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
   return [
     "## Paris · "+date+" · "+hand+" hand",
     "",
-    [commit,view,adapter,machine,width+"×"+height,mode].join(" · "),
+    [commit,view,adapter,machine,width+"×"+height,scene,entry.quality??"cinematic",mode].join(" · "),
     "",
     r.count+" frames at "+r.fps.toFixed(1)+" fps on average. "+
       r.long+" long interval"+(r.long===1?"":"s")+" ("+r.perMinute.toFixed(1)+" per minute). "+overview,

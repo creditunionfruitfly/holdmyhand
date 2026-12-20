@@ -27,12 +27,7 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM key, LPARAM 
 int main(int argc, char** argv) try {
     bool smoke = false, timing = false;
 #ifdef ENGINE_STUDIO_BENCHMARK
-    struct Row {
-        double tick, ms;
-        engine::gpu::BenchmarkSample gpu;
-        std::array<double,FrameTimes::count> cpu;
-    };
-    std::vector<Row> rows;
+    desktop::Timings timings;
 #endif
     bool live = run::rules::enabled;
     std::optional<bool> hand;
@@ -84,9 +79,9 @@ int main(int argc, char** argv) try {
             } else return 2;
         } else return 2;
     }
-    if (live && (paused || timing)) return 2;
+    if (live && paused) return 2;
     if (paused && (!inspect || smoke)) return 2;
-    if (timing && !(smoke && inspect && options.paris)) return 2;
+    if (timing && !(smoke && (live || (inspect && options.paris)))) return 2;
     double frame = start;
     SetProcessDPIAware();
     WNDCLASSW wc{};
@@ -114,7 +109,7 @@ int main(int argc, char** argv) try {
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
     if (live) return desktop::paris(window.handle,player,panel,seed,hand,smoke,mode.width,
-                                    shaders.parent_path() / "assets/audio");
+                                    shaders.parent_path() / "assets/audio",timing);
     using Clock = std::chrono::steady_clock;
     auto previous = Clock::now();
     [[maybe_unused]] const auto epoch = previous;
@@ -204,7 +199,7 @@ int main(int argc, char** argv) try {
                 // Pipeline waits here for the submitted frame. Keep the wait
                 // out of CPU draw times and report the serialized cadence.
                 const auto gpu = player.stamps();
-                if (frame > 0) rows.push_back({frame, std::chrono::duration<double,std::milli>(now-epoch).count(),
+                if (frame > 0) timings.rows.push_back({frame, std::chrono::duration<double,std::milli>(now-epoch).count(),
                                                  gpu, player.cpuTimes().ms});
             }
 #endif
@@ -213,12 +208,7 @@ int main(int argc, char** argv) try {
                 std::cout << "Performance complete hand=" << (options.right ? "right" : "left")
                           << " frames=" << cfg::lastFrame + 1 << std::endl;
 #ifdef ENGINE_STUDIO_BENCHMARK
-                for (const auto& [at, ms, gpu, cpu] : rows) {
-                    std::cout << "FRAME " << at << ' ' << ms << ' ' << gpu.gpuMs << ' ' << gpu.lightMs
-                              << ' ' << gpu.sceneMs << ' ' << gpu.resolveMs << ' ' << gpu.videoBytes;
-                    for (double value : cpu) std::cout << ' ' << value;
-                    std::cout << '\n';
-                }
+                if (timing) timings.print();
 #endif
                 if (smoke) return player.tracing() ? 1 : 0;
                 if (sound) sound->stop();

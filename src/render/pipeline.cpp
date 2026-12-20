@@ -141,7 +141,10 @@ glm::vec2 Player::composite(ui::PanelArt& panel, const ui::Menu& menu, unsigned 
     const auto& hud = panel.draw(menu,race(),width,height,target.has_value());
     if (!target) pipeline.setHud(hud);
     auto grip=present();
-    if (target) pipeline.present(hud);
+    if (target) {
+        pipeline.present(hud);
+        review->timings.lap(FrameTimes::submit);
+    }
     return grip;
 }
 

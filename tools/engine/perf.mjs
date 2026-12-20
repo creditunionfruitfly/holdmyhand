@@ -8,14 +8,22 @@ import { chromium } from "playwright";
 import { serve } from "../serve.mjs";
 import { read, hardware, summarize, markdown, windowsResult } from "./metrics.mjs";
 
-const { values: { stage, build, hand, silent, log } } = parseArgs({ options: {
+const { values: { stage, build, hand, silent, log, scene, quality } } = parseArgs({ options: {
   stage:{type:"string",default:"1"}, build:{type:"string",default:"web"},
+  scene:{type:"string",default:"lookdev"}, quality:{type:"string"},
   hand:{type:"string",default:"left"}, silent:{type:"boolean"}, log:{type:"boolean",default:true}
 }, allowNegative:true });
 assert(stage==="1" && ["web","windows"].includes(build),"Use --stage 1 --build web or windows");
 assert(["left","right"].includes(hand),"Use --hand left or right");
 assert(build!=="windows" || process.platform==="win32","Run the Windows profile in a VS x64 shell");
-const { width, height } = read("stages").view;
+const play=scene==="play";
+assert(play || (scene==="lookdev" && !quality),"Choose --scene play with a renderer, or --scene lookdev");
+const tier=quality ?? (play ? build==="web"?"auto":"balanced" : "cinematic");
+const limits=read("presets").widths;
+assert((tier==="auto" && build==="web") || (tier!=="_source" && Object.hasOwn(limits,tier)),"Unsupported renderer for this player");
+const view=read("stages").view;
+const width=play && tier!=="auto" ? Math.max(view.width,limits[tier]) : view.width;
+const height=width*view.height/view.width;
 const { seed, autoplay_seconds: seconds } = read("run");
 const timeout = seconds*10000; // Same watchdog as smoke.
 const folder = "out/perf/"+build;
@@ -42,25 +50,48 @@ async function web(evidence) {
     page.on("console",m=>{if (m.type()==="error")errors.push(m.text())});
     page.on("pageerror",e=>errors.push(e.message));
     page.setDefaultTimeout(timeout);
-    const query = new URLSearchParams({scene:"lookdev",stage:"paris",timing:1,clean:1,frame:0,seed,hand});
+    // Poll against the real course clock. Never drive simulation time
+    // from the benchmark. The physical-device load includes missed frames.
+    if (play) await page.addInitScript(({smoke,pad,buttons})=>{
+      const axes=[0,0];
+      const state={index:0,connected:true,mapping:"standard",axes,buttons:buttons.map(()=>({pressed:false}))};
+      let last=0;
+      Object.defineProperty(navigator,"getGamepads",{value:()=>{
+        const s=window.holdMyHand;
+        if (s?.state!=="running") return [state];
+        const now=s.course;
+        axes[0]=0;
+        for (const [a,b,x] of smoke.steer) if(now>=a && now<b) axes[0]=s.mirrored?-x:x;
+        for(const key of ["jump","slide"]) state.buttons[pad[key]].pressed=last<smoke[key] && now>=smoke[key];
+        last=now;
+        return [state];
+      }});
+    },{smoke:read("run").paris.smoke,pad:read("input").pad,buttons:read("input").buttons});
+    const query = new URLSearchParams(play ? {scene,timing:1,seed,hand,quality:tier,audio:+audio} :
+      {scene,stage:"paris",timing:1,clean:1,frame:0,seed,hand});
     await page.goto(url+"?"+query);
     await page.waitForFunction(()=>window.holdMyHand?.settled ||
       ["failed","unsupported"].includes(window.holdMyHand?.state));
     const initial = await page.evaluate(()=>window.holdMyHand);
-    assert.equal(initial.state,"paused",initial.message);
+    assert.equal(initial.state,play?"ready":"paused",initial.message);
     const adapter = hardware(initial.capabilities);
     assert(initial.capabilities.features.includes("timestamp-query"));
-    await page.keyboard.press(audio?"a":"Space");
-    await page.waitForFunction(()=>["complete","failed"].includes(window.holdMyHand.state));
+    await page.keyboard.press(play?"Enter":audio?"a":"Space");
+    if(play && audio) await page.waitForFunction(()=>["enabled","unavailable"].includes(holdMyHand.audio));
+    if(play && audio) assert.equal(await page.evaluate(()=>holdMyHand.audio),"enabled");
+    await page.waitForFunction(()=>["complete","won","lost","failed"].includes(window.holdMyHand.state));
     const result = await page.evaluate(async()=>({state:window.holdMyHand,
       frames:await window.hmhTiming.report()}));
-    assert.equal(result.state.state,"complete",result.state.message);
-    assert.equal(result.state.audio,audio?"enabled":"off");
+    assert.equal(result.state.state,play?"won":"complete",result.state.message);
+    if(play) {
+      assert.equal(result.state.hearts,read("run").paris.hearts);
+      assert.equal(result.state.passed,read("hazards").placements.length);
+    } else assert.equal(result.state.audio,audio?"enabled":"off");
     assert.equal(result.state.hand,hand);
     await page.waitForFunction(()=>window.holdMyHand.settled);
     await page.screenshot({path:evidence+"/finished.png"});
     assert.deepEqual(errors,[]);
-    return {adapter,...result};
+    return {adapter,width:initial.width??width,height:initial.height??height,...result};
   } finally {
     await browser?.close();
     server.close();
@@ -68,8 +99,9 @@ async function web(evidence) {
 }
 function windows() {
   return windowsResult(execFileSync(folder+"/holdmyhand.exe",[
-    "--timing","--smoke","--scene","lookdev","--stage","paris","--hand",hand,"--seed",String(seed)
-  ],{encoding:"utf8",timeout}));
+    "--timing","--smoke","--scene",scene,"--stage","paris","--hand",hand,"--seed",String(seed),
+    ...(play?["--quality",tier]:[])
+  ],{encoding:"utf8",timeout}),play?tier:undefined);
 }
 
 compile();
@@ -79,7 +111,7 @@ mkdirSync(evidence,{recursive:true});
 const commit = git("rev-parse","HEAD") + (git("status","--porcelain","--","src","shaders","data","assets") ? " + edits" : "");
 const machine = cpus()[0].model+" · "+Math.round(totalmem()/2**30)+" GiB";
 const { frames, ...device } = build==="web" ? await web(evidence) : windows();
-const entry = {date,commit,machine,...device,build,hand,seed,width,height,audio,report:summarize(frames)};
+const entry = {date,commit,machine,build,hand,seed,width,height,scene,quality:tier,audio,...device,report:summarize(frames)};
 writeFileSync(evidence+"/samples.json",JSON.stringify({...entry,frames})+"\n");
 const text = markdown(entry);
 writeFileSync(evidence+"/results.md",text);

@@ -47,3 +47,18 @@ test("native record and guard against incomplete probes", () => {
   run.frames[1].cpu.pop();
   assert.throws(()=>summarize(run.frames));
 });
+
+test("the native live route includes every fixed step and its actual scene dimensions",()=>{
+  const {smoke,hearts}=read("run").paris;
+  const crossings=read("hazards").placements.length;
+  const header="D3D12 adapter=Physical test tracing=false\r\nParis window=1280x720\r\n";
+  const rows=Array.from({length:smoke.ticks},(_,i)=>"FRAME "+(i+1)+" "+(i+1)+" 15 1 10 4 1024 "+
+    budget.cpuPasses.map(()=>1).join(" ")).join("\n");
+  const finish="\nParis complete ticks="+smoke.ticks+" passed="+crossings+" hearts="+hearts+" score="+smoke.score+" hand=left";
+  assert.throws(()=>windowsResult(header+rows,"performance"),/finish/);
+  assert.throws(()=>windowsResult(header+finish,"performance"),/Incomplete/);
+  const run=windowsResult(header+rows+finish,"performance");
+  assert.equal(run.width,read("presets").widths.performance);
+  assert.equal(run.height,run.width*read("stages").view.height/read("stages").view.width);
+  assert.equal(summarize(run.frames).count,smoke.ticks);
+});
