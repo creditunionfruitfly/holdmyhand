@@ -13,7 +13,7 @@ inline run::Input demo(const run::Race& race, bool vault=true, bool under=true) 
         if (cue==Cue::left || cue==Cue::right) return {cue==Cue::left ? -1. : 1.};
         const bool jump=cue==Cue::jump;
         const auto& clip=jump ? rules::leap : rules::duck;
-        const auto press=temple::gates[i-Race::boundary].frame - (clip.peak-clip.first);
+        const auto press=race.at(i) - (clip.peak-clip.first);
         if (race.before.course<press && t>=press && (jump ? vault : under))
             return {0,jump ? Action::jump : Action::slide};
         return {};

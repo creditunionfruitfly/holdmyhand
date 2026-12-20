@@ -6,13 +6,14 @@ namespace hmh::ui {
 struct Board {
     unsigned passed{}, cue{}, prop{};
     double countdown{}, timing{}, line{}, safeLow{}, safeHigh{}, approach{};
-    bool visible{}, ready{}, positioned{}, inTemple{};
+    bool visible{}, ready{}, positioned{}, inTemple{}, inSahara{};
     run::Result award{};
     double age{};
     explicit Board(const run::Race& race) {
         using namespace run;
         const auto& s = race.now;
-        inTemple=race.journey && distanceAt(s.course)>=(hmh::temple::start+hmh::temple::end)/2;
+        inSahara=race.desert && distanceAt(s.course)>=(sahara::start+sahara::end)/2;
+        inTemple=!inSahara && race.journey && distanceAt(s.course)>=(hmh::temple::start+hmh::temple::end)/2;
         passed = s.next;
         if (passed) {
             const auto& mark = s.mark(passed-1);
@@ -24,8 +25,11 @@ struct Board {
         const bool inside = passed >= Race::boundary;
         const auto task = race.cue(passed);
         cue = unsigned(task);
-        prop = inside ? unsigned(quay::Prop::girder)+1+unsigned(temple::gates[passed-Race::boundary].trap)
-                      : unsigned(quay::crossings[passed].prop);
+        constexpr auto first = unsigned(quay::Prop::girder)+1;
+        if (passed>=Race::dunes)
+            prop = first+unsigned(temple::Trap::darts)+1+unsigned(sahara::gates[passed-Race::dunes].hazard);
+        else prop = inside ? first+unsigned(temple::gates[passed-Race::boundary].trap)
+                           : unsigned(quay::crossings[passed].prop);
         countdown = race.eta(passed);
         const auto warn = race.warning(passed);
         approach = std::clamp(1 - countdown / warn,0.,1.);
@@ -40,7 +44,7 @@ struct Board {
             positioned = s.move.kind == (jump ? Action::jump : Action::slide);
         } else {
             const double centre = race.lateral(passed);
-            const double edge = inside ? temple::stoneRadius :
+            const double edge = passed>=Race::dunes ? sahara::stoneRadius : inside ? temple::stoneRadius :
                 quay::crossings[passed].prop==quay::Prop::piano ? quay::caseWidth/2 : quay::barrelLength/2;
             safeLow = -1;
             safeHigh = 1;

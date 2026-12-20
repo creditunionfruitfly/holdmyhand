@@ -6,28 +6,33 @@ using namespace config;
 using namespace quay;
 using namespace rules;
 
-Race::Race(std::uint32_t value, bool through)
-    : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0), journey(through) {
-    if (!through) return;
+Race::Race(std::uint32_t value, bool through, bool toSahara)
+    : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0),
+      journey(through || toSahara), desert(toSahara) {
+    if (!journey) return;
     // Derive each chunk independently. Skipping a draw or reordering a
     // load can never consume the next chamber's random value.
-    for (unsigned i=0;i<temple::gates.size();++i) {
-        const auto chunk = temple::gates[i].chunk;
+    for (unsigned i=0;i<count()-boundary;++i) {
+        const auto chunk = i<temple::gates.size() ? temple::gates[i].chunk :
+                           sahara::gates[i-temple::gates.size()].chunk;
         flipped[i] = ((Sfc32(value^chunk).next() ^ Sfc32(seed^chunk).next()) & 1) != 0;
     }
 }
 
 double Race::lateral(unsigned i) const {
     if (i<boundary) return crossings[i].x * (mirrored ? -1 : 1);
-    return temple::gates.at(i-boundary).x * (flipped.at(i-boundary) ? -1 : 1);
+    const auto lane = i<dunes ? temple::gates.at(i-boundary).x : sahara::gates.at(i-dunes).x;
+    return lane * (flipped.at(i-boundary) ? -1 : 1);
 }
 
 double Race::warning(unsigned i) const {
+    if (i>=dunes) return sahara::gates.at(i-dunes).signal.frames;
     return i<boundary ? signals[i].frames : temple::gates.at(i-boundary).signal.frames;
 }
 
 Cue Race::cue(unsigned i) const {
-    const auto value = i<boundary ? signals[i].cue : temple::gates.at(i-boundary).signal.cue;
+    const auto value = i<boundary ? signals[i].cue : i<dunes ?
+                       temple::gates.at(i-boundary).signal.cue : sahara::gates.at(i-dunes).signal.cue;
     if (!(i<boundary ? mirrored : flipped.at(i-boundary))) return value;
     return value == Cue::left ? Cue::right : value == Cue::right ? Cue::left : value;
 }
@@ -99,30 +104,35 @@ void Race::resolve(Result result) {
 }
 
 void Race::mechanism(unsigned i) {
-    using enum temple::Trap;
-    const auto kind = temple::gates[i-boundary].trap;
+    const bool outside = i>=dunes;
+    const bool rolls = outside ? sahara::gates[i-dunes].hazard==sahara::Hazard::tumble :
+                                 temple::gates[i-boundary].trap==temple::Trap::boulder;
+    const bool jumps = cue(i)==Cue::jump;
+    const auto stone = outside ? sahara::stoneRadius : temple::stoneRadius;
     const auto& move = now.move;
     const auto clears = [&](Action action) {
         return move.kind==action && move.frame>=move.clip().clear && move.frame<=move.clip().lastClear;
     };
     // The stone advances into the run. The hanging blade, dart sockets
     // and hinges on the falling blocks stay fixed in their cross sections.
-    const auto depth = kind==boulder ? temple::stoneRadius : kind==floor ?
-                       temple::breakDepth/2 : beamWidth/2;
-    const auto dz = eta(i)*takeSpeed/hz*(kind==boulder ? 1+rollFraction : 1);
+    const auto band = outside ? sahara::wetDepth : temple::breakDepth;
+    const auto depth = rolls ? stone : jumps ? band/2 : beamWidth/2;
+    const auto dz = eta(i)*takeSpeed/hz*(rolls ? 1+rollFraction : 1);
     if (dz>front+depth) return;
     auto& m = current();
-    if (kind==boulder) {
+    if (rolls) {
         const auto& t = now.tether;
-        const auto gap = [&](double x) { return std::abs(x-lateral(i))-temple::stoneRadius-radius; };
+        const auto gap = [&](double x) { return std::abs(x-lateral(i))-stone-radius; };
         m.gap = std::min({m.gap,gap(t.his.x),gap(t.her.x)});
-    } else if (kind==floor) {
+    } else if (jumps) {
         // The pair jumps together on the lead plant. Test the soles
         // across the break while it is under that stride.
         if (dz>=-depth && !clears(Action::jump)) m.gap = -depth;
     } else if (!clears(Action::slide)) m.gap = -depth;
-    if (m.gap<0) resolve(Result::hit);
-    else if (dz < -config::link-depth)
+    if (m.gap<0) {
+        if (outside && jumps) now.stuck=sahara::hold+sahara::release;
+        resolve(Result::hit);
+    } else if (dz < -config::link-depth)
         resolve(m.gap<closeGap ? Result::nearMiss : Result::clear);
 }
 
@@ -200,6 +210,7 @@ void Race::step(Input input) {
     }
     auto& s = now;
     const double delta = s.speed();
+    if (s.stuck) --s.stuck;
     act(delta);
     ++s.tick;
     s.course = std::min(s.course + delta, finish());
