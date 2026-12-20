@@ -4,6 +4,11 @@
   "chambers": [8, 12, 16, 20],
   "bays": 2,
   "finish": 19,
+  "smoke": {
+    "ticks": 2047,
+    "score": 6000,
+    "_source": "tests/sim/temple.cpp, default clean route 6f64198b. Measured on CPU and WebAssembly with all three hearts, 20 crossings and no brushes."
+  },
   "field": {
     "start": [-3.75, 0.1, 76],
     "steps": [0.625, 1, 1],
