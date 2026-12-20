@@ -20,6 +20,7 @@ int main(int argc, char** argv) {
     Review stage(track, argv[1],true,true);
     for (bool right : {false,true}) {
         stage.restart(config::seed,right);
+        check(stage.race->now.tick == 0 && stage.race->alpha() == .5, "opening phase");
         const auto aspect = float(config::width) / config::height;
         const auto& race = stage.race.value();
         const auto& state = race.now;
@@ -30,7 +31,12 @@ int main(int argc, char** argv) {
         glm::vec2 lo(1), hi(0);
         do {
             const auto input = full ? journey::precision(race) : run::Input{right ? 1. : -1.};
-            const auto frame = stage.advance(1./config::hz,input);
+            const auto before = state.tick;
+            // Alternate either side of the display period. Replay the
+            // whole sequence at the usual cadence in the long check.
+            const auto jitter = full ? 0. : (before%2 ? -.25 : .25);
+            const auto frame = stage.advance((1.+jitter)/config::hz,input);
+            check(state.tick == before+1, "repeated or missed input sample");
             const auto camera = stage.place(frame,{View::eyes,Light::soft,right,true},aspect);
             check(camera.valid() && camera.nearClip == studio::nearPlane, "invalid lens");
             const auto& a = stage.take.her;

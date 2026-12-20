@@ -45,8 +45,8 @@ async function run(mode,quality) {
     press("Enter");
     await draw(0);
     press("KeyA");
-    await draw(1.5);
-    await draw(.25);
+    await draw(1.25);
+    await draw(.75);
     await draw(limit*hz);
     press("KeyA","keyup");
     press("Space");
@@ -54,7 +54,7 @@ async function run(mode,quality) {
     await draw(limit*hz);
     press("KeyR");
     await draw(0);
-    await draw(1.5);
+    await draw(1.25);
     return {frames,samples:state.samples,quality:state.quality,workers:state.solverWorkers,adapter:state.capabilities};
   },{hz,limit});
   await page.close();
@@ -64,6 +64,7 @@ async function run(mode,quality) {
   assert.equal(result.samples,read("presets")[preset].scene_samples);
   assert.equal(result.adapter.isFallbackAdapter,false);
   assert.equal(result.frames[2][0],1);
+  assert.equal(result.frames[3][0],2);
   assert.equal(result.frames.at(-1)[0],1);
   assert.notDeepEqual(result.frames[2],result.frames.at(-1));
   if (mode==="auto") assert(result.workers>1);
