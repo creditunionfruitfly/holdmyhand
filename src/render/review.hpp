@@ -1,5 +1,6 @@
 #pragma once
 #include "hair/cards.hpp"
+#include "audio/live.hpp"
 #include "run/pose.hpp"
 #include "follower.hpp"
 #include <optional>
@@ -43,6 +44,7 @@ struct Review {
     hair::Cards cards;
     glm::vec3 grip{};
     std::optional<run::Race> race;
+    std::optional<audio::Live> sound;
     bool hand{};
     Comfort comfort;
     Follower follower;

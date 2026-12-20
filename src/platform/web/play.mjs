@@ -1,3 +1,4 @@
+import { feedback } from "./feedback.mjs";
 import { chooser } from "./quality.mjs";
 import { options } from "./preferences.mjs";
 import { configure, profile, caption } from "./bindings.mjs";
@@ -41,7 +42,8 @@ function mount() {
         <div class="choices">${button(t.begin,"go","↵")} ${button(t.again,"restart","R")}</div>
         <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
           <button id="adjust">${strings.camera.title}</button></div>
-        <label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
+        <div class="checks"><label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
+          <label class="tick"><input type="checkbox" id="audible"><span>${brand.sound}</span></label></div>
         <p id="record"></p>
       </div>
       <div class="shortcuts"><span><kbd>A</kbd><kbd>D</kbd> ${t.keys[0]}</span>
@@ -82,10 +84,12 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     adjusted = dirty = true;
     status.settled = false;
   });
+  const feel = feedback(root,prefs,query,runtime,status);
   const playing = () => phase === "running";
   Object.assign(status,{scene:"play",seed,state:"loading"});
   function menu(next) {
     phase = next;
+    if (playing()) feel.start(); else feel.stop();
     const ready = next === "ready", paused = next === "paused";
     binding.held.clear();
     edge = tap = 0;
@@ -209,7 +213,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (result < 0) throw Error(runtime.UTF8ToString(runtime._runError()));
   }
   async function frame(now) {
-    if (status.state === "failed") return;
+    if (status.state === "failed") { feel.stop(); return; }
     poll();
     if (playing() || dirty || remaining > 0) {
       size();
@@ -235,10 +239,11 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       window.hmhTiming?.begin(board?.course ?? 0, playing());
       check(runtime._parisStep(delta,axis,edge,canvas.width,canvas.height,0,+restart,+!!runtime.send,tap));
       edge = tap = 0;
+      if (playing()) feel.update(pad,now,c.haptics);
       const worker = runtime.pending ? await runtime.pending : undefined;
       check(runtime._showTake());
       window.hmhTiming?.end(runtime.cpuTimes,worker);
-      if (status.state === "failed") return;
+      if (status.state === "failed") { feel.stop(); return; }
       if (!dirty) {
         if (!board) canvas.style.visibility = "";
         board = runtime.board;
@@ -253,7 +258,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     }
     requestAnimationFrame(draw);
   }
-  function draw(time) { return frame(time).catch(error=>stop(error.message,true)); }
+  function draw(time) { return frame(time).catch(error=>{ feel.stop(); stop(error.message,true); }); }
   menu("ready");
   requestAnimationFrame(draw);
 }

@@ -8,12 +8,14 @@ void Review::restart(std::uint32_t seed, bool right, bool separate) {
     auto& attempt = race.emplace(seed);
     hand = right;
     follower.calibrate(take,hand);
-    rig::follow(take,run::Pose(attempt,0),right);
+    const auto grip = rig::follow(take,run::Pose(attempt,0),right);
+    sound.emplace().advance(attempt,take,grip);
     guides.begin(take.her,separate);
     attempt.events.on<run::Advanced>([this](run::Advanced) {
         const auto& a = race->before;
         const auto& b = race->now;
-        rig::follow(take,run::Pose(*race,1),hand);
+        const auto held = rig::follow(take,run::Pose(*race,1),hand);
+        sound->advance(*race,take,held);
         guides.step(take.her, b.tether.her.x - a.tether.her.x,
                     rig::course(b.course).metres - rig::course(a.course).metres);
     });

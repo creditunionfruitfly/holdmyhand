@@ -69,6 +69,15 @@ class Concert {
     return sample;
   }
 
+  live({sample,tier,levels,points}) {
+    if (!this.show) {
+      if (!sample || !this.runtime.scoreData) this.tempo(tier);
+      this.show = new Playback(this,sample);
+    }
+    if (this.tier!==tier) this.tempo(tier);
+    this.show.follow(levels,points,sample);
+  }
+
   play(tick,right) {
     this.stop();
     if (!this.plans.has(right)) {
@@ -100,16 +109,18 @@ class Playback {
     this.music = startGain(this.ctx, this.mix.music);
     this.effects = this.reflect(this.mix.effects);
     this.voice = this.reflect(this.mix.voice);
-    this.voices = plan.voices;
+    this.voices = plan?.voices ?? [];
+    this.moving = new Map();
+    this.serial = 0;
     this.bars = owner.runtime.scoreData;
     this.note = this.bar = 0;
     this.first = first;
-    this.epoch = this.ctx.currentTime + horizon/rate - first/rate;
+    this.epoch = this.ctx.currentTime + (plan?horizon:attack)/rate - first/rate;
     const when = this.epoch + first/rate;
     this.gate.gain.setValueAtTime(0,when);
     this.gate.gain.linearRampToValueAtTime(1,when+clock.fadeIn);
     const curves = [this.music.gain, this.bed.gain, this.out.gain];
-    for (let i = Math.floor(first/step); i <= review.frames; ++i) {
+    for (let i = Math.floor(first/step); plan && i <= review.frames; ++i) {
       const time = Math.max(when, this.epoch+i/run.hz);
       for (let c=0; c<3; ++c) {
         const value = plan.levels[3*i+c];
@@ -189,6 +200,43 @@ class Playback {
       this.source(buffer,bus).start(at,pos,(end-from)/rate);
   }
 
+  follow(levels,points,sample) {
+    if (this.lastSample===sample) return;
+    this.lastSample = sample;
+    const now = this.ctx.currentTime;
+    const time = Math.max(now,this.epoch+this.first/rate);
+    [this.music,this.bed,this.out].forEach((bus,i)=>{
+      if (sample===this.first) bus.gain.setValueAtTime(levels[i],time);
+      else bus.gain.setTargetAtTime(levels[i],time,clock.fadeIn);
+    });
+    for(const {serial,id,at,knot} of points) {
+      const params = this.moving.get(serial);
+      if (params) {
+        params.forEach((param,i)=>param.setTargetAtTime(knot[i],time,.5/run.hz));
+      } else if (serial>this.serial) {
+        // Key each transient to the step that caused it. Avoid replaying
+        // ended nodes on a duplicate pose and seek through a late start.
+        this.serial = serial;
+        const part = this.prints.samples[id];
+        if (knot[5]>=part.length) continue;
+        const {node,params} = this.emitter(id);
+        const when = time+Math.max(0,at-sample)/rate;
+        params.forEach((param,i)=>param.setValueAtTime(knot[i],when));
+        this.moving.set(serial,params);
+        node.addEventListener("ended",()=>this.moving.delete(serial),{once:true});
+        node.start(when,knot[5]/rate);
+      }
+    }
+  }
+
+  emitter(id) {
+    const pan = new PannerNode(this.ctx,{panningModel:"HRTF",rolloffFactor:0});
+    pan.connect(this[mono.clips[id].bus]);
+    const weight = startGain(this.ctx,pan);
+    const node = this.source(this.prints.samples[id],weight);
+    return {node,params:[pan.positionX,pan.positionY,pan.positionZ,weight.gain,node.playbackRate]};
+  }
+
   sound({id, at, curve},head) {
     const skip = Math.max(0,head-at), i = Math.floor(skip/step)*6;
     if (i+6>=curve.length) return;
@@ -197,12 +245,8 @@ class Playback {
     const value = c => curve[i+c]+(curve[i+6+c]-curve[i+c])*n/step;
     const cursor = curve[i+5]+n*(curve[i+4]+value(4))/2;
     if (cursor>=part.length) return;
-    const pan = new PannerNode(this.ctx,{panningModel:"HRTF",rolloffFactor:0});
-    pan.connect(this[mono.clips[id].bus]);
-    const weight = startGain(this.ctx,pan);
-    const node = this.source(part,weight);
+    const {node,params} = this.emitter(id);
     const when = this.epoch+(at+skip)/rate;
-    const params = [pan.positionX,pan.positionY,pan.positionZ,weight.gain,node.playbackRate];
     params.forEach((p,k)=>p.setValueAtTime(value(k),when));
     for (let j=i+6; j<curve.length; j+=6) {
       const time = this.epoch + at/rate + j/(6*run.hz);

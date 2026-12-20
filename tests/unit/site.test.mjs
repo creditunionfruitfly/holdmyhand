@@ -74,7 +74,7 @@ test("frozen site retains its own metadata and excludes local-only files", { ski
   mkdirSync(join(cwd, "data"));
   writeFileSync(join(cwd, "data/distribution.json"), JSON.stringify(config));
   writeFileSync(join(site, "licenses/private.txt"), "unrelated");
-  for (const file of ["index.html", "boot.mjs", "prepare.mjs", "groom-worker.mjs", "groom.mjs", "groom.wasm", "review.mjs", "play.mjs", "quality.mjs", "preferences.mjs", "bindings.mjs", "play.css", "transport.mjs", "transport.css", "sound.mjs", "arrangement.mjs", "settings.mjs", "holdmyhand.js", "holdmyhand.data",
+  for (const file of ["index.html", "boot.mjs", "prepare.mjs", "groom-worker.mjs", "groom.mjs", "groom.wasm", "review.mjs", "play.mjs", "feedback.mjs", "quality.mjs", "preferences.mjs", "bindings.mjs", "play.css", "transport.mjs", "transport.css", "sound.mjs", "arrangement.mjs", "settings.mjs", "holdmyhand.js", "holdmyhand.data",
                       "holdmyhand.wasm", "NOTICES.md", "CREDITS.md", "private.jpg"])
     writeFileSync(join(site, file), file);
   for (const file of ["paris.pack", "stage-1-full.pack", "paris.pack.prov.yaml", "private.pack"])
@@ -89,7 +89,7 @@ test("frozen site retains its own metadata and excludes local-only files", { ski
   assert.equal(version.ref, "v0.0.0");
   assert.equal(JSON.parse(readFileSync(join(output, "builds.json")))[0].channel, "main");
   assert.deepEqual(globSync("m0/assets/stages/*", { cwd: output }), ["m0/assets/stages/paris.pack"]);
-  for (const name of ["prepare.mjs", "groom-worker.mjs", "groom.mjs", "groom.wasm", "review.mjs", "play.mjs", "quality.mjs", "preferences.mjs", "bindings.mjs", "play.css", "transport.mjs", "transport.css", "sound.mjs", "arrangement.mjs"])
+  for (const name of ["prepare.mjs", "groom-worker.mjs", "groom.mjs", "groom.wasm", "review.mjs", "play.mjs", "feedback.mjs", "quality.mjs", "preferences.mjs", "bindings.mjs", "play.css", "transport.mjs", "transport.css", "sound.mjs", "arrangement.mjs"])
     assert.equal(readFileSync(join(output, "m0", name), "utf8"), name);
   assert.deepEqual(globSync("**/private.*", { cwd: output }), []);
   assert.throws(() => restore(archive, "m0", "v0.0.1", version.commit, join(cwd, "wrong")), /metadata/);
