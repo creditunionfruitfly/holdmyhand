@@ -132,7 +132,7 @@ function checkArchitecture(bytes, records, count, nodes, materials, mesh, vertic
 }
 
 // The native loader owns triangle, index, UV and transform validation.
-export function checkPack(bytes, events = placements) {
+export function checkPack(bytes, events = placements, { full = false, visit } = {}) {
   assert.equal(bytes.toString("ascii", 0, 8), "SCENE001", "fetch assets/stages with Git LFS");
   let offset = 8;
   function take(n) {
@@ -189,7 +189,10 @@ export function checkPack(bytes, events = placements) {
     const sky = key === "Sky radiance";
     const colour = key === "Foliage" || key.endsWith("-Diffuse");
     const close = key === "Foliage" || key.startsWith("cobblestone_pavement-");
-    const side = sky ? textures.skySide : close ? textures.closeSide : textures.kitSide;
+    const upgrade = sky || textures.nativeSurfaces.some(id => key.startsWith(id + "-"));
+    const base = sky ? textures.skySide : close ? textures.closeSide : textures.kitSide;
+    const side = full && upgrade ? base * 2 : base;
+    const header = offset;
     let w = int(), h = int();
     const format = int(), levels = int();
     assert.deepEqual([w, h, format, levels],
@@ -199,6 +202,7 @@ export function checkPack(bytes, events = placements) {
       w = Math.max(1, w >> 1);
       h = Math.max(1, h >> 1);
     }
+    visit?.({ name: key, header, end: offset, sky, upgrade, levels, format, w: side, h: sky ? side / 4 : side });
   }
   assert(!missing.size && offset === bytes.length, "missing image or trailing content");
   return { nodes, draws, surfaces, images, vertices, crossings: events.length };

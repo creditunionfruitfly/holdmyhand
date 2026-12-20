@@ -1,0 +1,11 @@
+source: >-
+  The native surface maps from cobblestone_floor_08 and white_sandstone_blocks_02
+  by Rob Tuytel, and the upper hemisphere of qwantani_sunset_puresky by
+  Greg Zaal and Jarod Guest. Poly Haven CC0 sources, URLs and digests in
+  CREDITS.md and data/paris.json. This file holds seven top levels for
+  release assembly. Never copy it into the player or the Pages site.
+tool: Blender 5.3.1, Basis Universal 1.60, RaySynapse 059f0b5, tools/stages/compile.mjs --native
+date: "2026-12-20"
+license: CC0-1.0
+author_role: environment
+derived_from_photos: false
