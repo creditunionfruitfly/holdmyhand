@@ -38,6 +38,7 @@ public:
     void load(const std::filesystem::path& path);
     void seek(rig::Performance& take, double frame, bool rightHand);
     std::size_t size() const { return curves.size(); }
+    // All guide roots first, then the exposed temple bindings.
     const auto& parting() const { return roots; }
     const Strand& rest(unsigned i) const { return curves[i].rest; }
     glm::vec3 point(unsigned i, unsigned k) const {

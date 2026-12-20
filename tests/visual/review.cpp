@@ -80,6 +80,19 @@ bool locks(const Review& stage) {
         }
         if(section!=base+2*rows) return false;
     }
+    auto offset=first+2*brush.size()*(rows+nodes);
+    for (unsigned i=0;i<brush.parting().size();++i) {
+        for (unsigned end=0;end<2;++end) {
+            const auto at=offset+2*end*crownSteps;
+            const vec3 a=scene.vertices.at(at).position;
+            const vec3 b=scene.vertices.at(at+1).position;
+            const vec3 p=brush.scalp()*glm::vec4(brush.parting()[i][end],1);
+            if (!(glm::distance((a+b)*.5f,p)<=hair::cfg::epsilon)) return false;
+            const float width=i<hair::cfg::guides?partWidth:midSpread;
+            if (std::abs(glm::distance(a,b)-width*tipWidth)>hair::cfg::epsilon) return false;
+        }
+        offset+=2*(crownSteps+1);
+    }
     return true;
 }
 
@@ -412,7 +425,7 @@ int main(int argc, char** argv) try {
             if (!std::isfinite(glm::length(v.normal))) return 2;
         for (const auto i : scene.indices) if (i >= scene.vertices.size()) return 3;
         if (std::ranges::any_of(scene.nodes, [](const auto& n) { return n.name == "Capsule"; })) return 4;
-        if (!filaments(scene.textures.back()) || stage.guides.parting().size() != hair::cfg::guides) return 10;
+        if (!filaments(scene.textures.back()) || stage.guides.parting().size() <= hair::cfg::guides) return 10;
         const auto& hairDraw=scene.draws.back();
         for (unsigned i=hairDraw.firstIndex; i<hairDraw.firstIndex+hairDraw.indexCount; ++i) {
             const auto& v=scene.vertices[scene.indices[i]];
