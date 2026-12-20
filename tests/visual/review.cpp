@@ -59,6 +59,18 @@ int main(int argc, char** argv) try {
         Review stage(track, argv[1], paris);
         if (!paris && !contacts(stage)) return 13;
         const auto& scene = track.scene;
+        if (paris != (stage.quay.sky >= 0) || paris != (stage.field.width > 0)) return 14;
+        if (paris) {
+            if (stage.field.width != 4 * gi::grid::atlasSize) return 15;
+            const auto& skyMap = scene.textures.at(stage.quay.sky);
+            if (skyMap.name != "Sky radiance" || !scene.instanceRuns) return 16;
+            const auto barrel = std::ranges::find(scene.nodes, "Pass-0", &engine::render::Node::name);
+            if (barrel == scene.nodes.end()) return 17;
+            const float z = barrel->world[3].z;
+            stage.place(1, {}, float(width) / height);
+            if (std::abs(barrel->world[3].z - z - rig::course(1).metres) > floorLimit) return 18;
+            stage.place(0, {}, float(width) / height);
+        }
         for (const auto& v : scene.vertices)
             if (!std::isfinite(glm::length(v.normal))) return 2;
         for (const auto i : scene.indices) if (i >= scene.vertices.size()) return 3;
@@ -77,7 +89,7 @@ int main(int argc, char** argv) try {
             if (vec3(v.color) != v.position) return 12;
         for (bool right : {false, true}) {
             glm::vec2 low(1), high(0);
-            const auto frames = full && !paris ? lastFrame : 0u;
+            const auto frames = full ? lastFrame : 0u;
             for (unsigned f = 0; f <= frames; ++f) {
                 const auto camera = stage.place(f, {.right = right}, float(width) / height);
                 const auto screen = camera.project(stage.grip);

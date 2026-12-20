@@ -1,0 +1,113 @@
+// Coordinate contract with src/render/gi/grids.cpp. The camera stays close
+// to the origin, so restore the longitudinal offset before any atlas query.
+#include "field.slang"
+#include "engine/device/shaders/environment.slang"
+[[vk::binding(6,0)]] Texture2D<float4> fieldAtlas : register(t1,space1);
+static const float fieldSide = float(field_atlasSize-2);
+
+float3 daylightSky(float3 d) {
+    float2 uv = float2(field_phase + atan2(d.x,-d.z)/(2*PI), 2*acos(saturate(d.y))/PI);
+    uint w,h;
+    albedo.GetDimensions(w,h);
+    uv.y = clamp(uv.y,.5/h,1-.5/h);
+    return albedo.SampleLevel(wrap,uv,0).rgb*field_skyRange;
+}
+
+float3 fieldSample(uint tile, float2 pixel) {
+    float2 loc = float2(tile%4,tile/4) + (pixel+1.5)/field_atlasSize;
+    return fieldAtlas.SampleLevel(wrap,loc*float2(.25,1./3),0).rgb;
+}
+
+float3 irradiance(float3 p,float3 n) {
+    float3 r = (float3(p.xy,-p.z)-field_start)/field_stepMetres;
+    r = clamp(r,0,float3(field_nx,field_ny,field_nz)-1);
+    float2 base = float2(r.z,r.x+floor(r.y)*field_nx);
+    float stepY = r.y>=field_ny-1 ? 0 : field_nx;
+    float poly[9] = {1,n.x,n.y,n.z,n.x*n.y,n.y*n.z,n.z*n.x,
+                     n.x*n.x-n.y*n.y,3*n.z*n.z-1};
+    float3 sum = 0;
+    [unroll] for (int j=0;j<9;++j) {
+        float2 address = base + float2((j%3)*field_nz,(j/3)*field_nx*field_ny);
+        float3 a = fieldSample(10,address);
+        float3 b = fieldSample(10,address+float2(0,stepY));
+        sum += poly[j]*(lerp(a,b,frac(r.y))-(j==0?0:field_coefficientBias));
+    }
+    return max(0,sum)/PI;
+}
+
+float3 localRadiance(float3 r,float rough,bool river) {
+    float inner = float(field_reflectionSize-2);
+    float2 uv = clamp(envOctahedron(r)*inner-.5,0,inner-1);
+    float level = saturate(rough)*9;
+    uint a = min(uint(level),8u), b = a+1;
+    uint tile = river ? 9u : 8u;
+    float3 low = fieldSample(tile,uv+inner*float2(a%4,a/4));
+    float3 high = fieldSample(tile,uv+inner*float2(b%4,b/4));
+    return lerp(low,high,level-a);
+}
+
+float3 streetReflection(Surface s,float3 v,bool river) {
+    float nv = saturate(dot(s.n,v));
+    float3 lookup = envIntegral(fieldAtlas,wrap,1./field_atlasSize,nv,s.rough);
+    float3 f = lerp(.04,s.base.rgb,s.metal);
+    float3 sky = localRadiance(reflect(-v,s.n),s.rough,river);
+    return sky*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
+}
+
+// Each load supplies three consecutive depths. Correct each receiver to
+// its tangent plane before filtering to avoid stripes at grazing incidence.
+float mapSun(float3 p, float3 n, float3 sun) {
+    float3 axis = sun/sun.x;
+    float2 uv = (float2(-p.z,p.y)+p.x*float2(axis.z,-axis.y)-
+                 float2(field_u0,field_v0))/float2(field_du,field_dv);
+    float border = min(min(uv.x,1-uv.x),min(uv.y,1-uv.y));
+    [branch] if (border<=0 || p.x<field_minimumX) return 1;
+    float2 size = float2(12,2)*fieldSide;
+    float2 cell = float2(field_du,field_dv)/size;
+    float2 at = uv*size-.5;
+    float2 gradient = float2(n.z,-n.y)*cell/max(abs(dot(n,axis)),cell.y)*sign(dot(n,axis));
+    gradient = clamp(gradient,-cell.x*3,cell.x*3);
+    float x = p.x-field_minimumX;
+    float bias = max(cell.y,x/1024);
+    float total = 0, count = 0;
+    float2 first = float2(floor((at.x-1)/3)*3,floor(at.y)-1);
+    [unroll] for (int j=0;j<4;j++) {
+        [unroll] for (int i=0;i<2;i++) {
+            float2 q = first+float2(3*i,j);
+            float2 index = clamp(q/float2(3,1),0,size/float2(3,1)-1);
+            int2 loc = int2(index+2*floor(index/fieldSide)+1);
+            float3 mask = fieldAtlas.Load(int3(loc,0)).rgb;
+            float3 dx = q.x-at.x+float3(0,1,2);
+            float dy = q.y-at.y;
+            float3 w = saturate(1-dx*dx/9-dy*dy/4);
+            float3 limit = x+bias+dx*gradient.x+dy*gradient.y;
+            total += dot(w,saturate(1+(limit-mask)/bias));
+            count += dot(w,float3(1));
+        }
+    }
+    return lerp(1,total/count,saturate(border*fieldSide));
+}
+
+float3 bounceLight(float3 n, float3 position, float diameter, float power, float3 tint) {
+    float radius = .5*diameter;
+    float d2 = dot(position,position)+radius*radius;
+    float area = smoothCosine(dot(n,unit(position)),radius*rsqrt(d2));
+    return tint*(area*power*panelScale/(PI*PI*d2));
+}
+
+float3 waves(float2 p,float time,float2 dx,float2 dy) {
+    float2 slope = 0;
+    float strength = rippleSlope;
+    float f = 2*PI*rippleScale;
+    [unroll] for (int j=0; j<int(ceil(rippleDetail)); ++j) {
+        float angle = j*goldenAngle;
+        float2 k = float2(cos(angle),sin(angle))*rippleAxes*f;
+        float pixels = max(abs(dot(k,dx)),abs(dot(k,dy)));
+        float aa = 1-smoothstep(.5*PI,PI,pixels);
+        float phase = dot(p,k)-time*sqrt(gravity*length(k));
+        slope += normalize(k)*cos(phase+angle)*strength*aa;
+        strength *= rippleFalloff;
+        f *= 2;
+    }
+    return unit(float3(-slope.x,1,-slope.y));
+}

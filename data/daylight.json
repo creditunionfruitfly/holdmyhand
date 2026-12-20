@@ -1,6 +1,8 @@
 {
   "sun": {
     "azimuth": 32,
+    "ev": -0.24,
+    "hazeDistance": 1200,
     "elevation": 6.0205078125,
     "meridian": 215.9912109375,
     "exclusion": 0.5,
@@ -8,6 +10,8 @@
     "horizontal": [0.74410016, 0.25692365, 0.01940193],
     "diffuse": [1.82474172, 2.38955829, 3.40538008],
     "_source": {
+      "ev": "P3 Cycles comparison at the piano and beam. Relative exposure offset in stops from the unscaled EXR.",
+      "hazeDistance": "Daylight design. Retain half of the contrast at the 1200 m landmark distance in paris.json.",
       "azimuth": "P3 Cycles camera study. Degrees right of the route axis, placing the disc beyond the tower at both ends of the take.",
       "elevation": "Qwantani linear EXR in paris.json. Brightest texel centre at row 955 of 2048, measured in degrees above the horizon.",
       "meridian": "Brightest texel centre at column 2457 of 4096 in degrees from the left edge.",
@@ -15,6 +19,44 @@
       "direct": "RGB solid-angle integral of the EXR over that cap in linear Rec.709, including the bright inner aureole. Units are relative to this capture. The same scale goes to exposure and all indirect paths.",
       "horizontal": "Cosine-weighted integral of the sun cap on a horizontal plane. The original EXR has a brighter aureole above the peak than below it.",
       "diffuse": "Complementary cosine-weighted hemisphere integral on a horizontal receiver in the open, measured from the full-resolution EXR."
+    }
+  },
+  "surface": {
+    "panel": [-0.79, 0.67, 1.81],
+    "panelTint": [1, 0.839, 0.677],
+    "panelPower": 61,
+    "panelWidth": 2.65,
+    "silk": [1.67, 2.24, 0.52],
+    "silkTint": [0.72, 0.846, 1],
+    "silkPower": 63,
+    "panelScale": 0.615,
+    "leafTransmit": 0.34,
+    "waterTint": [0.175, 0.225, 0.183],
+    "waterIndex": 1.333,
+    "waterRough": 0.095,
+    "rippleAxes": [0.34, 0.85],
+    "rippleScale": 2.5,
+    "rippleDetail": 4.5,
+    "rippleFalloff": 0.63,
+    "rippleSlope": 0.046436,
+    "_source": {
+      "panel": "P3 Blender quay study, bounce source relative to its 1.48 m target, converted to player axes.",
+      "panelTint": "Cycles bounce source RGB.",
+      "panelPower": "Cycles bounce source watts before the shared dimmer.",
+      "panelWidth": "Width in metres of the bounce panel.",
+      "silk": "P3 overhead panel offset from its 1.49 m aim point, converted to player axes.",
+      "silkTint": "Cycles overhead source RGB.",
+      "silkPower": "Cycles overhead source watts, using the same diameter as the studio top light.",
+      "panelScale": "Dimmer setting in the continuous P3 Cycles quay take.",
+      "leafTransmit": "Translucent fraction of the plane-tree leaf material in the Blender lighting study.",
+      "waterTint": "Multiplicative water colour of the P3 Cycles river shader.",
+      "waterIndex": "P3 Cycles air-to-water IOR at the surface.",
+      "waterRough": "Cycles river BSDF roughness.",
+      "rippleAxes": "Planar texture-coordinate multipliers along the quay and river axes in the Blender water shader.",
+      "rippleScale": "Cycles water noise scale in cycles per metre before mapping.",
+      "rippleDetail": "Cycles water noise detail. Round up for the discrete harmonic count.",
+      "rippleFalloff": "Water noise roughness in the Blender shader.",
+      "rippleSlope": "P3 water bump distance 0.094 times strength 0.494. Use the deep-water dispersion relation from https://faculty.washington.edu/luanne/pages/ocean420/notes/gravity_waves.pdf#page=2 for short surface waves."
     }
   },
   "mean": {

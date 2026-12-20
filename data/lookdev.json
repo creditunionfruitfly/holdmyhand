@@ -41,6 +41,7 @@
     "markWidth": 0.152,
     "yawOffset": 0.077,
     "downOffset": 0.226,
+    "quaySlope": 0.19778625,
     "studioRadius": 4.72,
     "studioHeight": 1.13,
     "aimHeight": 0.86,

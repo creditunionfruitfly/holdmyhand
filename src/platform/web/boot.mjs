@@ -46,16 +46,20 @@ async function boot() {
   const runtime = await load(device);
   const lookdev = query.has("scene") ? query.get("scene") === "lookdev" : review.enabled;
   const paris = query.get("stage") === "paris";
-  const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack"];
+  const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack"]
+    .map(name => "assets/character/" + name);
   if (lookdev) {
-    $("p").textContent = "Loading the performance…";
+    $("p").textContent = paris ? "Loading the riverside and performance…" : "Loading the performance…";
     runtime.FS.mkdirTree("/assets/character");
-    for (const name of files) {
-      const path = "assets/character/" + name;
-      const response = await fetch(new URL(path, import.meta.url));
-      if (!response.ok) throw new Error("Missing character asset " + name);
-      runtime.FS.writeFile("/" + path, new Uint8Array(await response.arrayBuffer()), { canOwn: true });
+    if (paris) {
+      runtime.FS.mkdirTree("/assets/stages");
+      files.push("assets/stages/paris.pack", "assets/stages/paris-light.pack");
     }
+    await Promise.all(files.map(async path => {
+      const response = await fetch(new URL(path, import.meta.url));
+      if (!response.ok) throw new Error("Missing review file " + path);
+      runtime.FS.writeFile("/" + path, new Uint8Array(await response.arrayBuffer()), { canOwn: true });
+    }));
   }
   function size() {
     const w = innerWidth || view.width, h = innerHeight || view.height;
@@ -94,7 +98,8 @@ async function boot() {
   }
   $("#report").href = report.href;
   if (lookdev) {
-    for (const name of files) runtime.FS.unlink("/assets/character/" + name);
+    for (const path of files) runtime.FS.unlink("/" + path);
+    status.stage = paris ? "paris" : "studio";
     const { inspect } = await import("./review.mjs");
     return inspect({ status, canvas, query, size, runtime, stop });
   }

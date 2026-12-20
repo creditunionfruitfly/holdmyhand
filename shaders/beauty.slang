@@ -14,6 +14,8 @@ float smoothCosine(float x,float r) {
     float v = clamp(x+r,0,2*r);
     return v*v/(4*r) + max(0,x-r);
 }
+#include "daylight.slang"
+
 float filteredSun(float3 p, float3 n) {
     float4 f = frame.filterData;
     float4 clip = frame.sun.apply(float4(p+n*f.z,1));
@@ -75,9 +77,12 @@ struct Sample {
 Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Instance a = instances[i.id];
     uint kind = uint(a.detail.x*256);
+    const bool outside = frame.reserved[0].w>0;
+    float3 p = i.position-float3(0,0,a.detail.y);
     a.detail.xy = 0;
     bool fibre = kind==SURFACE_groom;
-    if (fibre) a.surface.w = 0;
+    bool canopy = kind==SURFACE_canopy;
+    if (fibre || canopy) a.surface.w = 0;
     float4 tint = i.coveredTint;
     float visibility = 1;
     if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
@@ -90,7 +95,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Surface s = readSurface(i.uv,tint,i.normal,i.tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
-    if (fibre) {
+    if (fibre || canopy) {
         uint count = uint(round(saturate(s.base.a)*4));
         o.coverage = count==0 ? 0u : count==1 ? 1u : count==2 ? 9u : count==3 ? 13u : 15u;
         if (count==0) discard;
@@ -99,7 +104,18 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 l = frame.direction.xyz;
     float3 n = s.n;
     float3 colour = s.base.rgb;
-    float shadow = filteredSun(i.position,n);
+    float2 dpdx=ddx(p.xz), dpdy=ddy(p.xz);
+    bool vault = kind==SURFACE_sky;
+    bool river = kind==SURFACE_river;
+    if (river) {
+        s.n = n = waves(p.xz,frame.eyeTime.w,dpdx,dpdy);
+        s.rough = waterRough;
+        s.metal = 0;
+        colour *= waterTint;
+    }
+    float3 geometric = unit(i.normal)*(front?1:-1);
+    float shadow = filteredSun(i.position,geometric);
+    [branch] if (outside && !vault) shadow *= mapSun(p,geometric,l);
     float3 direct = shadow*frame.radiance.rgb;
     float cavity = sqrt(visibility);
     if (kind==SURFACE_hand || kind==SURFACE_face)
@@ -115,8 +131,26 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float upper = smoothCosine(dot(n,unit(topVector)),cone(topDiameter,topVector));
     float3 diffuse = ambient + (side*fillTint*fillWatts + upper*topTint*topWatts*
                                  dot(keyVector,keyVector)/dot(topVector,topVector))/(PI*keyWatts);
+    [branch] if (outside && !vault) {
+        diffuse = irradiance(p,n);
+        [branch] if (motionPacked(i.id)) {
+            diffuse += bounceLight(n,panel,panelWidth,panelPower,panelTint)
+                     + bounceLight(n,silk,topDiameter,silkPower,silkTint);
+        }
+    }
     float3 result;
-    if (kind==SURFACE_face || kind==SURFACE_hand) {
+    if (vault) {
+        result = daylightSky(-v);
+    } else if (river) {
+        float3 reflection = localRadiance(reflect(-v,n),s.rough,true);
+        float f0 = squareOf((waterIndex-1)/(waterIndex+1));
+        float f = lerp(f0,1,pow5(1-saturate(dot(v,n))));
+        result = lerp(colour*diffuse,reflection,f) +
+                 direct*specular(n,v,l,s.rough,waterIndex);
+    } else if (canopy) {
+        float transmission = lerp(saturate(dot(n,l)),abs(dot(n,l)),leafTransmit);
+        result = colour*(diffuse + transmission*direct/PI);
+    } else if (kind==SURFACE_face || kind==SURFACE_hand) {
         // Preserve warm diffuse return at grazing angles without a white rim.
         float nl = dot(n,l);
         float3 scatter = float3(smoothCosine(nl,keySpread),smoothCosine(nl,keySpread*skinRadius.y),
@@ -139,6 +173,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result = locks(s,unit(cross(n,i.tangent.xyz)),v,l,diffuse,shadow);
     } else {
         result = colour*diffuse*s.ao*(1-s.metal) + direct*litSurface(s,a,v,l);
+        [branch] if (outside) result += streetReflection(s,v,river);
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
         if (kind==SURFACE_mouth) result = colour*cavity*(skyIntensity*pow5(facing)+skyIntensity*skyIntensity);
@@ -149,7 +184,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (a.detail.w>0) result = colour;
     result += a.emissive.rgb;
     float transmittance = exp(-frame.fog.w*length(frame.eyeTime.xyz-i.position));
-    result = lerp(frame.fog.rgb,result,transmittance);
+    if (!vault) result = lerp(frame.fog.rgb,result,transmittance);
     o.hdr = float4(min(result*frame.reserved[1].x*frame.reserved[1].w,65000),1);
 
     // Differential motion stores delta clip XYW and previous depth. Both

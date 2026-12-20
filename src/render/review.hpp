@@ -1,6 +1,8 @@
 #pragma once
 #include "hair/cards.hpp"
 #include "visibility.hpp"
+#include "gi/grids.hpp"
+#include "world/paris.hpp"
 #include "world/track.hpp"
 #include <engine/render/camera.hpp>
 
@@ -15,6 +17,8 @@ struct ReviewOptions {
 struct Review {
     Track& stage;
     bool paris;
+    quay::Paris quay;
+    gi::grid::Environment field;
     rig::Performance take;
     Visibility visibility;
     hair::Guides guides;

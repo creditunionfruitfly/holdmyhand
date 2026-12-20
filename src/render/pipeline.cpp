@@ -1,7 +1,11 @@
 #include "pipeline.hpp"
 #include "lookdev.hpp"
 #include "programs.hpp"
+#include "daylight.hpp"
+#include "gi/day.hpp"
 #include <string_view>
+#include <numbers>
+#include <cmath>
 
 namespace hmh {
 using namespace config;
@@ -9,6 +13,11 @@ namespace gpu = engine::gpu;
 
 namespace {
 Program program(std::string_view name) {
+    if (name == "Heavens") return Program::sky;
+    if (name == "La Seine") return Program::river;
+    if (name == "Canopy") return Program::canopy;
+    if (name == "Glazing") return Program::glazing;
+    if (name == "Setts" || name == "Pavers") return Program::paving;
     if (name == "portrait") return Program::face;
     if (name.starts_with("palm-") || name.starts_with("forearm-")) return Program::hand;
     if (name == "Iris") return Program::iris;
@@ -22,9 +31,18 @@ Program program(std::string_view name) {
 }
 
 struct Style : engine::render::ScenePolicy {
-    void configure(unsigned, const engine::render::Material& mat, engine::render::DrawStyle& out) const {
+    const engine::render::Scene& scene;
+    float travel;
+    void configure(unsigned index, const engine::render::Material& mat, engine::render::DrawStyle& out) const {
         // The host program owns the optional two-component brush field.
         out.detail.x = float(program(mat.name)) / 256;
+        out.detail.y = travel;
+        // Static occlusion is already traced in the atlas. Keep the local
+        // depth pass for moving props, both actors and the groom.
+        if (travel >= 0 && index < scene.deform.firstDraw) {
+            const auto& name = scene.nodes[scene.draws[index].node].name;
+            out.castsShadow = name.starts_with("Pass-") || name.starts_with("Line-");
+        }
     }
 };
 } // namespace
@@ -35,8 +53,11 @@ Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool
           device.shaderDirectory.parent_path() / "assets" / "character", paris) : nullptr),
       pipeline(track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? studio::stillSamples : samples,
-           .photometric = true, .reversedDepth = true, .differentialMotion = lookdev}),
-      width(device.width), height(device.height) {}
+           .photometric = true, .reversedDepth = true,
+           .environment = lookdev && paris ? &review->field : nullptr, .differentialMotion = lookdev}),
+      width(device.width), height(device.height) {
+    if (review) review->field = {};
+}
 
 void Player::resize(unsigned w, unsigned h) {
     if (w != width || h != height) {
@@ -67,19 +88,27 @@ glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions op
     sun.exposure = exposure;
     sun.clear = {sky.r, sky.g, sky.b, 1};
     sun.fogColor = glm::vec3(sun.clear);
-    sun.fogDensity = review->paris ? haze : 0;
+    if (review->paris) {
+        sun.direction = gi::sunlight();
+        sun.radiance = gi::day::direct;
+        sun.exposure = std::exp2(gi::day::ev);
+        sun.fogDensity = std::log(2.f) / gi::day::hazeDistance;
+        sun.fogColor = gi::day::diffuse / std::numbers::pi_v<float>;
+    }
     gpu::Effects effects;
     // Effects are part of the pipeline's history key. Keep its centre fixed
     // in the runner's moving coordinate system, including through the leap.
     effects.center = {0, studio::aimHeight, 0};
     effects.packedMotion = true;
     effects.indirect = 0;
-    effects.extent = studio::studioRadius / 2;
+    effects.extent = studio::studioRadius / (review->paris ? 1 : 2);
+    effects.extendSunReceivers = review->paris;
     effects.reflections = 0;
     effects.preciseShadowDepth = true;
     effects.filterNormals = true;
     effects.finish.filmic = true;
-    pipeline.draw(view, sun, effects, Style{});
+    const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
+    pipeline.draw(view, sun, effects, Style{{}, track.scene, travel});
     const auto hand = camera.project(review->grip);
     return hand ? hand->uv : glm::vec2(-1);
 }
