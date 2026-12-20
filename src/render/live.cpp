@@ -6,7 +6,7 @@
 namespace hmh {
 void Review::restart(std::uint32_t seed, bool right, bool separate) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
-    auto& attempt = race.emplace(seed,journey);
+    auto& attempt = race.emplace(seed,journey,desert);
     // Sample a display period at its centre. At exactly the step rate,
     // rounded presentation timestamps then have half a tick of tolerance
     // on both sides. Do this once per attempt, never on resume.

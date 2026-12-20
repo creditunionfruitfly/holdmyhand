@@ -2,6 +2,7 @@
 #include "flood.hpp"
 #include "erg-config.hpp"
 #include "road.hpp"
+#include "sahara-config.hpp"
 
 namespace hmh::gi::erg {
 using grid::Environment;
@@ -19,6 +20,16 @@ static_assert(top+height+flood::face<=grid::side);
 inline vec3 position(unsigned x,unsigned y,unsigned z) {
     const vec3 p=start+steps*vec3(x,y,z);
     return {p.x,p.y,-p.z};
+}
+
+inline float phase(double metres) {
+    return float(glm::smoothstep(sahara::start,sahara::end,metres));
+}
+
+inline vec3 key(double metres) {
+    const auto t=phase(metres);
+    if(t<=0) return sunlight();
+    return glm::normalize(glm::mix(sunlight(),glm::normalize(sun),t));
 }
 
 inline vec3 sky(vec3 ray) {
