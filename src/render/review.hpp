@@ -1,5 +1,7 @@
 #pragma once
 #include "hair/cards.hpp"
+#include "run/pose.hpp"
+#include <optional>
 #include "visibility.hpp"
 #include "timings.hpp"
 #include "contours.hpp"
@@ -39,7 +41,12 @@ struct Review {
     hair::Guides guides;
     hair::Cards cards;
     glm::vec3 grip{};
-    Review(Track& track, const std::filesystem::path& folder, bool paris);
+    std::optional<run::Race> race;
+    bool hand{};
+    Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false);
+    void restart(std::uint32_t seed, bool right);
+    void crossings(double frame);
+    double advance(double seconds, run::Input input);
     void stationary();
     engine::render::Perspective place(double frame, const ReviewOptions& options, float aspect,
                                       hair::Dispatch send = nullptr);

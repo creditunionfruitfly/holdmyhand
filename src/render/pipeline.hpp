@@ -24,7 +24,11 @@ class Player {
 
 public:
     Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false,
-           bool measure = false);
+           bool measure = false, bool live = false);
+    void restart(std::uint32_t seed, bool right);
+    void play(double seconds, hmh::run::Input input, unsigned w, unsigned h, hmh::View view,
+              bool cut, hair::Dispatch send = nullptr);
+    const hmh::run::Race& race() const { return review->race.value(); }
     void prepare(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut, hair::Dispatch);
     glm::vec2 present();
     glm::vec2 inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut);

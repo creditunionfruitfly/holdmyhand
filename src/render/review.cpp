@@ -1,4 +1,5 @@
 #include "review.hpp"
+#include "rig/hold.hpp"
 #include "lookdev.hpp"
 #include "gi/day.hpp"
 #include <engine/render/mesh.hpp>
@@ -44,7 +45,7 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live)
     : stage(track), paris(bridge), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
       contact(track.scene, take.her), pupil(field), details(track.scene, take.her),
@@ -53,7 +54,7 @@ Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
       guides(folder / "her.hair.bin"),
       cards(track.scene, guides, take.her.actor.node) {
     if (paris) ground.bind(track.scene, take.her.actor);
-    guides.load(folder / "sway.pack");
+    if (!live) guides.load(folder / "sway.pack");
     place(0, {}, float(width) / height);
 }
 
@@ -78,19 +79,32 @@ void Review::stationary() {
 
 r::Perspective Review::place(double frame, const ReviewOptions& options, float aspect, hair::Dispatch send) {
     auto& scene = stage.scene;
-    guides.seek(take, frame, options.right);
+    const float sign = options.right ? -1.f : 1.f;
+    auto [lane, metres] = rig::course(frame);
+    rig::Hold hold{};
+    double lightFrame = frame;
+    if (race) {
+        if (hand != options.right) throw std::logic_error("Changed hands during a run");
+        const run::Pose pose(*race,race->alpha());
+        hold = rig::follow(take,pose,hand);
+        guides.sample(take.her,float(race->alpha()));
+        lane = -pose.her - sign * run::rules::centre;
+        lightFrame = pose.dominant().frame;
+    } else {
+        guides.seek(take, frame, options.right);
+        hold.centre = take.grip();
+    }
     timings.lap(FrameTimes::guides);
-    const auto [lane, metres] = rig::course(frame);
     if (paris) {
         quay.place(scene, frame);
+        crossings(frame);
     } else {
         scene.nodes[stage.rig].local[3].z = float(metres - std::floor(metres));
     }
     const auto world = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
     const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
     timings.lap(FrameTimes::stage);
-    const float sign = options.right ? -1.f : 1.f;
-    const auto centre = take.grip();
+    const auto centre = hold.centre;
     grip = transform(centre);
     const auto view = options.view;
     const bool clasp = view == View::grip || view == View::palm;
@@ -98,7 +112,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     vec3 eye, aim;
     float lens = bodyLens;
     if (view == View::eyes) {
-        eye = take.runner.eyes();
+        eye = take.runner.eyes() + hold.runner;
         aim = eye + vec3(sign * yawOffset, paris ? -quaySlope : -downOffset, 1);
     } else if (clasp) {
         const vec3 mirror(sign, 1, 1);
@@ -127,10 +141,11 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         timings.lap(FrameTimes::locks);
     }
     take.publish(scene, world, true);
+    if (race) scene.nodes[take.runner.actor.node].local = glm::translate(world,hold.runner);
     timings.lap(FrameTimes::skin);
     if (paris) ground.update(scene, world);
     timings.lap(FrameTimes::ground);
-    visibility.apply(scene, frame, options.right);
+    visibility.apply(scene, lightFrame, options.right);
     details.update(scene, take.her, eye, pupil.at(frame));
     lids.update(scene, take.her);
     timings.lap(FrameTimes::detail);

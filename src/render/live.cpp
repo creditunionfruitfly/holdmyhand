@@ -1,0 +1,54 @@
+#include "review.hpp"
+#include "rig/hold.hpp"
+#include <glm/gtc/matrix_transform.hpp>
+
+namespace hmh {
+void Review::restart(std::uint32_t seed, bool right) {
+    if (!paris) throw std::logic_error("Live motion requires the quay");
+    auto& attempt = race.emplace(seed);
+    hand = right;
+    rig::follow(take,run::Pose(attempt,0),right);
+    guides.begin(take.her);
+    attempt.events.on<run::Advanced>([this](run::Advanced) {
+        const auto& a = race->before;
+        const auto& b = race->now;
+        rig::follow(take,run::Pose(*race,1),hand);
+        guides.step(take.her, b.tether.her.x - a.tether.her.x,
+                    rig::course(b.course).metres - rig::course(a.course).metres);
+    });
+}
+
+double Review::advance(double seconds, run::Input input) {
+    if (!race) throw std::logic_error("Run has not started");
+    race->advance(seconds,input);
+    return run::Pose(*race,race->alpha()).course;
+}
+
+void Review::crossings(double frame) {
+    using namespace hmh::quay;
+    if (!race) return;
+    for (auto [node,index] : quay.props) {
+        auto& m = stage.scene.nodes[node].local;
+        const auto& beat = quay::crossings[index];
+        const auto& mark = race->now.marks[index];
+        const auto x = race->lateral(index);
+        m[3].x = float(x);
+        if (mark.result != run::Result::hit || frame <= mark.frame) continue;
+        // A struck object yields before it reaches the eye. Swing both
+        // ropes with the low beam around the actual fixed pivot.
+        const auto elapsed = float((frame-mark.frame) * config::takeSpeed / config::hz);
+        const auto release = glm::smoothstep(0.f, float(run::rules::front), elapsed);
+        if (beat.prop == Prop::girder) {
+            const auto length = float(pivot-lowPoint);
+            const auto fixed = glm::vec3(m * glm::vec4(0,length,0,1));
+            const auto angle = std::acos(1 - float(config::dodgeMetres)/length);
+            auto hinge = glm::translate(glm::mat4(1),fixed);
+            hinge = glm::rotate(hinge, -angle * release, glm::vec3(1,0,0));
+            m = glm::translate(hinge, glm::vec3(0,-length,0));
+        } else {
+            const auto sign = x < 0 || (x == 0 && !hand) ? -1.f : 1.f;
+            m[3].x += sign * release * config::link;
+        }
+    }
+}
+} // namespace hmh
