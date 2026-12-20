@@ -11,6 +11,7 @@ class Player {
     engine::gpu::Pipeline pipeline;
     engine::render::Perspective reviewCamera{};
     double lastSample = -1;
+    bool moving = false;
     unsigned width, height;
     void resize(unsigned w, unsigned h);
 

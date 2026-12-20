@@ -42,6 +42,13 @@ Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
     place(0, {}, float(width) / height);
 }
 
+void Review::stationary() {
+    auto& scene = stage.scene;
+    for (auto& v : std::span(scene.vertices).subspan(scene.deform.firstVertex))
+        v.color = glm::vec4(v.position, v.color.w);
+    ++scene.deform.revision;
+}
+
 r::Perspective Review::place(double frame, const ReviewOptions& options, float aspect) {
     auto& scene = stage.scene;
     guides.seek(take, frame, options.right);
@@ -58,7 +65,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     }
     const auto world = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
     const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
-    take.publish(scene, world);
+    take.publish(scene, world, true);
     const float sign = options.right ? -1.f : 1.f;
     const auto centre = take.grip();
     grip = transform(centre);
