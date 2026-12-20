@@ -81,29 +81,46 @@ gi::Bvh surfaces(const engine::render::Scene& scene, const rig::Performance& tak
     return gi::Bvh(std::move(triangles));
 }
 void live(engine::render::Scene& scene, rig::Performance& take, const std::filesystem::path& source,
-          bool all, bool through, bool precision) {
+          bool all, bool through, bool precision, bool sand, bool sink) {
     unsigned count{};
     for (bool right : {false,true}) {
-        run::Race race(config::seed,through);
+        run::Race race(config::seed,through,sand);
+        bool low=false,high=false,stalled=false,recovered=false;
         bool west{}, east{};
         hair::Guides groom(source);
         rig::follow(take,run::Pose(race,0),right);
         groom.begin(take.her);
         while (race.now.finish == run::Finish::live) {
-            race.step(precision ? journey::precision(race) : journey::clean(race));
+            auto input=precision ? journey::precision(race) : journey::clean(race);
+            if(sink && !stalled && race.now.next>=run::Race::dunes &&
+               input.press==run::Action::jump) input={};
+            race.step(input);
             const auto& a = race.before;
             const auto& b = race.now;
             const run::Pose pose(race,1);
             const auto hold = rig::follow(take,pose,right);
             const auto metres = rig::course(b.course).metres;
-            const auto air = through ? hair::draft(metres) : glm::vec3{};
+            const auto air = through ? hair::draft(metres,sand) : glm::vec3{};
             groom.step(take.her,b.tether.her.x-a.tether.her.x,
                        metres-rig::course(a.course).metres,air);
             const auto z = metres + config::link;
             const auto previous = rig::course(a.course).metres + config::link;
             const auto centre = temple::bay*(std::floor(z/temple::bay)+.5);
-            const bool crest = air.x != 0 && previous < centre && z >= centre;
-            if (air.x != 0 && (z <= temple::start || air.y >= 0 ||
+            const bool wind=sand && z>sahara::start;
+            const bool crest=!wind && air.x!=0 && previous<centre && z>=centre;
+            const bool desert=wind && z>=sahara::end;
+            if(desert) {
+                if(!(air.x<0 && air.x>=-sahara::sandWind && air.y==0))
+                    throw std::runtime_error("Flow reversed in the sand");
+                high|=-air.x>hair::cfg::crosswind;
+                low|=-air.x<hair::cfg::crosswind;
+            }
+            const bool recoil=a.stuck!=0 && !b.stuck;
+            const bool caught=!a.stuck && b.stuck;
+            stalled|=caught;
+            recovered|=recoil;
+            const bool gust=desert && -air.x>hair::cfg::crosswind && z>=centre && previous<centre;
+            if (!wind && air.x != 0 && (z <= temple::start || air.y >= 0 ||
                 (z >= temple::galleryBegin && z < temple::galleryEnd)))
                 throw std::runtime_error("Unexpected flow in the gallery or Paris");
             west |= crest && air.x > 0;
@@ -112,7 +129,8 @@ void live(engine::render::Scene& scene, rig::Performance& take, const std::files
             // longer test sweeps each tick and its preceding half-step.
             const auto near = [](double x, double y) { return std::abs(x-y) < run::rules::beat; };
             const auto& turn = run::rules::turns[unsigned(run::Reaction::exhilaration)];
-            if (!all && !crest && !(pose.reaction == run::Reaction::exhilaration &&
+            if (sand && z<sahara::start) continue;
+            if (!all && !crest && !gust && !caught && !recoil && !(pose.reaction == run::Reaction::exhilaration &&
                           (near(pose.face.frame,turn.first) || near(pose.face.frame,turn.last)))) continue;
             for (float alpha : {1.f,.5f}) {
                 const auto sub = alpha == 1 ? hold : rig::follow(take,run::Pose(race,alpha),right);
@@ -128,6 +146,8 @@ void live(engine::render::Scene& scene, rig::Performance& take, const std::files
                 ++count;
             }
         }
+        if (sand && (!low || !high || stalled!=sink || recovered!=sink))
+            throw std::runtime_error("Missed gust or wet restart");
         if (through && (!west || !east || race.now.finish != run::Finish::won))
             throw std::runtime_error("Missed spillway or incomplete course");
     }
@@ -140,7 +160,8 @@ int main(int argc, char** argv) try {
     using namespace hmh::config;
     const bool full = argc == 3 && std::string_view(argv[2]) == "--full";
     const auto mode = argc == 3 ? std::string_view(argv[2]) : std::string_view{};
-    const bool through = mode == "--journey" || mode == "--journey-full" || mode == "--journey-brush-full";
+    const bool sand = mode=="--sahara" || mode=="--sahara-full" || mode=="--sahara-miss-full";
+    const bool through = sand || mode == "--journey" || mode == "--journey-full" || mode == "--journey-brush-full";
     const bool playing = through || mode == "--live" || mode == "--live-full";
     if (argc != 2 && !full && !playing) return 2;
     engine::render::Scene scene;
@@ -148,7 +169,8 @@ int main(int argc, char** argv) try {
     rig::Performance take(scene, folder);
     const auto source = folder / "her.hair.bin";
     if (playing) {
-        live(scene,take,source,mode.ends_with("-full"),through,!through || mode == "--journey-brush-full");
+        live(scene,take,source,mode.ends_with("-full"),through,!through || mode == "--journey-brush-full",
+             sand,mode=="--sahara" || mode=="--sahara-miss-full");
         return 0;
     }
     hair::Guides clip(source), guides(source, 1);
