@@ -17,11 +17,29 @@ float gain(double db) {
     return float(std::pow(10., db / 20));
 }
 
-namespace {
 Sound cycle(Sound first, Sound last, unsigned n) {
     return Sound(unsigned(first) + n % (unsigned(last) - unsigned(first) + 1));
 }
-} // namespace
+
+void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned step,
+              bool landing, bool rising) {
+    using enum Anchor;
+    const auto her = foot == 1 ? herLeft : herRight;
+    const auto him = foot == 1 ? hisLeft : hisRight;
+    const auto variant = step + step / steps::advance;
+    double accent = steps::dynamics[step % std::size(steps::dynamics)];
+    if (landing)
+        accent += steps::spring;
+    if (rising)
+        accent += steps::rise;
+    const auto add = [&](Sound sound, Anchor where, double level) {
+        result.push_back({sound, where, sample, gain(level), float(config::link), 0});
+    };
+    add(cycle(Sound::heel0, Sound::heel5, variant + steps::offsetHim), him, level::heel + accent);
+    add(cycle(Sound::rubber0, Sound::rubber5, variant + steps::offsetHer), her, level::rubber + accent);
+    if (landing)
+        add(Sound::land, her, level::landing);
+}
 
 std::vector<Cue> spotTake() {
     std::vector<Cue> result;
@@ -40,21 +58,7 @@ std::vector<Cue> spotTake() {
         const bool landing = previous < leapFrame && f > leapFrame;
         const bool rising = previous < slideFrame && f > slideFrame;
         previous = f;
-        const auto her = foot == 1 ? herLeft : herRight;
-        const auto him = foot == 1 ? hisLeft : hisRight;
-        const auto variant = step + step / steps::advance;
-        double accent = steps::dynamics[step % std::size(steps::dynamics)];
-        if (landing)
-            accent += steps::spring;
-        if (rising)
-            accent += steps::rise;
-        add(cycle(Sound::heel0, Sound::heel5, variant + steps::offsetHim), him, f * stride,
-            level::heel + accent);
-        add(cycle(Sound::rubber0, Sound::rubber5, variant + steps::offsetHer), her, f * stride,
-            level::rubber + accent);
-        if (landing)
-            add(Sound::land, her, f * stride, level::landing);
-        ++step;
+        stepPair(result, f * stride, foot, step++, landing, rising);
     }
     add(Sound::land, hisRight, spot::skid * stride, level::sit);
     add(Sound::skid, skid, spot::skid * stride, level::skid);

@@ -74,6 +74,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME guide-partitions COMMAND partition-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(live-audio-tests sim/score.cpp)
+target_link_libraries(live-audio-tests PRIVATE sound)
+if(EMSCRIPTEN)
+    target_link_options(live-audio-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME live-sound COMMAND live-audio-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(record-tests visual/record.cpp)
 target_link_libraries(record-tests PRIVATE groom)
 if(EMSCRIPTEN)

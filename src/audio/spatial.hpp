@@ -24,6 +24,7 @@ struct Voice {
 struct Levels {
     float music, ambience, master;
 };
+Levels envelope(double t, const std::vector<Cue>& cues);
 struct Plan {
     std::vector<Voice> voices;
     std::array<Levels, config::lastFrame + 2> levels;

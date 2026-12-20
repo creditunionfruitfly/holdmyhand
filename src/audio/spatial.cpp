@@ -104,6 +104,8 @@ double fade(double x, double length, double attack, double release) {
     return glm::smoothstep(0., attack, x) * glm::smoothstep(0., release, length - x);
 }
 
+} // namespace
+
 Levels envelope(double t, const std::vector<Cue>& cues) {
     double voice = 0, impact = 0;
     for (const Cue& cue : cues) {
@@ -119,7 +121,6 @@ Levels envelope(double t, const std::vector<Cue>& cues) {
             gain(level::street + level::streetDip * impact),
             float(fade(t, double(duration) / rate, timing::fadeIn, timing::fadeOut))};
 }
-} // namespace
 
 Plan::Plan(rig::Performance& take, bool right) {
     auto path = trace(take, right);
