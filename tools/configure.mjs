@@ -465,12 +465,12 @@ function tokyoConfig() {
   header.push("}};");
   constants("double",{start,end,last,finishFrame:station(last),...sizes});
   const {kit,rail,fish,motion,look}=read("tokyo");
-  const {pose,walkers,...swing}=motion;
+  const {pose,walkers,drop:[slacken,taut],...swing}=motion;
   const {cars,pitch,deck,ratio,lead}=rail;
   const {length,girth,wide,rings,head,split,fins,bells,mark,answer,glide}=fish;
   const {shoulderWidth,stature}=tether.standIn;
   constants("unsigned",{cars,rings,fins,bells,walkers});
-  constants("double",{pitch,deck,ratio,lead,length,girth,wide,head,split,mark,answer,...swing,
+  constants("double",{slacken,taut,pitch,deck,ratio,lead,length,girth,wide,head,split,mark,answer,...swing,
     street:read("gi").quay.settsWidth,railX:kit.viaduct,curb:kit.curb,joint:kit.joint,walk:kit.walk,
     top:kit.awning,arm:shoulderWidth/2,hip:stature/2,scenery:kit.reach});
   constants("float",{rainWind:look.rainWind});

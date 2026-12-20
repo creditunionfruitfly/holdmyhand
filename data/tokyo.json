@@ -158,7 +158,7 @@
     "bells": 3,
     "mark": 393,
     "answer": 401.5,
-    "glide": [330, 350, 370, 385, 393, 402, 415],
+    "glide": [330, 350, 362, 373, 381, 386, 390, 393, 402, 415],
     "_source": {
       "length": "Original Rain Bell silhouette. Three chunks from nose to tail.",
       "girth": "Half a 9 m street section in height from belly to back of head.",
@@ -171,7 +171,7 @@
       "bells": "Three swinging lantern bells of ascending size in the dossier.",
       "mark": "Long whisker at 393 m, centred on the recorded slide.",
       "answer": "One crossing later the luminous wake crosses both feet.",
-      "glide": "Original blocking keys in course metres. Distant pass, dive, rise over the viaduct, turn in, low pass, final wave and ascent."
+      "glide": "First grip review at 60 Hz. Hold a distant silhouette behind the viaduct. Turn below the route count at 373 m, hold the face clear of the overhead display across both crossings, then rise as the whisker reaches the pair."
     }
   },
   "mean": {
@@ -184,12 +184,15 @@
   "motion": {
     "pose": [
       [-22, 32, 92, 18, 6, -18],
-      [3, 14, 55, -14, 9, 16],
-      [7, 18, 40, -22, 13, 21],
-      [-3, 7.5, 21, 12, 8, -11],
-      [0, 6, 11, -5, -5, -8],
-      [1.5, 10, -7, 16, -19, 32],
-      [12, 24, -43, 25, -24, 20]
+      [2.5, 12, 56, -14, 9, 16],
+      [0, 9.5, 47, -9, 11, 12],
+      [-4, 8.5, 36, 16, 8, 13],
+      [-4.5, 6, 27, 18, 9, 7],
+      [-3.5, 5.15, 22, 16, 8, -5],
+      [-2.75, 5.25, 19, 10, 6, -6],
+      [-2, 6, 13, -5, 1, -8],
+      [-1.5, 12, -7, 8, -14, 28],
+      [5, 29, -45, 23, -24, 20]
     ],
     "stroke": 17,
     "sweep": 3,
@@ -200,7 +203,7 @@
     "turn": 22,
     "brace": 0.5,
     "_source": {
-      "pose": "The Rain Bell blocking sheet at fish.glide in metres. Head centre right, height, distance ahead, then yaw, pitch and roll in degrees. Clear the shopping street at roof height. Use the open sky behind the scramble for the turn and pass eleven metres ahead at the whisker.",
+      "pose": "Measured in the 1280 by 720 review. The 385 to 390 m eyes were cut by the top of the frame and crossed the score. Move left, descend below the score, hold the head through two gate windows and climb 13 m ahead as the pair slides. Head right, height, metres ahead, yaw, pitch and roll in degrees.",
       "stroke": "One full travelling wave in the two 8.5 m intervals between the arcade machines.",
       "sweep": "One cheek half-width of movement at the split tail.",
       "flap": "Fin stroke study. Half the 45 degree tip arc, rounded outwards to a whole degree.",
@@ -208,8 +211,16 @@
       "walkers": "Two parasols to a group of three, two such groups at each crossing in tools/stages/tokyo/crowd.py.",
       "step": "Move the leading umbrella by its full diameter each cycle. The length is also the Paris link in metres.",
       "turn": "Pedestrian blocking. The 0.81 m hip joint swings the shoe by just under half a step length either way, 22 degrees.",
-      "brace": "Allow half the cue duration for the cabinet to fall and the people to reach the edge of the open lane."
-    }
+      "brace": "Allow half the cue duration for the cabinet to fall and the people to reach the edge of the open lane.",
+      "drop": "First WebGPU sightline study at 345 m. Leave the right side of the street open for the express for the first quarter of the warning. Land the bar with a quarter still to go, ahead of the lead body check.",
+      "eyeSpan": "Rain Bell pupil centre in bell.py, three metres times .61 plus the rotated .76 m lens offset at pi/8, rounded to centimetres.",
+      "eyeLift": "Pupil centre, .23 of the 2.25 m half-height in the head sculpt.",
+      "eyeOut": "Pupil centre of the turned eye, .815 of the half-length plus the .76 m rim projected by cos(pi/8), rounded to centimetres."
+    },
+    "drop": [0.25, 0.75],
+    "eyeSpan": 2.12,
+    "eyeLift": 0.5175,
+    "eyeOut": 4.78
   },
   "field": {
     "counts": [7, 4, 57],
