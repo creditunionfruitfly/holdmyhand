@@ -1,0 +1,34 @@
+{
+  "rate": 48000,
+  "bits": 16,
+  "headroom": 9,
+  "seam": -54,
+  "meter": {
+    "pre": [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585],
+    "rlb": [1, -2, 1, -1.99004745483398, 0.99007225036621],
+    "reference": -0.691,
+    "tone": 1000,
+    "block": 0.4,
+    "overlap": 0.75,
+    "absolute": -70,
+    "relative": -10,
+    "tolerance": 0.01,
+    "_source": {
+      "pre": "ITU-R BS.1770-5, Annex 1 Table 1. b0 through b2, then a1 and a2 at 48 kHz. https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1770-5-202311-I%21%21PDF-E.pdf#page=6",
+      "rlb": "Same recommendation, Annex 1 Table 2, same coefficient order.",
+      "reference": "ITU-R BS.1770-5, Annex 1, equation 2. Calibration offset for K-weighted power.",
+      "tone": "ITU-R BS.1770-5 Annex 1, calibration sine frequency in Hz.",
+      "block": "EBU Tech 3341 section 2.3. Gate duration in seconds. https://tech.ebu.ch/docs/tech/tech3341.pdf#page=5",
+      "overlap": "EBU Tech 3341 section 2.3. Fraction of each block repeated.",
+      "absolute": "EBU Tech 3341 section 2.3, LUFS.",
+      "relative": "EBU Tech 3341 section 2.3, LU below the absolute-gated reading.",
+      "tolerance": "One last decimal place of the loudness readings in the session manifest, LU."
+    }
+  },
+  "_source": {
+    "rate": "Paris session in Hz. Use the native rate of the K-weighting tables in ITU-R BS.1770-5.",
+    "bits": "PCM bit depth measured from the signed little-endian stereo WAV prints of Encore un pas.",
+    "headroom": "Minimum dB to full scale per score stem. The loudest stem measured -9.295 dBFS and -9.3 dBTP at four times the sample rate. Round down to whole dB.",
+    "seam": "Maximum change in dBFS between the last and first samples in either channel. Loudest measured join of the nine Paris stems was -54.9 dBFS on the fast reeds. Round up to whole dB."
+  }
+}

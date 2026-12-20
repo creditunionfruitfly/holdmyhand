@@ -1,0 +1,29 @@
+# Encore un pas
+
+The Paris cue starts with a small upward tug. The accordion reaches the downbeat a little early and the strings follow. At the low beam, both hands are close to the ground. Leave almost a bar for the steel and the scrape across stone. The same gesture returns in D major as Her face lifts. Let the last note go before the next turn through the loop.
+
+## Session
+
+Open the [six-part run MIDI](../../audio/score/paris-run.mid) to rearrange the notes. The conductor track carries the tempo, metre and five spotting marks. The two alternatives use the same twelve bars. The slower take leaves space between the answering phrases. The faster take adds muted upstrokes, rim notes and a fuller bass drum.
+
+| Arrangement | Quarter notes per minute | Frames per 3/4 bar at 48 kHz | Loop length |
+| --- | ---: | ---: | ---: |
+| [Stroll](../../audio/score/paris-stroll.mid) | 112.5 | 76,800 | 19.2 s |
+| [Run](../../audio/score/paris-run.mid) | 135 | 64,000 | 16 s |
+| [Rush](../../audio/score/paris-rush.mid) | 150 | 57,600 | 14.4 s |
+
+Use the [printed stems](../../assets/audio/) to hear the original timbres. Align all three at frame zero and keep the session tempo fixed. The MIDI program numbers are guides. The sound of the print comes from an original instrument session, including the room tails.
+
+* **Reeds** carries a low rank and three upper ranks. Bar pressure, separate starts and a slight detune put movement into held notes. A little filtered noise marks the button coming up. The free reed study in [Acoustics in Practice](https://euracoustics.org/documents/14/AiP_2021_02_Accordion_acoustics.pdf) informed the harmonic range and the short pitch dip.
+* **Strings** holds the offbeat guitar, answering mandolin and bowed lines. The two sides trade short phrases. Keep the centre clear for the people in front of the camera.
+* **Pulse** combines the plucked bass with brushes, rim and drum. It gives the scene a metre independent of the two runners. Never move a sole contact onto a beat.
+
+## Checks
+
+Run `pnpm audio:check` from the root. The [manifest](../../audio/score/manifest.json) counts interleaved sample frames, with one value for each channel in a frame. Each stem has its own digest and measured integrated loudness. Check both channels at the wrap and audition two turns of the whole group. For an independent meter reading on a new print, use
+
+```sh
+ffmpeg -i assets/audio/paris-run-reeds.wav -af ebur128=peak=true -f null -
+```
+
+The guard reports sample peak in dBFS. The independent fourfold check on the initial nine stems put the loudest true peak at −9.3 dBTP. Loudness uses the 48 kHz tables from [ITU-R BS.1770-5](https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1770-5-202311-I%21%21PDF-E.pdf) and both gates in [EBU Tech 3341](https://tech.ebu.ch/docs/tech/tech3341.pdf#page=5).

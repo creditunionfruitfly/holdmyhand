@@ -1,0 +1,41 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
+import { inspectStem, checkScore } from "../../tools/audio/check.mjs";
+
+const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
+
+test("silent samples and a mono K-weighting reference", () => {
+  const silence = new Float64Array(audio.rate);
+  assert.equal(measure([silence]).lufs,-Infinity);
+  // ITU-R BS.1770-5 Annex 1 calibration, full-scale 1 kHz in one front channel.
+  const tone = silence.map((_,i) => Math.sin(2*Math.PI*audio.meter.tone*i/audio.rate));
+  const mono = measure([tone]);
+  assert(Math.abs(mono.lufs - 10*Math.log10(.5)) < audio.meter.tolerance);
+  assert(Math.abs(measure([tone,tone]).lufs) < audio.meter.tolerance);
+  const padded = new Float64Array(4*tone.length);
+  padded.set(tone);
+  assert(measure([padded]).lufs > mono.lufs + 10*Math.log10(.5));
+});
+
+test("PCM header, exact loop, seam, level and content all matter", () => {
+  const {loopLength, stems:[stem]} = source().tiers[0];
+  const bytes = readFileSync("assets/audio/" + stem.file);
+  assert.throws(() => pcm(bytes.subarray(0,-2)));
+  assert.throws(() => pcm(bytes,1));
+  assert.throws(() => inspectStem(stem,bytes,loopLength-1),/last stereo frame/);
+  assert.throws(() => inspectStem({...stem,lufs:0},bytes,loopLength),/loudness/);
+  const first = bytes.readInt16LE(44);
+  bytes.writeInt16LE(2048,44);
+  assert.throws(() => inspectStem(stem,bytes,loopLength),/seam/);
+  bytes.writeInt16LE(first,44);
+  bytes[bytes.length/2] ^= 1;
+  assert.throws(() => inspectStem(stem,bytes,loopLength),/unreviewed/);
+});
+
+test("all layers switch on an exact bar", () => {
+  const score = source();
+  score.tiers[0].bar++;
+  assert.throws(() => checkScore(score),/fractional/);
+});

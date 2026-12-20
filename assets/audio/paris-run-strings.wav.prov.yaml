@@ -1,0 +1,6 @@
+source: "Original Guitar, Mandolin, Arcs parts of Encore un pas in audio/score/paris-run.mid. Synthesized from the written notes, oscillators and seeded noise. Circular room tails included. No borrowed loops, samples, impulses or recordings."
+tool: "Original Python session with NumPy 2.5.5 and SciPy 1.18.1"
+date: "2026-12-20"
+license: original
+author_role: audio
+derived_from_photos: false
