@@ -1,0 +1,13 @@
+source: >-
+  Original path-traced Flood Clock field for assets/stages/temple.pack, using the CC0 sky and solar survey in the Paris pack described in CREDITS.md. Reproduce with pnpm bake --stage 2. The block holds nine half-float coefficients per colour, local ground visibility and four filtered reflection levels. No character or camera footage.
+tool: Hold My Hand CPU tracer and RaySynapse 059f0b5 environment filtering
+date: "2026-12-20"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  stage: 450d2b27c50d96ee17ec73b0104446a9038f09a0d0374d00c283a0df920b6304
+  sky: c3dc0037cbceca8484ba3ce302ccc0d6b7b940b26734cb2f96bf89df5be109be
+  daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
+  settings: bf0ed058a932ad45baa6a8d6cfcf8316d3cd89176d65658951a2438d3a3badcc
+  field: 8f643438f0a5baf3fbbd26a581b4a33d55ece20bf8a5250de5d75b2fcdc8ee1a
