@@ -7,6 +7,7 @@ void Review::restart(std::uint32_t seed, bool right, bool separate) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
     auto& attempt = race.emplace(seed);
     hand = right;
+    follower.calibrate(take,hand);
     rig::follow(take,run::Pose(attempt,0),right);
     guides.begin(take.her,separate);
     attempt.events.on<run::Advanced>([this](run::Advanced) {

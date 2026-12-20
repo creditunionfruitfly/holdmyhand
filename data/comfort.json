@@ -1,4 +1,14 @@
 {
+  "standard": {
+    "camera_motion": 1,
+    "head_bob": 1,
+    "shake": 1,
+    "fov_kick": 1,
+    "motion_blur": false,
+    "chromatic_aberration": false,
+    "_source": "P2 first-person review defaults. Use the complete measured rig cadence. Limit banking to the fitted wrist travel over one link, impacts to the slack above neutral and FOV kick to the speed ratio. Optical effects are opt-in."
+  },
+  "crop": 0.5,
   "reduced_motion": {
     "camera_motion": 0,
     "head_bob": 0,
@@ -6,8 +16,8 @@
     "fov_kick": 0,
     "motion_blur": false,
     "chromatic_aberration": false,
-    "_source": "docs/research.md, The hand-hold rig, Comfort. The baseline has none of these effects."
+    "_source": "docs/research.md, The hand-hold rig, Comfort. One action removes every optional camera and optical effect."
   },
   "max_flashes_per_second": 3,
-  "_source": "docs/research.md, The hand-hold rig, WCAG 2.3.1. No flashes are authored for Day 1."
+  "_source": "docs/research.md, The hand-hold rig, WCAG 2.3.1. For the narrow lens, direct half the reduction in vertical view slope toward the hands. Framing review uses both grip surfaces and both iris centres throughout the run."
 }

@@ -82,6 +82,13 @@ endif()
 add_test(NAME live-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character" --live)
 add_test(NAME guide-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(lens-tests visual/lens.cpp)
+target_link_libraries(lens-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(lens-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME camera-comfort COMMAND lens-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(eye-tests visual/eyes.cpp)
 target_link_libraries(eye-tests PRIVATE review)
 if(EMSCRIPTEN)

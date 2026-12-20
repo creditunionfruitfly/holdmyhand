@@ -113,7 +113,13 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     scene.nodes[take.runner.actor.node].visible = view == View::eyes || clasp;
     vec3 eye, aim;
     float lens = bodyLens;
-    if (view == View::eyes) {
+    std::optional<r::Perspective> live;
+    if (race && view == View::eyes) {
+        const run::Pose pose(*race,race->alpha());
+        live = follower.view(take.runner.eyes(),hold,pose,hand,aspect,comfort);
+        eye = live->eye;
+        aim = eye + live->forward;
+    } else if (view == View::eyes) {
         eye = take.runner.eyes() + hold.runner;
         aim = eye + vec3(sign * yawOffset, paris ? -quaySlope : -downOffset, 1);
     } else if (clasp) {
@@ -158,6 +164,12 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     if (!guides.streaming()) contact.cover(scene, guides);
     timings.lap(FrameTimes::contact);
     if (!send) finish();
+    if (live) {
+        live->eye = transform(eye);
+        live->forward = glm::mat3(world)*live->forward;
+        live->up = glm::mat3(world)*live->up;
+        return *live;
+    }
     float fovy = view == View::eyes ? glm::radians(fov) :
         2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));
     if (clasp || view == View::face)

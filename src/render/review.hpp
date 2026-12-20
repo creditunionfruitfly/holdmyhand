@@ -1,6 +1,7 @@
 #pragma once
 #include "hair/cards.hpp"
 #include "run/pose.hpp"
+#include "follower.hpp"
 #include <optional>
 #include "visibility.hpp"
 #include "timings.hpp"
@@ -43,6 +44,8 @@ struct Review {
     glm::vec3 grip{};
     std::optional<run::Race> race;
     bool hand{};
+    Comfort comfort;
+    Follower follower;
     Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false);
     void restart(std::uint32_t seed, bool right, bool separate = false);
     void crossings(double frame);
