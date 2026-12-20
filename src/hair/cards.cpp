@@ -343,14 +343,18 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
         const auto across = direction(glm::cross(chord, up), vec3(1, 0, 0));
         const auto change = (at(2) - q - chord) * .5f;
         const auto& lock = locks[i % locks.size()];
+        // Short strands use one bundle of the fine layer at the scalp.
+        const bool tuft = i >= cfg::guides;
         const float paint = encode(lock, false, light.visibility(p));
+        const float lift = tuft ? midSpread : partRise;
+        const float radius = (tuft ? midSpread : partWidth) * .5f;
         for (unsigned j = 0; j <= crownSteps; ++j) {
             const float t = float(j) / crownSteps;
             const float arch = t * (1 - t);
-            const auto centre = p + t * chord + arch * (4.f * partRise * up - t * change);
-            const auto slope = chord + ((1 - 2 * t) * (4.f * partRise * up - t * change) - arch * change);
+            const auto centre = p + t * chord + arch * (4.f * lift * up - t * change);
+            const auto slope = chord + ((1 - 2 * t) * (4.f * lift * up - t * change) - arch * change);
             const auto normal = direction(glm::cross(across, slope), up);
-            const float r = partWidth * .5f * glm::mix(tipWidth, 1.f, 4 * arch);
+            const float r = radius * glm::mix(tipWidth, 1.f, 4 * arch);
             for (unsigned k = 0; k <= 1; ++k) {
                 const vec3 pos = centre + across * (k ? r : -r);
                 const glm::vec2 uv{float((i % swatches) * pixels + k * (pixels - 1) + .5f) / maskWidth,

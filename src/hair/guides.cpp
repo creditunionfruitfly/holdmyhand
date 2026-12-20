@@ -1,5 +1,6 @@
 #include "guides.hpp"
 #include "record.hpp"
+#include "lookdev.hpp"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -65,6 +66,74 @@ glm::mat4 deformation(const rig::Performer& her, std::string_view name) {
             return her.player.joints()[joint] * binding.inverseBind;
     throw std::runtime_error("Unbound groom collider");
 }
+
+using Root = std::array<vec3, 3>;
+struct Binding {
+    std::uint32_t triangle;
+    float u, v;
+    std::uint16_t index[3], region;
+    float first, second;
+    std::uint32_t seed;
+};
+static_assert(sizeof(Binding) == 32);
+struct Scalp {
+    std::vector<vec3> positions;
+    std::vector<std::array<std::uint32_t, 3>> faces;
+
+    Scalp(std::ifstream& input, unsigned vertices, unsigned triangles)
+        : positions(vertices), faces(triangles) {
+        input.read(reinterpret_cast<char*>(positions.data()), sizeof(vec3) * vertices);
+        input.read(reinterpret_cast<char*>(faces.data()), sizeof(faces[0]) * triangles);
+        for (const auto p : positions)
+            if (!std::isfinite(glm::dot(p, p)))
+                throw std::runtime_error("Invalid scalp");
+        for (const auto& t : faces)
+            for (unsigned i : t)
+                if (i >= vertices)
+                    throw std::runtime_error("Invalid scalp index");
+    }
+
+    void append(const Binding& b, std::vector<Root>& roots) const {
+        constexpr auto inside = [](float u, float v) {
+            return u >= 0 && v >= 0 && u + v <= 1 + epsilon;
+        };
+        if (b.triangle >= faces.size() || !inside(b.u, b.v) || !inside(b.first, b.second) ||
+            b.region >= 4 || b.index[0] >= guides || b.index[1] >= guides || b.index[2] >= guides)
+            throw std::runtime_error("Invalid strand binding");
+        // Regions zero and one are the temples. Sample at the same rate as
+        // the long locks, independently of guide order.
+        if (b.region >= 2 || b.seed % guideStride)
+            return;
+        const auto [i, j, k] = faces[b.triangle];
+        const auto a = positions[i];
+        const vec3 p = a + b.u * (positions[j] - a) + b.v * (positions[k] - a);
+        const auto interpolate = [&](unsigned point) {
+            return b.first * roots[b.index[0]][point] + b.second * roots[b.index[1]][point] +
+                   std::max(0.f, 1 - b.first - b.second) * roots[b.index[2]][point];
+        };
+        // Only grow into uncovered skin in front of and below the part.
+        // Skip the centre of a clump and stop at the diagonal of its arch.
+        const auto gap = p - interpolate(0);
+        const float r2 = glm::dot(gap, gap);
+        if (gap.z <= 0 || gap.y >= 0 || r2 < studio::midSpread * studio::midSpread ||
+            r2 > studio::partRise * studio::partRise + studio::partWidth * studio::partWidth)
+            return;
+        // Translate the first chord intact so it sweeps along the hairline.
+        // The second control brings the tangent back into the parent lock.
+        roots.push_back({p, interpolate(1) + gap, interpolate(2)});
+    }
+
+    void hairline(std::ifstream& input, std::vector<Root>& roots) const {
+        std::vector<Binding> batch(guides);
+        for (unsigned remaining = strands; remaining;) {
+            const auto count = std::min(remaining, guides);
+            input.read(reinterpret_cast<char*>(batch.data()), count * sizeof(Binding));
+            for (unsigned i = 0; i < count; ++i)
+                append(batch[i], roots);
+            remaining -= count;
+        }
+    }
+};
 } // namespace
 
 Guides::Guides(const std::filesystem::path& file, unsigned stride) {
@@ -78,22 +147,24 @@ Guides::Guides(const std::filesystem::path& file, unsigned stride) {
     const auto offset = sizeof(h) + (std::uint64_t(h[3]) + h[4]) * sizeof(vec3);
     const auto end = offset + std::uint64_t(guides) * sizeof(Strand) + std::uint64_t(strands) * h[9];
     if (std::memcmp(h.data(), "HMHHAIR", 8) || h[2] != 1 || h[5] != guides || h[6] != points ||
-        h[7] != strands || h[8] != 3 || h[9] != 32 || std::uint64_t(bytes) != end ||
+        h[7] != strands || h[8] != 3 || h[9] != sizeof(Binding) || std::uint64_t(bytes) != end ||
         stride == 0 || guides % stride)
         throw std::runtime_error("Invalid groom");
-    input.seekg(static_cast<std::streamoff>(offset));
-    // Retain every root at the part. The first two chords of each
-    // authored curve describe the direction as it leaves the scalp.
+    const Scalp scalp(input, h[3], h[4]);
+    // Retain the first two chords of every curve, even when not simulated.
     roots.resize(guides);
-    for (auto& r : roots) {
-        input.read(reinterpret_cast<char*>(r.data()), sizeof(r));
-        input.seekg(sizeof(Strand) - sizeof(r), std::ios::cur);
-    }
-    input.seekg(static_cast<std::streamoff>(offset));
     curves.resize(guides / stride);
-    for (auto& s : curves) {
-        input.read(reinterpret_cast<char*>(s.rest.data()), sizeof(Strand));
-        input.seekg((stride - 1) * sizeof(Strand), std::ios::cur);
+    for (unsigned i = 0; i < guides; ++i) {
+        Strand section;
+        input.read(reinterpret_cast<char*>(section.data()), sizeof(section));
+        std::copy_n(section.begin(), roots[i].size(), roots[i].begin());
+        for (const auto p : roots[i])
+            if (!std::isfinite(glm::dot(p, p)))
+                throw std::runtime_error("Invalid guide root");
+        if (i % stride)
+            continue;
+        auto& s = curves[i / stride];
+        s.rest = section;
         for (unsigned k = 1; k < points; ++k) {
             s.length[k] = glm::distance(s.rest[k], s.rest[k - 1]);
             if (!(s.length[k] > 0 && std::isfinite(s.length[k]))) throw std::runtime_error("Invalid guide");
@@ -103,6 +174,7 @@ Guides::Guides(const std::filesystem::path& file, unsigned stride) {
             s.pull[k] = dt * stylePull * (styleBase + styleGrowth * glm::smoothstep(styleBottom, styleTop, y));
         }
     }
+    scalp.hairline(input, roots);
 }
 
 Guides::Pose Guides::pose(const rig::Performer& her, unsigned frame) const {
