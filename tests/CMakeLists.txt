@@ -269,6 +269,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME erg-layout COMMAND erg-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(neon-tests gi/neon.cpp)
+target_link_libraries(neon-tests PRIVATE transport)
+if(EMSCRIPTEN)
+    target_link_options(neon-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME neon-layout COMMAND neon-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(grid-tests gi/grids.cpp)
 target_link_libraries(grid-tests PRIVATE transport)
 if(EMSCRIPTEN)

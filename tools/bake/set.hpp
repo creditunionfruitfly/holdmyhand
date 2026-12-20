@@ -5,7 +5,8 @@
 
 namespace hmh::gi::bake {
 
-inline std::vector<Triangle> geometry(const engine::render::Scene& set, std::span<const flood::Return> paintTable) {
+inline std::vector<Triangle> geometry(const engine::render::Scene& set, std::span<const flood::Return> paintTable,
+                                      bool tintEmitters=false) {
     std::vector<Triangle> triangles;
     for (const auto& d : set.draws) {
         const auto& node=set.nodes[d.node];
@@ -25,7 +26,7 @@ inline std::vector<Triangle> geometry(const engine::render::Scene& set, std::spa
             const auto& b=set.vertices[set.indices[off+1]];
             const auto& c=set.vertices[set.indices[off+2]];
             const auto rho=paint*vec3(a.color+b.color+c.color)/3.f;
-            triangles.push_back({world(a),world(b),world(c),rho,mat.emissive});
+            triangles.push_back({world(a),world(b),world(c),rho,tintEmitters?mat.emissive*rho:mat.emissive});
         }
     }
     return triangles;
