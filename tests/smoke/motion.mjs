@@ -55,11 +55,13 @@ async function run(mode,quality) {
     press("KeyR");
     await draw(0);
     await draw(1.5);
-    return {frames,quality:state.quality,workers:state.solverWorkers,adapter:state.capabilities};
+    return {frames,samples:state.samples,quality:state.quality,workers:state.solverWorkers,adapter:state.capabilities};
   },{hz,limit});
   await page.close();
   assert.deepEqual(errors,[]);
   assert.equal(result.quality,quality);
+  const preset = quality[0].toUpperCase()+quality.slice(1);
+  assert.equal(result.samples,read("presets")[preset].scene_samples);
   assert.equal(result.adapter.isFallbackAdapter,false);
   assert.equal(result.frames[2][0],1);
   assert.equal(result.frames.at(-1)[0],1);

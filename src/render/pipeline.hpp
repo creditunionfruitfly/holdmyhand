@@ -22,12 +22,14 @@ class Player {
     FlashGuard flashes;
     FlashGuard::Print print{};
     bool moving = false;
+    bool single;
     unsigned width, height;
     void resize(unsigned w, unsigned h);
 
 public:
     Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false,
-           bool measure = false, bool live = false, unsigned stride = hair::cfg::guideStride);
+           bool measure = false, bool live = false, unsigned stride = hair::cfg::guideStride,
+           unsigned samples = studio::stillSamples);
     void comfort(Comfort value) {
         if (!value.valid() || !review || pending) throw std::logic_error("Invalid camera controls");
         review->comfort = value;

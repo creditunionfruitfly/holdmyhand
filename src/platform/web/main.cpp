@@ -69,10 +69,10 @@ EMSCRIPTEN_KEEPALIVE int tempo(unsigned tier, unsigned writable) try {
 }
 
 EMSCRIPTEN_KEEPALIVE int startRun(unsigned width, unsigned height, std::uint32_t seed,
-                                  int review, int paris, unsigned stride) try {
+                                  int review, int paris, unsigned stride, unsigned samples) try {
     player = std::make_unique<hmh::Player>(
         engine::gpu::Config{.width = width, .height = height, .shaderDirectory = "/shaders",
-                            .canvas = "#view"}, seed, review != 0, paris != 0, false, review == 2, stride);
+                            .canvas = "#view"}, seed, review != 0, paris != 0, false, review == 2, stride, samples);
     adapter = player->adapter();
     return 0;
 } catch (const std::exception& error) {

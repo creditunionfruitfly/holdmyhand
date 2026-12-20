@@ -1,5 +1,5 @@
-// Four-sample review only. Retain the stock path for an ordinary player
-// configured with four scene samples. The game never changes the engine tree.
+// Both Paris profiles share the exposure, history and camera finish.
+// Ordinary players still select the unchanged stock path.
 #define psResolve standardResolve
 #include "engine/device/shaders/resolve.slang"
 #undef psResolve
@@ -12,6 +12,14 @@ float3 expandColour(float3 c) {
     return c/max(1-yCoCg(c).x,1./exposedLimit);
 }
 
+float4 vectorAt(int2 p,int k) {
+#ifdef FOUR_SAMPLES
+    return motion.Load(p,k);
+#else
+    return motion.Load(int3(p,0));
+#endif
+}
+#ifdef FOUR_SAMPLES
 float3 gatherSamples(int2 p) {
     float3 total = 0;
     [unroll] for (int k=0;k<4;++k) {
@@ -84,6 +92,33 @@ float3 reconstruct(int2 pixel,int2 end,float2 jitter,out float3 lo,out float3 hi
     return sum*.25;
 }
 
+#else
+float4 colourAt(int2 p,int k) {
+    float4 c = sceneColor.Load(int3(p,0));
+    bool fine = c.a==.5;
+    return float4(compact(sceneUnits(c.rgb)+(fine?0:1-c.a)*frame.clear.rgb),float(fine));
+}
+
+float3 gatherSamples(int2 p) { return colourAt(p,0).rgb; }
+
+float3 reconstruct(int2 pixel,int2 end,float2 jitter,out float3 lo,out float3 hi) {
+    // Nine taps on the single-sample lattice. Constant second moment
+    // stabilises subpixel hair, teeth and railing wires. Derive the
+    // support for history from this same footprint, no extra fetches.
+    float2 w[3] = {.5*(.5-jitter)*(.5-jitter),.75-jitter*jitter,.5*(.5+jitter)*(.5+jitter)};
+    float3 sum=0;
+    lo=exposedLimit; hi=0;
+    [ForceUnroll] for (int y=0;y<3;++y) {
+        [ForceUnroll] for (int x=0;x<3;++x) {
+            float3 tap=gatherSamples(clamp(pixel+int2(x,y)-1,0,end));
+            sum+=tap*w[y].y*w[x].x;
+            lo=min(lo,tap); hi=max(hi,tap);
+        }
+    }
+    return sum;
+}
+#endif
+
 // Cubic reconstruction over the reprojected history. Combine the two
 // positive central weights on each axis in hardware. The four axial taps
 // restore detail without asking a disoccluded surface for a sharpening halo.
@@ -137,7 +172,7 @@ float3 shutterColour(float3 centre, float4 mv, int2 pixel, int2 last) {
     // Four symmetric midpoints along the exposure plus the sharp sample.
     [ForceUnroll] for (int k=0;k<4;++k) {
         int2 at = clamp(pixel+int2(round(line*((k+.5)*.5-1.))),0,last);
-        float z = motion.Load(at,k).w;
+        float z = vectorAt(at,k).w;
         float w = 1-smoothstep(0,max(absoluteDepth,relativeDepth*mv.w),abs(z-mv.w));
         result += colourAt(at,k).rgb*w;
         total += w;
@@ -174,11 +209,10 @@ Resolved psResolve(float4 position:SV_Position) {
     [branch] if (frame.temporal.z<0) return standardResolve(position);
     int2 pixel = int2(position.xy);
     float3 c;
-    float4 mv = motion.Load(pixel,0);
+    float4 mv = vectorAt(pixel,0);
     [branch] if (frame.finishBloom.w>0) {
         c = gatherSamples(pixel);
-        // Locked pose and camera. The Halton period contains four coverage
-        // samples per phase. Mixed edges are valid here even without depth.
+        // Locked camera and pose. Mixed edges are valid even without depth.
         if (frame.temporal.x>0) {
             float3 old = previous.Load(int3(pixel,0)).rgb;
             c = lerp(old,c,1/max(1,frame.temporal.y));
@@ -191,10 +225,12 @@ Resolved psResolve(float4 position:SV_Position) {
         c = reconstruct(pixel,end,jitter,lo,hi);
         // At a mixed edge use the visible foreground for reprojection. Limit
         // history to this frame's support and reject disoccluded surfaces.
+#ifdef FOUR_SAMPLES
         [ForceUnroll] for (int k=1;k<4;++k) {
             float4 n = motion.Load(pixel,k);
             if (n.w>0 && (n.w<mv.w || mv.w==0)) mv=n;
         }
+#endif
         float2 uv = position.xy*frame.screen.zw+mv.xy;
         if (frame.temporal.x>0 && mv.z>0 && all(uv>=0) && all(uv<1)) {
             float4 sample = previous.SampleLevel(linearClamp,uv,0);

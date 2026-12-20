@@ -92,6 +92,21 @@ test("filtered hair preserves uniform masks and uses every subsample at most onc
   }
 });
 
+test("single-sample fibre phases stratify coverage and settle without screen-space noise", () => {
+  const { finish:{sampleUnit,sampleX} } = JSON.parse(readFileSync("data/portrait.json"));
+  const phases = sampleX.map((_,j)=>(j*2+1)*sampleUnit);
+  for (const jitter of [-.5,-sampleUnit,0,sampleUnit,.5]) {
+    const thresholds = phases.map(x=>x+jitter-Math.floor(x+jitter));
+    assert.equal(new Set(thresholds).size,phases.length);
+    for (let i=0; i<=255; ++i) {
+      const alpha = i/255;
+      const actual = thresholds.filter(x=>alpha>x).length / phases.length;
+      assert(Math.abs(actual-alpha) <= (jitter ? 1 : .5)/phases.length);
+      if (!i || i===255) assert.equal(actual,alpha);
+    }
+  }
+});
+
 test("the quadratic edge filter has constant spread at every subpixel phase", () => {
   for (let j=-64; j<=64; ++j) {
     const t=j/128;
