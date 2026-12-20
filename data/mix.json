@@ -1,5 +1,6 @@
 {
   "level": {
+    "monitor": [1, 0.75, 0.5, 0.25, 0],
     "rubber": -9.28, "heel": -12.7,
     "landing": -7.2, "sit": -9.1, "skid": -14.7,
     "cuff": -22.6, "grip": -17.56,
@@ -7,7 +8,7 @@
     "lowBeam": -7.75, "highBeam": -10.7,
     "intake": -12.6, "alarm": -10.98, "laugh": -9.48, "exhale": -14.2,
     "score": -2.06, "street": 1.46, "voiceDip": -4.67, "musicDip": -1.6352, "streetDip": -5.35,
-    "_source": "Paris mix 2. Fader readings in dB relative to the printed PCM before listener distance. Combined take measured −20.37 LUFS, −4.85 dBFS sample peak before print gain. Voice and case automation are relative to the score and street faders."
+    "_source": "Paris mix 2. Monitor keys sample the same 0–1 linear Web Audio slider at each quartile. Fader readings in dB relative to the printed PCM before listener distance. Combined take measured −20.37 LUFS, −4.85 dBFS sample peak before print gain. Voice and case automation are relative to the score and street faders."
   },
   "steps": {
     "dynamics": [0, -0.83, -1.72, -0.26, -1.08, 0.13, 0.45, -0.52],

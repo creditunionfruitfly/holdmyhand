@@ -48,6 +48,31 @@ int main() try {
         } catch (const std::out_of_range&) {
         }
     }
+    // Simulate the XAudio2 queue. Seek into the final sample of
+    // a bar, change tempo after submission and miss an output poll.
+    Stream stream;
+    const auto bar = tiers[takeTier].bar;
+    const auto faster = unsigned(std::size(tiers) - 1);
+    const unsigned seek = bar - 1;
+    stream.seek(seek, takeTier);
+    unsigned submitted = seek;
+    auto send = [&](const Bar& b, unsigned start) {
+        require(start == submitted && b.first <= start && start < b.end, "queue gap or overlap");
+        submitted = b.end;
+    };
+    stream.fill(seek, takeTier, send);
+    require(submitted == 2 * bar, "missing bar after seek");
+    stream.fill(bar, faster, send);
+    require(submitted == 2 * bar, "mutated submitted sample range");
+    stream.fill(2 * bar - 1, faster, send);
+    require(submitted == 2 * bar + tiers[faster].bar, "late queue change");
+    submitted += lookahead;
+    stream.fill(submitted, faster, send);
+    require(submitted == 2 * bar + 2 * tiers[faster].bar, "late pump changed musical time");
+    stream.seek(duration - 1, takeTier);
+    submitted = duration - 1;
+    stream.fill(submitted, takeTier, send);
+    require(submitted == duration, "missing last sample");
     Clock clock;
     // Feed an irregular audio clock with stalls longer than lookahead.
     // A delayed poll must never drag a downbeat to the update time.

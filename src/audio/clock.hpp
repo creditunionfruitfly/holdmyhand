@@ -36,6 +36,33 @@ class Clock {
     unsigned request(unsigned tier, unsigned writable);
 };
 
+// An output voice owns every submitted sample until playback stops.
+// Request tempo changes only on bars the device does not own yet.
+class Stream {
+    Clock clock;
+    unsigned queued = 0, wanted = takeTier;
+
+  public:
+    void seek(unsigned sample, unsigned tier) {
+        queued = sample;
+        if (!sample || wanted != tier)
+            clock.request(tier, 0);
+        wanted = tier;
+    }
+    template <class Submit> void fill(unsigned now, unsigned tier, Submit submit) {
+        if (tier != wanted) {
+            clock.request(tier, std::max(now + lookahead, queued));
+            wanted = tier;
+        }
+        queued = std::max(queued, now);
+        while (queued < duration && queued < now + lookahead) {
+            const auto& bar = clock.at(queued);
+            submit(bar, queued);
+            queued = bar.end;
+        }
+    }
+};
+
 Knot read(const Voice& voice, unsigned age);
 Levels automation(const Plan& plan, unsigned playhead);
 } // namespace hmh::audio

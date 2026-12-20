@@ -1,5 +1,6 @@
 #include "render/pipeline.hpp"
 #include "lookdev.hpp"
+#include "sound.hpp"
 #include <windows.h>
 #include <algorithm>
 #include <array>
@@ -85,12 +86,39 @@ int main(int argc, char** argv) try {
               << player.tracing() << std::endl;
     using Clock = std::chrono::steady_clock;
     auto previous = Clock::now();
+    std::unique_ptr<audio::Playback> sound;
+    auto silence = [&](const std::exception& error) {
+        sound.reset();
+        std::cerr << "Continuing without sound. " << error.what() << std::endl;
+    };
+    if (player.parisTake() && !smoke)
+        std::cout << "A sound / T tempo / F9 effects / F10 voice / F11 music" << std::endl;
     for (;;) {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) return smoke ? 1 : 0;
             if (inspect && !smoke && message.message == WM_KEYDOWN) {
                 const auto key = message.wParam;
+                const bool repeat = (message.lParam & (1L << 30)) != 0;
+                if (key == VK_ESCAPE) return 0;
+                if (repeat && key != VK_LEFT && key != VK_RIGHT) continue;
+                if (player.parisTake() && (key == 'A' || key == 'T' || (key >= VK_F9 && key <= VK_F11))) {
+                    try {
+                        if (key == 'A') {
+                            if (sound) sound.reset();
+                            else {
+                                sound = std::make_unique<audio::Playback>(shaders.parent_path() / "assets/audio");
+                                if (frame >= cfg::lastFrame) frame = 0;
+                                paused = false;
+                                sound->play(*player.parisTake(),options.right,frame);
+                            }
+                            previous = Clock::now();
+                            cut = true;
+                        } else if (sound && key == 'T') sound->tempo();
+                        else if (sound) sound->adjust(unsigned(key - VK_F9));
+                    } catch (const std::exception& error) { silence(error); }
+                    continue;
+                }
                 if (key == VK_SPACE) {
                     if (frame >= cfg::lastFrame) frame = 0;
                     paused = !paused;
@@ -102,8 +130,17 @@ int main(int argc, char** argv) try {
                     frame = studio::cues[key - VK_F1];
                     paused = true;
                 } else if (key >= '1' && key <= '8') options.view = static_cast<View>(key - '1');
-                else if (key == 'M') options.right = !options.right;
-                else if (key == 'L') options.light = static_cast<Light>((unsigned(options.light) + 1) % lights.size());
+                else if (key == 'M') {
+                    options.right = !options.right;
+                    paused = true;
+                } else if (key == 'L') options.light = static_cast<Light>((unsigned(options.light) + 1) % lights.size());
+                else continue;
+                if (sound && (paused || key == VK_SPACE)) {
+                    try {
+                        if (paused) sound->stop();
+                        else sound->play(*player.parisTake(),options.right,frame);
+                    } catch (const std::exception& error) { silence(error); }
+                }
                 cut = true;
             }
             TranslateMessage(&message);
@@ -111,6 +148,10 @@ int main(int argc, char** argv) try {
         }
         if (!GetClientRect(window.handle, &rect)) return 1;
         if (IsIconic(window.handle) || !rect.right || !rect.bottom) {
+            if (sound && !paused) {
+                sound->stop();
+                paused = true;
+            }
             WaitMessage();
             previous = Clock::now();
             continue;
@@ -119,14 +160,19 @@ int main(int argc, char** argv) try {
         double seconds = std::chrono::duration<double>(now - previous).count();
         previous = now;
         if (inspect) {
-            if (!paused && !cut)
-                frame = std::min(double(cfg::lastFrame), frame + std::min(seconds, cfg::maxFrame) * cfg::hz);
+            if (!paused && !cut) {
+                try {
+                    const double next = sound ? sound->frame() : frame + std::min(seconds, cfg::maxFrame) * cfg::hz;
+                    frame = std::min(double(cfg::lastFrame), next);
+                } catch (const std::exception& error) { silence(error); }
+            }
             player.inspect(frame, unsigned(rect.right), unsigned(rect.bottom), options, cut);
             cut = false;
             if (frame >= cfg::lastFrame && !paused) {
                 std::cout << "Performance complete hand=" << (options.right ? "right" : "left")
                           << " frames=" << cfg::lastFrame + 1 << std::endl;
                 if (smoke) return player.tracing() ? 1 : 0;
+                if (sound) sound->stop();
                 paused = true;
             }
             continue;
