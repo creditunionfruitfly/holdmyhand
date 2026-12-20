@@ -240,9 +240,11 @@ const strides = Object.fromEntries(Object.entries(densities).map(([name,count])=
 const { _source: sizeNotes, ...widths } = presets.widths;
 const modes = Object.keys(strides);
 if (modes.some((key,i)=> !Number.isSafeInteger(widths[key]) ||
-    widths[key] <= (widths[modes[i-1]] ?? 0) || !strings.renderer.names[key]))
+    (key==="smooth" ? widths[key]!==widths.performance : widths[key] <= (widths[modes[i-1]] ?? 0)) ||
+    !strings.renderer.names[key]))
   throw Error("Invalid renderer settings");
 controls.widths = widths;
+controls.autoWidth = presets.autoWidth;
 controls.strides = strides;
 controls.samples = Object.fromEntries(Object.keys(strides).map(key=>{
   const name = key[0].toUpperCase()+key.slice(1);

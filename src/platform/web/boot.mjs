@@ -150,7 +150,7 @@ async function boot() {
         canvas.style.visibility = "hidden";
         const check = n=>{if (n<0) throw Error(runtime.UTF8ToString(runtime._runError()));};
         status.probe = await quality.calibrate(runtime,device,seed,canvas.width,canvas.height,run.hz,check);
-        ceiling = quality.fit(status.probe,run.hz,view,game.widths);
+        ceiling = quality.fit(status.probe,run.hz,view,game.widths,game.autoWidth);
         size();
         if (status.state==="failed") return;
       }

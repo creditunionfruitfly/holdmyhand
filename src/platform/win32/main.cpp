@@ -66,7 +66,7 @@ int main(int argc, char** argv) try {
             if (option == "--scene" && value == "play") live = true;
             else if (option == "--scene" && value == "lookdev") { inspect = true; live = false; }
             else if (option == "--quality") {
-                constexpr std::string_view modes[]{"performance","balanced","high","cinematic"};
+                constexpr std::string_view modes[]{"performance","balanced","high","cinematic","smooth"};
                 const auto it = std::ranges::find(modes,value);
                 if (it==std::end(modes)) return 2;
                 mode = density::modes[it-std::begin(modes)];
