@@ -74,6 +74,11 @@
   "sahara": {
     "route": "Sahara",
     "begin": "Run all three",
+    "practice": "Practice Sahara",
+    "crossing": "Start at the Temple exit",
+    "full": "Back to full run",
+    "training": "Practice",
+    "practiceIntro": "Run through the last dial and clear ten obstacles in the Sahara. Your full-run best stays separate.",
     "win": "Salt Road cleared",
     "intro": "Follow Her from the Seine through the Flood Clock and out onto the Salt Road. Clear 30 obstacles together.",
     "long": "All three stages",
