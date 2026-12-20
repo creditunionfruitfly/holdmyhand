@@ -13,10 +13,10 @@ void verify(bool ok, int line) {
     if (!ok) throw std::runtime_error("Invalid running mix at line " + std::to_string(line));
 }
 
-void trace(rig::Performance& take, bool right, bool idle, bool through=false,bool desert=false,bool miss=false) {
+void trace(rig::Performance& take, bool right, bool idle, bool through=false,bool desert=false,bool miss=false,bool city=false) {
     auto seed = config::seed;
     while (run::Race(seed).mirrored != right) ++seed;
-    run::Race race(seed,through,desert);
+    run::Race race(seed,through,desert,city);
     Live mix;
     std::map<unsigned,float> cursors;
     std::map<Sound,unsigned> count;
@@ -24,15 +24,17 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
     bool impact{}, ducked{}, load{}, away{}, approach{};
     std::map<unsigned,std::pair<bool,bool>> bolts;
     bool movement=false,skipped=false,approaching=false,receding=false;
-    unsigned her{},him{};
+    unsigned her{},him{},drips{},splashes{};
+    bool arrives=false,leaves=false,diving=false,climbing=false;
     for (;;) {
         const auto hold = rig::follow(take, run::Pose(race,1), right);
         mix.advance(race,take,hold);
         const auto& s = race.now;
         const bool lock=through && rig::course(s.course).metres>=temple::start;
         const bool dry=desert && rig::course(s.course).metres>=sahara::start;
-        check(mix.sample == s.tick*stride && mix.tier==s.tier()+(dry ? paceCount*2 : lock ? paceCount : 0));
-        check(mix.sample<lengthFor(through,desert));
+        const bool street=city && rig::course(s.course).metres>=tokyo::start;
+        check(mix.sample == s.tick*stride && mix.tier==s.tier()+(scoreCount(lock,dry,street)-1)*paceCount);
+        check(mix.sample<lengthFor(through,desert,city));
         if (desert && s.finish==run::Finish::won) {
             check(mix.levels.master==0 && mix.levels.music==0);
         } else if (lock) check(mix.levels.master>0);
@@ -51,7 +53,9 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                 if (point.sound <= Sound::heel5) ++footfalls;
                 if (point.sound>=Sound::grain0 && point.sound<=Sound::grain5) ++her;
                 if (point.sound>=Sound::track0 && point.sound<=Sound::track5) ++him;
-                if (point.sound==Sound::arch) check(s.next==race.count() && s.hearts);
+                if (point.sound>=Sound::drip0 && point.sound<=Sound::drip5) ++drips;
+                if (point.sound>=Sound::splash0 && point.sound<=Sound::splash5) ++splashes;
+                if (point.sound==Sound::arch || point.sound==Sound::links) check(s.next==race.count() && s.hearts);
                 if (point.sound==Sound::caught) check(s.stuck && !race.before.stuck);
                 if (point.sound==Sound::loose) check(s.course>race.before.course &&
                                                      race.before.stuck==sahara::release);
@@ -65,7 +69,15 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                 seen.second|=k.relative.x>0;
                 movement|=k.ratio>1;
             }
-            if(point.sound==Sound::arch) check(std::abs(k.ratio-1)<std::numeric_limits<float>::epsilon());
+            if(point.sound==Sound::arch || point.sound==Sound::links)
+                check(std::abs(k.ratio-1)<std::numeric_limits<float>::epsilon());
+            if(point.sound==Sound::express) {
+                check(k.relative.x>0 && k.relative.y>0);
+                arrives|=k.relative.z<0 && k.ratio>1;
+                leaves|=k.relative.z>0 && k.ratio<1;
+            }
+            if(point.sound==Sound::herald) diving|=k.relative.y>0 && k.ratio>1;
+            if(point.sound==Sound::glide) climbing|=k.relative.y>0 && k.ratio<1;
             if (point.sound == Sound::tumble) {
                 approaching |= k.ratio>1;
                 receding |= k.ratio<1;
@@ -105,12 +117,25 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                 return std::ranges::count(sahara::gates,kind,&sahara::Gate::hazard);
             };
             check(her && him==her && approaching && receding);
-            check(count[Sound::arch]==1 && count[Sound::crossair] && count[Sound::catchair] && count[Sound::downair]);
+            check(count[Sound::arch]==unsigned(!city) && count[Sound::crossair] && count[Sound::catchair] && count[Sound::downair]);
             check(count[Sound::tumble]==gates(sahara::Hazard::tumble));
             check(count[Sound::canvas]==gates(sahara::Hazard::squall));
             check(count[Sound::furrow]==count[Sound::canvas]);
             check(count[Sound::silt]==gates(sahara::Hazard::silt));
             check(count[Sound::caught]==unsigned(miss) && count[Sound::loose]==unsigned(miss));
+            if(city) {
+                check(arrives && leaves && diving && climbing);
+                check(drips && drips==splashes);
+                for(auto id:{Sound::rainstart,Sound::arcade0,Sound::arcade1,Sound::flap,Sound::vending,
+                    Sound::express,Sound::cars,Sound::herald,Sound::barbel,Sound::glide,Sound::wake,Sound::links})
+                    check(count[id]==1);
+                const auto street=[](tokyo::Hazard h) {
+                    return std::ranges::count(tokyo::gates,h,&tokyo::Gate::hazard);
+                };
+                check(count[Sound::tins]==street(tokyo::Hazard::cans));
+                check(count[Sound::umbrella]==street(tokyo::Hazard::crowd));
+                check(count[Sound::runnel]==street(tokyo::Hazard::awning)+street(tokyo::Hazard::whisker));
+            } else check(!drips && !splashes && !count[Sound::rainstart]);
         } else check(!her && !him);
     } else if (idle) {
         check(impact && race.now.finish == run::Finish::lost);
@@ -139,6 +164,8 @@ int main(int argc, char** argv) try {
         trace(take,right,false,true);
         trace(take,right,false,true,true);
         trace(take,right,false,true,true,true);
+        trace(take,right,false,true,true,false,true);
+        trace(take,right,false,true,true,true,true);
     }
     return 0;
 } catch (const std::exception& error) {

@@ -1,5 +1,6 @@
 #include "live.hpp"
 #include "world/paris.hpp"
+#include "world/bell.hpp"
 #include "world/streaming.hpp"
 #include <algorithm>
 #include <cmath>
@@ -10,6 +11,80 @@ using namespace config;
 // Source positions are functions of the same rigid transforms as the
 // moving set. Schedule on the course clock and play on the output clock.
 namespace {
+constexpr double entrance=(tokyo::start+tokyo::end)/2;
+void cityGates(std::vector<Cue>& schedule) {
+    // Offsets in the authored prints are real seconds. Convert them
+    // back to course time at the clean run's top tempo, before queueing.
+    constexpr auto tempo=1+run::rules::speedup;
+    const auto post=[&](Sound id,unsigned gate,double position,double lead,double db,double nearField) {
+        const double seconds=tokyo::finishFrame/hz+(position-tokyo::last)/takeSpeed-tempo*lead;
+        if (!(seconds>=0 && seconds*rate<cityLength)) throw std::logic_error("Cue off the crossing");
+        schedule.push_back({id,Anchor::obstacle,unsigned(std::lround(seconds*rate)),gain(db),
+                            float(nearField),run::Race::streets+gate});
+    };
+    constexpr auto end=unsigned(tokyo::gates.size());
+    constexpr auto lane=config::link*spot::propLinks;
+    constexpr auto bar=config::link*spot::beamLinks;
+    post(Sound::rainstart,end,entrance,spot::open,level::rainstart,temple::bay);
+    post(Sound::express,end,tokyo::lead,spot::rail,level::express,tokyo::railX);
+    post(Sound::cars,end,tokyo::lead,spot::wheels,level::cars,tokyo::railX);
+    post(Sound::herald,end,tokyo::mark-tokyo::stroke,spot::call,level::herald,tokyo::length);
+    post(Sound::glide,end,tokyo::answer-world::RainBell::crown,spot::tailLift,level::glide,tokyo::stroke);
+    bool second=false;
+    for(unsigned i=0;i<end;++i) {
+        const auto& gate=tokyo::gates[i];
+        const auto at=gate.metres;
+        using enum tokyo::Hazard;
+        switch(gate.hazard) {
+        case arcade:
+            // The cabinet lands halfway through the warning arc.
+            post(second ? Sound::arcade1 : Sound::arcade0,i,
+                 at-(1-tokyo::brace)*gate.signal.frames*takeSpeed/hz,spot::cabinet,
+                 second ? level::arcade1 : level::arcade0,temple::bay);
+            second=!second;
+            break;
+        case vend:
+            post(Sound::vending,i,at-(1-tokyo::brace)*gate.signal.frames*takeSpeed/hz,
+                 spot::slot,level::vending,temple::bay);
+            break;
+        case cans: post(Sound::tins,i,at,spot::spill,level::tins,lane); break;
+        case awning: post(Sound::flap,i,at+config::link,spot::fabric,level::flap,bar); break;
+        case crowd: post(Sound::umbrella,i,at,spot::pedestrian,level::umbrella,lane); break;
+        case whisker: post(Sound::barbel,i,at+config::link,spot::bell,level::barbel,bar); break;
+        case wake: post(Sound::wake,i,at,spot::wash,level::wake,lane); break;
+        }
+    }
+}
+
+vec3 cityPosition(const run::Race& race,const Cue& cue,double frame,double metres) {
+    vec3 p;
+    switch(cue.sound) {
+    case Sound::rainstart: return {0,float(config::eyeHeight),-float(entrance)};
+    case Sound::express:
+    case Sound::cars:
+        p=world::Passage::express(frame);
+        // The second source is the continuous line of passing wheels.
+        // Stay beside the listener until the last coach goes by.
+        if(cue.sound==Sound::cars) p.z-=std::clamp(p.z,0.f,float(tokyo::pitch*tokyo::cars));
+        break;
+    case Sound::herald:
+    case Sound::glide:
+        p=world::RainBell::flight(metres)*glm::vec4(0,-world::RainBell::crown,world::RainBell::nose,1);
+        break;
+    default: {
+        const auto gate=cue.crossing-run::Race::streets;
+        const auto m=world::Passage::street(race,gate,frame);
+        const auto kind=tokyo::gates.at(gate).hazard;
+        const auto high=kind==tokyo::Hazard::arcade || kind==tokyo::Hazard::vend;
+        const auto h=high ? tokyo::caseRise/2 : kind==tokyo::Hazard::crowd ? config::eyeHeight : 0.;
+        p=m*glm::vec4(0,float(h),0,1);
+        break;
+    }
+    }
+    p.z-=float(metres);
+    return p;
+}
+
 void desertGates(std::vector<Cue>& schedule) {
     constexpr auto middle=(sahara::start+sahara::end)/2;
     const auto post=[&](Sound id,double seconds,double db,double range,unsigned offset) {
@@ -79,6 +154,7 @@ vec3 moving(const run::Race& race,const Cue& cue,double frame,double metres) {
     }
     if(cue.sound==Sound::sunwheel)
         return {0,float(config::eyeHeight),-float((sahara::start+sahara::end)/2)};
+    if(cue.crossing>=run::Race::streets) return cityPosition(race,cue,frame,metres);
     if(cue.crossing>=run::Race::dunes) {
         const auto m=world::Passage::crossing(race,cue.crossing-run::Race::dunes,frame);
         vec3 p=m[3];
@@ -110,10 +186,12 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     // The look layer starts at the spine. Only the lower-body clip can
     // plant a shoe. Keep the opening contact silent and accent recovery.
     const auto& s = race.now;
-    const bool sand=race.desert && rig::course(pose.course).metres >= (sahara::start+sahara::end)/2;
+    const auto distance=rig::course(pose.course).metres;
+    const bool rain=race.city && distance>=entrance;
+    const bool sand=race.desert && !rain && distance>=(sahara::start+sahara::end)/2;
     const bool final=race.desert && s.next==race.count();
     if(final && s.hearts && race.before.next<s.next)
-        add(Sound::arch,hands,level::arch);
+        add(rain ? Sound::links : Sound::arch,hands,rain ? level::links : level::arch);
     const bool caught=s.stuck && !race.before.stuck;
     const auto pool=[&](Sound id,double db) {
         history.push_back({id,obstacle,sample,gain(db),float(config::link),s.next-1});
@@ -126,14 +204,15 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     const auto plant = footPlant[unsigned(legs.frame)];
     if (acting && airborne == run::Action::stride && pose.move == slide) {
         add(Sound::land, hisRight, level::sit);
-        if(sand) add(Sound::furrow, skid, level::furrow);
+        if(rain) add(Sound::runnel, skid, level::runnel);
+        else if(sand) add(Sound::furrow, skid, level::furrow);
         else add(Sound::skid, skid, level::skid);
         airborne = slide;
     }
     if (acting && pose.move == jump && !plant && pose.action.frame <= run::rules::leap.peak)
         airborne = jump;
     if (started && plant && plant != foot) {
-        stepPair(history, sample, plant, step++, airborne == jump, airborne == slide,sand);
+        stepPair(history, sample, plant, step++, airborne == jump, airborne == slide,sand,rain);
         airborne = run::Action::stride;
     }
     foot = plant;
@@ -178,6 +257,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
 void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
     const run::Pose pose(race, 1);
     if(!started && race.journey) {
+        if(race.city) cityGates(scheduled);
         if(race.desert) desertGates(scheduled);
         gates(scheduled);
         // An optional approach start has no backlog of audible transients.
@@ -215,7 +295,7 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     const auto source = [&](const Cue& cue) -> vec3 {
         using enum Anchor;
         // The finish chime follows the listener at a fixed distance.
-        if(cue.sound==Sound::arch) return ear-vec3(0,0,float(config::link));
+        if(cue.sound==Sound::arch || cue.sound==Sound::links) return ear-vec3(0,0,float(config::link));
         switch (cue.source) {
         case jaw: return world(take.her.joint("jaw")[3]);
         case hands: return world(hold.centre);
