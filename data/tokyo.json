@@ -57,8 +57,18 @@
       "zebra": "Alternating painted and clear strips, each nine twentieths of a metre. Keep two strips within one rail height.",
       "handrail": "Paris safety rail module repeated around the sidewalk openings.",
       "post": "Paris lamp cap height from gi.json.",
-      "roof": "Seven bays to the first silhouette at the end of the street."
-    }
+      "roof": "Seven bays to the first silhouette at the end of the street.",
+      "marquee": "Original arcade lighting. Vary the illuminated length of the overhang across four five-metre shop bays.",
+      "market": "Four quarter-bay facade modules for dim vertical light panels, display cases, coloured doors and the rail concourse.",
+      "terminal": "The end billboard filled the horizon in the first moving review. Move the office cluster 50 m back from 430 m and leave a 70 m view through the arch at the finish.",
+      "arrival": "Twin welcome rings one warning distance beyond the 410 m finish. These echo the amber pendants and the two links in the title.",
+      "parapet": "Reserve one quarter of a five-metre storefront unit for the concourse piers and the paired welcome rings."
+    },
+    "marquee": [0.55, 0.75, 1, 0.65],
+    "market": [0.25, 0.5, 0.75, 1],
+    "terminal": 480,
+    "arrival": 418,
+    "parapet": 1.25
   },
   "squares": {
     "Rain": [1024, 5, "141829", "333c52", "7b8392", 0.29, 0],
@@ -127,7 +137,7 @@
     "pitch": 25,
     "width": 3.4,
     "height": 3.75,
-    "deck": 6.25,
+    "deck": 4.75,
     "nose": 10,
     "wheel": 0.4,
     "ratio": 6,
@@ -136,15 +146,19 @@
     "_source": {
       "cars": "Original short six-unit formation in the 150 m elevated set. No markings or real livery.",
       "pitch": "Use five bays per unit. Six units fill the approach between the 290 m lead and 440 m skyline.",
-      "width": "Original envelope. A 5 m viaduct leaves an 80 cm safety step on each side.",
+      "width": "Original formation. The new 3.75 m track slab leaves 175 mm clearance on either side of the 3.4 m body.",
       "height": "One shop storey from the street elevation.",
-      "deck": "Five half-storey light grid pitches above the boulevard. Bracket a single line with barriers.",
+      "deck": "Sightline measurement in the two recorded grip cameras. Lower the deck to one shop storey plus a rail. Both headlamps project above the edge when passing the awning.",
       "nose": "A single ten-metre chunk for the long rounded fairing.",
       "wheel": "Four kerb heights in radius under the skirts.",
       "ratio": "Express choreography. Each second let the nose close six times the pair’s recorded 5.2 m/s on the course clock, one unit every 0.8 s.",
       "lead": "Centre the passing nose on the low awning cue at 350.5 m.",
-      "piers": "Three half-chunk bays between the Y-shaped pillars."
-    }
+      "piers": "Three half-chunk bays between the Y-shaped pillars.",
+      "lip": "One half-storey either side of the train. The Y piers support a 3.75 m track slab. The old 5 m width occluded the headlamps.",
+      "railStep": "Keep the edge only two paving joints above the running surface, with a raised open rail on the far side."
+    },
+    "lip": 1.875,
+    "railStep": 0.025
   },
   "fish": {
     "length": 30,

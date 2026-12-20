@@ -14,7 +14,8 @@ def coat(m,k,key,parasol=True):
     c=tint(key)
     skin=tint('cream' if k%2 else 'gold',.75)
     cloth=tint('steel' if k%3 else 'night')
-    scalp=tint('rust' if k%3 else 'night')
+    scalp=tint(['night','steel','rust','night','gold'][k%5],.6)
+    collar=tint(['gold','cream','aqua','petal'][k%4],.75)
     rings=[]
     for z,w,d in [(hip-palm,arm,arm*.75),(hip+palm,arm*.77,arm*.65),
                   (shoulder-palm,arm,arm*.7),(shoulder,arm,arm*.5),(shoulder+palm,arm/2,arm/2)]:
@@ -24,7 +25,20 @@ def coat(m,k,key,parasol=True):
     m.oval('Jacket',(0,-joint,stature-palm*1.3),(palm,palm*1.15,palm*1.3),skin,8,5)
     m.oval('Jacket',(0,joint,stature-palm),(palm*1.16,palm*1.23,palm*1.12),scalp,8,5)
     m.oval('Jacket',(0,-palm*1.29,stature-palm*1.35),(palm/4,palm/3,palm/3),skin,6,4)
+    # Splash hoods, knit caps, collars and a small row of toggles.
+    if k%3==0:
+        m.oval('Jacket',(0,palm,stature-palm),(palm*1.4,palm,palm*1.42),cloth,8,6)
+    if k%3==1:
+        m.oval('Jacket',(0,0,stature-joint),(palm*1.2,palm*1.34,palm),c,10,5)
+        m.bar('Jacket',(0,0,stature-palm/2),(0,0,stature-joint),palm*1.3,collar,sides=10)
+    if k%3==2:
+        m.oval('Jacket',(0,palm*1.2,stature-palm/4),(palm*.8,)*3,scalp,8,5)
+    m.bar('Jacket',(0,0,shoulder),(0,0,shoulder+palm),palm*1.62,collar,palm*1.25,sides=10)
+    for i in range(3):
+        m.oval('Metal',(0,-arm*.64,shoulder-(i+1)*palm),(joint*1.35,)*3,collar,6,4)
     for s in (-1,1):
+        m.bar('Jacket',(s*arm*.68,-arm*.42,shoulder),(s*arm*.56,-arm*.56,shoulder-arm),
+              joint*1.5,cloth,sides=5)
         a=(s*arm*.88,0,shoulder)
         b=(s*arm,-palm,shoulder-arm)
         e=(s*arm*.75,-arm,shoulder) if s>0 and parasol else (s*arm,palm,hip)
@@ -33,7 +47,8 @@ def coat(m,k,key,parasol=True):
     # Backpacks break up the line of the coats.
     m.box('Jacket',(0,arm*.8,shoulder-arm),(arm*1.4,arm*.9,arm*1.9),palm/2,cloth)
     if not parasol: return
-    m.bar('Metal',(arm*.75,-arm,shoulder-palm),(arm*.75,-arm,stature+2*arm),joint,sides=6)
+    m.bar('Metal',(arm*.75,-arm,shoulder-palm),(0,-palm,stature+2*arm),joint,sides=6)
+    m.bar('Jacket',(0,-palm,stature+2*arm),(0,-palm,stature+2*arm+palm),joint*2,cloth,sides=6)
     count=n*2
     def panel(i,u):
         a=tau*i/count
@@ -42,8 +57,10 @@ def coat(m,k,key,parasol=True):
     for i in range(count):
         a,b=panel(i,.5),panel(i+1,.5)
         p,q=panel(i,1),panel(i+1,1)
-        mat=tint('cream') if i%6<2 else c
-        m.poly([panel(i,0),a,p,q,b],[(0,1,4),(1,2,3,4)],'Fabric',mat,True)
+        mat=tint('cream',.8) if i%6<2 else tint(key,.65 if i%4<2 else 1)
+        if i%2==0:
+            m.pipe('Jacket',[panel(i,0),a,p],joint/2,cloth,4)
+        m.poly([panel(i,0),a,p,q,b],[(0,1,4),(1,2,3,4)],'Jacket',mat,True)
         m.poly([p,q,Vector(q)-Vector((0,0,palm)),Vector(p)-Vector((0,0,palm))],
                [(0,1,2,3)],'Ray',mat)
 
@@ -55,6 +72,7 @@ def leg(m):
     m.bar('Jacket',upper,knee,palm,tint('night'),palm*.72,sides=8)
     m.bar('Jacket',knee,ankle,palm*.72,tint('night'),palm*.5,sides=8)
     m.box('Jacket',(0,0,-hip+palm/2),(palm*1.25,palm*2.7,palm),palm/3,tint('steel'))
+    m.box('Jacket',(0,0,joint),(palm*1.3,palm*2.76,joint*2),joint/2,tint('white'))
     m.quad('Jacket',(0,-palm*1.36,-hip+palm/3),palm,palm/3,tint('white'))
 
 
@@ -66,7 +84,7 @@ def build():
         if kind!='crowd': continue
         for j,c in enumerate(['ruby','gold','blue','white','jade','petal']):
             m=Kit()
-            coat(m,j,c,j%3!=1)
+            coat(m,j+3*(i%2),c,j%3!=1)
             offset=x+(1 if x>0 else -1)*j*traps['crowdSpan']
             station=z+(j%2)*gutter
             key=('March-'+str(i)+'-'+str(j)) if j else 'Gate-'+str(i)
@@ -78,7 +96,8 @@ def build():
     for s in (-1,1):
         m=Kit()
         for i in range(14):
-            with m.at((s*(front+bay+random.random()),(i-7)*radius*2,0),-s*pi/2):
+            yaw=-s*pi/2+(random.random()-.5)*pi/3
+            with m.at((s*(front+bay+random.random()),(i-7)*radius*2,0),yaw):
                 coat(m,i,random.choice(spark),i%3==0)
                 for legSide in (-1,1):
                     with m.at((legSide*arm/2,0,hip),pitch=legSide*gutter): leg(m)

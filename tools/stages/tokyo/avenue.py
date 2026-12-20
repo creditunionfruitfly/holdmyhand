@@ -22,8 +22,15 @@ def boulevard():
                 m.box('Tile',(s*(edge+gutter),0,gutter/2),(gutter*2,chunk,gutter+joint))
                 m.box('Tile',(s*(edge+bay/4),0,gutter),(gutter*3,chunk,joint),tint=tint('gold'))
                 for f in range(-1,2):
-                    m.box('Metal',(s*(edge-gutter*1.5),f*step,joint/2),(gutter*2,gutter*5,joint),
-                          tint=tint('steel'))
+                    x=s*(edge-gutter*1.5)
+                    m.box('Metal',(x,f*step,joint/2),(gutter*2,gutter*5,joint),tint=tint('night'))
+                    for j in range(-3,4):
+                        m.box('Metal',(x,f*step+j*gutter/2,joint),
+                              (gutter*2,joint*2,joint),tint=tint('glass'))
+                    m.box('Cabinet',(s*(edge-gutter*4),f*step,gutter/4),(gutter,gutter*2,gutter/2),
+                          joint,tint('steel'))
+                    m.quad('Ray',(s*(edge-gutter*4),f*step-gutter-joint,gutter/4),
+                           gutter,gutter/4,tint('gold' if s<0 else 'aqua'))
         drop(m,'Street-'+str(k),(0,y+chunk/2,0))
     paint,empty=solid['zebra']
     centre=(cross+ring)/2
