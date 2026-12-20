@@ -28,6 +28,7 @@ struct Review {
     rig::Performance take;
     Visibility visibility;
     ContactLight contact;
+    iris::Adaptation pupil;
     FeatureNormals details;
     Weave weave;
     Contours contours;

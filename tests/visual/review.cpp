@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <iostream>
 #include <fstream>
+#include <glm/packing.hpp>
+#include <cstring>
 #include <set>
 
 using namespace hmh;
@@ -10,6 +12,64 @@ using namespace hmh::config;
 using glm::vec3;
 
 namespace {
+bool optics(const Review& stage) {
+    using namespace studio::pupil;
+    const vec3 n(0,0,1);
+    for (float angle : {0.f, studio::eyeIOR-1, 1.f}) {
+        const auto v=glm::normalize(vec3(angle,0,1));
+        const auto p=iris::through({},n,v);
+        const float sine=-p.x/glm::length(vec3(p,studio::cornealRise));
+        if (!(std::abs(studio::eyeIOR*sine-v.x)<floorLimit && p.y==0)) return false;
+        if (iris::through({},n,-v)!=glm::vec2(0)) return false;
+    }
+    if (std::abs(iris::diameter(1)-rest)>floorLimit ||
+        std::abs(iris::diameter(0)-dark)>floorLimit || iris::diameter(2)>=rest) return false;
+    for (float d : {dark,rest,bright}) {
+        auto edge=iris::focus({0,d*.5f},d);
+        if (std::abs(edge.y-rest*.5f)>floorLimit) return false;
+        float last=-1;
+        for (unsigned k=0;k<=iris::size;++k) {
+            const auto q=iris::focus({studio::irisRadius*k/iris::size,0},d);
+            if (!(q.x>last && q.y==0)) return false;
+            last=q.x;
+        }
+        if (std::abs(last-studio::irisRadius)>floorLimit) return false;
+    }
+    float lo=dark,hi=bright;
+    for (unsigned i=0;i<=lastFrame;++i) {
+        const float d=stage.pupil.at(i), previous=stage.pupil.at(double(i)-1);
+        if (!(d>=bright && d<=dark && d-previous<=(dark-bright)/(recovery*hz)+floorLimit))
+            return false;
+        if (std::abs(stage.pupil.at(i-.5)-(d+previous)*.5f)>floorLimit) return false;
+        if (!stage.paris && d!=rest) return false;
+        lo=std::min(lo,d);
+        hi=std::max(hi,d);
+    }
+    std::cout<<"pupil_m="<<lo<<".."<<hi<<'\n';
+    if (stage.paris && !(lo<rest && hi>rest)) return false;
+    const auto& textures=stage.stage.scene.textures;
+    const auto it=std::ranges::find(textures,"Iris pigment",&engine::render::Texture::name);
+    if (it==textures.end() || it->format!=engine::render::Format::rgba16f ||
+        it->width!=iris::size*2 || it->height!=iris::size || (1u<<(it->levels-1))!=it->width)
+        return false;
+    std::size_t bytes=0;
+    for (unsigned w=it->width;w;w/=2) bytes+=8*w*std::max(1u,w/2);
+    if (it->bytes.size()!=bytes) return false;
+    for (unsigned eye : {0u,1u}) {
+        // Lower half, below the lid shadow. The iris should retain more
+        // blue than the pupil on both sides after filtering.
+        auto blue=[&](float radius) {
+            const auto uv=iris::tile({0,-radius},eye);
+            const auto pos=unsigned(uv.y*it->height)*it->width+unsigned(uv.x*it->width);
+            unsigned word;
+            std::memcpy(&word,it->bytes.data()+8*pos+4,sizeof(word));
+            return glm::unpackHalf2x16(word).x;
+        };
+        if (!(blue((studio::irisRadius+rest*.5f)*.5f)>blue(0) && blue(0)>0)) return false;
+    }
+    return true;
+}
+
 bool filaments(const engine::render::Texture& mask) {
     // Minified coverage must converge to the same projected area. Each box
     // reduction introduces at most half an alpha code of rounding error.
@@ -174,6 +234,8 @@ bool features(Review& stage) {
                         continue;
                     }
                     if (!(std::abs(glm::length(v.normal)-1) < floorLimit)) return false;
+                    const auto u=v.uv.x-(p.x<0?.5f:0.f);
+                    if (!(u>0 && u<.5f && v.uv.y>0 && v.uv.y<1)) return false;
                     leftEye |= p.x > 0;
                     rightEye |= p.x < 0;
                 }
@@ -425,6 +487,7 @@ int main(int argc, char** argv) try {
             if (!std::isfinite(glm::length(v.normal))) return 2;
         for (const auto i : scene.indices) if (i >= scene.vertices.size()) return 3;
         if (std::ranges::any_of(scene.nodes, [](const auto& n) { return n.name == "Capsule"; })) return 4;
+        if (!optics(stage)) return 31;
         if (!filaments(scene.textures.back()) || stage.guides.parting().size() <= hair::cfg::guides) return 10;
         const auto& hairDraw=scene.draws.back();
         for (unsigned i=hairDraw.firstIndex; i<hairDraw.firstIndex+hairDraw.indexCount; ++i) {

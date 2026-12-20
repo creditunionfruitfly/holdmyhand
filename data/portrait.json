@@ -19,11 +19,33 @@
     "globeRadii": [0.01645, 0.016, 0.01581],
     "cornealRise": 0.00138,
     "cornealRadius": 0.0072,
+    "irisRadius": 0.006422,
+    "irisSpokes": 144,
     "_source": {
       "eyeCentre": "Midpoint of the left Globe bounds in the rest pose of performance.blend, metres, glTF axes. Mirror x for the right eye.",
       "globeRadii": "Half extents of the same measured sclera.",
       "cornealRise": "Central height of the parabolic cap in the P3 Cycles cornea study, metres before the separation offset.",
+      "irisRadius": "Both Iris meshes in her.rig. Largest rest XY radius measured from eyeCentre is 6.4218 mm, rounded up to the next micrometre.",
+      "irisSpokes": "Blender performance library. Each iris has nine rings of 144 corners before the per-face pigment split.",
       "cornealRadius": "Outer ring radius in the same Cycles study, metres."
+    }
+  },
+  "adaptation": {
+    "rest": 0.0054,
+    "dark": 0.00775,
+    "bright": 0.002,
+    "exponent": 0.41,
+    "onset": 0.2,
+    "minimum": 1.5,
+    "recovery": 20,
+    "_source": {
+      "rest": "Diameter in metres at the inner edge of the collarette on both Blender Iris meshes. Neutral studio reference.",
+      "dark": "Stanley and Davies asymptotic diameter, 7.75 mm. https://pmc.ncbi.nlm.nih.gov/articles/PMC7335057/pdf/#page=4",
+      "bright": "Same model, 7.75 minus 5.75 mm. Use a fixed field and adapt relative to the studio reference. https://pubmed.ncbi.nlm.nih.gov/8594531/",
+      "exponent": "Power on corneal flux density in the same model. https://pmc.ncbi.nlm.nih.gov/articles/PMC7335057/pdf/#page=4",
+      "onset": "Mathôt, Pupillometry, light-on latency in seconds. https://doi.org/10.5334/joc.18",
+      "minimum": "Same light-on example, seconds to minimum. Use the interval between onset and minimum for the exposure average.",
+      "recovery": "Same light-off example, 10 to 30 seconds. Use one full range in that interval as the opening rate limit."
     }
   },
   "finish": {

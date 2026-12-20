@@ -159,6 +159,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float sunDepth = tint.b;
     float dye = tint.r;
     if (fibre) tint.rgb = tint.rrr;
+    if (kind==SURFACE_iris) tint.rgb = 1; // Original corner colours are integrated in the iris map.
     bool hand = kind==SURFACE_hand || kind==SURFACE_forearm;
     float nail = hand ? smoothstep(0,1,tint.g) : 0;
     float volar = hand ? saturate(tint.b) : 0;
