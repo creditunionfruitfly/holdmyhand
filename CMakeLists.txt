@@ -27,7 +27,8 @@ add_subdirectory(extern/raysynapse/engine renderer)
 
 set(generated "${CMAKE_BINARY_DIR}/generated")
 file(GLOB seeds CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/data/*.json")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${seeds} tools/configure.mjs)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${seeds} tools/configure.mjs
+    tools/audio/configure.mjs audio/score/manifest.json audio/sfx/manifest.json)
 execute_process(COMMAND "${NODE}" tools/configure.mjs "${generated}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
 add_library(simulation STATIC src/core/simulation.cpp)
@@ -41,6 +42,8 @@ target_include_directories(transport PUBLIC src "${generated}")
 target_link_libraries(transport PUBLIC engine::render PRIVATE simulation)
 add_library(promenade STATIC src/world/paris.cpp)
 target_link_libraries(promenade PUBLIC performance)
+add_library(sound STATIC src/audio/take.cpp)
+target_link_libraries(sound PUBLIC promenade)
 add_library(groom STATIC src/hair/guides.cpp src/hair/record.cpp)
 target_link_libraries(groom PUBLIC performance)
 if(NOT EMSCRIPTEN)
