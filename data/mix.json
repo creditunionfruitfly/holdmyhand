@@ -1,0 +1,56 @@
+{
+  "level": {
+    "rubber": -9.28, "heel": -12.7,
+    "landing": -7.2, "sit": -9.1, "skid": -14.7,
+    "cuff": -22.6, "grip": -17.56,
+    "large": -12.74, "small": -14.35, "release": -9.84, "impact": -2.56,
+    "lowBeam": -7.75, "highBeam": -10.7,
+    "intake": -12.6, "alarm": -10.98, "laugh": -9.48, "exhale": -14.2,
+    "score": -2.06, "street": 1.46, "voiceDip": -4.67, "musicDip": -1.6352, "streetDip": -5.35,
+    "_source": "Paris mix 2. Fader readings in dB relative to the printed PCM before listener distance. Combined take measured −20.37 LUFS, −4.85 dBFS sample peak before print gain. Voice and case automation are relative to the score and street faders."
+  },
+  "steps": {
+    "dynamics": [0, -0.83, -1.72, -0.26, -1.08, 0.13, 0.45, -0.52],
+    "spring": 2.4, "rise": -2.5, "offsetHer": 5, "offsetHim": 2, "advance": 4,
+    "_source": "Paris mix 2 shoe pass. Eight written accents in dB. Add spring on the first step after the jump, rise when coming out of the slide. The two six-sample sequences begin half a bank apart and skip one variation every four contacts."
+  },
+  "cuffs": {
+    "peaks": [47, 104, 159, 253, 344, 406, 497, 571, 629, 686, 740, 798, 872, 927],
+    "strong": [104, 344, 497, 571, 798],
+    "offset": 0.169,
+    "_source": "Dominant relative speed peaks in the left take at least 45 ticks apart. Differentiate grip minus eye over frames 0–955. Emphasize the first dodge, flight, both transitions into and out of the slide, and the last look. The second cuff fold in the sleeve prints is centred 169 ms after the onset."
+  },
+  "spot": {
+    "intake": 146, "alarm": 282, "laugh": 631, "exhale": 794,
+    "skid": 481, "skidForward": 0.24, "beamCentre": 0.946,
+    "propLinks": 2, "beamLinks": 1.5,
+    "_source": {
+      "intake": "60 Hz take. Place the intake crest within the first jaw opening at frames 136–200.",
+      "alarm": "Start the pitched catch 16 frames before the panic marker at 298.",
+      "laugh": "Match the first two syllables with the smile and jaw plateau centred on frame 643.",
+      "exhale": "Place the unvoiced second pulse at the end of the small smile, around frame 810.",
+      "skid": "Last right stance ends at 481 before the low girder, performance.json.",
+      "skidForward": "Source one girder height in front of the listener at ground level, hazards.json.",
+      "beamCentre": "The air pulse in both beam sounds peaks 946 ms into the print. Offset that peak by the running time of one link to the ear.",
+      "propLinks": "Paris cask clamp in src/world/paris.cpp. Two link lengths on either side. Also the full-gain radius for an upright in mix 2.",
+      "beamLinks": "Mix 2 reference distance in links for the overhead source. One link to the beam and another half to the edge."
+    }
+  },
+  "clock": {
+    "air": 343, "interval": 25, "lookahead": 100,
+    "lead": 0.076, "attack": 0.103, "hold": 0.43, "impact": 0.655, "tail": 0.36,
+    "fadeIn": 0.008, "fadeOut": 0.37,
+    "_source": {
+      "air": "docs/research.md, Doppler. Speed of sound in air in m/s at 20 degrees Celsius.",
+      "interval": "README, Sound and haptics. Look-ahead timer period in milliseconds.",
+      "lookahead": "README, Sound and haptics. Scheduling horizon in milliseconds.",
+      "lead": "Mix 2 automation, seconds of advance before an impact or breath.",
+      "attack": "Mix 2 automation. Reach maximum reduction 27 ms into the transient.",
+      "hold": "Mix 2 voice recovery window beyond the end of the sample, including advance and release, seconds.",
+      "impact": "Mix 2 length of the impact gain envelope in seconds.",
+      "tail": "Mix 2 release duration in seconds on both beds.",
+      "fadeIn": "Mix 2 master fade-in, seconds. Keep the accordion key attack.",
+      "fadeOut": "Mix 2 master release in seconds after the last whole plant at 936."
+    }
+  }
+}

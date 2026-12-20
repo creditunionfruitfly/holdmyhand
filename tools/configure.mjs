@@ -1,5 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync as write } from "node:fs";
 
+import { audioSettings } from "./audio/configure.mjs";
+
 const out = process.argv[2];
 // Updating one material should not rebuild the simulation and tests.
 function writeFileSync(path, value) {
@@ -228,3 +230,5 @@ for (const [key, val] of Object.entries({ ...light.surface,
   sky.push(`static const ${type} ${key} = ${type}(${values.join(", ")});`);
 }
 writeFileSync(`${out}/field.slang`, sky.join("\n") + "\n");
+
+audioSettings(writeFileSync, out);

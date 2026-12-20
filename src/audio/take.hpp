@@ -1,0 +1,26 @@
+#pragma once
+#include "audio-plan.hpp"
+#include "config.hpp"
+#include <vector>
+
+namespace hmh::audio {
+static_assert(rate % config::hz == 0);
+constexpr unsigned stride = rate / config::hz;
+constexpr unsigned duration = stride * (config::lastFrame + 1);
+
+enum class Anchor { herLeft, herRight, hisLeft, hisRight, hands, skid, jaw, obstacle };
+struct Cue {
+    Sound sound;
+    Anchor source;
+    unsigned sample;
+    float level;
+    float range;
+    unsigned crossing;
+
+    const Clip& clip() const { return clips[unsigned(sound)]; }
+};
+
+unsigned sampleAt(double seconds);
+float gain(double db);
+std::vector<Cue> spotTake();
+} // namespace hmh::audio

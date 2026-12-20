@@ -57,6 +57,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME crossing-clearance COMMAND paris-tests "${CMAKE_SOURCE_DIR}/assets")
 
+add_executable(cue-tests sim/cues.cpp)
+target_link_libraries(cue-tests PRIVATE sound)
+if(EMSCRIPTEN)
+    target_link_options(cue-tests PRIVATE -sENVIRONMENT=node)
+endif()
+add_test(NAME sound-cues COMMAND cue-tests)
+
 add_executable(key-tests visual/keyboard.cpp)
 target_link_libraries(key-tests PRIVATE promenade transport)
 if(EMSCRIPTEN)
