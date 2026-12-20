@@ -61,9 +61,9 @@ void Performance::sample(double frame, bool right) {
     rightHand = right;
 }
 
-void Performance::publish(Scene& scene, const glm::mat4& placement) {
+void Performance::publish(Scene& scene, const glm::mat4& placement, bool motion) {
     for (auto* person : {&her, &runner}) {
-        if (!person->actor.skin(scene, person->player))
+        if (!person->actor.skin(scene, person->player, motion))
             throw std::runtime_error("Cannot deform character");
         scene.nodes[person->actor.node].local = placement;
     }

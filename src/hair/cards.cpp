@@ -29,6 +29,28 @@ Texture fibres(Sfc32& rng) {
             texture.bytes[offset+3] = t < length && !edge ? 255 : 0;
         }
     }
+    // The fine filaments can be many times narrower than a screen pixel.
+    // Average coverage in the mip chain before the alpha test. Use the RMS
+    // of the sRGB swatch for colour and extend that pigment under the mask.
+    unsigned origin = 0;
+    for (auto n = pixels; n > 1; n /= 2) {
+        auto& bytes = texture.bytes;
+        const auto end = unsigned(bytes.size());
+        for (unsigned y = 0; y < n; y += 2) {
+            for (unsigned x = 0; x < n; x += 2) {
+                for (unsigned c = 0; c < 4; ++c) {
+                    float sum = 0;
+                    for (unsigned k : {0u, 1u, n, n + 1}) {
+                        const float v = bytes[origin + (y * n + x + k) * 4 + c];
+                        sum += c == 3 ? v : v * v;
+                    }
+                    bytes.push_back(std::uint8_t(std::round(c == 3 ? sum / 4 : std::sqrt(sum / 4))));
+                }
+            }
+        }
+        origin = end;
+        ++texture.levels;
+    }
     return texture;
 }
 } // namespace
@@ -39,12 +61,15 @@ Cards::Cards(Scene& scene, const Guides& groom, unsigned headNode)
     const int texture = int(scene.textures.size());
     scene.textures.push_back(fibres(rng));
     const auto material = unsigned(scene.materials.size());
-    scene.materials.push_back({.name = "Sandy blonde", .roughness = roughness, .cutoff = threshold,
+    scene.materials.push_back({.name = "Sandy blonde", .base = {vec3(1 + variation), 1},
+                               .roughness = roughness, .cutoff = threshold,
                                .albedo = texture, .doubleSided = true, .coat = coat});
     const auto first = unsigned(scene.indices.size());
     scene.vertices.resize(vertex + groom.size() * cfg::points * 3);
     for (unsigned i = 0; i < groom.size(); ++i) {
-        tints[i] = 1 + variation * (2 * noise(rng) - 1);
+        const float gain = 1 + variation * (2 * noise(rng) - 1);
+        // Same previous-position/RGB8 convention as animation::Player.
+        tints[i] = float(unsigned(std::round(255 * gain / (1 + variation))) * 0x010101u);
         for (unsigned j = 1; j < cfg::points; ++j)
             for (unsigned k : {0u, 1u}) {
                 const unsigned a = vertex + (i * cfg::points + j - 1) * 3 + k;
@@ -74,8 +99,9 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye) const {
                 const vec3 position = p + width * (r * u);
                 const vec3 normal = glm::normalize(facing + (depth * u) * width);
                 const vec3 tangent = glm::cross(along, normal);
-                scene.vertices[next++] = {position, normal, {u * .5f + .5f, t}, {tangent, 1},
-                                          {vec3(tints[i]), 1}};
+                const auto uv = (glm::vec2(u * .5f + .5f, t) * float(pixels - 1) + .5f) / float(pixels);
+                auto& v = scene.vertices[next++];
+                v = {position, normal, uv, {tangent, 1}, {v.position, tints[i]}};
                 draw.minimum = glm::min(draw.minimum, position);
                 draw.maximum = glm::max(draw.maximum, position);
             }

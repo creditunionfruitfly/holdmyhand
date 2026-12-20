@@ -17,6 +17,18 @@ int main(int argc, char** argv) try {
             if (!std::isfinite(glm::length(v.normal))) return 2;
         for (const auto i : scene.indices) if (i >= scene.vertices.size()) return 3;
         if (std::ranges::any_of(scene.nodes, [](const auto& n) { return n.name == "Capsule"; })) return 4;
+        const auto& mask = scene.textures.back();
+        if ((1u << (mask.levels - 1)) != mask.width) return 10;
+        std::vector<vec3> previous;
+        const auto tail = std::span(scene.vertices).subspan(scene.deform.firstVertex);
+        for (const auto& v : tail) previous.push_back(v.position);
+        stage.place(1, {}, float(width) / height);
+        for (unsigned i = 0; i < tail.size(); ++i)
+            if (vec3(tail[i].color) != previous[i] || tail[i].color.w < 0 || tail[i].color.w > 0xffffff)
+                return 11;
+        stage.stationary();
+        for (const auto& v : tail)
+            if (vec3(v.color) != v.position) return 12;
         for (bool right : {false, true}) {
             glm::vec2 low(1), high(0);
             const auto frames = full && !paris ? lastFrame : 0u;

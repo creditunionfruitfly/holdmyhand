@@ -27,7 +27,7 @@ struct Performance {
     bool rightHand{};
     Performance(engine::render::Scene& scene, const std::filesystem::path& folder);
     void sample(double frame, bool right);
-    void publish(engine::render::Scene& scene, const glm::mat4& placement);
+    void publish(engine::render::Scene& scene, const glm::mat4& placement, bool motion = false);
     glm::vec3 grip() const;
 };
 } // namespace hmh::rig

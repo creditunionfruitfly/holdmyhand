@@ -76,7 +76,7 @@ const { cards, camera, lighting } = read("lookdev");
 const { pigment, root, pixels, ...fibres } = cards;
 const { handEye, handAim, ...lenses } = camera;
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::studio {"];
-constants("unsigned", { pixels });
+constants("unsigned", { pixels, stillSamples: presets.Cinematic.scene_samples });
 constants("float", { ...fibres, ...lenses, nearPlane: read("character").camera.near_m });
 constants("glm::vec3", { pigment, root, handEye, handAim });
 constants("glm::vec3", lighting);
