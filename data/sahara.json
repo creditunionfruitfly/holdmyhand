@@ -297,5 +297,33 @@
       "direct": "Original low-sun study. Scale the Cycles key of 7 by three fifths to keep warm sand and Her cuff in the existing Paris exposure. Channel ratios of 0.72 and 0.46 mirror the Scarp and Cane pigments at grazing light.",
       "bias": "Paris and Flood Clock signed half encoding. Check each component before casting."
     }
+  },
+  "look": {
+    "horizon": 55,
+    "skyDistance": 1.4,
+    "gold": [1.07, 0.635, 0.28],
+    "sunWidth": 0.02617994,
+    "star": 9.5,
+    "front": 5,
+    "foam": 1.3,
+    "veil": 0.67,
+    "grit": 0.11,
+    "shelf": 0.42,
+    "wind": 3.25,
+    "mud": 0.29,
+    "_source": {
+      "horizon": "Original Salt Road aerial perspective. Set half contrast at the distance from the middle of the veil to the middle of the spring.",
+      "skyDistance": "Aerial perspective study. Hold a 1.4 times longer view toward the top of the sky to show the split outline of the final ridge.",
+      "gold": "Painted wind. Linear boundary colour from the amber side of the clock, below the lens radiance.",
+      "sunWidth": "One and a half degrees in radians. Original angular radius of the enlarged sun motif to carry the dial through the dissolve. Integrate the edge across at least one pixel.",
+      "star": "The steady heart uses the Pilot and Lens swatches from temple.json. Aim one unit above their combined emissive gain for the unobstructed centre.",
+      "front": "The span of a single clock bay, in metres. Sweep the reveal through the centre of the dial before reaching the eye.",
+      "foam": "Across the next storm wall keep a one-link strip for the rolling boundary layer in metres.",
+      "veil": "Original veil pigment. Two thirds of the light scatters at peak density, leaving a third of silhouette contrast under the sail.",
+      "grit": "One ninth of the veil reserved for shifting grain variation. Lower the fine band with distance.",
+      "shelf": "Keep the lowest part of the moving front near the temple stone edge swatch, 0.42 m above the sand.",
+      "wind": "Two and a half hand links per second. Match the two low crests per bay of the desert sail study.",
+      "mud": "Mud swatch. Between spring water polish and a wet basalt slab in temple.json."
+    }
   }
 }
