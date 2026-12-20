@@ -117,3 +117,21 @@ const web = { run, strings, stage: name, pauseKey: input.pause, view: { width: v
   review: { enabled: read("flags").character_review, frames: performance.frames, cues } };
 writeFileSync(`${out}/settings.mjs`, Object.entries(web)
   .map(([key, value]) => `export const ${key} = ${JSON.stringify(value)};\n`).join(""));
+
+const { set, landmark } = read("paris");
+const { placements, piano, barrel } = read("hazards");
+header = ["#pragma once", "#include <array>", "namespace hmh::quay {"];
+constants("double", { pivot: set.lampHeight, lowPoint: piano.height, leadSteps: piano.leadSteps,
+  gravity: read("gait").gravity_mps2, rollFraction: barrel.rollFraction,
+  barrelRadius: barrel.large[1] / 2, kegRadius: barrel.small[1] / 2 });
+constants("float", { farPlane: landmark.far });
+header.push("enum class Prop { piano, barrel, keg, girder };",
+  "struct Crossing { Prop prop; unsigned frame; double x; bool pass; };",
+  `inline constexpr std::array<Crossing, ${placements.length}> crossings{{`);
+for (const [prop, frame, x, action] of placements) {
+  if (!["piano", "barrel", "keg", "girder"].includes(prop) || !Number.isInteger(frame) ||
+      frame <= 0 || frame >= performance.frames || !Number.isFinite(x)) throw Error("Invalid Paris event");
+  header.push(`    {Prop::${prop}, ${frame}, ${x}, ${action === "pass"}},`);
+}
+header.push("}};", "}");
+writeFileSync(`${out}/paris-config.hpp`, header.join("\n") + "\n");
