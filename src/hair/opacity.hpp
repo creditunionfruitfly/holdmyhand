@@ -79,8 +79,13 @@ class Opacity {
     }
     // Interpolate across the layer boundary so a passing lock does not
     // switch an entire sample on or off. Return sun and two-sided escape.
-    glm::vec2 visibility(vec3 p) const {
-        const auto s = locate(p);
+    glm::vec2 visibility(vec3 p) const { return resolve(locate(p)); }
+    glm::vec2 visibility(unsigned guide, unsigned point) const {
+        return resolve(segments[guide * cfg::points + point]);
+    }
+
+  private:
+    glm::vec2 resolve(Spot s) const {
         float front = 0, total = 0;
         neighbours(s, [&](unsigned id, float w) {
             const auto& c = grid[id];

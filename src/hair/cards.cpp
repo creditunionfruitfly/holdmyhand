@@ -19,6 +19,35 @@ constexpr unsigned mainPoints = cfg::points + crownPoints * (crownSteps - 1);
 constexpr unsigned maskWidth = pixels * swatches;
 static_assert(crownPoints + 1 < cfg::points && crownSteps > 0 && swatches > 0);
 
+// All locks share the same segmentation. Store only values that are
+// independent of draw pose, including pixel-centre UVs and the taper.
+struct Section {
+    float r, v, support, weight;
+    unsigned node;
+};
+const auto sections = [] {
+    std::array<Section, mainPoints + cfg::points> table{};
+    unsigned next = 0;
+    auto append = [&](float sample, bool loose) {
+        const float t = sample / (cfg::points - 1);
+        const float start = glm::mix(depth, 1.f, glm::smoothstep(0.f, 1.f, sample));
+        const float end = glm::mix(glm::mix(1.f, taper, t), tipWidth, glm::smoothstep(tipStart, 1.f, t));
+        const float radius = loose ? midSpread : span * .5f;
+        const float support = loose ? 1.f : glm::smoothstep(0.f, float(crownPoints), sample);
+        table[next++] = {radius * start * end, (t * (pixels - 1) + .5f) / pixels, support,
+                         sample - unsigned(sample), unsigned(sample)};
+    };
+    for (unsigned j = 0; j < cfg::points; ++j) {
+        append(float(j), false);
+        if (j < crownPoints)
+            for (unsigned k = 1; k < crownSteps; ++k)
+                append(float(j) + float(k) / crownSteps, false);
+    }
+    for (unsigned j = 0; j < cfg::points; ++j)
+        append(float(j), true);
+    return table;
+}();
+
 Texture fibres(Sfc32& rng) {
     Texture texture{"Groom filaments", maskWidth, pixels, 1, Format::srgb8, {}};
     texture.bytes.resize(maskWidth * pixels * 4);
@@ -110,10 +139,11 @@ Cards::Cards(Scene& scene, const Guides& groom, unsigned headNode)
         const vec3 wave = p.x * across - p.z * rearward;
         const float tone = glm::dot(dye, vec3(std::sin(wave.x), std::cos(wave.y), std::sin(wave.z)));
         const float gain = 1 - tone + variation * (noise(rng) - .5f);
-        lock.tint = std::clamp(gain / (1 + variation), 0.f, 1.f);
-        lock.phase = noise(rng);
+        const auto tint = std::clamp(gain / (1 + variation), 0.f, 1.f);
+        const float spin = noise(rng);
+        lock.pigment = unsigned(std::round(tint * 255)) | (unsigned(spin * 4) % 4) << 14;
         const float fly = std::pow(noise(rng), flyawayPower / (cfg::strands / cfg::guides));
-        const vec3 phase = tau * vec3(lock.phase, noise(rng), noise(rng));
+        const vec3 phase = tau * vec3(spin, noise(rng), noise(rng));
         const float freq = tau * glm::mix(lowWaves, highWaves, noise(rng));
         for (unsigned j = 0; j < cfg::points; ++j) {
             const float t = float(j) / (cfg::points - 1);
@@ -142,10 +172,10 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
     const auto orbitFrame = glm::mat3(groom.scalp());
     light.build(groom, scalp, source);
     const auto encode = [](const Lock& lock, bool loose, glm::vec2 visible) {
-        const unsigned phase = unsigned(lock.phase * 4) % 4;
-        const unsigned g = phase * 64 + (loose ? 32u : 0u) + unsigned(std::round(31 * visible.y));
-        return float(unsigned(std::round(lock.tint * 255)) | g << 8 |
-                     unsigned(std::round(visible.x * 255)) << 16);
+        // Reciprocal depths are nonnegative. Widen before the half-step
+        // so even the closest float below a tie rounds down.
+        const unsigned g = (loose ? 32u : 0u) + unsigned(double(31 * visible.y) + .5);
+        return float(lock.pigment | g << 8 | unsigned(double(visible.x * 255) + .5) << 16);
     };
     for (unsigned i = 0; i < groom.size(); ++i) {
         const auto& lock = locks[i];
@@ -154,39 +184,45 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
         for (unsigned j = 0; j < cfg::points; ++j) {
             const auto p = groom.point(i, j);
             fine[j] = p + orbitFrame * lock.drift[j];
-            visible[j] = light.visibility(p);
+            visible[j] = light.visibility(i, j);
         }
         vec3 width(1, 0, 0);
-        const auto section = [&](vec3 centre, vec3 along, float sample, bool loose) {
-            const float t = sample / (cfg::points - 1);
+        const Section* row = sections.data();
+        const auto section = [&](vec3 centre, vec3 along, bool loose) {
+            const auto& s = *row++;
             const auto facing = direction(eye - centre, width);
-            auto radial = direction(centre - scalp, facing);
-            const float support = loose ? 1.f : glm::smoothstep(0.f, float(crownPoints), sample);
-            if (glm::dot(radial, facing) < 0)
-                radial = -radial;
-            vec3 side = direction(glm::cross(along, glm::mix(radial, facing, support)), width);
+            vec3 axis = facing;
+            if (s.support < 1) {
+                auto radial = direction(centre - scalp, facing);
+                if (glm::dot(radial, facing) < 0)
+                    radial = -radial;
+                axis = glm::mix(radial, facing, s.support);
+            }
+            vec3 side = direction(glm::cross(along, axis), width);
             if (glm::dot(side, width) < 0)
                 side = -side;
             width = side;
             const auto n = direction(glm::cross(side, along), facing);
-            const float radius = loose ? midSpread : span * .5f;
-            const float start = glm::mix(depth, 1.f, glm::smoothstep(0.f, 1.f, sample));
-            const float end = glm::mix(glm::mix(1.f, taper, t), tipWidth, glm::smoothstep(tipStart, 1.f, t));
-            const float r = radius * start * end;
             const unsigned slot = (i + unsigned(loose)) % swatches;
-            const auto index = unsigned(sample);
             const auto occlusion =
-                glm::mix(visible[index], visible[std::min(index + 1, cfg::points - 1)], sample - index);
+                s.weight == 0 ? visible[s.node] : glm::mix(visible[s.node], visible[s.node + 1], s.weight);
             const float paint = encode(lock, loose, occlusion);
-            for (unsigned k = 0; k <= 1; ++k) {
-                const vec3 pos = centre + side * (k ? r : -r);
-                const glm::vec2 uv{float(slot * pixels + k * (pixels - 1) + .5f) / maskWidth,
-                                   (t * (pixels - 1) + .5f) / pixels};
-                auto& v = scene.vertices[next++];
-                v = {pos, n, uv, {side, 1}, {v.position, paint}};
-                draw.minimum = glm::min(draw.minimum, pos);
-                draw.maximum = glm::max(draw.maximum, pos);
-            }
+            const auto spanVector = side * s.r;
+            const auto extent = glm::abs(spanVector);
+            draw.minimum = glm::min(draw.minimum, centre - extent);
+            draw.maximum = glm::max(draw.maximum, centre + extent);
+            auto& left = scene.vertices[next++];
+            auto& right = scene.vertices[next++];
+            left = {centre - spanVector,
+                    n,
+                    {(slot * pixels + .5f) / maskWidth, s.v},
+                    {side, 1},
+                    {left.position, paint}};
+            right = {centre + spanVector,
+                     n,
+                     {((slot + 1) * pixels - .5f) / maskWidth, s.v},
+                     {side, 1},
+                     {right.position, paint}};
         };
         vec3 previous = groom.point(i, 0);
         // Catmull-Rom points and analytic first derivatives. Split only
@@ -195,7 +231,7 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
             const vec3 p = groom.point(i, j);
             const vec3 q = groom.point(i, std::min(cfg::points - 1, j + 1));
             const vec3 tangent = (q - previous) * .5f;
-            section(p, direction(tangent, vec3(0, -1, 0)), float(j), false);
+            section(p, direction(tangent, vec3(0, -1, 0)), false);
             if (j < crownPoints) {
                 const vec3 tail = (groom.point(i, j + 2) - p) * .5f;
                 const vec3 a = 2.f * (p - q) + tangent + tail, b = 3.f * (q - p) - 2.f * tangent - tail;
@@ -203,7 +239,7 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
                     const float t = float(k) / crownSteps;
                     const vec3 point = p + t * (tangent + t * (b + t * a));
                     const vec3 slope = tangent + t * (2.f * b + 3.f * t * a);
-                    section(point, direction(slope, tangent), float(j) + t, false);
+                    section(point, direction(slope, tangent), false);
                 }
             }
             previous = p;
@@ -211,7 +247,7 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
         width = vec3(1, 0, 0);
         for (unsigned j = 0; j < cfg::points; ++j) {
             const vec3 axis = fine[std::min(cfg::points - 1, j + 1)] - fine[j ? j - 1 : 0];
-            section(fine[j], direction(axis, vec3(0, -1, 0)), float(j), true);
+            section(fine[j], direction(axis, vec3(0, -1, 0)), true);
         }
     }
     // Short full-density tufts bridge the sparse moving locks at the part.

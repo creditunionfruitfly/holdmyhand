@@ -6,7 +6,7 @@ namespace hmh::hair {
 class Cards {
     unsigned vertex, batch;
     struct Lock {
-        float tint, phase;
+        unsigned pigment;
         std::array<glm::vec3, cfg::points> drift;
     };
     std::vector<Lock> locks;
