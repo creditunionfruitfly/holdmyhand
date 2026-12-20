@@ -57,10 +57,16 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
     const float x = style::left+indent, rightEdge = style::left+w-indent;
     box(style::left,top,w,height-2*top,dark);
     box(style::left,top,w,meter,gold);
-    text(race.practice ? string(copy::practice) : string(copy::place)+"    /    "+(race.desert ? string(copy::destination)+"    /    "+copy::desert : race.journey ? copy::destination : copy::route),x,top+line,small,gold);
+    const auto practice=race.city ? copy::canyon : copy::practice;
+    string ticket=copy::place;
+    ticket+="    /    ";
+    ticket+=race.journey ? copy::destination : copy::route;
+    if(race.desert) ticket+=string("    /    ")+copy::desert;
+    if(race.city) ticket+=string("    /    ")+copy::rain;
+    text(race.practice ? string(practice) : ticket,x,top+line,small,gold);
     const auto titleText = !home ? (buttons ? copy::controls : copy::settings) :
         m.screen==Screen::ready ? copy::brand : m.screen==Screen::paused ? copy::paused :
-        m.screen==Screen::won ? (race.desert ? copy::oasis : race.journey ? copy::arrived : copy::win) : copy::lose;
+        m.screen==Screen::won ? (race.city ? copy::cleared : race.desert ? copy::oasis : race.journey ? copy::arrived : copy::win) : copy::lose;
     text(titleText,x,top+2*line,title,paper);
     float y = top+3*line;
     const auto selected = [&](bool yes) {
@@ -83,7 +89,8 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
             case Row::run:
                 if (m.screen==Screen::paused) label=copy::resume;
                 else if (m.screen!=Screen::ready) label=copy::again;
-                else if (race.practice) label=copy::practice;
+                else if (race.practice) label=practice;
+                else if (race.city) label=copy::tour;
                 else if (race.desert) label=copy::across;
                 else if (race.journey) label=copy::through;
                 value=key(m,start);
@@ -158,7 +165,7 @@ void PanelArt::action(const run::Race& race) {
     box(left,top+line+meter,route,meter,quiet);
     box(left,top+line+meter,route*float(s.meter()),meter,gold);
     box((width-route)/2-indent,top,route+2*indent,line+line/2,dark);
-    text(string(b.inSahara ? copy::desert : b.inTemple ? copy::destination : copy::place)+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
+    text(string(b.inTokyo ? copy::rain : b.inSahara ? copy::desert : b.inTemple ? copy::destination : copy::place)+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
     for (unsigned i=0;i<count;++i)
         box((width-route+meter)/2+i*segment,top+line+meter,segment-meter,meter,
             s.mark(race.firstGate()+i).result==run::Result::hit ? danger : i<b.passed ? gold : quiet);
