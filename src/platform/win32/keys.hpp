@@ -4,6 +4,10 @@
 #include <windows.h>
 #include <Xinput.h>
 #include <optional>
+#ifdef ENGINE_STUDIO_BENCHMARK
+#include <vector>
+#include <iostream>
+#endif
 #include <limits>
 #include <cmath>
 
@@ -38,7 +42,26 @@ inline std::optional<Nav> navigation(WPARAM key) {
     }
 }
 
-int paris(HWND,Player&,ui::PanelArt&,std::uint32_t,std::optional<bool>,bool,unsigned,const std::filesystem::path&);
+int paris(HWND,Player&,ui::PanelArt&,std::uint32_t,std::optional<bool>,bool,unsigned,const std::filesystem::path&,bool);
+
+#ifdef ENGINE_STUDIO_BENCHMARK
+struct Timings {
+    struct Row {
+        double tick, ms;
+        engine::gpu::BenchmarkSample gpu;
+        std::array<double,FrameTimes::count> cpu;
+    };
+    std::vector<Row> rows;
+    void print() const {
+        for (const auto& [at, ms, gpu, cpu] : rows) {
+            std::cout << "FRAME " << at << ' ' << ms << ' ' << gpu.gpuMs << ' ' << gpu.lightMs
+                      << ' ' << gpu.sceneMs << ' ' << gpu.resolveMs << ' ' << gpu.videoBytes;
+            for (double value : cpu) std::cout << ' ' << value;
+            std::cout << '\n';
+        }
+    }
+};
+#endif
 
 struct Pad {
     DWORD index = XUSER_MAX_COUNT;

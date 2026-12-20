@@ -145,7 +145,8 @@ struct Host {
 }
 
 int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
-          std::optional<bool> hand,bool smoke,unsigned ceiling,const std::filesystem::path& audioFolder) {
+          std::optional<bool> hand,bool smoke,unsigned ceiling,const std::filesystem::path& audioFolder,
+          [[maybe_unused]] bool timing) {
     Host host{player,smoke ? std::filesystem::path{} : profile()};
     auto& menu=host.menu;
     if (!host.data.empty()) {
@@ -163,6 +164,11 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
     if (smoke) host.act(Intent::restart);
     using Clock=std::chrono::steady_clock;
     auto previous=Clock::now();
+#ifdef ENGINE_STUDIO_BENCHMARK
+    const auto epoch=previous;
+    Timings readings;
+    if (timing) readings.rows.reserve(config::lastFrame);
+#endif
     while (!host.exit) {
         MSG message{};
         while (PeekMessageW(&message,nullptr,0,0,PM_REMOVE)) {
@@ -207,7 +213,22 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
             catch (const std::exception& e) { host.mute(e); }
         }
         player.composite(panel,menu,ceiling);
+#ifdef ENGINE_STUDIO_BENCHMARK
+        // Read after the composite so the scaled scene and full-window
+        // HUD contribute to the same sample. Keep console IO off the run.
+        if (timing) {
+            auto gpu=player.stamps();
+            readings.rows.push_back({s.course,std::chrono::duration<double,std::milli>(now-epoch).count(),
+                                     gpu,player.cpuTimes().ms});
+        }
+#endif
         if (smoke && s.finish!=run::Finish::live) {
+#ifdef ENGINE_STUDIO_BENCHMARK
+            if (timing) {
+                std::cout << "Paris window=" << w << 'x' << h << '\n';
+                readings.print();
+            }
+#endif
             std::cout << "Paris complete ticks=" << s.tick << " passed=" << s.next << " hearts=" << s.hearts
                       << " score=" << s.score << " hand=" << (menu.prefs.right?"right":"left") << std::endl;
             return int(s.finish!=run::Finish::won || s.hearts!=run::rules::hearts || player.tracing());
