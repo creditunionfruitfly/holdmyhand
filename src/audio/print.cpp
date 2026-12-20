@@ -90,6 +90,12 @@ Stereo pan(float x) {
     return {std::sqrt(.5f - u), std::sqrt(.5f + u)};
 }
 
+std::vector<Stereo> readStem(const path& file,unsigned frames) {
+    std::vector<Stereo> out(frames);
+    add(out,file);
+    return out;
+}
+
 Library::Library(const path& folder) : bed(bedLength) {
     static_assert(bedLength >= duration);
     const auto& last = std::end(clips)[-1];

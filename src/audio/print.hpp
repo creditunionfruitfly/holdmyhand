@@ -13,6 +13,7 @@ static_assert(sizeof(Stereo) == 2 * sizeof(float));
 Stereo pan(float x);
 
 // The session prints are uncompressed PCM, decoded once before playback.
+std::vector<Stereo> readStem(const std::filesystem::path& file,unsigned frames);
 struct Library {
     std::vector<float> bank;
     std::vector<Stereo> bed;

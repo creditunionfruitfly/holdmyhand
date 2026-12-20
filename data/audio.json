@@ -1,6 +1,7 @@
 {
   "rate": 48000,
   "bits": 16,
+  "editBits": 24,
   "headroom": 9,
   "seam": -54,
   "meter": {
@@ -27,6 +28,7 @@
   },
   "_source": {
     "rate": "Paris session in Hz. Use the native rate of the K-weighting tables in ITU-R BS.1770-5.",
+    "editBits": "Paris DAW export. One extra byte above the 16-bit source retains fine gain and pan moves when adding the takes back together. See the null check in tools/audio/session.cpp.",
     "bits": "PCM bit depth measured from the signed little-endian stereo WAV prints of Encore un pas.",
     "headroom": "Minimum dB to full scale per score stem. The loudest stem measured -9.295 dBFS and -9.3 dBTP at four times the sample rate. Round down to whole dB.",
     "seam": "Maximum change in dBFS between the last and first samples in either channel. Loudest measured join of the nine Paris stems was -54.9 dBFS on the fast reeds. Round up to whole dB."
