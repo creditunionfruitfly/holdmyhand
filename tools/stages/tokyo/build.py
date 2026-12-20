@@ -12,6 +12,7 @@ import blocks
 import hazards
 import express
 import crowd
+import bell
 
 avenue.boulevard()
 avenue.lights()
@@ -19,6 +20,7 @@ blocks.blocks()
 express.build()
 hazards.build()
 crowd.build()
+bell.build()
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:
     assert item.matrix_world.determinant()>0
@@ -37,4 +39,7 @@ for j,(kind,y,x) in enumerate(atelier.course):
     if kind in ('arcade','vend','crowd'):
         span=atelier.traps['crowdSpan' if kind=='crowd' else 'caseSpan']
         assert max(abs(v.co.x) for v in obj.data.vertices)<=span/2+atelier.solid['joint']*2
+for part,n in [('Bell',1),('Spine',bell.fish['rings']),('Fin',bell.fish['fins']),
+               ('Fluke',2),('Barbel',2*bell.fish['rings']),('Chime',bell.fish['bells'])]:
+    assert all(atelier.bpy.data.objects[part+'-'+str(i)].data.vertices for i in range(n))
 atelier.save()
