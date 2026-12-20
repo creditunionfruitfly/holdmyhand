@@ -238,7 +238,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 geometric = unit(i.normal)*(front?1:-1);
     float normalFootprint = max(length(ddx(geometric)),length(ddy(geometric)));
     float shadow = filteredSun(i.position,geometric);
-    [branch] if (outside && !vault && !river) shadow *= mapSun(p,geometric,l);
+    [branch] if (outside && !vault && !river) {
+        bool road = kind==SURFACE_paving && geometric.y>0 && abs(p.x)<=.5*field_settsWidth &&
+                    abs(p.y)<field_start.y && -p.z>=field_start.z &&
+                    -p.z<=field_start.z+field_stepMetres*(field_nz-1);
+        [branch] if (road) shadow *= settsSun(p,dpdx,dpdy);
+        else shadow *= mapSun(p,geometric,l);
+    }
     float3 direct = shadow*frame.radiance.rgb*beam;
     float cavity = sqrt(visibility);
     if (hand || kind==SURFACE_face)

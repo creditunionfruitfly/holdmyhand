@@ -1,4 +1,4 @@
-#include "render/gi/shore.hpp"
+#include "render/gi/road.hpp"
 #include <glm/packing.hpp>
 #include <fstream>
 #include <iostream>
@@ -68,6 +68,48 @@ int main(int argc, char** argv) try {
     }
     if (!(sunlit && partial && shade && openings))
         return 15;
+    // Decode the final atlas independently of the baker. Verify every
+    // overlap (including RG and GB transitions) and every coarse sample
+    // against the box average on the fine lattice.
+    const auto component = [&](auto address, unsigned k) {
+        return glm::unpackHalf2x16(atlas.rgba16f.at(address + k)).x;
+    };
+    constexpr float tolerance = 1.f / 1024;
+    std::vector<float> road(g::roadPixels);
+    float lo = 1, hi = 0;
+    for (unsigned strip = 0; strip < 3 * g::roadTiles; ++strip)
+        for (unsigned row = 0; row < g::integralSide; ++row)
+            for (unsigned i = 0; i < g::integralSide; ++i) {
+                const auto k = strip % 3;
+                const float v = component(g::roadAddress(strip / 3, i, row), k);
+                const float visibility = k == 0 ? 2 * v - 1 : k == 1 ? 2 * v : v;
+                auto& stored = road.at((strip * (g::integralSide - 1) + row) * g::integralSide + i);
+                if (!(visibility >= 0 && visibility <= 1))
+                    return 16;
+                if (strip && row == 0 && std::abs(stored - visibility) > tolerance)
+                    return 17;
+                stored = visibility;
+                lo = std::min(lo, stored);
+                hi = std::max(hi, stored);
+            }
+    if (lo != 0 || hi != 1)
+        return 18;
+    for (auto level : g::reductions)
+        for (unsigned k = 0; k < 3; ++k)
+            for (unsigned j = 0; j <= level.intervals(); ++j)
+                for (unsigned i = 0; i < level.columns(); ++i) {
+                    double sum = 0;
+                    int centre = int((j + level.intervals() * k) * level.along);
+                    const int radius = int(level.along / 2);
+                    for (int q = centre - radius; q <= centre + radius; ++q) {
+                        const auto z = std::clamp(q, 0, int(g::roadSteps));
+                        for (unsigned x = i * level.across; x < (i + 1) * level.across; ++x)
+                            sum += road.at(z * g::integralSide + x);
+                    }
+                    const float actual = component(level.address(i, j), k);
+                    if (!(std::abs(sum / (level.across * level.along) - actual) <= tolerance))
+                        return 19;
+                }
     auto temp = g::allocate();
     // A completely open plane gives unit access.
     const float r = g::riverClearance;
