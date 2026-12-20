@@ -93,9 +93,31 @@ def sonar(m,wake):
         t=j/4-.5
         m.oval('Ray',(t*width,0,r*(2+abs(2*t)**2)),(2*r,1.5*r,1.5*r),tint('white'))
     if wake:
+        # Two curving fronts and an uneven folded lip of light. Stop at
+        # the contact depths and leave a clear gap between the bows.
         for s in (-1,1):
-            m.bar('Ray',(-width/2,s*(band/2-joint),joint),(width/2,s*(band/2-joint),joint),
-                  joint,tint('aqua'),sides=6)
+            def crest(i):
+                t=i/n-.5
+                y=s*(band/2-joint-r*(2*t)**2)
+                return (t*width,y,2*joint+r*(1+sin(t*tau*4))/4)
+            for i in range(n):
+                a,b=crest(i),crest(i+1)
+                m.bar('Ray',a,b,joint,tint('aqua'),sides=5)
+                def foam(p):
+                    return (p[0],p[1]/2,p[2]*2+r)
+                m.poly([a,b,foam(b),foam(a)],[(0,1,2,3)],'Ray',
+                       lambda j:tint('jade' if j<2 else 'blue',.75 if i%4 else .25))
+                if i%3==0:
+                    m.oval('Ray',foam(a),(r/3,r/4,r/2),tint('cream'),6,4)
+    else:
+        # Brass collars and tassels connect the broad amber band to the
+        # high whisker. Nothing extends below the slide clearance.
+        for i in range(1,8):
+            u=i/8-.5
+            base=(u*width,0,r*(2+abs(2*u)**2))
+            top=(u*(width+gutter),0,base[2]+r*(2+i%3))
+            m.bar('Jacket',base,top,r,tint('ruby'),r/2,sides=8)
+            m.oval('Tube',top,(r,r,r/2),tint('gold'),8,4)
 
 
 def build():

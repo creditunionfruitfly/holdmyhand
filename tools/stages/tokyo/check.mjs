@@ -124,6 +124,11 @@ export function checkTokyo(bytes,gates=tokyo.crossings) {
     for(let i=0;i<required;i++) assert(ids.get(label+"-"+i)?.parts.size);
   }
   assert(ids.has("Scramble") && ids.has("Queue-1") && ids.has("Queue--1"));
+  assert.equal(count("Hall"),2*(sections.at(-1)-sections[2])/read("stages").chunk_m);
+  const rings=ids.get("Links");
+  assert(rings.parts.has("Tube") && rings.parts.has("Ray"));
+  near(rings.z,kit.arrival);
+  assert(roots.some(r=>r.key.startsWith("Terminus-") && Math.abs(r.z-kit.terminal)<kit.joint));
   assert.equal(maps,3*(Object.keys(squares).length-1));
   for(let i=0;i<maps;i++){
     const key=name();
