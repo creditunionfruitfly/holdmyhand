@@ -1,0 +1,33 @@
+{
+  "sun": {
+    "azimuth": 32,
+    "elevation": 6.0205078125,
+    "meridian": 215.9912109375,
+    "exclusion": 0.5,
+    "direct": [7.01765049, 2.42351113, 0.18318553],
+    "horizontal": [0.74410016, 0.25692365, 0.01940193],
+    "diffuse": [1.82474172, 2.38955829, 3.40538008],
+    "_source": {
+      "azimuth": "P3 Cycles camera study. Degrees right of the route axis, placing the disc beyond the tower at both ends of the take.",
+      "elevation": "Qwantani linear EXR in paris.json. Brightest texel centre at row 955 of 2048, measured in degrees above the horizon.",
+      "meridian": "Brightest texel centre at column 2457 of 4096 in degrees from the left edge.",
+      "exclusion": "Integration radius in degrees. Measured radiance within 0.5 degrees retained 97 percent of the red integral at one degree and includes the filter footprint of the reduced sky.",
+      "direct": "RGB solid-angle integral of the EXR over that cap in linear Rec.709, including the bright inner aureole. Units are relative to this capture. The same scale goes to exposure and all indirect paths.",
+      "horizontal": "Cosine-weighted integral of the sun cap on a horizontal plane. The original EXR has a brighter aureole above the peak than below it.",
+      "diffuse": "Complementary cosine-weighted hemisphere integral on a horizontal receiver in the open, measured from the full-resolution EXR."
+    }
+  },
+  "mean": {
+    "bark_platanus-Diffuse": [0.098611, 0.068051, 0.048558],
+    "blue_metal_plate-Diffuse": [0.023387, 0.049365, 0.073622],
+    "cobblestone_floor_08-Diffuse": [0.303237, 0.276441, 0.232152],
+    "cobblestone_pavement-Diffuse": [0.15178, 0.12677, 0.099706],
+    "dark_wood-Diffuse": [0.114343, 0.025422, 0.009417],
+    "oak_veneer_05-Diffuse": [0.394758, 0.255621, 0.165213],
+    "roof_slates_02-Diffuse": [0.294695, 0.251553, 0.192469],
+    "white_sandstone_blocks_02-Diffuse": [0.463362, 0.385697, 0.293583],
+    "yellow_plaster_02-Diffuse": [0.136894, 0.097898, 0.057461],
+    "Foliage": [0.238537, 0.277006, 0.053591],
+    "_source": "Area averages of the source texels in the nine diffuse tiles listed in paris.json and art/stages/paris/canopy.png. Decode sRGB to linear per channel before summing. Use pixels above half opacity for foliage. Measured from uncompressed pixels in Blender 5.3.1."
+  }
+}

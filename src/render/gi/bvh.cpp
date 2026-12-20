@@ -16,7 +16,7 @@ bool valid(vec3 v) {
 }
 
 // Two-sided Möller–Trumbore. Offset the ray's origin at its emitter.
-float distance(const Triangle& t, vec3 p, vec3 d) {
+float distance(const Triangle& t, vec3 p, vec3 d, const Cutouts& masks) {
     const auto x = t.b - t.a, y = t.c - t.a;
     const auto a = glm::cross(d, y);
     const float det = glm::dot(x, a);
@@ -30,10 +30,20 @@ float distance(const Triangle& t, vec3 p, vec3 d) {
     const float v = glm::dot(b, d) / det;
     if (v < 0 || u + v > 1)
         return infinity;
+    if (t.mask != ~Index{} && !masks.opaque(t.mask, u, v))
+        return infinity;
     const float value = glm::dot(b, y) / det;
     return value > 0 ? value : infinity;
 }
 } // namespace
+
+bool Cutouts::opaque(Index id, float u, float v) const {
+    const auto& p = uv[id];
+    const auto at = glm::clamp(p[0] * (1 - u - v) + p[1] * u + p[2] * v, 0.f, 1.f);
+    const auto x = std::min(unsigned(at.x * side), side - 1);
+    const auto y = std::min(unsigned(at.y * side), side - 1);
+    return covered[std::size_t(y) * side + x] != 0;
+}
 
 void Bvh::Bounds::include(vec3 point) {
     lo = glm::min(lo, point);
@@ -53,14 +63,27 @@ float Bvh::Bounds::area() const {
     return 2 * (d.x * d.y + d.y * d.z + d.z * d.x);
 }
 
-Bvh::Bvh(std::vector<Triangle> triangles) : surfaces(std::move(triangles)) {
+Bvh::Bvh(std::vector<Triangle> triangles, Cutouts coverage)
+    : surfaces(std::move(triangles)), masks(std::move(coverage)) {
+    if (!masks.uv.empty()) {
+        if (!masks.side || std::uint64_t(masks.side) * masks.side != masks.covered.size())
+            throw std::invalid_argument("Invalid alpha coverage");
+        for (const auto& uv : masks.uv)
+            for (const auto& p : uv)
+                if (!glm::all(glm::greaterThanEqual(p, glm::vec2(0))) ||
+                    !glm::all(glm::lessThanEqual(p, glm::vec2(1))))
+                    throw std::invalid_argument("Invalid atlas coordinates");
+    }
     if (surfaces.empty())
         return;
     if (surfaces.size() > std::numeric_limits<Index>::max() / 2)
         throw std::length_error("Too many triangles for the light bake");
-    for (const auto& t : surfaces)
+    for (const auto& t : surfaces) {
+        if (t.mask != ~Index{} && t.mask >= masks.uv.size())
+            throw std::invalid_argument("Missing coverage coordinates");
         if (!valid(t.a) || !valid(t.b) || !valid(t.c) || !valid(centroid(t)))
             throw std::invalid_argument("Invalid bake triangle");
+    }
     nodes.reserve(surfaces.size());
     nodes.push_back({{}, 0, Index(surfaces.size())});
     split(0, 0);
@@ -169,7 +192,7 @@ template <bool any> Hit Bvh::cast(vec3 p, vec3 d, float limit) const {
         const auto& node = nodes[id];
         if (node.count) {
             for (Index j = node.first; j < node.first + node.count; ++j) {
-                const float time = distance(surfaces[j], p, d);
+                const float time = distance(surfaces[j], p, d, masks);
                 if (time < result.t) {
                     result = {time, j};
                     if constexpr (any)

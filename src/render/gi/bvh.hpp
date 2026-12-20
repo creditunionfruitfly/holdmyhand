@@ -1,6 +1,7 @@
 #pragma once
 #include <glm/glm.hpp>
 #include <cstdint>
+#include <array>
 #include <limits>
 #include <vector>
 
@@ -13,6 +14,14 @@ struct Triangle {
     vec3 a, b, c;
     vec3 reflectance{};
     vec3 emission{};
+    Index mask = ~Index{};
+};
+// Optional shared atlas. UVs stay indexed when the BVH partitions triangles.
+struct Cutouts {
+    std::vector<std::array<glm::vec2, 3>> uv;
+    std::vector<std::uint8_t> covered;
+    unsigned side = 0;
+    bool opaque(Index id, float u, float v) const;
 };
 struct Hit {
     float t;
@@ -36,11 +45,12 @@ class Bvh {
     };
     std::vector<Node> nodes;
     std::vector<Triangle> surfaces;
+    Cutouts masks;
     void split(Index id, unsigned depth);
     template <bool any> Hit cast(vec3 origin, vec3 direction, float limit) const;
 
   public:
-    explicit Bvh(std::vector<Triangle> triangles);
+    explicit Bvh(std::vector<Triangle> triangles, Cutouts coverage = {});
     const auto& triangles() const { return surfaces; }
     Hit intersect(vec3 origin, vec3 direction, float limit = infinity) const;
     bool blocked(vec3 origin, vec3 direction, float limit = infinity) const;

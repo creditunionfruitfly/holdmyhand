@@ -26,7 +26,8 @@ class Tracer {
     vec3 sampleLight(vec3 point, vec3 normal, unsigned sample, unsigned bounce) const;
 
   public:
-    Tracer(std::vector<Triangle> scene, Lighting lighting);
+    Tracer(std::vector<Triangle> scene, Lighting lighting, Cutouts masks = {});
+    const Bvh& surfaces() const { return geometry; }
     vec3 radiance(vec3 point, vec3 dir, unsigned sample, unsigned bounces = transport::bounces) const;
     Bundle trace(vec3 point) const;
 };

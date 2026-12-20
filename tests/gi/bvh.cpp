@@ -49,6 +49,24 @@ int main() try {
         if (!scene.blocked(p, ray, 1.f) || scene.blocked(p, ray, .25f))
             return 9;
     }
+    Cutouts atlas;
+    atlas.side = 2;
+    atlas.covered = {0, 1, 1, 0};
+    atlas.uv.push_back({glm::vec2(0), glm::vec2(1, 0), glm::vec2(0, 1)});
+    auto leaf = tile;
+    leaf.mask = 0;
+    auto wall = tile;
+    wall.a.z = wall.b.z = wall.c.z = -1.f;
+    Bvh tree({wall, leaf}, atlas);
+    const vec3 behind(.25f, .25f, 1), edge(.75f, .125f, 1), down(0, 0, -1);
+    if (tree.intersect(behind, down).t != 2 || tree.blocked(behind, down, 1.5f) ||
+        tree.intersect(edge, down).t != 1 || !tree.blocked(edge, down, 1.5f))
+        return 10;
+    try {
+        Bvh missing({leaf});
+        return 11;
+    } catch (const std::invalid_argument&) {
+    }
     std::cout << scene.triangles().size() << " triangles with edge and occlusion queries\n";
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

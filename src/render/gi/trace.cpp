@@ -61,8 +61,8 @@ const Bundle& directions() {
     return rays;
 }
 
-Tracer::Tracer(std::vector<Triangle> scene, Lighting lighting)
-    : geometry(std::move(scene)), light(std::move(lighting)) {
+Tracer::Tracer(std::vector<Triangle> scene, Lighting lighting, Cutouts masks)
+    : geometry(std::move(scene), std::move(masks)), light(std::move(lighting)) {
     if (!(glm::length(light.sun) > 0 && std::isfinite(glm::length(light.sun))) || !light.sky ||
         !glm::all(glm::greaterThanEqual(light.lux, vec3(0))) || !glm::all(glm::lessThan(light.lux, vec3(infinity))))
         throw std::invalid_argument("Invalid light rig");
@@ -75,6 +75,8 @@ Tracer::Tracer(std::vector<Triangle> scene, Lighting lighting)
                 throw std::invalid_argument("Invalid diffuse surface");
         }
         const double weight = power(t.emission) * glm::length(glm::cross(t.b - t.a, t.c - t.a)) * .5;
+        if (weight > 0 && t.mask != ~Index{})
+            throw std::invalid_argument("Emitter sampling requires an opaque triangle");
         if (weight > 0) {
             total += weight;
             lamps.push_back({id, total});
