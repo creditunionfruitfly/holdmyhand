@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { layout, checkPack, checkParis } from "../../tools/stages/check.mjs";
+import { layout, checkPack, checkParis, checkSpan } from "../../tools/stages/check.mjs";
 
 const read = file => JSON.parse(readFileSync("data/" + file + ".json"));
 const { set, landmark } = read("paris");
@@ -47,4 +47,19 @@ test("a damaged print binding, leaf mask or mip chain fails the stage check", ()
   assert(at > 0);
   bytes.writeFloatLE(0, at + "Canopy".length + 40);
   assert.throws(() => checkPack(bytes), /mask/);
+});
+
+
+test("a second face on a bridge stone is detected even across a material seam", () => {
+  // Separate vertex records with coincident positions and opposite winding.
+  const bytes = Buffer.alloc(6*64 + 6*4);
+  [0,1,0,1,0,0].forEach((x,i) => bytes.writeFloatLE(x,i*64));
+  [0,0,1,0,0,1].forEach((y,i) => bytes.writeFloatLE(y,i*64+4));
+  for (let i=0; i<6; ++i) bytes.writeUInt32LE(i,6*64+4*i);
+  const seen = new Set();
+  checkSpan(bytes,0,6,0,3,seen);
+  assert.throws(() => checkSpan(bytes,0,6,3,3,seen), /duplicate triangle/);
+  bytes.writeFloatLE(1,5*64+8);
+  checkSpan(bytes,0,6,3,3,seen);
+  assert.equal(seen.size,2);
 });

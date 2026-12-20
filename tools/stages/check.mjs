@@ -83,6 +83,52 @@ function checkBooks(bytes, material, draws, count, mesh, vertices, indices) {
     assert.equal(faces, volumes * 3 * 2, "each spine has a centre and two bevels");
 }
 
+// The cutwater and arch must remain single surfaces. Identical triangles
+// on the two sides of the crossing competed for depth in the old model.
+export function checkSpan(bytes, mesh, vertices, first, size, faces) {
+  const base = mesh + 64*vertices;
+  const point = i => {
+    const id = bytes.readUInt32LE(base + 4*i);
+    assert(id < vertices, "missing bridge vertex");
+    const pos = mesh + 64*id;
+    return bytes.toString("hex", pos, pos+12);
+  };
+  for (let i=first; i<first+size; i+=3) {
+    const tri = [point(i), point(i+1), point(i+2)].sort().join("");
+    assert(!faces.has(tri), "duplicate triangle in a bridge span");
+    faces.add(tri);
+  }
+}
+
+function checkArchitecture(bytes, records, count, nodes, materials, mesh, vertices, indices) {
+  const bridge = new Map(), shops = new Map();
+  const { facades, arches, frontage, recess } = read("paris").arcade;
+  for (let j=0; j<count; ++j) {
+    const at = records + 40*j;
+    const node = nodes[bytes.readUInt32LE(at)], material = materials[bytes.readUInt32LE(at+4)];
+    const id = node.split(".")[0];
+    if (facades.includes(id)) {
+      if (!shops.has(node)) shops.set(node,new Set());
+      // The glass must sit behind the street-side mouldings. The bounds
+      // are local, so identical shop kits can move anywhere on the quay.
+      if (material === "Glazing") assert(bytes.readFloatLE(at+16)<=-recess, "flat shop window");
+      shops.get(node).add(material);
+    }
+    if (id !== "Cinq arches") continue;
+    if (!bridge.has(node)) bridge.set(node,new Set());
+    assert(material !== "Silhouette", "untextured arch");
+    const first = bytes.readUInt32LE(at+8), size = bytes.readUInt32LE(at+12);
+    assert(first+size<=indices && size%3===0);
+    checkSpan(bytes,mesh,vertices,first,size,bridge.get(node));
+  }
+  assert.equal(bridge.size, arches, "missing span");
+  assert.equal(shops.size, frontage, "incomplete near bank");
+  for (const id of facades) assert(shops.has(id), "missing facade " + id);
+  for (const shop of shops.values())
+    for (const m of ["Brasserie", "Brass", "Glazing", "Walnut"])
+      assert(shop.has(m), "missing arcade material " + m);
+}
+
 // The native loader owns triangle, index, UV and transform validation.
 export function checkPack(bytes, events = placements) {
   assert.equal(bytes.toString("ascii", 0, 8), "SCENE001", "fetch assets/stages with Git LFS");
@@ -96,9 +142,10 @@ export function checkPack(bytes, events = placements) {
   const name = () => bytes.toString("utf8", take(int()), offset);
   const [nodes, draws, surfaces, images, vertices, indices] = Array.from({ length: 6 }, int);
   for (const size of [nodes, draws, surfaces, images, vertices, indices]) assert(size > 0);
-  const expected = layout(events);
+  const expected = layout(events), labels = [];
   for (let i = 0; i < nodes; ++i) {
     const key = name();
+    labels.push(key);
     assert.equal(int(), -1, "stage transforms must be absolute");
     const at = take(64);
     if (/^(Pass|Line)-/.test(key)) {
@@ -129,6 +176,7 @@ export function checkPack(bytes, events = placements) {
   for (const key of ["Setts", "La Seine", "Heavens", "Canopy", "Lutetian stone", "Impressions"]) assert(names.has(key));
   const mesh = take(vertices * 64 + indices * 4);
   checkBooks(bytes, printed, records, draws, mesh, vertices, indices);
+  checkArchitecture(bytes, records, draws, labels, [...names], mesh, vertices, indices);
   const missing = new Set(["Foliage", "Editions-Diffuse", "Sky radiance"]);
   for (const { id, maps, tile } of materials) if (tile)
     for (const [kind] of maps) missing.add(id + "-" + kind);
