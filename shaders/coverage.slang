@@ -24,29 +24,63 @@ float3 gatherSamples(int2 p) {
 // Each rotated-grid sample is part of its own regular lattice. Reconstruct
 // each of the four at the unjittered display position before combining them.
 // The four interpolation cells can lie on different sides of the pixel.
-float3 colourAt(int2 p,int k) {
+// The two attachment values at a covered sample are categorical.
+// Clear contributes the backdrop, and the half-alpha tag means the
+// sample belongs to the groom or canopy. It is already fully shaded.
+float4 colourAt(int2 p,int k) {
     float4 c = sceneColor.Load(p,k);
-    return compact(sceneUnits(c.rgb)+(1-c.a)*frame.clear.rgb);
+    bool fine = c.a==.5;
+    float3 clear = fine ? float3(0) : (1-c.a)*frame.clear.rgb;
+    return float4(compact(sceneUnits(c.rgb)+clear),float(fine));
+}
+float2 offsetAt(float2 jitter,int k) {
+    return jitter-sampleUnit*float2(sampleX[k],sampleY[k]);
+}
+
+// For fine edges, keep the variance of the reconstruction footprint
+// constant across all jitter phases. These are quadratic B-spline weights
+// about the nearest lattice node. Their sum is one, first moment t and
+// central second moment 1/4. No ringing or sharpening across an eyelid.
+float3 fineEdge(int2 pixel,int2 end,float2 jitter) {
+    float3 sum=0;
+    [ForceUnroll] for (int k=0;k<4;++k) {
+        float2 shift=offsetAt(jitter,k);
+        float2 base=floor(shift+.5);
+        float2 t=shift-base;
+        float2 w[3]={.5*(.5-t)*(.5-t),.75-t*t,.5*(.5+t)*(.5+t)};
+        int2 corner=pixel+int2(base)-1;
+        [ForceUnroll] for (int y=0;y<3;++y) {
+            [ForceUnroll] for (int x=0;x<3;++x) {
+                float3 c=colourAt(clamp(corner+int2(x,y),0,end),k).rgb;
+                sum+=c*w[y].y*w[x].x;
+            }
+        }
+    }
+    return sum*.25;
 }
 
 float3 reconstruct(int2 pixel,int2 end,float2 jitter,out float3 lo,out float3 hi) {
-    const float2 grid[4] = {float2(-1,-3),float2(3,-1),float2(-3,1),float2(1,3)};
+    float fine=0;
     float3 sum=0;
     lo=exposedLimit; hi=0;
     [ForceUnroll] for (int k=0;k<4;++k) {
-        float2 shift=jitter-grid[k]*sampleUnit;
+        float2 shift=offsetAt(jitter,k);
         float2 t=frac(shift);
         // A convex blend of linear and Hermite weights preserves a constant
         // field and keeps high contrast edges free of ringing.
         t=lerp(t,t*t*(3-2*t),phaseCubic);
         int2 corner=pixel+int2(floor(shift));
         int2 a=clamp(corner,0,end), b=clamp(corner+1,0,end);
-        float3 row0=lerp(colourAt(a,k),colourAt(int2(b.x,a.y),k),t.x);
-        float3 row1=lerp(colourAt(int2(a.x,b.y),k),colourAt(b,k),t.x);
-        float3 estimate=lerp(row0,row1,t.y);
+        float4 row0=lerp(colourAt(a,k),colourAt(int2(b.x,a.y),k),t.x);
+        float4 row1=lerp(colourAt(int2(a.x,b.y),k),colourAt(b,k),t.x);
+        float4 tap=lerp(row0,row1,t.y);
+        fine+=tap.a;
+        float3 estimate=tap.rgb;
         lo=min(lo,estimate); hi=max(hi,estimate);
         sum+=estimate;
     }
+    // Retain the tighter original estimates as limits on temporal history.
+    [branch] if (fine>0) return fineEdge(pixel,end,jitter);
     return sum*.25;
 }
 

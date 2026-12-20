@@ -19,7 +19,7 @@ test("the host and shader use identical material codes and measured positive wid
   for (const [key, value] of Object.entries(finish)) {
     if (key === "_source") continue;
     if (!Array.isArray(value)) assert(value > 0, key);
-    else if (["creaseCentre", "creaseWidth", "creaseTint"].includes(key)) {
+    else if (["sampleX", "sampleY", "creaseCentre", "creaseWidth", "creaseTint"].includes(key)) {
       assert.equal(value.length, 4, key);
       assert(slang.includes(`float4 ${key} = float4(${value.join(", ")});`));
     } else assert.equal(value.length, 3, key);
@@ -38,11 +38,9 @@ test("the host and shader use identical material codes and measured positive wid
 
 
 test("rotated coverage preserves flat colour without ringing or directional bias", () => {
-  const text = readFileSync("shaders/coverage.slang", "utf8");
-  const { finish: { sampleUnit, phaseCubic, historyScale } } = JSON.parse(readFileSync("data/portrait.json", "utf8"));
-  const pattern = /grid\[4\] = \{(.*)\}/.exec(text)[1];
-  const samples = [...pattern.matchAll(/float2\((-?\d+),(-?\d+)\)/g)]
-    .map(([, x, y]) => [+x * sampleUnit, +y * sampleUnit]);
+  const { finish: { sampleUnit, sampleX, sampleY, phaseCubic, historyScale } } =
+    JSON.parse(readFileSync("data/portrait.json", "utf8"));
+  const samples = sampleX.map((x,i) => [x*sampleUnit, sampleY[i]*sampleUnit]);
   assert.equal(samples.length, 4);
   for (const axis of [0, 1]) {
     const offsets = samples.map(s => s[axis]).sort((a,b) => a-b);
@@ -70,6 +68,40 @@ test("rotated coverage preserves flat colour without ringing or directional bias
   }
 });
 
+
+test("filtered hair preserves uniform masks and uses every subsample at most once", () => {
+  const mask = (opacity, roll) => {
+    const score = opacity.map((a,k) => a+.5-(((4+roll-k)&3)+.5)/4);
+    const count = Math.round(opacity.reduce((sum,v) => sum+v,0));
+    return score.reduce((bits,v,k) => {
+      const ahead = score.filter((s,i) => s>v || (s===v && i<k)).length;
+      return bits | (ahead<count ? 1<<k : 0);
+    }, 0);
+  };
+  for (let roll=0; roll<4; ++roll) {
+    for (const [count,base] of [0,1,9,13,15].entries()) {
+      const bits = ((base<<roll)|(base>>(4-roll)))&15;
+      assert.equal(mask(Array(4).fill(count/4),roll),bits);
+    }
+    // A resolved edge must keep each fully covered sample irrespective of roll.
+    for (let bits=0; bits<16; ++bits)
+      assert.equal(mask([0,1,2,3].map(k => (bits>>k)&1),roll),bits);
+    // All four positions have exactly the same score.
+    const tie = [0,1,2,3].map(k => (((4+roll-k)&3)+.5)/4);
+    assert.equal(mask(tie,roll),3);
+  }
+});
+
+test("the quadratic edge filter has constant spread at every subpixel phase", () => {
+  for (let j=-64; j<=64; ++j) {
+    const t=j/128;
+    const [a,b,c]=[.5*(.5-t)**2,.75-t*t,.5*(.5+t)**2];
+    assert(a>=0 && b>=0 && c>=0);
+    assert.equal(a+b+c,1);
+    assert.equal(c-a,t);
+    assert.equal(a+c-t*t,.25);
+  }
+});
 
 test("the quay print preserves grey and keeps the exposure ramp monotone", () => {
   const { grade: g } = JSON.parse(readFileSync("data/daylight.json", "utf8"));
