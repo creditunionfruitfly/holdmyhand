@@ -71,6 +71,10 @@ async function boot() {
       runtime.FS.writeFile("/" + path, new Uint8Array(await response.arrayBuffer()), { canOwn: true });
     }));
   }
+  const setting = query.get("quality");
+  const tier = play && Object.hasOwn(game.strides,setting) ? setting : "cinematic";
+  const stride = game.strides[tier];
+  if (play) status.quality = tier;
   function size() {
     const w = innerWidth || view.width, h = innerHeight || view.height;
     const scale = Math.min(devicePixelRatio, Math.sqrt(view.width * view.height / (w * h)),
@@ -79,7 +83,7 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
-  if (runtime._startRun(canvas.width, canvas.height, seed, play ? 2 : +lookdev, +paris) < 0)
+  if (runtime._startRun(canvas.width, canvas.height, seed, play ? 2 : +lookdev, +paris, stride) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
     tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,
@@ -112,7 +116,7 @@ async function boot() {
     if (query.get("groom") !== "serial" && navigator.hardwareConcurrency > 1 && window.Worker) {
       try {
         const { prepare } = await import("./prepare.mjs");
-        await prepare(runtime,play && query.get("groom") !== "worker");
+        await prepare(runtime,stride,play && query.get("groom") !== "worker");
         if (runtime.parts) status.solverWorkers = runtime.parts;
       } catch (error) {
         console.warn("Using local groom processing", error);

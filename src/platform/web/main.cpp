@@ -24,7 +24,7 @@ void send(hmh::hair::Job job) {
         job.groom.consume([](const auto& plan, auto out) {
             trajectory(&plan, sizeof(plan), out.data(), out.size_bytes());
         });
-    startJob(&packet, sizeof(packet), job.vertices.data(), job.vertices.size_bytes(),
+    startJob(&packet, packet.bytes(job.groom), job.vertices.data(), job.vertices.size_bytes(),
              &job.draw.minimum, &job.draw.maximum, sizeof(glm::vec3), job.shadow.data(), job.shadow.size());
 }
 }
@@ -69,10 +69,10 @@ EMSCRIPTEN_KEEPALIVE int tempo(unsigned tier, unsigned writable) try {
 }
 
 EMSCRIPTEN_KEEPALIVE int startRun(unsigned width, unsigned height, std::uint32_t seed,
-                                  int review, int paris) try {
+                                  int review, int paris, unsigned stride) try {
     player = std::make_unique<hmh::Player>(
         engine::gpu::Config{.width = width, .height = height, .shaderDirectory = "/shaders",
-                            .canvas = "#view"}, seed, review != 0, paris != 0, false, review == 2);
+                            .canvas = "#view"}, seed, review != 0, paris != 0, false, review == 2, stride);
     adapter = player->adapter();
     return 0;
 } catch (const std::exception& error) {

@@ -22,7 +22,7 @@ async function setup(m, data) {
     const child = new Worker(import.meta.url,{type:"module"});
     const entry = parts[index] = {child};
     const file = data.file.slice();
-    const {length} = await send(child,{file,count,index},[file.buffer]);
+    const {length} = await send(child,{file,count,index,stride:data.stride},[file.buffer]);
     entry.points = new Uint8Array(length);
   }));
 }
@@ -44,8 +44,8 @@ self.onmessage = async ({ data }) => {
     if (data.file) {
       if (data.cores) await setup(m,data);
       m.FS.writeFile("her.hair.bin", data.file, { canOwn:true });
-      if (data.count) m._startSolver(data.index,data.count);
-      else m._startGroom();
+      if (data.count) m._startSolver(data.index,data.count,data.stride);
+      else m._startGroom(data.stride);
       m.FS.unlink("her.hair.bin");
       self.postMessage({ ready:true, parts:parts.length, length:m._pointBytes() });
       return;

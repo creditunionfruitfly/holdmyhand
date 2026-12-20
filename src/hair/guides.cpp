@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <stdexcept>
 
 namespace hmh::hair {
@@ -161,7 +162,11 @@ Guides::Guides(const std::filesystem::path& file, unsigned stride) {
     const Scalp scalp(input, h[3], h[4]);
     // Retain the first two chords of every curve, even when not simulated.
     roots.resize(guides);
-    curves.resize(guides / stride);
+    // For lighter passes choose from the exact set exercised by the full
+    // collision sweep. Uniformly skipping entries in authoring order can
+    // accidentally remove a whole sweep of hair above one shoulder.
+    const unsigned base = std::min(stride,guideStride);
+    curves.resize(guides / base);
     for (unsigned i = 0; i < guides; ++i) {
         Strand section;
         input.read(reinterpret_cast<char*>(section.data()), sizeof(section));
@@ -169,9 +174,9 @@ Guides::Guides(const std::filesystem::path& file, unsigned stride) {
         for (const auto p : roots[i])
             if (!std::isfinite(glm::dot(p, p)))
                 throw std::runtime_error("Invalid guide root");
-        if (i % stride)
+        if (i % base)
             continue;
-        auto& s = curves[i / stride];
+        auto& s = curves[i / base];
         s.rest = section;
         for (unsigned k = 1; k < points; ++k) {
             s.length[k] = glm::distance(s.rest[k], s.rest[k - 1]);
@@ -183,6 +188,28 @@ Guides::Guides(const std::filesystem::path& file, unsigned stride) {
         }
     }
     scalp.hairline(input, roots);
+    if (stride > base) {
+        // Greedy farthest-point sampling in curve space, over the part,
+        // crown and collar. Free-moving tips shouldn't decide scalp cover.
+        std::vector<float> nearest(curves.size(),std::numeric_limits<float>::max());
+        std::vector<State> keep;
+        keep.reserve(guides / stride);
+        unsigned chosen = 0;
+        for (unsigned n = 0; n < guides / stride; ++n) {
+            keep.push_back(curves[chosen]);
+            const auto& picked = keep.back().rest;
+            for (unsigned i = 0; i < curves.size(); ++i) {
+                float d = 0;
+                for (unsigned k = 0; k < studio::collarPoints; ++k) {
+                    const auto v = curves[i].rest[k] - picked[k];
+                    d += glm::dot(v,v);
+                }
+                nearest[i] = std::min(nearest[i],d);
+            }
+            chosen = unsigned(std::ranges::max_element(nearest) - nearest.begin());
+        }
+        curves = std::move(keep);
+    }
 }
 
 Guides::Pose Guides::pose(const rig::Performer& her, unsigned frame) const {

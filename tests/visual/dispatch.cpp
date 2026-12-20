@@ -1,4 +1,6 @@
 #include "render/review.hpp"
+#include "density.hpp"
+#include <set>
 #include <cstring>
 #include <iostream>
 #include <numeric>
@@ -45,6 +47,24 @@ int main(int argc, char** argv) try {
     Track track(false);
     Review review(track, argv[1], false);
     Isolated remote(argv[1]);
+    std::set<unsigned> previous;
+    for (unsigned stride : {density::performance,density::balanced}) {
+        hair::Guides subset(std::filesystem::path(argv[1])/"her.hair.bin",stride);
+        if (subset.size() != hair::cfg::guides/stride || subset.parting() != remote.guides.parting())
+            return 5;
+        std::set<unsigned> ids;
+        for (unsigned i = 0; i < subset.size(); ++i) {
+            unsigned origin = 0;
+            while (origin < remote.guides.size() && remote.guides.rest(origin) != subset.rest(i))
+                ++origin;
+            if (origin == remote.guides.size() || !ids.insert(origin).second) return 6;
+        }
+        if (!std::ranges::includes(ids,previous)) return 7;
+        previous = ids;
+        const auto start = reinterpret_cast<const std::byte*>(&packet);
+        const auto end = reinterpret_cast<const std::byte*>(packet.active(subset).data() + subset.size());
+        if (start + packet.bytes(subset) != end || packet.bytes(subset) >= sizeof(packet)) return 8;
+    }
     auto& scene = track.scene;
     const auto vertices = std::span(scene.vertices).subspan(scene.deform.firstVertex);
     const auto& hairDraw = scene.draws.back();

@@ -2,7 +2,7 @@ import { run } from "./settings.mjs";
 
 // The worker owns its WebAssembly instance. Exchange one pose at a time,
 // with independent buffers that come back before that sample is drawn.
-export async function prepare(runtime,live = false) {
+export async function prepare(runtime,stride,live = false) {
   const worker = new Worker(new URL("./groom-worker.mjs", import.meta.url), { type:"module" });
   let pose, vertices, bounds, shadow, motion, into, extent;
   function request(data, transfer) {
@@ -25,7 +25,7 @@ export async function prepare(runtime,live = false) {
   try {
     const file = runtime.FS.readFile("/assets/character/her.hair.bin");
     const cores = live ? navigator.hardwareConcurrency : 0;
-    const ready = await request({file,cores}, [file.buffer]);
+    const ready = await request({file,cores,stride}, [file.buffer]);
     if (!ready.ready) throw Error("Groom unavailable");
     if (ready.parts) {
       runtime.parts = ready.parts;

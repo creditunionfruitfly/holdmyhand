@@ -1,6 +1,7 @@
 #pragma once
 #include "guides.hpp"
 #include "opacity.hpp"
+#include <cstddef>
 
 namespace hmh::hair {
 // Read the pose during dispatch. Fill the three destinations before
@@ -18,13 +19,20 @@ struct Packet {
     glm::mat4 head;
     glm::vec3 eye, sun;
     std::array<Strand, cfg::guides / cfg::guideStride> points;
+    std::span<Strand> active(const Guides& groom) {
+        if (groom.size() > points.size()) throw std::logic_error("Unexpected guide count");
+        return std::span(points).first(groom.size());
+    }
+    std::size_t bytes(const Guides& groom) {
+        return offsetof(Packet,points) + active(groom).size_bytes();
+    }
     void capture(Job job) {
-        if (points.size() != job.groom.size()) throw std::logic_error("Unexpected guide count");
+        const auto batch = active(job.groom);
         head = job.groom.scalp();
         eye = job.eye;
         sun = job.sun;
         if (job.groom.streaming()) return;
-        for (unsigned i = 0; i < points.size(); ++i)
+        for (unsigned i = 0; i < batch.size(); ++i)
             for (unsigned j = 0; j < cfg::points; ++j)
                 points[i][j] = job.groom.point(i, j);
     }

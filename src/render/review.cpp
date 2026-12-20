@@ -45,13 +45,13 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live)
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride)
     : stage(track), paris(bridge), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
       contact(track.scene, take.her), pupil(field), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
       contours(track.scene),
-      guides(folder / "her.hair.bin"),
+      guides(folder / "her.hair.bin",live ? stride : hair::cfg::guideStride),
       cards(track.scene, guides, take.her.actor.node) {
     if (paris) ground.bind(track.scene, take.her.actor);
     if (!live) guides.load(folder / "sway.pack");
