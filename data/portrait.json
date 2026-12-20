@@ -51,6 +51,9 @@
     "globeCoat": 0.185,
     "enamelCoat": 0.17,
     "enamelScatter": 0.08,
+    "lipCut": 0.1363,
+    "liningPositions": 371,
+    "liningTint": [0.283149, 0.05448, 0.049707],
     "oralDepth": [0.103929, 0.129285, 0.139902],
     "crownHeight": [1.49825, 1.50088, 1.5129],
     "tongueCoat": 0.27,
@@ -78,9 +81,9 @@
     "keyWatts": 88,
     "fillDiameter": 2.35,
     "keyDiameter": 2.77,
-    "eyeVector": [0.38, 0.44, 0.76],
-    "eyeDiameter": 0.123,
-    "eyeWatts": 1.8,
+    "eyeVector": [0.17, 0.085, 0.76],
+    "eyeDiameter": 0.1599,
+    "eyeWatts": 2.628,
     "_source": {
       "sampleUnit": "One eighth of a pixel. Four-sample offsets from the centre in Apple’s default table, https://developer.apple.com/documentation/metal/mtldevice/getdefaultsamplepositions%3Acount%3A. The standard rotated pattern uses (-1,-3), (3,-1), (-3,1), (1,3) in this unit.",
       "absoluteDepth": "RaySynapse 059f0b5 device/shaders/resolve.slang. Minimum depth history tolerance, metres.",
@@ -105,6 +108,9 @@
       "globeCoat": "P3 Cycles Principled BSDF coat weight on the sclera.",
       "enamelCoat": "P3 Cycles enamel coat weight.",
       "enamelScatter": "P3 Cycles enamel subsurface weight.",
+      "lipCut": "P3 portrait in glTF rest space. Flooded the welded inner cheek in 0.1 mm Z steps. At 136.3 mm the oral lining has 371 distinct positions. At 136.4 mm it joins the outer face and reaches 3701.",
+      "liningPositions": "Distinct welded positions reached by the same P3 flood at 136.3 mm. Guards the disconnected neck mesh that shares the portrait atlas.",
+      "liningTint": "Linear sRGB of the original Gingiva swatch #91423F in the P3 Blender performance rig.",
       "oralDepth": "Rest-pose frontmost Z of Mouth, Tongue and Enamel in the glTF rig in metres. Use depth from the incisors to estimate how much of a frontal fill reaches the back of the mouth.",
       "crownHeight": "Lower and upper central incisal edge design heights in the P3 Blender model and measured upper bound of Enamel in the glTF rig, metres.",
       "tongueCoat": "P3 Cycles tongue coat weight.",
@@ -133,9 +139,9 @@
       "keyWatts": "Cycles Key power setting. Only used for power ratios.",
       "fillDiameter": "Cycles Side source width in metres.",
       "keyDiameter": "Cycles Key source width in metres.",
-      "eyeVector": "Cycles Catchlight centre relative to its 1.45 m aim point.",
-      "eyeDiameter": "Cycles Catchlight source diameter in metres.",
-      "eyeWatts": "Cycles Catchlight power in watts."
+      "eyeVector": "P3 camera light study with eight placements on both handednesses at frames 166 and 658. Sixth test in camera space, metres from the eye. The high Cycles catchlight disappeared behind the lid during the smile.",
+      "eyeDiameter": "Sixth P3 test. Projected source diameter 1.30 times the 123 mm Cycles lamp to retain a filtered highlight on the moving cornea.",
+      "eyeWatts": "Sixth P3 test. 1.46 times the 1.8 W Cycles source, sampled after normal footprint filtering in the face view."
     }
   },
   "_source": "Material classification in the P3 rigs. Program order defines the shared Slang and C++ draw codes."

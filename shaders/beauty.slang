@@ -178,7 +178,9 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     float3 yarnColour = a.base.rgb;
     if (woven) a.base.rgb = 1;
-    Surface s = readSurface(i.uv,tint,i.normal,i.tangent,front,a);
+    float4 tangent = i.tangent;
+    if (kind==SURFACE_face) tangent.w = 1;
+    Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
     if (fibre || canopy) {
@@ -291,6 +293,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         // Retain a warm return there without bringing back the white lobe.
         float3 lift = lerp(kind==SURFACE_face ? sqrt(visibility) : visibility,1,skinReturn*skinRadius);
         result = colour*(diffuse*lift+direct*scatter/PI) + level*spec*returnLight;
+        if (kind==SURFACE_face) {
+            // Past the lip line the incoming light is limited by the mouth opening.
+            float depth = i.tangent.w;
+            float arch = saturate(1-depth/(lipCut-oralDepth.x));
+            float3 cheek = liningTint*skyIntensity*cavity*(arch*arch+skyIntensity*visibility);
+            result = lerp(result,cheek,smoothstep(0,lipCut-oralDepth.y,depth));
+        }
     } else if (kind==SURFACE_eye || kind==SURFACE_iris) {
         // An offset catchlight travels with the camera. Reflect both the
         // narrow source and the broad sky, using the cap normal above the iris.

@@ -104,6 +104,7 @@ void Contours::split(Scene& scene) {
 void Contours::update(Scene& scene) const {
     for (const auto batch : batches) {
         auto& draw = scene.draws[batch.draw];
+        const bool face = scene.materials[draw.material].name == "portrait";
         for (unsigned i = batch.first; i < batch.end; ++i) {
             const auto& a = scene.vertices[edges[i].a];
             const auto& b = scene.vertices[edges[i].b];
@@ -112,7 +113,8 @@ void Contours::update(Scene& scene) const {
             const auto n = unit(a.normal + b.normal, a.normal);
             const auto t = unit(vec3(a.tangent) + vec3(b.tangent), vec3(a.tangent));
             auto& v = scene.vertices[offset + i];
-            v = {p, n, (a.uv + b.uv) * .5f, {t, a.tangent.w}, {v.position, midpoint(a.color.w, b.color.w)}};
+            const float w = face ? (a.tangent.w + b.tangent.w) * .5f : a.tangent.w;
+            v = {p, n, (a.uv + b.uv) * .5f, {t, w}, {v.position, midpoint(a.color.w, b.color.w)}};
             draw.minimum = glm::min(draw.minimum, p);
             draw.maximum = glm::max(draw.maximum, p);
         }
