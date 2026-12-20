@@ -89,7 +89,7 @@ void ContactLight::update(Scene& scene, const hair::Guides& guides, const hair::
         const float body = std::min(visible(p, n, centre, head.radius), visible(p, n, chin, jawRadius));
         const float cover = sample(p + n * (pitch * .5f)) + sample(p + n * (pitch * 1.5f));
         const float reach = body / (1 + cover * .5f);
-        const float beam = light.visibility(p).x;
+        const float beam = light.sunlight(p);
         const auto byte = [](float x) { return unsigned(std::clamp(x, 0.f, 1.f) * 255 + .5f); };
         v.color.w = float((unsigned(v.color.w) & 255u) | (byte(reach) << 8) | (byte(beam) << 16));
     }

@@ -79,23 +79,35 @@ class Opacity {
     }
     // Interpolate across the layer boundary so a passing lock does not
     // switch an entire sample on or off. Return sun and two-sided escape.
+    float sunlight(vec3 p) const { return resolve<false>(locate(p)).x; }
     glm::vec2 visibility(vec3 p) const { return resolve(locate(p)); }
     glm::vec2 visibility(unsigned guide, unsigned point) const {
         return resolve(segments[guide * cfg::points + point]);
     }
 
   private:
-    glm::vec2 resolve(Spot s) const {
+    template <bool scatter = true> glm::vec2 resolve(Spot s) const {
         float front = 0, total = 0;
         neighbours(s, [&](unsigned id, float w) {
             const auto& c = grid[id];
             const auto depth = c.front - s.z;
-            for (unsigned j = 0; j < layers; ++j) {
-                const float area = w * c.area[j];
-                front += area * std::clamp(depth - float(j) + .5f, 0.f, 1.f);
-                total += area;
+            if constexpr (scatter) {
+                for (const auto area : c.area)
+                    total += w * area;
             }
+            // Each interval has unit width. A ray crosses complete layers
+            // followed by at most one fractional layer. A face looking up
+            // from outside the hair often needs no layers at all.
+            if (depth <= -.5f)
+                return;
+            unsigned j = 0;
+            for (; j < layers && depth >= float(j) + .5f; ++j)
+                front += w * c.area[j];
+            if (j < layers)
+                front += (w * c.area[j]) * (depth - float(j) + .5f);
         });
+        if constexpr (!scatter)
+            return {1 / (1 + front), 0};
         // Store reciprocal optical depth. This retains useful precision at
         // dense locks and defers spectral transmission to the material.
         return {1 / (1 + front), (1 / (1 + front) + 1 / (1 + std::max(0.f, total - front))) * .5f};
