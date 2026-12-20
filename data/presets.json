@@ -22,6 +22,13 @@
     "dxr": true,
     "_source": "README Rendering on RaySynapse, Presets, Cinematic. DXR only for enclosed stages on supported Windows GPUs."
   },
+  "movingGuides": {
+    "performance": 128,
+    "balanced": 256,
+    "high": 512,
+    "cinematic": 512,
+    "_source": "P3 contact and bend sweep in hair.json validated 128 moving guides. At 512 guides the M5 left and right runs at 3e0439c spent 19.8 and 20.7 ms in the worker. Test powers of two between this floor and the original 512-guide pass. Keep all scalp and temple bindings."
+  },
   "_source": {
     "active": "D1-0 step 5, raster only. Performance is the single-sun-map preset.",
     "linux_smoke_scale": "Linux SwiftShader reached 156 m but missed the 300 s completion budget at 1280 x 720 in https://github.com/creditunionfruitfly/holdmyhand/actions/runs/50550933990/job/155979705080. Halve each test dimension for one quarter of the pixels at the same aspect ratio.",

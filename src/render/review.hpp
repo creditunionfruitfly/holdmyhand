@@ -46,7 +46,8 @@ struct Review {
     bool hand{};
     Comfort comfort;
     Follower follower;
-    Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false);
+    Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false,
+           unsigned stride = hair::cfg::guideStride);
     void restart(std::uint32_t seed, bool right, bool separate = false);
     void crossings(double frame);
     double advance(double seconds, run::Input input);

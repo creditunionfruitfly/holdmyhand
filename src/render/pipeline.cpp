@@ -60,10 +60,10 @@ struct Style : engine::render::ScenePolicy {
 } // namespace
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
-               [[maybe_unused]] bool measure, bool live)
+               [[maybe_unused]] bool measure, bool live, unsigned stride)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris, live) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride) : nullptr),
       pipeline(track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? studio::stillSamples : samples,
            .photometric = true, .reversedDepth = true,

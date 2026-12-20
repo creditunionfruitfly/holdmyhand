@@ -10,7 +10,7 @@ const { width,height } = read("stages").view;
 const { hz,max_frame_seconds:limit } = read("run");
 const errors = [];
 let browser;
-async function run(mode) {
+async function run(mode,quality) {
   const page = await browser.newPage({ viewport:{width,height} });
   page.on("console",m=>{ if (m.type()==="error") errors.push(m.text()); });
   page.on("pageerror",e=>errors.push(e.message));
@@ -22,7 +22,7 @@ async function run(mode) {
       return 0;
     };
   });
-  await page.goto(url+"?scene=play&groom="+mode);
+  await page.goto(url+"?scene=play&groom="+mode+"&quality="+quality);
   await page.waitForFunction(()=>window.paint || window.holdMyHand?.message);
   const result = await page.evaluate(async ({hz,limit})=>{
     const state = window.holdMyHand;
@@ -55,10 +55,11 @@ async function run(mode) {
     press("KeyR");
     await draw(0);
     await draw(1.5);
-    return {frames,workers:state.solverWorkers,adapter:state.capabilities};
+    return {frames,quality:state.quality,workers:state.solverWorkers,adapter:state.capabilities};
   },{hz,limit});
   await page.close();
   assert.deepEqual(errors,[]);
+  assert.equal(result.quality,quality);
   assert.equal(result.adapter.isFallbackAdapter,false);
   assert.equal(result.frames[2][0],1);
   assert.equal(result.frames.at(-1)[0],1);
@@ -71,10 +72,12 @@ try {
   const args = ["--mute-audio","--enable-gpu"];
   if (process.platform === "darwin") args.push("--use-angle=metal");
   browser = await chromium.launch({args});
-  const reference = await run("worker");
-  const split = await run("auto");
-  for (const [i,row] of split.entries()) assert.deepEqual(row,reference[i],"Difference at sample "+i);
-  console.log(split.length+" matching rendered samples including subframes, a jump and a restart.");
+  for (const quality of ["performance","balanced","cinematic"]) {
+    const reference = await run("worker",quality);
+    const split = await run("auto",quality);
+    for (const [i,row] of split.entries()) assert.deepEqual(row,reference[i],"Difference at sample "+i);
+    console.log(quality,split.length+" matching rendered samples including subframes, a jump and a restart.");
+  }
 } finally {
   await browser?.close();
   server.close();

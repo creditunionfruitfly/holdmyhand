@@ -292,6 +292,10 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
     const auto scalp = vec3(groom.scalp() * glm::vec4(cfg::colliders[0].b, 1));
     const auto orbitFrame = glm::mat3(groom.scalp());
     light.build(groom, scalp, source);
+    // The area of scalp represented by each moving lock grows with
+    // the sampling stride. Scale both dimensions of that footprint,
+    // leaving wisps, temple tufts and the part at their fitted width.
+    const auto spread = std::sqrt(float(cfg::guides / cfg::guideStride) / groom.size());
     const auto encode = [](const Lock& lock, bool loose, glm::vec2 visible) {
         // Reciprocal depths are nonnegative. Widen before the half-step
         // so even the closest float below a tie rounds down.
@@ -347,7 +351,7 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
                 side = width * x + n * y;
                 n = n * x - width * y;
             }
-            const auto spanVector = side * s.r;
+            const auto spanVector = side * (loose ? s.r : s.r * spread);
             const auto a = centre - spanVector, b = centre + spanVector;
             // Keep independent lane bounds until all strips have been written.
             a.enclose(lo, hi);
