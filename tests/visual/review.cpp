@@ -46,6 +46,43 @@ bool filaments(const engine::render::Texture& mask) {
     return true;
 }
 
+bool locks(const Review& stage) {
+    using namespace studio;
+    const auto& scene=stage.stage.scene;
+    const auto& draw=scene.draws.back();
+    const auto first=scene.indices.at(draw.firstIndex);
+    constexpr auto nodes=hair::cfg::points;
+    constexpr auto rows=nodes + crownPoints*(crownSteps-1) + collarPoints-crownPoints;
+    const auto& brush=stage.guides;
+    const auto count=brush.size()*(rows+nodes)+brush.parting().size()*(crownSteps+1);
+    if (scene.vertices.size()!=first+2*count) return false;
+    if (draw.indexCount!=6*(count-2*brush.size()-brush.parting().size())) return false;
+    for (unsigned i=0;i<brush.size();++i) {
+        auto section=first+2*i*(rows+nodes);
+        const auto base=section;
+        for (unsigned j=0;j<nodes;++j) {
+            const auto& l=scene.vertices.at(section);
+            const auto& r=scene.vertices.at(section+1);
+            auto p=brush.point(i,j);
+            if (j && j+1<nodes)
+                p=(2.f*p+brush.point(i,j-1)+brush.point(i,j+1))*.25f;
+            if (glm::distance((l.position+r.position)*.5f,p)>hair::cfg::epsilon) return false;
+            unsigned n=j<crownPoints?crownSteps:j<collarPoints?2:1;
+            for (unsigned k=0;k<n;++k,section+=2) {
+                const auto& a=scene.vertices.at(section);
+                const auto& b=scene.vertices.at(section+1);
+                if (!(a.uv.x<b.uv.x && a.uv.y==b.uv.y)) return false;
+                if (section!=base && a.uv.y<=scene.vertices[section-2].uv.y) return false;
+                const vec3 widthAxis(a.tangent);
+                if (std::abs(glm::dot(a.normal,widthAxis))>hair::cfg::epsilon ||
+                    std::abs(glm::length(widthAxis)-1)>hair::cfg::epsilon) return false;
+            }
+        }
+        if(section!=base+2*rows) return false;
+    }
+    return true;
+}
+
 bool volume(const hair::Guides& groom) {
     const auto origin = glm::vec3(groom.scalp()*glm::vec4(hair::cfg::colliders[0].b,1));
     hair::Opacity field;
@@ -405,6 +442,7 @@ int main(int argc, char** argv) try {
                 high = glm::max(high, screen->uv);
                 if (f && f != shockFrame && f != panicFrame && f != leapFrame &&
                     f != slideFrame && f != joyFrame && f != smileFrame) continue;
+                if (!locks(stage)) return 30;
                 for (const auto view : {View::eyes, View::grip, View::palm, View::face,
                                         View::front, View::angle, View::rear, View::side}) {
                     for (const float aspect : {float(width)/height, float(height)/width}) {

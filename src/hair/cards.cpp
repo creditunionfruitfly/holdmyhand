@@ -15,10 +15,19 @@ float noise(Sfc32& rng) {
 }
 
 constexpr float tau = 2 * std::numbers::pi_v<float>;
-constexpr unsigned mainPoints = cfg::points + crownPoints * (crownSteps - 1);
+constexpr unsigned mainPoints = cfg::points + crownPoints * (crownSteps - 1) + collarPoints - crownPoints;
+constexpr unsigned subdivisions(unsigned i) {
+    return i < crownPoints ? crownSteps : i < collarPoints ? 2u : 1u;
+}
+// Two averages of adjacent pairs remove the alternating zigzag without
+// pulling a root off the scalp. At the tips we keep the original endpoint.
+vec3 centreline(vec3 a, vec3 b, vec3 c) {
+    return b + (a + c - 2.f * b) * .25f;
+}
 constexpr unsigned maskWidth = pixels * swatches;
 constexpr unsigned maskRows = maskWidth;
-static_assert(crownPoints + 1 < cfg::points && crownSteps > 0 && swatches > 0);
+static_assert(crownPoints <= collarPoints && collarPoints + 1 < cfg::points && crownSteps > 0 &&
+              swatches > 0);
 
 // All locks share the same segmentation. Store only values that are
 // independent of draw pose, including pixel-centre UVs and the taper.
@@ -31,7 +40,7 @@ const auto sections = [] {
     unsigned next = 0;
     auto append = [&](float sample, bool loose) {
         const float t = sample / (cfg::points - 1);
-        const float start = glm::mix(depth, 1.f, glm::smoothstep(0.f, 1.f, sample));
+        const float start = glm::mix(tipWidth, 1.f, glm::smoothstep(0.f, 1.f, sample));
         const float end = glm::mix(glm::mix(1.f, taper, t), tipWidth, glm::smoothstep(tipStart, 1.f, t));
         const float radius = loose ? midSpread : span * .5f;
         const float support = loose ? 1.f : glm::smoothstep(0.f, float(crownPoints), sample);
@@ -40,9 +49,9 @@ const auto sections = [] {
     };
     for (unsigned j = 0; j < cfg::points; ++j) {
         append(float(j), false);
-        if (j < crownPoints)
-            for (unsigned k = 1; k < crownSteps; ++k)
-                append(float(j) + float(k) / crownSteps, false);
+        const unsigned steps = subdivisions(j);
+        for (unsigned k = 1; k < steps; ++k)
+            append(float(j) + float(k) / steps, false);
     }
     for (unsigned j = 0; j < cfg::points; ++j)
         append(float(j), true);
@@ -191,6 +200,11 @@ Cards::Cards(Scene& scene, const Guides& groom, unsigned headNode)
         const float tone = glm::dot(dye, vec3(std::sin(wave.x), std::cos(wave.y), std::sin(wave.z)));
         const float gain = 1 - tone + variation * (noise(rng) - .5f);
         const auto tint = std::clamp(gain / (1 + variation), 0.f, 1.f);
+        // When wide locks lie in the same plane, a depth crossing cuts an
+        // entire band at once. Distribute the roll angles by the golden ratio.
+        // Limit the slope to the minor/major ratio of the original ellipse.
+        const float slope = depth * std::sin(tau * float(i) / ((std::sqrt(5.f) + 1) * .5f));
+        lock.turn = glm::normalize(glm::vec2(1, slope));
         const float spin = noise(rng);
         lock.pigment = unsigned(std::round(tint * 255)) | (unsigned(spin * 4) % 4) << 14;
         const float fly = std::pow(noise(rng), flyawayPower / (cfg::strands / cfg::guides));
@@ -253,7 +267,16 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
             if (glm::dot(side, width) < 0)
                 side = -side;
             width = side;
-            const auto n = direction(glm::cross(side, along), facing);
+            auto n = direction(glm::cross(side, along), facing);
+            if (!loose) {
+                // Preserve the exit direction at the root. Turn the local
+                // frame around the tangent without moving the guide.
+                auto r = lock.turn;
+                if (!s.node)
+                    r = glm::normalize(glm::mix(glm::vec2(1, 0), r, s.weight));
+                side = width * r.x + n * r.y;
+                n = n * r.x - width * r.y;
+            }
             const unsigned slot = (i + unsigned(loose)) % swatches;
             const auto occlusion =
                 s.weight == 0 ? visible[s.node] : glm::mix(visible[s.node], visible[s.node + 1], s.weight);
@@ -276,19 +299,25 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
                      {right.position, paint}};
         };
         vec3 previous = groom.point(i, 0);
-        // Catmull-Rom points and analytic first derivatives. Split only
-        // around the high curvature of the part, temples and crown.
+        // Hermite segments through the filtered centres with the original
+        // guide's centred differences as tangents. The same derivative is
+        // used on both sides of every knot down to the collar.
         for (unsigned j = 0; j < cfg::points; ++j) {
             const vec3 p = groom.point(i, j);
             const vec3 q = groom.point(i, std::min(cfg::points - 1, j + 1));
             const vec3 tangent = (q - previous) * .5f;
-            section(p, direction(tangent, vec3(0, -1, 0)), false);
-            if (j < crownPoints) {
-                const vec3 tail = (groom.point(i, j + 2) - p) * .5f;
-                const vec3 a = 2.f * (p - q) + tangent + tail, b = 3.f * (q - p) - 2.f * tangent - tail;
-                for (unsigned k = 1; k < crownSteps; ++k) {
-                    const float t = float(k) / crownSteps;
-                    const vec3 point = p + t * (tangent + t * (b + t * a));
+            const auto start = j && j + 1 < cfg::points ? centreline(previous, p, q) : p;
+            section(start, direction(tangent, vec3(0, -1, 0)), false);
+            const unsigned steps = subdivisions(j);
+            if (steps > 1) {
+                const auto nextControl = groom.point(i, j + 2);
+                const auto end = centreline(p, q, nextControl);
+                const vec3 tail = (nextControl - p) * .5f;
+                const vec3 a = 2.f * (start - end) + tangent + tail,
+                           b = 3.f * (end - start) - 2.f * tangent - tail;
+                for (unsigned k = 1; k < steps; ++k) {
+                    const float t = float(k) / steps;
+                    const vec3 point = start + t * (tangent + t * (b + t * a));
                     const vec3 slope = tangent + t * (2.f * b + 3.f * t * a);
                     section(point, direction(slope, tangent), false);
                 }
@@ -298,7 +327,9 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
         width = vec3(1, 0, 0);
         for (unsigned j = 0; j < cfg::points; ++j) {
             const vec3 axis = fine[std::min(cfg::points - 1, j + 1)] - fine[j ? j - 1 : 0];
-            section(fine[j], direction(axis, vec3(0, -1, 0)), true);
+            const auto mid =
+                j && j + 1 < cfg::points ? centreline(fine[j - 1], fine[j], fine[j + 1]) : fine[j];
+            section(mid, direction(axis, vec3(0, -1, 0)), true);
         }
     }
     // Short full-density tufts bridge the sparse moving locks at the part.

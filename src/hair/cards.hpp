@@ -7,6 +7,7 @@ class Cards {
     unsigned vertex, batch;
     struct Lock {
         unsigned pigment;
+        glm::vec2 turn;
         std::array<glm::vec3, cfg::points> drift;
     };
     std::vector<Lock> locks;
