@@ -8,6 +8,13 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS sim/route.hash)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/sim/route.hash" golden)
 target_compile_definitions(route-tests PRIVATE EXPECTED_ROUTE=0x${golden}u)
 
+add_executable(pull-tests sim/pull.cpp)
+target_link_libraries(pull-tests PRIVATE simulation)
+if(EMSCRIPTEN)
+    target_link_options(pull-tests PRIVATE -sENVIRONMENT=node)
+endif()
+add_test(NAME wrist-constraint COMMAND pull-tests)
+
 add_executable(track-tests unit/track.cpp ../src/world/track.cpp)
 target_link_libraries(track-tests PRIVATE simulation engine::render)
 if(EMSCRIPTEN)
