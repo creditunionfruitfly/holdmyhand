@@ -42,7 +42,7 @@ inline std::optional<Nav> navigation(WPARAM key) {
     }
 }
 
-int paris(HWND,Player&,ui::PanelArt&,std::uint32_t,std::optional<bool>,bool,unsigned,const std::filesystem::path&,bool);
+int paris(HWND,Player&,ui::PanelArt&,std::uint32_t,std::optional<bool>,bool,unsigned,const std::filesystem::path&,bool,bool);
 
 #ifdef ENGINE_STUDIO_BENCHMARK
 struct Timings {

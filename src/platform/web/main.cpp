@@ -115,8 +115,8 @@ EMSCRIPTEN_KEEPALIVE int parisCamera(float fov, float pull, float bob, float sha
     return -1;
 }
 
-EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion) try {
-    player->restart(seed,right != 0,motion != 0);
+EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion, int practice) try {
+    player->restart(seed,right != 0,motion != 0,practice != 0);
     EM_ASM({ Module['scoreData']=null; });
     return 0;
 } catch (const std::exception& error) {
@@ -160,13 +160,13 @@ EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsign
             action:$12, reaction:$13, gap:$14, passed:$15});
     }, s.tick,s.course,rig::course(s.course).metres,int(s.finish),s.hearts,s.score,
        s.multiplier(),s.meter(),s.streak,s.best,s.narrow,s.tether.tension,
-       int(s.move.kind),int(pose.reaction),pose.gap,s.next);
+       int(s.move.kind),int(pose.reaction),pose.gap,b.passed);
     EM_ASM({
         Object.assign(Module['board'], {cue:$0, prop:$1, countdown:$2, line:$3, low:$4, high:$5,
             approach:$6, visible:!!$7, ready:!!$8, positioned:!!$9, award:$10, age:$11,
             mirrored:!!$12, impact:$13, timing:$14, count:$15});
     }, b.cue,b.prop,b.countdown,b.line,b.safeLow,b.safeHigh,b.approach,int(b.visible),
-       int(b.ready),int(b.positioned),int(b.award),b.age,int(race.mirrored),pose.impact,b.timing,race.count());
+       int(b.ready),int(b.positioned),int(b.award),b.age,int(race.mirrored),pose.impact,b.timing,b.count);
     EM_ASM({
         Object.assign(Module['board'], {poseTick:$0, x:$1, runnerX:$2, herX:$3, actionWeight:$4, stageIndex:$5, stage:$5===3?"sahara":$5===2?"temple":"paris"});
     }, race.before.tick+race.alpha(),pose.his,s.tether.his.x,s.tether.her.x,pose.action.weight,b.inSahara ? 3 : b.inTemple ? 2 : 1);

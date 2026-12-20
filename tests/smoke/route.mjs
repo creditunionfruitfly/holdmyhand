@@ -8,7 +8,7 @@ export function drive({boundary,paris,pad,buttons,clocked}) {
     let x=0,key="";
     if(s?.state==="running") {
       if(!s.course) { course=0; pressed=-1; }
-      if(s.passed<boundary) {
+      if(!s.practice && s.passed<boundary) {
         for(const [a,b,d] of paris.smoke.steer)
           if(s.course>=a && s.course<b) x=s.mirrored?-d:d;
         for(const action of ["jump","slide"])

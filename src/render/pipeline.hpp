@@ -15,7 +15,7 @@ class Player {
     engine::render::Perspective reviewCamera{};
     double lastSample = -1;
     struct Sample {
-        double frame;
+        double frame, pose;
         ReviewOptions options;
         bool cut, deferred;
     };

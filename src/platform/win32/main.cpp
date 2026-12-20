@@ -25,7 +25,7 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM key, LPARAM 
 }
 
 int main(int argc, char** argv) try {
-    bool smoke = false, timing = false;
+    bool smoke = false, timing = false, practice = false;
 #ifdef ENGINE_STUDIO_BENCHMARK
     desktop::Timings timings;
 #endif
@@ -44,6 +44,7 @@ int main(int argc, char** argv) try {
     for (int i = 1; i < argc; ++i) {
         std::string_view option(argv[i]);
         if (option == "--smoke") smoke = true;
+        else if (option == "--practice") practice = true;
 #ifdef ENGINE_STUDIO_BENCHMARK
         else if (option == "--timing") timing = true;
 #endif
@@ -84,6 +85,7 @@ int main(int argc, char** argv) try {
             } else return 2;
         } else return 2;
     }
+    if (practice && (!desert || timing)) return 2;
     if (live && paused) return 2;
     if (paused && (!inspect || smoke)) return 2;
     if (timing && !(smoke && (live || (inspect && options.paris)))) return 2;
@@ -114,7 +116,7 @@ int main(int argc, char** argv) try {
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
     if (live) return desktop::paris(window.handle,player,panel,seed,hand,smoke,mode.width,
-                                    shaders.parent_path() / "assets/audio",timing);
+                                    shaders.parent_path() / "assets/audio",timing,practice);
     using Clock = std::chrono::steady_clock;
     auto previous = Clock::now();
     [[maybe_unused]] const auto epoch = previous;
