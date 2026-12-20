@@ -241,6 +241,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         diffuse = irradiance(p,n);
         [branch] if (!motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
             s.ao *= lerp(1,groundAccess(p),saturate(geometric.y));
+        [branch] if (a.detail.w<0) s.ao *= movingAccess(i.position,uint(-a.detail.w));
         [branch] if (motionPacked(i.id)) {
             diffuse += bounceLight(n,panel,panelWidth,panelPower,panelTint)
                      + bounceLight(n,silk,topDiameter,silkPower,silkTint);

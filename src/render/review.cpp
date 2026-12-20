@@ -17,6 +17,7 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
     if (review.paris) {
         const auto stages = folder.parent_path() / "stages";
         review.quay.load(track.scene, stages / "paris.pack");
+        review.ground.prepare(track.scene, review.quay);
         review.field = gi::grid::load(stages / "paris-light.pack");
         return track.scene;
     }
@@ -50,6 +51,7 @@ Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
       contours(track.scene),
       guides(folder / "her.hair.bin"),
       cards(track.scene, guides, take.her.actor.node) {
+    if (paris) ground.bind(track.scene, take.her.actor);
     guides.load(folder / "sway.pack");
     place(0, {}, float(width) / height);
 }
@@ -73,6 +75,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     const auto world = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
     const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
     take.publish(scene, world, true);
+    if (paris) ground.update(scene, world);
     visibility.apply(scene, frame, options.right);
     details.update(scene, take.her);
     const float sign = options.right ? -1.f : 1.f;
