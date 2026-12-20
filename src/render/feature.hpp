@@ -1,6 +1,7 @@
 #pragma once
 #include "rig/performance.hpp"
 #include "lookdev.hpp"
+#include "iris.hpp"
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -16,6 +17,7 @@ class FeatureNormals {
         struct Point {
             unsigned id;
             glm::vec3 normal;
+            glm::vec2 location;
         };
         std::vector<Point> points;
     };
@@ -79,7 +81,7 @@ class FeatureNormals {
     }
 
   public:
-    FeatureNormals(const engine::render::Scene& scene, const rig::Performer& her) {
+    FeatureNormals(engine::render::Scene& scene, const rig::Performer& her) {
         using namespace studio;
         const auto& actor = her.actor;
         const auto& rig = actor.rig;
@@ -126,13 +128,14 @@ class FeatureNormals {
                 float z = std::sqrt(1 - glm::dot(q, q));
                 const auto slope = globeRadii.z * q / (glm::vec2(globeRadii) * z) +
                                    glm::vec2(p) * (2 * cornealRise / (cornealRadius * cornealRadius));
-                lenses[right].points.push_back({id, glm::normalize(glm::vec3(slope, 1))});
+                lenses[right].points.push_back({id, glm::normalize(glm::vec3(slope, 1)), glm::vec2(p)});
             }
         }
         lining(scene, skin);
         for (const auto& lens : lenses)
             if (lens.points.empty())
                 throw std::runtime_error("No iris surface");
+        iris::prepare(scene, her);
     }
     glm::vec3 gaze(const rig::Performer& her) const {
         glm::vec3 axis(0);
@@ -142,7 +145,8 @@ class FeatureNormals {
         }
         return glm::normalize(axis);
     }
-    void update(engine::render::Scene& scene, const rig::Performer& her) const {
+    void update(engine::render::Scene& scene, const rig::Performer& her, glm::vec3 eye,
+                float opening) const {
         // Portrait has no normal map. Reuse its tangent sign for the distance into the mouth.
         for (const auto& point : portrait)
             scene.vertices[point.id].tangent.w = point.depth;
@@ -153,8 +157,14 @@ class FeatureNormals {
         }
         for (const auto& lens : lenses) {
             const auto rotation = glm::mat3(her.player.joints()[lens.bone]) * lens.fromBind;
-            for (const auto& point : lens.points)
-                scene.vertices[point.id].normal = rotation * point.normal;
+            const auto inverse = glm::transpose(rotation);
+            for (const auto& point : lens.points) {
+                auto& vertex = scene.vertices[point.id];
+                vertex.normal = rotation * point.normal;
+                const auto view = inverse * glm::normalize(eye - vertex.position);
+                const auto p = iris::through(point.location, point.normal, view);
+                vertex.uv = iris::tile(iris::focus(p, opening), &lens == &lenses[1]);
+            }
         }
     }
 };
