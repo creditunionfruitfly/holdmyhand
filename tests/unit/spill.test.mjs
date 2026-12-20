@@ -32,3 +32,30 @@ test("entrained spray thresholds track the resolved flow spectrum",()=>{
   assert.equal(at(.1),look.clear);
   assert.equal(at(.9),look.air);
 });
+
+test("a swept luminous crest keeps its energy at a grazing angle",()=>{
+  const {kit:{joint}}=read("temple");
+  const integral=x=>{
+    const u=Math.max(-1,Math.min(x,1));
+    return u*(1-u*u*(1-.5*Math.abs(u)));
+  };
+  // In the support of 1 - smoothstep the second derivative is at
+  // most six. The box average differs from its centre by <= w²/4.
+  assert.ok((joint/(2*look.rim))**2/4 < 1/255);
+  for(const span of [joint,look.grain,look.rim,look.ripple,look.blend]) {
+    const width=span/look.rim;
+    // Integrate the whole line by tiling a pixel box. Test a centre
+    // line between two fragments and a crest on a fragment centre.
+    for(const phase of [0,.5]) {
+      let sum=0;
+      const count=Math.ceil(1/width)+1;
+      for(let i=-count;i<=count;++i) {
+        const a=(i+phase-.5)*width;
+        const value=(integral(a+width)-integral(a))/width;
+        assert.ok(value>=0 && value<=1);
+        sum+=value*width;
+      }
+      assert.ok(Math.abs(sum-1)<=Number.EPSILON*(2*count+1));
+    }
+  }
+});

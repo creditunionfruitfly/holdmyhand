@@ -204,6 +204,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float travel=a.detail.y;
     float3 p=i.position-float3(0,0,travel);
     float gap=zone>0 ? contactPlane(p,travel) : -flood_horizon;
+    float footprint=fwidth(gap);
     float edge=0;
     float chamber=zone==2 ? 1 : zone==3 ? smoothstep(-flood_blend,flood_blend,gap) : 0;
     if (zone==3 && kind==SURFACE_sky) chamber=smoothstep(flood_enter,flood_leave,travel);
@@ -211,7 +212,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         if ((zone==2)!=(gap>=0)) discard;
         [branch] if (abs(gap)<flood_blend) {
             float radius=abs(gap);
-            float band=1-smoothstep(0,flood_rim,radius);
+            float band=clockCrest(gap,footprint);
             float halo=1-smoothstep(0,flood_lip,radius);
             edge=band+halo*halo*flood_ripple;
         }

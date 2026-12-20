@@ -415,7 +415,7 @@ journeyConfig();
   const {_source:notes,...grade}=look;
   const [,tint,gain]=palette.Pilot;
   const defs={...size,...vectors,bias,enter:join[0]*chunk_m,leave:join[1]*chunk_m,
-    post:kit.pierX,lip:kit.pierX-read("gi").quay.settsWidth/2,lamp:mechanism.lamp,
+    joint:kit.joint,post:kit.pierX,lip:kit.pierX-read("gi").quay.settsWidth/2,lamp:mechanism.lamp,
     glass:mechanism.lampRadius,lampRise:mechanism.lampRise,lampTint:tint.map(c=>c*gain),
     bank:kit.canalBank,fallHeight:garden.drop,gravity:read("gait").gravity_mps2,
     bay,firstWeir:join[0]*chunk_m-chunk_m+bay/2,repeatWeir:bay*garden.banks,spout:garden.diameter/2,
