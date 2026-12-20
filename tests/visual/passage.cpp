@@ -142,5 +142,61 @@ int main(int argc,char** argv) {
             }
         }
     }
+    const auto third=unsigned(scene.nodes.size());
+    path.prepareCity(scene,root/"tokyo.pack");
+    require(path.four() && path.city(third) && !path.sand(third) && !path.city(third-1));
+    const auto lookup=[&](std::string name)->const auto&{
+        const auto start=scene.nodes.begin()+third;
+        const auto it=std::find_if(start,scene.nodes.end(),[&](auto& node){return node.name==name;});
+        require(it!=scene.nodes.end());
+        return *it;
+    };
+    const auto& engine=lookup("Train-0");
+    const auto& tail=lookup("Train-"+std::to_string(tokyo::cars-1));
+    const auto* cityNodes=scene.nodes.data();
+    const auto* vertexData=scene.vertices.data();
+    for(const auto& d:scene.draws)
+        require(path.city(d.node)==scene.materials.at(d.material).name.starts_with("Rain "));
+    for(auto seed:{config::seed,config::seed+1}) {
+        run::Race race(seed,true,true,true);
+        for(double d:{0.,sahara::end,tokyo::start,tokyo::start+config::chunkMetres,
+                      tokyo::end,tokyo::last,0.}) {
+            path.place(scene,race,frameAt(d)+1);
+            require(scene.nodes[second].visible==(d>=sahara::start && d<tokyo::end));
+            require(scene.nodes[third].visible==(d>=tokyo::start));
+            require(scene.nodes.data()==cityNodes && scene.vertices.data()==vertexData);
+        }
+        for(unsigned i=0;i<tokyo::gates.size();i++) {
+            const auto& g=tokyo::gates[i];
+            for(auto offset:{-g.halfDepth-run::rules::front,0.,config::link+g.halfDepth}) {
+                const auto frame=frameAt(g.metres+offset);
+                path.place(scene,race,frame);
+                const auto m=lookup("Gate-"+std::to_string(i)).local;
+                near(m[3].x,race.lateral(run::Race::streets+i));
+                if(g.hazard==tokyo::Hazard::arcade) {
+                    const auto centre=m*glm::vec4(0,tokyo::caseRise/2,0,1);
+                    near(centre.y,tokyo::caseDepth/2);
+                    near(centre.z,offset);
+                    near(m[1].z,-1);
+                } else {
+                    const bool high=g.hazard==tokyo::Hazard::awning || g.hazard==tokyo::Hazard::whisker;
+                    near(m[3].z,offset);
+                    near(m[3].y,high ? tokyo::underside : 0);
+                }
+                if(g.hazard==tokyo::Hazard::crowd) {
+                    for(unsigned j=1;j<tokyo::walkers;++j){
+                        const auto& body=lookup("March-"+std::to_string(i)+"-"+std::to_string(j));
+                        near(std::abs(body.local[3].x),std::abs(m[3].x)+j*tokyo::crowdSpan);
+                    }
+                }
+                const auto source=path.express(frame);
+                near(engine.local[3].z,source.z);
+                near(engine.local[3].y,tokyo::deck);
+                near(engine.local[3].x,tokyo::railX);
+                near(engine.local[3].z-tail.local[3].z,tokyo::cars*tokyo::pitch);
+                if(g.hazard==tokyo::Hazard::awning && offset==0) near(source.z,0);
+            }
+        }
+    }
     std::cout<<"Fixed scene, "<<scene.nodes.size()<<" nodes. All crossings align.\n";
 }
