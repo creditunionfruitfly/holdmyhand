@@ -1,4 +1,4 @@
-import { budget, run, view, strings, stage, pauseKey, review } from "./settings.mjs";
+import { budget, run, view, strings, stage, pauseKey, review, game } from "./settings.mjs";
 
 const $ = selector => document.querySelector(selector);
 const canvas = $("#view");
@@ -10,6 +10,7 @@ const seed = Number(query.get("seed") ?? run.seed);
 function stop(message, error) {
   status.state = error ? "failed" : "unsupported";
   status.message = message;
+  document.querySelector("#quay")?.remove();
   if (error) console.error(message);
   $("nav").hidden = $("#actions").hidden = true;
   $("main").hidden = false;
@@ -52,9 +53,10 @@ async function boot() {
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);
-  const lookdev = query.has("scene") ? query.get("scene") === "lookdev" : review.enabled;
-  const paris = query.get("stage") === "paris";
-  const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack", "hands.pack", "sway.pack"]
+  const play = query.has("scene") ? query.get("scene") === "play" : game.enabled;
+  const lookdev = play || (query.has("scene") ? query.get("scene") === "lookdev" : review.enabled);
+  const paris = play || query.get("stage") === "paris";
+  const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack", "hands.pack", ...(play ? [] : ["sway.pack"])]
     .map(name => "assets/character/" + name);
   if (lookdev) {
     $("p").textContent = paris ? "Loading the riverside and performance…" : "Loading the performance…";
@@ -77,7 +79,7 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
-  if (runtime._startRun(canvas.width, canvas.height, seed, +lookdev, +paris) < 0)
+  if (runtime._startRun(canvas.width, canvas.height, seed, play ? 2 : +lookdev, +paris) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
     tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,
@@ -117,6 +119,10 @@ async function boot() {
     status.groom = runtime.send ? "worker" : "serial";
     for (const path of files) runtime.FS.unlink("/" + path);
     status.stage = paris ? "paris" : "studio";
+    if (play) {
+      const { compete } = await import("./play.mjs");
+      return compete({ status, canvas, query, size, runtime, stop, seed });
+    }
     const { inspect } = await import("./review.mjs");
     return inspect({ status, canvas, query, size, runtime, stop });
   }

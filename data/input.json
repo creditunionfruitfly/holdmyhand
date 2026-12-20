@@ -1,4 +1,21 @@
 {
   "pause": "Escape",
-  "_source": "D1-0 web pause control. Windows uses Escape to close the stand-in player."
+  "keys": {
+    "left": ["KeyA", "ArrowLeft"],
+    "right": ["KeyD", "ArrowRight"],
+    "jump": ["Space", "KeyW", "ArrowUp"],
+    "slide": ["KeyS", "KeyC", "ArrowDown"],
+    "pause": ["Escape"],
+    "photo": ["KeyP"],
+    "swap": ["KeyM"],
+    "restart": ["KeyR"],
+    "start": ["Enter"],
+    "_source": "README Controls. Arrows mirror WASD on the keyboard. Preserve the M hand switch from the performance study. Enter accepts and R restarts at the quay."
+  },
+  "pad": {
+    "left": 14, "right": 15, "jump": 0, "slide": 1,
+    "pause": 9, "photo": 8, "swap": 3, "restart": 2, "start": 0,
+    "_source": "README Controls. Standard Gamepad mapping, with the two spare face buttons for swapping and restarting. https://www.w3.org/TR/gamepad/#remapping"
+  },
+  "_source": "The original foundation pause binding stays available in the capsule."
 }
