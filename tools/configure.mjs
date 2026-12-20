@@ -464,10 +464,64 @@ function tokyoConfig() {
   }
   header.push("}};");
   constants("double",{start,end,last,finishFrame:station(last),...sizes});
+  const {kit,rail,fish,motion,look}=read("tokyo");
+  const {pose,walkers,...swing}=motion;
+  const {cars,pitch,deck,ratio,lead}=rail;
+  const {length,girth,wide,rings,head,split,fins,bells,mark,answer,glide}=fish;
+  const {shoulderWidth,stature}=tether.standIn;
+  constants("unsigned",{cars,rings,fins,bells,walkers});
+  constants("double",{pitch,deck,ratio,lead,length,girth,wide,head,split,mark,answer,...swing,
+    street:read("gi").quay.settsWidth,railX:kit.viaduct,curb:kit.curb,joint:kit.joint,walk:kit.walk,
+    top:kit.awning,arm:shoulderWidth/2,hip:stature/2,scenery:kit.reach});
+  constants("float",{rainWind:look.rainWind});
+  if (glide.length!==pose.length || glide.at(-1)<last || glide[0]<=end ||
+      crossings.find(c=>c[0]==="awning")[1]!==lead || mark!==crossings.at(-2)[1] ||
+      answer!==crossings.at(-1)[1]) throw Error("Invalid Rain Bell cue");
+  header.push("struct Pose { double at, x, y, ahead, yaw, pitch, roll; };",
+    "inline constexpr Pose poses[]{");
+  for (const [i,key] of pose.entries()) {
+    if(!(glide[i]>(glide[i-1]??0) && key.length===6 && key.every(Number.isFinite)))
+      throw Error("Invalid Rain Bell pose");
+    header.push("    {"+[glide[i],...key].join(", ")+"},");
+  }
+  header.push("};");
   header.push("}");
   writeFileSync(out+"/tokyo-config.hpp",header.join("\n")+"\n");
 }
 tokyoConfig();
+
+// A guarded region of zero river visibility holds a 3 by 3 array of
+// coefficient strips. Keep the virtual eyes in the street's material.
+{
+  const {field,mirror,look,mean,join:[enter,leave],finish}=read("tokyo");
+  const {counts:[nx,ny,nz],spare:[left,top],bias,start,steps,capture,skyTop,skyBase,sun,direct}=field;
+  const {zero,stride,columns,tiles,cols,rows,slope,taps,depth}=mirror;
+  if (zero>enter || zero+stride*(tiles-1)<finish || tiles%columns || cols!==rows*2 ||
+      start[2]>enter || start[2]+(nz-1)*steps[2]<finish || bias!==read("gi").quay.coefficientBias)
+    throw Error("Incomplete city field");
+  const size={nx,ny,nz,left,top,columns,tiles,cols,rows,taps};
+  const scales={bias,zero,stride,slope,depth};
+  const vectors={start,steps,capture,skyTop,skyBase,sun,direct};
+  header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::neon {"];
+  constants("unsigned",size);
+  constants("float",scales);
+  constants("glm::vec3",vectors);
+  header.push("inline constexpr flood::Return paint[]{");
+  for(const [key,value] of Object.entries(mean)) if(key!=="_source"){
+    if(!/^[A-Za-z]+$/.test(key) || value.length!==3 || !value.every(n=>n>=0 && n<=1))
+      throw Error("Invalid Tokyo surface mean");
+    header.push('    {"'+key+'-colour", {'+value.map(v=>v.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/neon-config.hpp",header.join("\n")+"\n");
+  const {_source,...air}=look;
+  const defs={...size,...vectors,...scales,...air,pigment:mean.Rain,enter,leave};
+  const shader=Object.entries(defs).map(([key,value])=>{
+    const type=Array.isArray(value)?"float"+value.length:key in size?"uint":"float";
+    return "static const "+type+" city_"+key+" = "+type+"("+[value].flat().join(", ")+");";
+  });
+  writeFileSync(out+"/neon.slang",shader.join("\n")+"\n");
+}
 
 
 // The third projected shadow tile also has a constant-depth region
