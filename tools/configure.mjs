@@ -78,10 +78,11 @@ for (const { joint, a, b, r } of hair.colliders) {
 }
 header.push("};", "}");
 writeFileSync(`${out}/groom.hpp`, header.join("\n") + "\n");
-const { paths, bounces, sh_order, partition } = read("gi");
+const { paths, bounces, sh_order, partition, sampler, ray } = read("gi");
 header = ["#pragma once", "namespace hmh::gi::transport {"];
 constants("unsigned", { paths, bounces, order: sh_order, buckets: partition.buckets });
-constants("float", { cost: partition.cost });
+constants("float", { cost: partition.cost, ...ray });
+constants("double", sampler);
 header.push("}");
 writeFileSync(`${out}/transport-config.hpp`, header.join("\n") + "\n");
 const { programs, finish } = read("portrait");

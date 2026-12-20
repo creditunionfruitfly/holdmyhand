@@ -2,6 +2,22 @@
   "sh_order": 2,
   "paths": 96,
   "bounces": 3,
+  "ray": {
+    "offset": 0.0001,
+    "_source": "Reuse the measured 0.1 mm contact tolerance in performance.json for both shadow and bounce origins. The P3 contact bake and enclosed uniform-light test use the same displacement in metres."
+  },
+  "sampler": {
+    "plastic": 1.324717957244746,
+    "red": 0.2126,
+    "green": 0.7152,
+    "blue": 0.0722,
+    "_source": {
+      "plastic": "R2 recurrence in docs/research.md, Traced probe grids. Real root of g³ = g + 1.",
+      "red": "Linear sRGB relative luminance coefficient from ITU-R BT.709, used for emitter sampling.",
+      "green": "Linear sRGB relative luminance coefficient from ITU-R BT.709.",
+      "blue": "Linear sRGB relative luminance coefficient from ITU-R BT.709."
+    }
+  },
   "partition": {
     "buckets": 12,
     "cost": 0.5,
