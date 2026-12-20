@@ -10,8 +10,9 @@ inline hmh::run::Input clean(const hmh::run::Race& race, bool vault = true, bool
 inline hmh::run::Input precision(const hmh::run::Race& race) {
     auto input = clean(race);
     // Brush the waterside barrel after standing up.
-    if (race.now.course >= 605 && race.now.course < 609)
-        input.steer = race.mirrored ? -1 : 1;
+    constexpr auto pulse = hmh::run::rules::brush;
+    if (race.now.course >= pulse.start && race.now.course < pulse.end)
+        input.steer = race.mirrored ? -pulse.axis : pulse.axis;
     return input;
 }
 } // namespace journey

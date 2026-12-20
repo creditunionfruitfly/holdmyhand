@@ -15,6 +15,12 @@
       "score": 2100,
       "_source": "P2 precision review inputs, tests/sim/journey.hpp at b18de41. Half-open steering ranges and one press per action in course frames. This replay earns 2100 points and three hearts with either grip."
     },
+    "brush": [605,609,1],
+    "precision": {
+      "ticks": 911,
+      "score": 2300,
+      "_source": "Controller trace at 282d7b0 in tests/smoke/paris.mjs. Steering towards the eighth crossing earns two precision units and accelerates the final two clearances."
+    },
     "bufferSteps": 1,
     "plantFade": 10,
     "neutral": 406,
@@ -23,6 +29,7 @@
     "looks": [[131, 166, 209], [266, 298, 345], [609, 658, 688], [770, 806, 848]],
     "_source": {
       "hearts": "README The game, Chaos Meter. Every new Paris attempt starts with three hearts.",
+      "brush": "P2 precision replay at tests/sim/journey.hpp. Four course frames of steering towards the waterside barrel after the slide. This earns a near miss and an exhilarated look-back.",
       "bufferSteps": "Paris review timing. Hold a pressed jump or slide through the next stance opportunity, one step at performance.course.cadence.",
       "plantFade": "Crossfade over one planted interval. The right foot is in contact from 38 through 47 inclusive in performance.json.",
       "neutral": "End of the first right stance after landing. The next two complete strides have no look-back, slide or lateral dodge.",
