@@ -40,3 +40,19 @@ for (const [i,[a,end]] of deck.entries()) {
 }
 assert.equal(index,holes.length);
 console.log("Checked",deck.length,"spans with",index,"collapsing joints");
+
+const {mechanism} = read("temple");
+const nodes = new Map(doc.getRoot().listNodes().map(n=>[n.getName(),n]));
+for (const [i,[type,at,x]] of temple.crossings.entries()) {
+  const y = {blade:temple.swingTop,floor:0,boulder:temple.stoneRadius,darts:temple.volleyY}[type];
+  const copies = type==="darts"?mechanism.flights:1;
+  for (let j=0;j<copies;j++) {
+    const part = nodes.get("Gate-"+i+(copies===1?"":"-"+j));
+    assert(part,"Missing mechanism "+i);
+    part.getTranslation().forEach((v,k)=>near(v,[x,y,-at][k]));
+    const bottoms = part.getMesh().listPrimitives().map(p=>p.getAttribute("POSITION").getMin([])[1]);
+    if (type==="blade") near(y+Math.min(...bottoms),temple.bladeLow);
+    if (type==="boulder") assert(Math.abs(y+Math.min(...bottoms))<=mechanism.dartRadius);
+  }
+}
+console.log("Verified the anchors and clearance geometry of",temple.crossings.length,"gates");
