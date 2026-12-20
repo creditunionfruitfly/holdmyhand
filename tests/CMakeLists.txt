@@ -32,6 +32,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME control-bindings COMMAND controls-tests)
 
+add_executable(menu-tests unit/menu.cpp)
+target_link_libraries(menu-tests PRIVATE controls)
+if(EMSCRIPTEN)
+    target_link_options(menu-tests PRIVATE -sENVIRONMENT=node)
+endif()
+add_test(NAME control-menu COMMAND menu-tests)
+
 add_executable(pull-tests sim/pull.cpp)
 target_link_libraries(pull-tests PRIVATE simulation)
 if(EMSCRIPTEN)
