@@ -37,3 +37,16 @@ pnpm character:check
 ```
 
 The player asset starts with `HMHMSK01`, then a byte pair per scene vertex in Her and Runner order. Both channels are zero on other materials. A trailing SHA-256 covers the scene vertex records and masks of both actors in order. The character check validates that digest and the presence of both sides of each hand.
+
+
+## Anterior contours
+
+The **Her • body** mesh stores its original 24 control cages in the `EnamelCage` property. The visible geometry already includes the [profile](../../data/smile.json). The cutting edges of the upper lateral incisors sit above the central pair, and the canines have rounded ridges. The lower row follows the height ratio of the two central incisors. The dimensions are modelling references for this synthetic character.
+
+To revise a contour, change the profile, write a new library and inspect it before replacing the original. The script starts from the stored cages every time. It leaves the two rear halves of the arches, vertex groups and animation alone. If you edit the crown topology in Blender, update the stored arrays and profile together.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/character/crowns.py -- out/character/study.blend
+```
+
+After adopting the library, run the rebuild above and the [contact bake](../bake/README.md). The hand-mask digest covers the full mesh. The contact bake accounts for the changed opening below the lip. The rig check walks the exported triangles to confirm connectivity and measure the central-to-lateral step on both sides.

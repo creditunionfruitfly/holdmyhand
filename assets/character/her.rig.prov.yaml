@@ -1,6 +1,7 @@
 source: >-
   art/character/rig/performance.blend, full clothed character with 67 facial targets
-  and subdivision-smoothed sleeves and cuffs.
+  and subdivision-smoothed sleeves and cuffs. Enamel fitted to the authored
+  cutting edges in Blender using data/smile.json.
   Wrist and neck detail synthesized from the original cheek and hand pigments.
   Original synthetic design and movements. CC0 base mesh data as credited in NOTICES.md.
 tool: Blender 5.3.1, tools/character/dermis.mjs, Basis Universal 1.60, RaySynapse 059f0b5

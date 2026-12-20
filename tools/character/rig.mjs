@@ -5,6 +5,7 @@ import { shapes } from "./names.mjs";
 const json = file => JSON.parse(readFileSync(file, "utf8"));
 const skeleton = json("art/character/rig/skeleton.json");
 const perf = json("data/performance.json");
+const smile = json("data/smile.json");
 const { hz } = json("data/run.json");
 
 // Character-specific checks on top of RaySynapse's pack and animation validation.
@@ -130,6 +131,43 @@ export function inspect(actor, bytes, onGeometry) {
     assert.equal(shared.size, count, `missing ${label} vertices`);
   }
   if (lead) {
+    const [enamel] = byName("Enamel");
+    // Inspect the actual glTF triangles without assuming Blender vertex
+    // order or the diagonal chosen when a quad is split.
+    const neighbours = new Map(), crowns = [];
+    let face = [];
+    eachVertex(enamel, id => {
+      face.push(id);
+      if (face.length !== 3) return;
+      for (const i of face) {
+        if (!neighbours.has(i)) neighbours.set(i, new Set());
+        for (const j of face) if (i !== j) neighbours.get(i).add(j);
+      }
+      face = [];
+    });
+    while (neighbours.size) {
+      const stack = [neighbours.keys().next().value], x = [], y = [];
+      while (stack.length) {
+        const id = stack.pop(), adjacent = neighbours.get(id);
+        if (!adjacent) continue;
+        stack.push(...adjacent);
+        neighbours.delete(id);
+        x.push(bytes.readFloatLE(geometry + 64 * id));
+        y.push(bytes.readFloatLE(geometry + 64 * id + 4));
+      }
+      assert.equal(x.length, smile.sides * smile.rings, "split enamel island");
+      crowns.push({ centre: (Math.min(...x) + Math.max(...x)) / 2, edge: Math.min(...y) });
+    }
+    const n = smile.islands_per_quadrant;
+    assert.equal(crowns.length, 4 * n);
+    for (const sign of [-1, 1]) {
+      const row = crowns.filter(c => c.centre * sign > 0);
+      assert.equal(row.length, 2 * n);
+      row.sort((a, b) => b.edge - a.edge);
+      const [central, lateral] = row.slice(0, n).sort((a, b) => (a.centre - b.centre) * sign);
+      // At 1–2 metres the two binary32 roundings cost at most one ULP.
+      assert(Math.abs(lateral.edge - central.edge - smile.lateral_step_m) <= 2 ** -23, "incisal step");
+    }
     const [neck, head] = byName("portrait");
     assert.equal(formats[surfaces[head.material].slots[0]], 4);
     seam("neck", neck, head, perf.neck_vertices);
