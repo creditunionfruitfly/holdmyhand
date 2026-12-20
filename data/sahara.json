@@ -111,7 +111,7 @@
       "profiles": "Salt Road terrain drawing, one row per ridge. Side, crest placement from the track, distance of its high point, peak height, crosswind bend and longitudinal wavelength in metres. Stagger overlapping crests over the four shots of the dossier.",
       "slip": "Maximum loose-face inclination in degrees from NPS, Sand Dune Geology, cited in docs/references/sahara.md. Validate every dry face including the changes of tessellation.",
       "face": "Original cross section in rise per metre. Make the lee almost twice as steep and leave headroom for the longitudinal bend under the dossier cap.",
-      "swell": "Crest falloff in the Salt Road drawing. A little under one third of the summit height from peak to saddle.",
+      "swell": "Crest falloff in the Salt Road drawing. A little under one third of the summit height from peak to saddle. At one bay beyond the toe, replace the short wash with two longer waves using the bay and chunk lengths. The short wash caused repeated highlights at the measured key angle. Fade out the shoreline perturbation over one swell fraction of its radius. Smooth the dry crest along the lane over a bay on each side with a half bay standard deviation.",
       "summit": "Give the summit a narrower shadow stripe, retaining the same 0.72 channel fraction as the Flood Clock dark stone.",
       "shoulder": "One and a half dozen 12.5 mm clock paving joints for the turnover of the sand at the shoulder.",
       "water": "Set the spring surface below the route by half the Flood Clock rail profile width of 0.32 m so the far bank is visible from the running eye.",
@@ -180,7 +180,7 @@
       "arch": "Natural arch silhouette, last station view. At 324 m the outer height is 9.3 m above the spring line, inner height 6.8 m, spring at 4.3 m and half depth 2.9 m. The foot clears the running strip.",
       "strata": "Three strata across the thickness of the final arch, matching the three bold stacks in the pillar profile.",
       "rim": "The Salt Road drawing varies the fracture envelope by one eighth of the local footprint.",
-      "debris": "Nine sandstone fragments per chunk, one between consecutive marks of the one-metre grid.",
+      "debris": "Nine sandstone fragments per chunk, one between consecutive marks of the one-metre grid. Weather each into a four-level cap with three chips at the base. Vary their radius from half the fracture rim to the variation limit in units of the parent.",
       "variation": "Weathered finish. Vary the hue and the cap height within one fifth of the largest footprint."
     }
   },
@@ -212,7 +212,7 @@
       [18, 262, 6.5, 140]
     ],
     "shaft": [6, 0.19, 0.75, 30],
-    "leaves": [19, 12, 3.3, 0.46],
+    "leaves": [19, 16, 3.3, 0.46],
     "lift": [-0.42, 1.16],
     "ring": 0.085,
     "reed": [16, 0.64, 0.047, 0.26],
@@ -220,8 +220,8 @@
     "clump": 4,
     "_source": {
       "crowns": "Palm planting plan in the Salt Road spring study. For each tree, metres across, station in metres, crown height and turn of the leaning trunk in degrees. Cluster the exposed roots in the salt shelf and on the far bank. Keep trunks outside the level course.",
-      "shaft": "Six-metre model on the one-metre rail grid. Foot radius is two kerbs less a centimetre, lean half a Paris piano width with thirty courses of leaf scars.",
-      "leaves": "Three unfurling crowns per grove. Nineteen curved leaves, twelve opposed pairs of leaflets, 3.3 m length and 0.46 m envelope each side in the 6 m model. Art study matching the 5.2 m course width.",
+      "shaft": "Six-metre model on the one-metre rail grid. Foot radius is two kerbs less a centimetre, lean half a Paris piano width with thirty courses of leaf scars. Alternate crests and troughs at each of the twelve sides, two interleaved rows per course. Deepest grooves use a quarter of a leaflet strip.",
+      "leaves": "Three unfurling crowns per grove. Nineteen curved leaves, sixteen opposed pairs of leaflets, 3.3 m length and 0.46 m envelope each side in the 6 m model. Art study matching the 5.2 m course width. Break the regular spacing by one shoulder fraction on the rib and vary the taper over the summit tint interval.",
       "lift": "Lowest and highest free end elevations in lengths of a leaf. Older fronds drape below horizontal, the youngest tips point upward.",
       "ring": "Strip width in metres on the leaflet drawing, less than one kerb so that neighbouring leaves separate toward their tips.",
       "reed": "Original shoreline brush drawing, sixteen blades in a tuft. Maximum height, blade width and radial spread in metres. Grass reaches the rolling hazard axis.",

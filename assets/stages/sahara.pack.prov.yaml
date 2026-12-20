@@ -3,7 +3,8 @@ source: >-
   Modelled and textured with the original Blender scripts in tools/stages/sahara,
   the shared atelier and encoder in tools/stages/clock, and the route, planting
   and surface studies in data/sahara.json and data/hazards.json. All material
-  sets generated from periodic seeded fields. No linked images or scans.
+  sets generated from periodic seeded fields. Updated the windward surfaces,
+  palm ribbing and talus with the same seed. No linked images or scans.
 tool: Blender 5.3.1, NumPy 2.5.5, SciPy 1.18.1, Basis Universal 1.60 and RaySynapse 059f0b5
 date: "2026-12-20"
 license: original
