@@ -1,16 +1,18 @@
 #pragma once
 #include "run/race.hpp"
+#include "core/course.hpp"
 
 namespace hmh::ui {
 struct Board {
     unsigned passed{}, cue{}, prop{};
     double countdown{}, timing{}, line{}, safeLow{}, safeHigh{}, approach{};
-    bool visible{}, ready{}, positioned{};
+    bool visible{}, ready{}, positioned{}, inTemple{};
     run::Result award{};
     double age{};
     explicit Board(const run::Race& race) {
         using namespace run;
         const auto& s = race.now;
+        inTemple=race.journey && distanceAt(s.course)>=(hmh::temple::start+hmh::temple::end)/2;
         passed = s.next;
         if (passed) {
             const auto& mark = s.mark(passed-1);

@@ -47,7 +47,8 @@ string key(const Menu& menu,input::Command action) {
 }
 }
 
-void PanelArt::foyer(const Menu& m,const run::State& s) {
+void PanelArt::foyer(const Menu& m,const run::Race& race) {
+    const auto& s=race.now;
     using enum input::Command;
     const bool home = m.panel==Panel::home;
     const bool buttons = m.panel==Panel::bindings;
@@ -56,10 +57,10 @@ void PanelArt::foyer(const Menu& m,const run::State& s) {
     const float x = style::left+indent, rightEdge = style::left+w-indent;
     box(style::left,top,w,height-2*top,dark);
     box(style::left,top,w,meter,gold);
-    text(string(copy::place)+"    /    "+copy::route,x,top+line,small,gold);
+    text(string(copy::place)+"    /    "+(race.journey ? copy::destination : copy::route),x,top+line,small,gold);
     const auto titleText = !home ? (buttons ? copy::controls : copy::settings) :
         m.screen==Screen::ready ? copy::brand : m.screen==Screen::paused ? copy::paused :
-        m.screen==Screen::won ? copy::win : copy::lose;
+        m.screen==Screen::won ? (race.journey ? copy::arrived : copy::win) : copy::lose;
     text(titleText,x,top+2*line,title,paper);
     float y = top+3*line;
     const auto selected = [&](bool yes) {
@@ -82,6 +83,7 @@ void PanelArt::foyer(const Menu& m,const run::State& s) {
             case Row::run:
                 if (m.screen==Screen::paused) label=copy::resume;
                 else if (m.screen!=Screen::ready) label=copy::again;
+                else if (race.journey) label=copy::through;
                 value=key(m,start);
                 break;
             case Row::grip: value=string(copy::hands[p.right])+"    "+key(m,swap); break;
@@ -145,19 +147,19 @@ void PanelArt::action(const run::Race& race) {
     const auto b=Board(race);
     const float end=width-left;
     const float y=top+line/2;
-    const auto segment=bullet+meter;
-    const auto count=unsigned(s.marks.size());
-    const float route=segment*count;
+    const auto count=race.count();
+    const float route=(bullet+meter)*run::Race::boundary;
+    const float segment=route/count;
     box(left,top,route,line+line/2,dark);
     text(string(copy::lives)+"    "+to_string(s.hearts),left+indent,y,normal,danger);
     text(string(copy::chaos)+"   x"+to_string(s.multiplier()),left+route-indent,y,normal,gold,1);
     box(left,top+line+meter,route,meter,quiet);
     box(left,top+line+meter,route*float(s.meter()),meter,gold);
     box((width-route)/2-indent,top,route+2*indent,line+line/2,dark);
-    text(string(copy::place)+"     "+to_string(s.next)+" / "+to_string(count),width/2,y,normal,paper,.5f);
+    text(string(b.inTemple ? copy::destination : copy::place)+"     "+to_string(s.next)+" / "+to_string(count),width/2,y,normal,paper,.5f);
     for (unsigned i=0;i<count;++i)
-        box((width-route+meter)/2+i*segment,top+line+meter,bullet,meter,
-            s.marks[i].result==run::Result::hit ? danger : i<s.next ? gold : quiet);
+        box((width-route+meter)/2+i*segment,top+line+meter,segment-meter,meter,
+            s.mark(i).result==run::Result::hit ? danger : i<s.next ? gold : quiet);
     box(end-route,top,route,line+line/2,dark);
     text(copy::score,end-route+indent,y,small,gold);
     text(to_string(s.score),end-indent,y,large,paper,1);
@@ -191,7 +193,7 @@ const engine::gpu::Hud& PanelArt::draw(const Menu& menu,const run::Race& race,un
     factor=std::min(float(w)/config::width,float(h)/config::height);
     width=w/factor;
     height=h/factor;
-    if (menu.active()) action(race); else foyer(menu,race.now);
+    if (menu.active()) action(race); else foyer(menu,race);
     return hud;
 }
 } // namespace hmh::ui

@@ -12,6 +12,7 @@ export function display({cell,em,columns,palette,layout},strings) {
   }
   out.push("}","namespace hmh::ui::copy {");
   const labels = {
+    destination:strings.journey.route,through:strings.journey.begin,arrived:strings.journey.win,
     ...scalar(q),near:undefined,closeCalls:q.near,...scalar(q.desktop),desktop:undefined,
     keyboard:b.keys,controller:b.pad,action:b.action,brand:p.brand,edition:p.edition,controls:b.controls,settings:c.title,
     home:[q.begin,q.again,q.grip,c.reduce,p.sound,c.title,b.controls,q.desktop.exit],

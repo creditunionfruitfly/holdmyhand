@@ -11,8 +11,8 @@
   "renderer": {
     "_source": "P2 owner request for a lighter renderer targeting 60 Hz, using the measured opening stride on WebGPU.",
     "title": "Renderer",
-    "hint": "Change renderer and reload Paris",
-    "loading": "Measuring the Paris run for your display…",
+    "hint": "Change renderer and reload the route",
+    "loading": "Measuring the run for your display…",
     "names": {
       "_source": "README Presets and the owner request for a lighter renderer. Each mode selects the matching entry in presets.json.",
       "auto": "Automatic · 60 Hz target",
@@ -60,6 +60,17 @@
     "stick": "The left stick also steers. Press a button on a standard controller to connect.",
     "_source": "Original player instructions for the actions in input.json."
   },
+  "journey": {
+    "route": "Cursed Temple",
+    "begin": "Run Journey",
+    "win": "Journey cleared",
+    "intro": "Follow Her from the Seine into the Flood Clock. Stay together through all twenty obstacles.",
+    "short": "Paris only",
+    "long": "Both stages",
+    "loading": "Loading Paris and the Cursed Temple…",
+    "back": "Return to Paris",
+    "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
+  },
   "quay": {
     "desktop": {
       "lives": "Hearts",
@@ -94,12 +105,12 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",
     "awards": ["","","Close call","Hit"],
-    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run and quay enums."
+    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay and temple enums."
   },
   "player": {
     "brand": "Hold My Hand",
