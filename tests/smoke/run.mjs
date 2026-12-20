@@ -10,7 +10,9 @@ import { serve } from "../../tools/serve.mjs";
 
 const { values } = parseArgs({ options: { live: { type: "boolean" }, build: { type: "string", default: "web" },
   stage: { type: "string" }, scene: { type: "string", default: "run" } } });
-assert(["run", "lookdev"].includes(values.scene), "unknown scene");
+assert(["run", "lookdev", "play"].includes(values.scene), "unknown scene");
+const play = values.scene === "play";
+assert(!play || !values.live, "The live site must first enable Paris.");
 const review = values.scene === "lookdev";
 const paris = values.stage === "paris";
 assert(values.stage === undefined || (review && paris), "Use --stage paris with --scene lookdev");
@@ -24,17 +26,21 @@ const save = (name, record) => writeFileSync(join(dir, name + ".json"), JSON.str
 
 function windows(hand) {
   assert.equal(process.platform, "win32", "Windows smoke requires a Windows machine with a Direct3D 12 GPU.");
-  const options = hand ? ["--scene", "lookdev", "--hand", hand] : [];
+  const options = hand ? ["--scene", values.scene, "--hand", hand] : [];
   if (paris) options.push("--stage", "paris");
   const result = spawnSync(resolve("out/windows/holdmyhand.exe"), ["--smoke", "--seed", String(run.seed), ...options],
     { encoding: "utf8", timeout });
   if (result.error) throw result.error;
   console.log(result.stdout);
-  save(hand ? "windows-" + (paris ? "paris-" : "") + hand : "windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
+  save(hand ? "windows-" + (play ? "play-" : paris ? "paris-" : "") + hand : "windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
   assert.equal(result.status, 0, result.stderr || "Windows autoplay stopped early");
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /D3D12 adapter=.+ tracing=false/);
-  if (hand) assert(result.stdout.includes(`Performance complete hand=${hand} frames=${data("performance").frames}`));
+  if (play) {
+    const {ticks,score}=run.paris.smoke;
+    const n=data("hazards").placements.length;
+    assert(result.stdout.includes(`Paris complete ticks=${ticks} passed=${n} hearts=${run.paris.hearts} score=${score} hand=${hand}`));
+  } else if (hand) assert(result.stdout.includes(`Performance complete hand=${hand} frames=${data("performance").frames}`));
   else assert(result.stdout.includes(`Autoplay complete ticks=${ticks} metres=${run.speed_mps * run.autoplay_seconds}`));
 }
 
@@ -247,8 +253,9 @@ async function web() {
   } finally { await browser.close(); }
 }
 if (values.build === "windows" && !values.live) {
-  if (review) for (const hand of ["left", "right"]) windows(hand);
+  if (review || play) for (const hand of ["left", "right"]) windows(hand);
   else windows();
 }
+else if (values.build === "web" && play) await import("./response.mjs");
 else if (values.build === "web") await web();
 else throw new Error("Expected --build web, --build windows, or --live");

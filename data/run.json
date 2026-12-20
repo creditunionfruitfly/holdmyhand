@@ -7,6 +7,14 @@
   "autoplay_seconds": 30,
   "paris": {
     "hearts": 3,
+    "smoke": {
+      "steer": [[94,127,-1],[217,268,1],[329,352,-1]],
+      "jump": 327,
+      "slide": 466,
+      "ticks": 913,
+      "score": 2100,
+      "_source": "P2 precision review inputs, tests/sim/journey.hpp at b18de41. Half-open steering ranges and one press per action in course frames. This replay earns 2100 points and three hearts with either grip."
+    },
     "bufferSteps": 1,
     "plantFade": 10,
     "neutral": 406,

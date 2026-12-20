@@ -1,5 +1,7 @@
 #include "render/pipeline.hpp"
 #include "lookdev.hpp"
+#include "keys.hpp"
+#include "density.hpp"
 #include "sound.hpp"
 #include <windows.h>
 #include <algorithm>
@@ -32,6 +34,9 @@ int main(int argc, char** argv) try {
     };
     std::vector<Row> rows;
 #endif
+    bool live = run::rules::enabled;
+    std::optional<bool> hand;
+    auto mode = density::modes[1];
     bool inspect = studio::enabled, paused = false, cut = true;
     ReviewOptions options;
     unsigned start = 0;
@@ -58,9 +63,16 @@ int main(int argc, char** argv) try {
             }
         } else if (i + 1 < argc) {
             const std::string_view value(argv[++i]);
-            if (option == "--scene" && value == "lookdev") inspect = true;
+            if (option == "--scene" && value == "play") live = true;
+            else if (option == "--scene" && value == "lookdev") { inspect = true; live = false; }
+            else if (option == "--quality") {
+                constexpr std::string_view modes[]{"performance","balanced","high","cinematic"};
+                const auto it = std::ranges::find(modes,value);
+                if (it==std::end(modes)) return 2;
+                mode = density::modes[it-std::begin(modes)];
+            }
             else if (option == "--stage" && value == "paris") options.paris = true;
-            else if (option == "--hand" && (value == "left" || value == "right")) options.right = value == "right";
+            else if (option == "--hand" && (value == "left" || value == "right")) hand = options.right = value == "right";
             else if (option == "--view") {
                 auto it = std::ranges::find(views, value);
                 if (it == views.end()) return 2;
@@ -72,6 +84,7 @@ int main(int argc, char** argv) try {
             } else return 2;
         } else return 2;
     }
+    if (live && (paused || timing)) return 2;
     if (paused && (!inspect || smoke)) return 2;
     if (timing && !(smoke && inspect && options.paris)) return 2;
     double frame = start;
@@ -93,10 +106,14 @@ int main(int argc, char** argv) try {
     if (!window.handle) throw std::runtime_error("Unable to create the player window");
     ShowWindow(window.handle, SW_SHOW);
     const auto shaders = std::filesystem::absolute(argv[0]).parent_path() / "shaders";
+    ui::PanelArt panel;
     Player player({.width = cfg::width, .height = cfg::height, .shaderDirectory = shaders,
-                   .window = window.handle, .preferLowPower = false}, seed, inspect, options.paris, timing);
+                   .window = window.handle, .preferLowPower = false}, seed, inspect || live, options.paris || live, timing,
+                   live,live ? mode.stride : hair::cfg::guideStride,
+                   live ? mode.samples : studio::stillSamples, live ? &panel : nullptr);
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
+    if (live) return desktop::paris(window.handle,player,panel,seed,hand,smoke);
     using Clock = std::chrono::steady_clock;
     auto previous = Clock::now();
     [[maybe_unused]] const auto epoch = previous;
