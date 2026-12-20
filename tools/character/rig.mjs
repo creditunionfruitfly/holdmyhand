@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { shapes } from "./names.mjs";
+
+const json = file => JSON.parse(readFileSync(file, "utf8"));
+const skeleton = json("art/character/rig/skeleton.json");
+const perf = json("data/performance.json");
+const { hz } = json("data/run.json");
+
+// Character-specific checks on top of RaySynapse's pack and animation validation.
+// Field sizes follow engine/animation/pack.mjs and engine/assets/pack.mjs.
+export function inspect(actor, bytes) {
+  let cursor = 0;
+  function take(n) {
+    const p = cursor;
+    cursor += n;
+    assert(cursor <= bytes.length, "truncated rig");
+    return p;
+  }
+  const u = () => bytes.readUInt32LE(take(4));
+  const f = () => bytes.readFloatLE(take(4));
+  const word = (n = u()) => bytes.toString("utf8", take(n), cursor);
+  const many = (n, read) => Array.from({ length: n }, () => read());
+  const lead = actor === "her";
+  assert.equal(word(8), "SKIN0001", "missing rig, check git lfs pull");
+  const [nodes, bindings, vertices, morphs, clips] = many(5, u);
+  const model = skeleton[actor];
+  assert.equal(bindings, model.length);
+  assert.equal(morphs, lead ? shapes.length : 0);
+  assert.equal(clips, perf.clips.length);
+  const bones = many(nodes, () => ({ name: word(), parent: bytes.readInt32LE(take(44)) }));
+  const bound = many(bindings, () => bones[bytes.readUInt32LE(take(68))]);
+  for (const [name, parent] of model) {
+    const bone = bound.find(b => b.name === name);
+    assert(bone, `unbound ${name}`);
+    if (parent) assert.equal(bones[bone.parent]?.name, parent, `reparented ${name}`);
+  }
+  const weights = take(64 * vertices);
+  const moved = new Set();
+  for (const name of shapes.slice(0, morphs)) {
+    assert.equal(word(), name);
+    assert.equal(f(), 0);
+    const count = u();
+    let deforms = false;
+    for (let i = 0; i < count; ++i) {
+      const vertex = u();
+      moved.add(vertex);
+      const p = take(36);
+      if (!deforms) deforms = [0, 4, 8].some(d => bytes.readFloatLE(p + d) !== 0);
+    }
+    assert(deforms, `empty shape ${name}`);
+  }
+  const names = many(clips, () => {
+    const name = word();
+    assert.equal(f(), Math.fround((perf.frames - 1) / hz));
+    const tracks = u();
+    assert.equal(tracks, bindings + 1 + morphs);
+    const keys = new Set();
+    for (let i = 0; i < tracks; ++i) {
+      const [kind, target, mode, samples] = many(4, u);
+      assert.equal(mode, 1, "expected linear interpolation");
+      assert.equal(samples, perf.frames, "incomplete take");
+      keys.add(`${kind}/${target}`);
+      for (let k = 0; k < samples; ++k) assert.equal(f(), Math.fround(k / hz), "misaligned take");
+      take(16 * samples);
+    }
+    for (const joint of bound) assert(keys.has("1/" + bones.indexOf(joint)), `unkeyed ${joint.name}`);
+    assert(keys.has("0/" + bones.findIndex(b => b.name === "Root")), "missing root motion");
+    for (let i = 0; i < morphs; ++i) assert(keys.has("3/" + i), `unkeyed ${shapes[i]}`);
+    return name;
+  });
+  assert.deepEqual(names.sort(), perf.clips);
+
+  assert.equal(word(8), "SCENE001");
+  const [objects, batches, materials, maps, count, indices] = many(6, u);
+  assert.equal(objects, 1);
+  assert.equal(count, vertices);
+  word();
+  take(68);
+  const draws = many(batches, () => {
+    const [, material, first, size] = many(4, u);
+    take(24);
+    return { material, first, size };
+  });
+  const surfaces = many(materials, () => {
+    const name = word();
+    take(44);
+    const slots = many(3, () => bytes.readInt32LE(take(4)));
+    take(8);
+    return { name, slots };
+  });
+  const geometry = take(64 * vertices);
+  const elements = take(4 * indices);
+  const formats = many(maps, () => {
+    word();
+    const [w, h, format, levels] = many(4, u);
+    assert.equal(w, perf.texture_side);
+    assert.equal(h, w);
+    assert.equal(levels, Math.log2(w) + 1);
+    assert([3, 4].includes(format), "expected BC7");
+    for (let i = 0; i < levels; ++i) take(16 * Math.ceil((w >> i) / 4) ** 2);
+    return format;
+  });
+  assert.equal(cursor, bytes.length, "unexpected rig payload");
+  for (const side of ["l", "r"]) {
+    const mat = surfaces.find(m => m.name === (lead ? "palm-" : "forearm-") + side);
+    assert.deepEqual(mat.slots.slice(0, 2).map(i => formats[i]), [4, 3], "missing colour or normal map");
+  }
+  if (lead) {
+    const byName = name => draws.filter(d => surfaces[d.material].name === name);
+    const [neck, head] = byName("portrait");
+    assert.equal(formats[surfaces[head.material].slots[0]], 4);
+    function eachVertex(draw, fn) {
+      for (let i = 0; i < draw.size; ++i) fn(bytes.readUInt32LE(elements + 4 * (draw.first + i)));
+    }
+    const rest = new Map(), shared = new Set();
+    const xyz = i => bytes.toString("hex", geometry + 64 * i, geometry + 64 * i + 12);
+    const diff = (base, size, i, j) => Buffer.compare(
+      bytes.subarray(base + 64 * i, base + 64 * i + size),
+      bytes.subarray(base + 64 * j, base + 64 * j + size));
+    eachVertex(neck, i => rest.set(xyz(i), i));
+    eachVertex(head, i => {
+      const key = xyz(i), j = rest.get(key);
+      if (j === undefined) return;
+      shared.add(key);
+      assert(!moved.has(i) && !moved.has(j), "morph crosses neck seam");
+      assert(!diff(geometry, 24, i, j) && !diff(weights, 64, i, j), "split neck seam");
+    });
+    assert.equal(shared.size, perf.neck_vertices, "missing neck vertices");
+    const facial = new Set();
+    for (const part of [head, ...["Upper lashes", "Tearline", "Tongue"].flatMap(byName)])
+      eachVertex(part, i => facial.add(i));
+    for (const i of moved) assert(facial.has(i), "morph on body");
+  }
+  return { actor, bindings, vertices, morphs, maps, frames: perf.frames, clips };
+}
+
+export function checkRigs() {
+  return ["her", "runner"].map(actor => inspect(actor, readFileSync(`assets/character/${actor}.rig`)));
+}

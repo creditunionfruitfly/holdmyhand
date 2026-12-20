@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { checkFolder } from "../provenance/check.mjs";
 import { checkGroom } from "../hair/check.mjs";
 import { shapes, expressions, visemes } from "./names.mjs";
+import { checkRigs } from "./rig.mjs";
 
 const read = file => JSON.parse(readFileSync(file, "utf8"));
 const length = (a, b) => Math.hypot(...a.map((v, i) => b[i] - v));
@@ -56,6 +57,7 @@ export function faceNames(names) {
 
 export function checkSources() {
   checkFolder("art/character");
+  checkFolder("assets/character");
   const model = read("art/character/rig/skeleton.json");
   const spec = readFileSync("README.md", "utf8").split("**Face rig: 67 morph targets.**")[1];
   const block = spec.match(/```text([\s\S]*?)```/)[1];
@@ -85,5 +87,6 @@ export function checkSources() {
 if (import.meta.main) {
   checkSources();
   checkGroom();
-  console.log("Both rest skeletons, fitted wrist distances, 67 face channel names and the fitted groom verified.");
+  console.table(checkRigs());
+  console.log("Skeletons, grip, groom, neck seam, expressions, clip timing, BC7 maps and provenance verified.");
 }

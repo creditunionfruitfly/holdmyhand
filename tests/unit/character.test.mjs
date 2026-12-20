@@ -3,8 +3,21 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { checkSources, faceNames, skeleton } from "../../tools/character/check.mjs";
 import { shapes } from "../../tools/character/names.mjs";
+import { inspect, checkRigs } from "../../tools/character/rig.mjs";
 
 test("the fitted rigs and channels match the character specification", checkSources);
+test("both compiled performances match the skeleton, face, textures and timeline", () => {
+  assert.equal(checkRigs().length, 2);
+});
+
+test("reject a missing texture tail and a generated name in a compiled rig", () => {
+  const bytes = readFileSync("assets/character/her.rig");
+  assert.throws(() => inspect("her", bytes.subarray(0, -1)), /truncated rig/);
+  const at = bytes.indexOf("eyeBlinkLeft");
+  assert(at >= 0);
+  bytes.write("Shape0", at);
+  assert.throws(() => inspect("her", bytes), /Shape0/);
+});
 
 test("reject a disconnected elbow and a missing fingertip", () => {
   const model = JSON.parse(readFileSync("art/character/rig/skeleton.json", "utf8"));
