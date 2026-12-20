@@ -126,6 +126,8 @@
 
 #quay .tick {display:flex;gap:9px;align-items:center;cursor:pointer;font-size:14px;font-weight:550}
 #quay .tick input {width:17px;height:17px;margin:0;cursor:pointer;accent-color:var(--brass)}
+#quay .checks {display:flex;flex-wrap:wrap;gap:0 1.5em}
+#quay #levels {border-top:1px solid #ffffff38;margin-top:1em}
 #quay .bill .tick {width:fit-content;padding:9px 0}
 #quay #adjust {padding:8px 12px}
 #quay #settings {margin:auto auto auto var(--edge);max-width:calc(100vw - var(--edge)*2);

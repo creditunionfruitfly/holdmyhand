@@ -117,6 +117,24 @@ EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion) try {
     return -1;
 }
 
+EMSCRIPTEN_KEEPALIVE void parisMix(float strength) {
+    using namespace hmh::audio;
+    const auto& mix = player->mix();
+    const auto& state = player->race().now;
+    const auto motors = haptics(state.tether.tension,state.impact,strength);
+    static_assert(sizeof(Point) == 9 * sizeof(float) && offsetof(Point,knot) == 3 * sizeof(float));
+    // Each point is a serial number, clip ID, arrival sample and one knot.
+    // Tempo changes can grow the heap before the next sound update.
+    EM_ASM({
+        const points = [];
+        for (let p = $0 >> 2, n = $1; n; --n, p += 9)
+            points.push({serial:HEAPU32[p], id:HEAPU32[p+1], at:HEAPU32[p+2],
+                         knot:HEAPF32.slice(p+3,p+9)});
+        Module['mix'] = ({points, sample:$2, tier:$3, levels:[$4,$5,$6], low:$7, high:$8});
+    }, mix.points.data(), mix.points.size(), mix.sample, mix.tier, mix.levels.music,
+       mix.levels.ambience, mix.levels.master, motors.low, motors.high);
+}
+
 EMSCRIPTEN_KEEPALIVE void parisRelease() { player->release(); }
 
 EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsigned w, unsigned h,
