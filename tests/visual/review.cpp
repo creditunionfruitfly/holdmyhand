@@ -1,6 +1,8 @@
 #include "render/review.hpp"
 #include "lookdev.hpp"
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <iostream>
 #include <fstream>
 #include <glm/packing.hpp>
@@ -236,6 +238,19 @@ bool shortGroup(Review& stage, const std::filesystem::path& folder) {
 }
 
 bool volume(const hair::Guides& groom) {
+    // Test both neighbours of every layer edge, including entry and exit.
+    constexpr float limit = std::numeric_limits<float>::max();
+    for (int j=0; j<=glm::vec4::length(); ++j) {
+        const float edge = float(j)-.5f;
+        for (float d : {std::nextafter(edge,-limit),edge,std::nextafter(edge,limit),float(j)}) {
+            const auto f=hair::Opacity::crossed(d);
+            for (int k=0; k<f.length(); ++k) {
+                const float expected = d<=float(k)-.5f ? 0.f :
+                    d>=float(k)+.5f ? 1.f : d-float(k)+.5f;
+                if (f[k]!=expected) return false;
+            }
+        }
+    }
     const auto origin = glm::vec3(groom.scalp()*glm::vec4(hair::cfg::colliders[0].b,1));
     hair::Opacity field;
     for (auto d : {glm::normalize(studio::diffuse), vec3(0,1,0), glm::normalize(studio::edge)}) {
