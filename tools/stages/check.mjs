@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { crc32 } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { inspect } from "./library.mjs";
 import { checkFolder } from "../provenance/check.mjs";
@@ -115,6 +116,12 @@ export async function checkParis() {
     assert(credits.includes("https://polyhaven.com/a/" + id));
     for (const author of authors) assert(credits.includes(author));
   }
+  const field = readFileSync("assets/stages/paris-light.pack");
+  const { atlasSize: size } = read("gi").quay;
+  assert.equal(field.toString("ascii", 0, 4), "RSE1");
+  assert.deepEqual([field.readUInt32LE(4), field.readUInt32LE(8)], [4 * size, 3 * size]);
+  assert.equal(field.length, 16 + 8 * 12 * size * size);
+  assert.equal(field.readUInt32LE(12), crc32(field.subarray(16)), "damaged light field");
   return checkPack(readFileSync("assets/stages/paris.pack"));
 }
 

@@ -150,3 +150,23 @@ for (const [id, rgb] of Object.entries(light.mean)) {
 }
 header.push("};", "}");
 writeFileSync(`${out}/daylight.hpp`, header.join("\n") + "\n");
+
+const field = read("gi").quay;
+const [nx, ny, nz] = field.counts;
+const step = chunk_m / field.divisions;
+const [u0, v0] = field.coverOrigin, [du, dv] = field.coverSize;
+const sizes = { nx, ny, nz, atlasSize: field.atlasSize, reflectionSize: field.reflectionSize };
+const metric = { stepMetres: step, coefficientBias: field.coefficientBias, minimumX: field.minimumX,
+  u0, v0, du, dv };
+header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::gi::grid {"];
+constants("unsigned", sizes);
+constants("float", metric);
+constants("glm::vec3", { start: field.start, centre: field.centre, water: field.water });
+header.push("}");
+writeFileSync(`${out}/field.hpp`, header.join("\n") + "\n");
+const sky = Object.entries({ ...sizes, ...metric, start: field.start, skyRange: read("paris").textures.skyRange,
+  phase: (light.sun.meridian - light.sun.azimuth) / 360 }).map(([key, value]) => {
+  const type = Array.isArray(value) ? "float3" : key in sizes ? "uint" : "float";
+  return `static const ${type} field_${key} = ${type}(${[value].flat().join(", ")});`;
+});
+writeFileSync(`${out}/field.slang`, sky.join("\n") + "\n");
