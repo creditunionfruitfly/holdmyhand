@@ -1,4 +1,5 @@
 #include "render/pipeline.hpp"
+#include "ui/board.hpp"
 #include "audio/clock.hpp"
 #include <emscripten/emscripten.h>
 
@@ -63,7 +64,7 @@ EMSCRIPTEN_KEEPALIVE int startRun(unsigned width, unsigned height, std::uint32_t
                                   int review, int paris) try {
     player = std::make_unique<hmh::Player>(
         engine::gpu::Config{.width = width, .height = height, .shaderDirectory = "/shaders",
-                            .canvas = "#view"}, seed, review != 0, paris != 0);
+                            .canvas = "#view"}, seed, review != 0, paris != 0, false, review == 2);
     adapter = player->adapter();
     return 0;
 } catch (const std::exception& error) {
@@ -85,6 +86,43 @@ EMSCRIPTEN_KEEPALIVE int queueTake(double frame, unsigned width, unsigned height
         throw std::invalid_argument("Invalid review selection");
     player->prepare(frame, width, height, {hmh::View(view), hmh::Light(light), right != 0},
                     cut != 0, separate ? send : nullptr);
+    return 0;
+} catch (const std::exception& error) {
+    failure = error.what();
+    return -1;
+}
+
+EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right) try {
+    player->restart(seed,right != 0);
+    return 0;
+} catch (const std::exception& error) {
+    failure = error.what();
+    return -1;
+}
+
+EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsigned w, unsigned h,
+                                   unsigned view, int cut, int separate) try {
+    using namespace hmh;
+    if (edge > unsigned(run::Action::slide) || view > unsigned(View::angle))
+        throw std::invalid_argument("Invalid action or camera");
+    player->play(dt,{axis,run::Action(edge)},w,h,View(view),cut,separate ? send : nullptr);
+    const auto& race = player->race();
+    const auto& s = race.now;
+    const auto b = ui::Board(race);
+    const run::Pose pose(race,race.alpha());
+    EM_ASM({
+        Module['board'] = ({tick:$0, course:$1, metres:$2, outcome:$3, hearts:$4, score:$5,
+            multiplier:$6, chaos:$7, chain:$8, best:$9, nearMisses:$10, tension:$11,
+            action:$12, reaction:$13, gap:$14, passed:$15});
+    }, s.tick,s.course,rig::course(s.course).metres,int(s.finish),s.hearts,s.score,
+       s.multiplier(),s.meter(),s.streak,s.best,s.narrow,s.tether.tension,
+       int(s.move.kind),int(pose.reaction),pose.gap,s.next);
+    EM_ASM({
+        Object.assign(Module['board'], {cue:$0, prop:$1, countdown:$2, line:$3, low:$4, high:$5,
+            approach:$6, visible:!!$7, ready:!!$8, positioned:!!$9, award:$10, age:$11,
+            mirrored:!!$12, impact:$13, timing:$14, count:$15});
+    }, b.cue,b.prop,b.countdown,b.line,b.safeLow,b.safeHigh,b.approach,int(b.visible),
+       int(b.ready),int(b.positioned),int(b.award),b.age,int(race.mirrored),pose.impact,b.timing,unsigned(s.marks.size()));
     return 0;
 } catch (const std::exception& error) {
     failure = error.what();

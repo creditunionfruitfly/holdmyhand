@@ -1,0 +1,51 @@
+#pragma once
+#include "run/race.hpp"
+
+namespace hmh::ui {
+struct Board {
+    unsigned passed{}, cue{}, prop{};
+    double countdown{}, timing{}, line{}, safeLow{}, safeHigh{}, approach{};
+    bool visible{}, ready{}, positioned{};
+    run::Result award{};
+    double age{};
+    explicit Board(const run::Race& race) {
+        using namespace run;
+        const auto& s = race.now;
+        passed = s.next;
+        if (passed) {
+            const auto& mark = s.marks[passed-1];
+            award = mark.result;
+            age = s.course - mark.frame;
+        }
+        line = s.tether.his.x / config::dodgeMetres;
+        if (passed >= quay::crossings.size()) return;
+        const auto& item = quay::crossings[passed];
+        const auto task = race.cue(passed);
+        cue = unsigned(task);
+        prop = unsigned(item.prop);
+        countdown = race.eta(passed);
+        const auto warn = rules::signals[passed].frames;
+        approach = std::clamp(1 - countdown / warn,0.,1.);
+        visible = countdown <= warn;
+        if (!visible) return;
+        const bool jump = task == Cue::jump;
+        if (jump || task == Cue::slide) {
+            const auto& move = jump ? rules::leap : rules::duck;
+            const double start = move.peak-move.first + rules::assist;
+            timing = std::clamp(1 - countdown / start,0.,1.);
+            ready = countdown <= start;
+            positioned = s.move.kind == (jump ? Action::jump : Action::slide);
+        } else {
+            const double centre = race.lateral(passed);
+            const double edge = item.prop == quay::Prop::piano ? quay::caseWidth/2 : quay::barrelLength/2;
+            safeLow = -1;
+            safeHigh = 1;
+            if (centre < 0) safeLow = (centre + edge + rules::radius)/config::dodgeMetres;
+            if (centre > 0) safeHigh = (centre - edge - rules::radius)/config::dodgeMetres;
+            const auto lead = s.tether.her.x / config::dodgeMetres;
+            positioned = line >= safeLow && line <= safeHigh && lead >= safeLow && lead <= safeHigh;
+            ready = !positioned;
+        }
+    }
+};
+} // namespace hmh::ui

@@ -1,0 +1,88 @@
+#quay {
+  --cream:#fff6e6;--brass:#ffd384;--ink:#17191d;--edge:clamp(20px,4vw,80px);
+  position:fixed;inset:0;color:var(--cream);font:600 16px/1.35 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;user-select:none;touch-action:manipulation
+}
+#quay :is(#foyer,#race) {position:absolute;inset:0}
+#quay button {display:inline-flex;align-items:center;justify-content:center;gap:16px;background:#14181dbd;
+  border:1px solid #ffe2b336;font-size:14px;padding:12px 16px;border-radius:9px}
+#quay button:hover {background:#423932}
+#quay :focus-visible {outline:3px solid var(--brass);outline-offset:4px}
+#quay :is(.mast,.ticket,small) {display:flex;align-items:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:750}
+#quay kbd {display:inline-flex;align-items:center;justify-content:center;font:650 12px/1 system-ui;
+    height:22px;min-width:22px;border:1px solid #faf3;border-radius:5px;padding:0 5px;background:#ffffff0f}
+#quay #foyer {display:flex;flex-direction:column;justify-content:space-between;overflow:auto;
+    background:linear-gradient(90deg,#0d1015ed 0%,#13151bba 19%,#18191e00 48%),linear-gradient(0deg,#0f111667,transparent 28%);
+    padding:clamp(24px,5.4vh,80px) var(--edge)}
+#quay .mast {gap:14px;font-size:13px;letter-spacing:.28em}
+#quay .mast svg {height:27px;width:44px;color:var(--brass)}
+#quay .bill {margin-block:30px;width:min(33vw,440px)}
+#quay .ticket {gap:12px;color:var(--brass)}
+#quay .ticket i {height:1px;width:36px;background:currentColor}
+#quay h2 {font:normal clamp(54px,min(7.3vw,13vh),142px)/.93 Georgia,"Times New Roman",serif;
+    margin:22px 0 26px;letter-spacing:-.07em;text-shadow:0 4px 18px #0004}
+#quay h2 em {color:var(--brass);letter-spacing:-.07em}
+#quay p {max-width:34ch;margin:0;color:#fff6e6de;line-height:1.55;font-weight:450;font-size:clamp(15px,1.28vw,19px)}
+#quay .choices,#quay .setup,#quay #totals {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#quay .choices {margin-top:30px}
+#quay #go {font-weight:750;min-width:min(19vw,280px);justify-content:space-between;padding:16px 20px;
+    color:#201b1a;background:var(--brass);font-size:17px;letter-spacing:-.02em}
+#quay #go:hover {background:#ffe5ae}
+#quay #go kbd {border-color:#21190950;font-size:16px}
+#quay #side {background:none;box-shadow:none;border:none;padding:14px 0;font-weight:500;color:#fff6e6ce}
+#quay .shortcuts {display:flex;gap:18px;color:#fff6e6dd}
+#quay .shortcuts span {display:flex;align-items:center;gap:4px;font-size:13px}
+#quay .shortcuts kbd:last-of-type {margin-right:4px}
+#quay #totals:not(:empty) {gap:24px;margin-top:26px}
+#quay #totals b {font-size:24px}
+#quay #totals small {letter-spacing:.07em;color:var(--brass)}
+#quay #race {display:flex;align-items:start;justify-content:space-between;
+    padding:clamp(16px,3.6vh,60px) var(--edge);background:linear-gradient(#090c12c9,transparent 18%);text-shadow:0 2px 8px #0009}
+#quay #lives {display:flex;gap:5px;margin-bottom:10px}
+#quay #lives svg {width:25px;height:25px;fill:#ff856e;filter:drop-shadow(0 2px 4px #100a08a6)}
+#quay #lives .empty {fill:#f3c6b940}
+#quay .meter {height:4px;border-radius:2px;background:#fff4;overflow:hidden}
+#quay .meter i {display:block;background:var(--brass);height:100%;width:var(--chaos)}
+#quay .status {width:min(17vw,180px)}
+#quay .status small {justify-content:space-between;margin-top:6px}
+#quay #multiple {color:var(--brass);letter-spacing:.04em;font-size:15px}
+#quay .route {position:absolute;left:50%;transform:translateX(-50%);padding-top:5px}
+#quay .route small {justify-content:center;gap:12px}
+#quay .route b {letter-spacing:.1em}
+#quay #beads {display:flex;gap:4px;margin-top:11px}
+#quay #beads i {width:clamp(8px,1.6vw,27px);height:4px;background:#fff6;box-shadow:0 1px 5px #0006}
+#quay #beads .done {background:var(--brass)}
+#quay #beads .miss {background:#ff856e}
+#quay .tally {display:flex;align-items:center;gap:20px;font-size:clamp(18px,2.3vw,36px)}
+#quay #break {border-radius:50%;width:42px;height:42px;font-size:18px;padding:0}
+#quay #call {position:absolute;right:var(--edge);bottom:10%;min-width:min(230px,31vw);
+  color:var(--cream);background:#10171fe8;box-shadow:0 7px 26px #170d0530;border-radius:11px;
+  padding:16px 21px 20px;overflow:hidden;text-shadow:none}
+#quay #call small {color:var(--brass)}
+#quay #call #move {display:block;font-size:clamp(19px,2.3vw,36px);letter-spacing:-.04em}
+#quay #call .meter {position:absolute;bottom:0;left:0;right:0}
+#quay #call .meter i {width:var(--time)}
+#quay #call[data-state="now"] {background:var(--brass);color:#1c1513}
+#quay #call[data-state="now"] small {color:#61401d}
+#quay #call[data-state="now"] .meter i {background:#a14a24}
+#quay #call[data-state="safe"] #move {color:#b7edc0}
+#quay .rail {position:relative;height:6px;background:#c76550;margin-top:14px;border-radius:4px}
+#quay .rail i {position:absolute;inset:0 calc(100% - var(--high)) 0 var(--low);background:#77ba85;border-radius:4px}
+#quay .rail b {position:absolute;top:-5px;width:5px;height:16px;background:white;left:var(--line);transform:translateX(-50%);box-shadow:0 1px 4px #0009}
+#quay #award {position:absolute;right:var(--edge);top:14%;font-size:22px;text-shadow:0 2px 6px black}
+@media(max-width:760px),(max-height:560px) {
+  #quay .bill {width:min(48vw,330px);margin-block:18px}
+  #quay h2 {font-size:min(12vw,14vh);margin-block:14px}
+  #quay #foyer {background:linear-gradient(90deg,#0d1015f2,#13151bae 42%,transparent 75%)}
+  #quay .ticket {font-size:9px}
+  #quay .shortcuts {gap:10px;flex-wrap:wrap}
+  #quay .choices {margin-top:16px}
+  #quay #go {min-width:160px;padding:10px 12px}
+}
+@media(max-width:520px){
+  #quay .bill {width:90%}
+  #quay h2 {font-size:18vw}
+  #quay #foyer {background:linear-gradient(0deg,#090c12ee,#0d111580 73%,transparent)}
+  #quay .route {top:11%}
+  #quay #call {right:20px;bottom:15%;max-width:45vw}
+}
