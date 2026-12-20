@@ -9,6 +9,11 @@ namespace hmh::run {
 using rules::Cue;
 enum class Action { stride, jump, slide };
 enum class Result { ahead, clear, nearMiss, hit };
+enum class Reaction { shock, panic, exhilaration, amusement, forward };
+struct Turn {
+    Reaction kind{Reaction::forward};
+    double start{};
+};
 enum class Finish { live, lost, won };
 
 struct Input {
@@ -32,6 +37,7 @@ struct State {
     Finish finish{};
     std::array<Mark, quay::crossings.size()> marks{};
     Motion move;
+    Turn glance;
     rig::Tether tether;
     double impact{};
     double meter() const { return double(chaos) / marks.size(); }
@@ -53,6 +59,9 @@ class Race {
     Action queued{};
     void act(double delta);
     void check();
+    void react();
+    Reaction pending{Reaction::forward}, previous{Reaction::forward};
+    unsigned lastLook{};
     void resolve(Result result);
 public:
     EventBus<Approach, Passed, Pull, Level, End> events;

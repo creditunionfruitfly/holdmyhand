@@ -52,6 +52,7 @@ void Race::resolve(Result result) {
     unsigned bonus = 0;
     bool complete = false;
     if (result == Result::hit) {
+        pending = Reaction::panic;
         --s.hearts;
         s.chaos = s.chain = s.streak = 0;
         s.impact = 1;
@@ -67,6 +68,8 @@ void Race::resolve(Result result) {
             ++s.chains;
             s.chain = 0;
         }
+        if (precision) pending = Reaction::exhilaration;
+        else if (complete && pending == Reaction::forward) pending = Reaction::amusement;
         if (s.streak > 1 || precision)
             s.chaos = std::min(unsigned(s.marks.size()), s.chaos + earned);
     }
@@ -106,6 +109,36 @@ void Race::check() {
         resolve(mark.gap < closeGap ? Result::nearMiss : Result::clear);
 }
 
+void Race::react() {
+    auto& s = now;
+    auto& turn = s.glance;
+    if (turn.kind != Reaction::forward) {
+        const auto& range = turns[unsigned(turn.kind)];
+        if (s.course < turn.start + range.last - range.first + 2 * blend) return;
+        turn.kind = Reaction::forward;
+    }
+    if (s.move.kind != Action::stride || s.impact > 0) return;
+    const bool close = s.next < crossings.size() && eta(s.next) <= signals[s.next].frames;
+    const auto task = close ? cue(s.next) : Cue::pass;
+    if (task == Cue::jump || task == Cue::slide) return;
+    const bool dodge = task == Cue::left || task == Cue::right;
+    const auto& t = s.tether;
+    const bool hard = t.load.limited && t.her.x * t.hisSpeed < 0;
+    // Keep the eyes ahead during the wind-up. A hard reversal takes
+    // priority over celebrating a chain. Never restart a held turn.
+    if (dodge && lastLook != s.next+1 && t.tension >= lookPull) {
+        turn = {hard ? Reaction::panic : Reaction::shock, s.course};
+    } else if (pending == Reaction::amusement && previous == pending && s.next < crossings.size()) {
+        pending = Reaction::forward;
+        return;
+    } else if (pending != Reaction::forward && (!dodge || pending == Reaction::panic)) {
+        turn = {pending, s.course};
+    } else return;
+    previous = turn.kind;
+    lastLook = s.next + 1;
+    pending = Reaction::forward;
+}
+
 void Race::step(Input input) {
     if (now.finish != Finish::live) return;
     before = now;
@@ -131,6 +164,7 @@ void Race::step(Input input) {
     s.tether.step(std::isfinite(input.steer) ? input.steer : 0., tilt, s.impact);
     events.emit(Pull{s.tether.tension});
     check();
+    react();
     if (!s.hearts) s.finish = Finish::lost;
     else if (s.course == lastFrame) s.finish = Finish::won;
     if (s.finish != Finish::live) events.emit(End{s.finish});
