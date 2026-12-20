@@ -1,4 +1,5 @@
 #include "render/review.hpp"
+#include "lookdev.hpp"
 #include <algorithm>
 #include <iostream>
 #include <fstream>
@@ -76,7 +77,26 @@ int main(int argc, char** argv) try {
         for (const auto i : scene.indices) if (i >= scene.vertices.size()) return 3;
         if (std::ranges::any_of(scene.nodes, [](const auto& n) { return n.name == "Capsule"; })) return 4;
         const auto& mask = scene.textures.back();
-        if ((1u << (mask.levels - 1)) != mask.width) return 10;
+        if ((1u << (mask.levels - 1)) != mask.width || mask.width != studio::pixels*studio::swatches ||
+            mask.height != studio::pixels || stage.guides.parting().size() != hair::cfg::guides) return 10;
+        std::size_t expected = 0;
+        for (unsigned w=mask.width, h=mask.height; w; w/=2, h=std::max(1u,h/2)) expected += 4*w*h;
+        if (mask.bytes.size() != expected) return 19;
+        for (unsigned j=0;j<studio::swatches;++j) {
+            bool opaque=false, feathered=false;
+            for (unsigned x=0;x<studio::pixels;++x) {
+                const auto alpha = mask.bytes[4*(x+j*studio::pixels+mask.width*mask.height/2)+3];
+                opaque |= alpha >= 255 * (1 - studio::variation);
+                feathered |= alpha > 0 && alpha < 255;
+            }
+            if (!opaque || !feathered) return 20;
+        }
+        const auto& hairDraw=scene.draws.back();
+        for (unsigned i=hairDraw.firstIndex; i<hairDraw.firstIndex+hairDraw.indexCount; ++i) {
+            const auto& v=scene.vertices[scene.indices[i]];
+            if (!std::isfinite(glm::length(v.tangent)) || glm::any(glm::lessThan(v.position,hairDraw.minimum))
+                || glm::any(glm::greaterThan(v.position,hairDraw.maximum))) return 21;
+        }
         std::vector<vec3> previous;
         const auto tail = std::span(scene.vertices).subspan(scene.deform.firstVertex);
         for (const auto& v : tail) previous.push_back(v.position);

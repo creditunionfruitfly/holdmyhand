@@ -82,6 +82,14 @@ Guides::Guides(const std::filesystem::path& file, unsigned stride) {
         stride == 0 || guides % stride)
         throw std::runtime_error("Invalid groom");
     input.seekg(static_cast<std::streamoff>(offset));
+    // Retain every root at the part. The first two chords of each
+    // authored curve describe the direction as it leaves the scalp.
+    roots.resize(guides);
+    for (auto& r : roots) {
+        input.read(reinterpret_cast<char*>(r.data()), sizeof(r));
+        input.seekg(sizeof(Strand) - sizeof(r), std::ios::cur);
+    }
+    input.seekg(static_cast<std::streamoff>(offset));
     curves.resize(guides / stride);
     for (auto& s : curves) {
         input.read(reinterpret_cast<char*>(s.rest.data()), sizeof(Strand));

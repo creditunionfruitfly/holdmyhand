@@ -84,6 +84,9 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool canopy = kind==SURFACE_canopy;
     if (fibre || canopy) a.surface.w = 0;
     float4 tint = i.coveredTint;
+    // RGB8 carries tint, coverage phase and the dense/loose distinction.
+    float2 strand = tint.gb;
+    if (fibre) tint.rgb = tint.rrr;
     float visibility = 1;
     if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
         // The inside normal of a folded cuff can be fully occluded by its
@@ -96,8 +99,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Sample o;
     o.coverage = 0xffffffffu;
     if (fibre || canopy) {
-        uint count = uint(round(saturate(s.base.a)*4));
-        o.coverage = count==0 ? 0u : count==1 ? 1u : count==2 ? 9u : count==3 ? 13u : 15u;
+        float alpha = saturate(s.base.a);
+        if (fibre) alpha *= lerp(fibreBase,1,strand.y);
+        uint count = uint(round(alpha*4));
+        uint bits = count==0 ? 0u : count==1 ? 1u : count==2 ? 9u : count==3 ? 13u : 15u;
+        // Adjacent locks must not all hide the same MSAA subsamples.
+        uint roll = fibre ? uint(strand.x*4)&3u : 0u;
+        o.coverage = ((bits<<roll)|(bits>>(4u-roll)))&15u;
         if (count==0) discard;
     }
     float3 v = unit(frame.eyeTime.xyz-i.position);
@@ -170,7 +178,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 rim = colour*(diffuse + direct*saturate(dot(n,l))/PI);
         result = rim*sqrt(nv) + (glint+window*fillTint*skinGloss+direct*gloss)*nv*nv;
     } else if (fibre) {
-        result = locks(s,unit(cross(n,i.tangent.xyz)),v,l,diffuse,shadow);
+        result = locks(s,unit(cross(i.normal,i.tangent.xyz)),v,l,diffuse,shadow);
     } else {
         result = colour*diffuse*s.ao*(1-s.metal) + direct*litSurface(s,a,v,l);
         [branch] if (outside) result += streetReflection(s,v,river);
