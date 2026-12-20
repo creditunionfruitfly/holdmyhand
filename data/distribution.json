@@ -75,6 +75,10 @@
     [
       "audio/paris-rush-strings.wav",
       "07559aa06d9b4efc63b189cdeb7b01d45070adea85b3de2abb3f3848e8d29f9e"
+    ],
+    [
+      "ui/lettering.pack",
+      "92573252cc4a6db3d7bfc1752740cf5642a0448a831e6296da91b209aeda7737"
     ]
   ],
   "full": [
@@ -82,7 +86,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. The two audio manifests name all approved WAV prints.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. The two audio manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }
