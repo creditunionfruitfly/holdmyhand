@@ -1,11 +1,13 @@
 #pragma once
 #include "groom.hpp"
+#include <memory>
 #include "rig/performance.hpp"
 
 namespace hmh::hair {
 using Strand = std::array<glm::vec3, cfg::points>;
 
 // CPU reference for the scripted review. Never queried by simulation.
+class Record;
 class Guides {
     struct State {
         Strand rest, current, previous, velocity{};
@@ -20,6 +22,7 @@ class Guides {
         std::array<Shape, std::size(cfg::colliders) + 6> body;
         glm::vec3 force;
     };
+    std::shared_ptr<Record> recording;
     Pose last{};
     std::vector<State> curves;
     int tick = -1;
@@ -30,11 +33,14 @@ class Guides {
 
 public:
     explicit Guides(const std::filesystem::path& file, unsigned stride = cfg::guideStride);
+    const glm::mat4& scalp() const { return last.head; }
+    void load(const std::filesystem::path& path);
     void seek(rig::Performance& take, double frame, bool rightHand);
     std::size_t size() const { return curves.size(); }
     const Strand& rest(unsigned i) const { return curves[i].rest; }
     glm::vec3 point(unsigned i, unsigned k) const {
         const auto& s = curves[i];
+        if (recording) return s.current[k];
         return glm::mix(s.previous[k], s.current[k], blend);
     }
 };

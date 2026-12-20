@@ -46,6 +46,7 @@ Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
     : stage(track), paris(bridge), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take), guides(folder / "her.hair.bin"),
       cards(track.scene, guides, take.her.actor.node) {
+    guides.load(folder / "sway.pack");
     place(0, {}, float(width) / height);
 }
 
