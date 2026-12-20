@@ -221,7 +221,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 geometric = unit(i.normal)*(front?1:-1);
     float normalFootprint = max(length(ddx(geometric)),length(ddy(geometric)));
     float shadow = filteredSun(i.position,geometric);
-    [branch] if (outside && !vault) shadow *= mapSun(p,geometric,l);
+    [branch] if (outside && !vault && !river) shadow *= mapSun(p,geometric,l);
     float3 direct = shadow*frame.radiance.rgb*beam;
     float cavity = sqrt(visibility);
     if (hand || kind==SURFACE_face)
@@ -261,7 +261,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 lookup = fieldIntegral(saturate(dot(v,n)),s.rough);
         float f = f0*(lookup.x-lookup.y)+lookup.y;
         result = lerp(colour*diffuse,reflection,f) +
-                 direct*specular(n,v,l,s.rough,waterIndex);
+                 riverSun(p)*direct*specular(n,v,l,s.rough,waterIndex);
     } else if (canopy) {
         float transmission = lerp(saturate(dot(n,l)),abs(dot(n,l)),leafTransmit);
         result = colour*(diffuse + transmission*direct/PI);

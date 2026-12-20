@@ -1,5 +1,5 @@
 #include "render/gi/day.hpp"
-#include "render/gi/grids.hpp"
+#include "render/gi/shore.hpp"
 #include "world/paris.hpp"
 #include <chrono>
 #include <fstream>
@@ -43,6 +43,7 @@ int main(int argc, char** argv) try {
     kit.load(scene, argv[1]);
     std::ifstream mask(argv[2], std::ios::binary);
     std::vector<std::uint8_t> coverage(std::istreambuf_iterator<char>(mask), {});
+    const gi::SolarDisc disc(gi::Hemisphere{scene.textures.at(kit.sky)});
     const auto tracer = gi::daylight(scene, scene.textures.at(kit.sky), std::move(coverage));
     scene = {};
     const auto& mesh = tracer.surfaces();
@@ -63,6 +64,12 @@ int main(int argc, char** argv) try {
     rows(grid::stripRows, jobs, [&](unsigned y) { grid::contactRow(out, mesh, y); });
     std::cout << grid::contactColumns * (grid::contactIntervals + 1) << " pavement samples. ";
     lap("Contact field integrated");
+    rows(grid::reachSide, jobs, [&](unsigned y) { grid::reachRow(out, mesh, disc, y); });
+    std::cout << grid::reachSide * grid::reachSide << " water samples, " << disc.samples.size()
+              << " solar emitters. ";
+    lap("Solar visibility traced");
+    rows(grid::reachSide, jobs, [&](unsigned x) { grid::archColumn(out, tracer, x); });
+    lap("Bridge reflected");
     grid::finish(out);
     const auto bytes = engine::materials::encodeEnvironment(out);
     std::ofstream file(argv[3], std::ios::binary);
