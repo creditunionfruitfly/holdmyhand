@@ -4,6 +4,7 @@ import { checkFolder } from "../provenance/check.mjs";
 import { checkGroom } from "../hair/check.mjs";
 import { shapes, expressions, visemes } from "./names.mjs";
 import { checkRigs } from "./rig.mjs";
+import { graspData } from "./grasp.mjs";
 import { checkHands } from "./hands.mjs";
 
 const read = file => JSON.parse(readFileSync(file, "utf8"));
@@ -66,6 +67,7 @@ export function checkSources() {
   faceNames(channels);
   assert.deepEqual(shapes, channels);
   const grip = read("data/grip.json");
+  graspData(model, grip, read("data/handhold.json"));
   assert.deepEqual(grip.rig_order, ["her", "runner"]);
   assert.equal(grip.wrists_m.length, grip.stations);
   let previous = 0;

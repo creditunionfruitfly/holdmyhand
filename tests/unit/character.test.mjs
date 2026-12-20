@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { graspData } from "../../tools/character/grasp.mjs";
 import { readFileSync } from "node:fs";
 import { checkSources, faceNames, skeleton } from "../../tools/character/check.mjs";
 import { pigment, variation, strands } from "../../tools/character/dermis.mjs";
@@ -142,4 +143,16 @@ test("projected forearm coverage is repeatable and wraps the cylinder", () => {
   assert.equal(b(p),value);
   assert.notEqual(c(p),value);
   assert.equal(a([-length,0,radius]),1);
+});
+
+test("reject a changed opposing wrist or an incomplete finger fit", () => {
+  const read = path => JSON.parse(readFileSync(path));
+  const model = read("art/character/rig/skeleton.json");
+  const grip = read("data/grip.json");
+  const sample = read("data/handhold.json");
+  const altered = structuredClone(sample);
+  altered.samples[0][1][0] += 1;
+  assert.throws(() => graspData(model,grip,altered),/unfitted wrists/);
+  sample.samples.at(-1)[0].pop();
+  assert.throws(() => graspData(model,grip,sample),/incomplete grip/);
 });
