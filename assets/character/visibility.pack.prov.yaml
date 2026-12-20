@@ -1,0 +1,8 @@
+source: >-
+  Native visibility bake on assets/character/her.rig and runner.rig.
+  Cosine-weighted geometric visibility at the performance cues, both hands.
+tool: tools/bake/occlusion.cpp
+date: "2026-12-20"
+license: original
+author_role: rendering
+derived_from_photos: false

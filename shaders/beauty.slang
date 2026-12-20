@@ -78,7 +78,16 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     a.detail.xy = 0;
     bool fibre = kind==SURFACE_groom;
     if (fibre) a.surface.w = 0;
-    Surface s = readSurface(i.uv,i.coveredTint,i.normal,i.tangent,front,a);
+    float4 tint = i.coveredTint;
+    float visibility = 1;
+    if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
+        // The inside normal of a folded cuff can be fully occluded by its
+        // outer shell. Treat both sides as cloth in open air there.
+        if (kind==SURFACE_face || kind==SURFACE_hand || kind==SURFACE_enamel || kind==SURFACE_mouth)
+            visibility = saturate(tint.r);
+        tint.rgb = 1;
+    }
+    Surface s = readSurface(i.uv,tint,i.normal,i.tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
     if (fibre) {
@@ -92,6 +101,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 colour = s.base.rgb;
     float shadow = filteredSun(i.position,n);
     float3 direct = shadow*frame.radiance.rgb;
+    float cavity = sqrt(visibility);
+    if (kind==SURFACE_hand || kind==SURFACE_face)
+        cavity = lerp(cavity,1,skinReturn);
+    s.ao *= cavity;
+    direct *= sqrt(cavity);
     float3 fill = unit(fillVector);
     float spread = cone(fillDiameter,fillVector);
     float keySpread = cone(keyDiameter,keyVector);
@@ -127,8 +141,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result = colour*diffuse*s.ao*(1-s.metal) + direct*litSurface(s,a,v,l);
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
-        if (kind==SURFACE_mouth) result = colour*(skyIntensity*pow5(facing)+skyIntensity*skyIntensity);
-        if (kind==SURFACE_enamel) result = colour*(skyIntensity+facing*facing*skyIntensity+
+        if (kind==SURFACE_mouth) result = colour*cavity*(skyIntensity*pow5(facing)+skyIntensity*skyIntensity);
+        if (kind==SURFACE_enamel) result = colour*cavity*(skyIntensity+facing*facing*skyIntensity+
                                                     dot(diffuse,float3(1./3))*skinGloss);
         if (kind==SURFACE_lash) result = colour*(1+side);
     }

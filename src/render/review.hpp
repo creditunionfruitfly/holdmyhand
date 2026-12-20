@@ -1,5 +1,6 @@
 #pragma once
 #include "hair/cards.hpp"
+#include "visibility.hpp"
 #include "world/track.hpp"
 #include <engine/render/camera.hpp>
 
@@ -15,6 +16,7 @@ struct Review {
     Track& stage;
     bool paris;
     rig::Performance take;
+    Visibility visibility;
     hair::Guides guides;
     hair::Cards cards;
     glm::vec3 grip{};

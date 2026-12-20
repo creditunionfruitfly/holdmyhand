@@ -1,10 +1,55 @@
 #include "render/review.hpp"
 #include <algorithm>
 #include <iostream>
+#include <fstream>
 
 using namespace hmh;
 using namespace hmh::config;
 using glm::vec3;
+
+namespace {
+bool contacts(Review& stage) {
+    auto& scene = stage.stage.scene;
+    const auto palm = [&](std::string_view name) {
+        double total = 0;
+        unsigned count = 0;
+        for (const auto& draw : scene.draws) {
+            if (scene.materials[draw.material].name != name) continue;
+            for (auto j = draw.firstIndex; j < draw.firstIndex + draw.indexCount; ++j) {
+                const auto& v = scene.vertices[scene.indices[j]];
+                const auto code = unsigned(v.color.w);
+                if (code % 0x010101u != 0) return -1.;
+                total += code / double(0xffffff);
+                ++count;
+            }
+        }
+        return count ? total / count : -1.;
+    };
+    for (bool right : {false, true}) {
+        stage.place(0, {.right = right}, float(width) / height);
+        const double clasp = palm(right ? "palm-l" : "palm-r");
+        const double free = palm(right ? "palm-r" : "palm-l");
+        std::cout << "contact=" << clasp << " free=" << free << '\n';
+        if (!(0 < clasp && clasp < free && free < 1)) return false;
+    }
+    const std::filesystem::path damaged("invalid-visibility.test");
+    const auto vertices = stage.take.her.actor.rig.vertices.size() + stage.take.runner.actor.rig.vertices.size();
+    const auto expected = Visibility::code.size() + vertices * 2 * Visibility::frames.size();
+    for (auto n : {Visibility::code.size(), expected}) {
+        std::ofstream(damaged, std::ios::binary).seekp(n - 1).put(0);
+        bool rejected = false;
+        try {
+            Visibility sample(damaged, stage.take);
+        } catch (const std::runtime_error&) {
+            rejected = true;
+        }
+        std::filesystem::remove(damaged);
+        if (!rejected) return false;
+    }
+    stage.place(0, {}, float(width) / height);
+    return true;
+}
+} // namespace
 
 int main(int argc, char** argv) try {
     if (argc < 2) return 1;
@@ -12,6 +57,7 @@ int main(int argc, char** argv) try {
     for (bool paris : {false, true}) {
         Track track(false);
         Review stage(track, argv[1], paris);
+        if (!paris && !contacts(stage)) return 13;
         const auto& scene = track.scene;
         for (const auto& v : scene.vertices)
             if (!std::isfinite(glm::length(v.normal))) return 2;
