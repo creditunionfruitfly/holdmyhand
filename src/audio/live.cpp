@@ -1,10 +1,64 @@
 #include "live.hpp"
 #include "world/paris.hpp"
+#include "world/streaming.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace hmh::audio {
 using namespace config;
+
+// Source positions are functions of the same rigid transforms as the
+// moving set. Schedule on the course clock and play on the output clock.
+namespace {
+void gates(std::vector<Cue>& schedule) {
+    using enum temple::Trap;
+    constexpr double linkTime=config::link/takeSpeed;
+    const auto cue=[&](Sound id,double seconds,double db,double range,unsigned number,unsigned lane=0) {
+        if (!(seconds>=0 && seconds*rate<journeyLength))
+            throw std::logic_error("Cue outside Journey");
+        schedule.push_back({id,Anchor::obstacle,unsigned(std::lround(seconds*rate)),gain(db),float(range),
+                            run::Race::boundary+number,lane});
+    };
+    const double middle=(temple::start+temple::end)/2;
+    const double entry=temple::finishFrame/hz+(middle-temple::last)/takeSpeed;
+    cue(Sound::aperture,entry-spot::open,level::lock,temple::bay,unsigned(temple::gates.size()));
+    for (unsigned i=0;i<temple::gates.size();++i) {
+        const auto& gate=temple::gates[i];
+        const double at=gate.frame/hz;
+        switch (gate.trap) {
+        case boulder:
+            cue(Sound::boulder,at-spot::roll,level::rock,config::link*spot::propLinks,i);
+            break;
+        case blade:
+            cue(Sound::pendulum,at+linkTime-spot::swoop,level::edge,config::link*spot::beamLinks,i);
+            break;
+        case floor:
+            cue(Sound::fracture,at-temple::dropLead/cadence-spot::split,level::tiles,config::link*spot::propLinks,i);
+            break;
+        case darts:
+            for (unsigned k=0;k<temple::flights;++k) {
+                const double start=at+(double(k)-temple::flights/2)*linkTime/2;
+                cue(Sound::dart,start,level::bolt,config::link,i,k);
+            }
+            break;
+        }
+    }
+    std::stable_sort(schedule.begin(),schedule.end(),[](const Cue& a,const Cue& b){return a.sample<b.sample;});
+}
+
+vec3 moving(const run::Race& race,const Cue& cue,double frame,double metres) {
+    if (cue.sound==Sound::aperture) {
+        // The copper chime belongs to the lip of the advancing arch.
+        return {0,float(config::eyeHeight),-float((temple::start+temple::end)/2)};
+    }
+    auto i=cue.crossing-run::Race::boundary;
+    const auto m=world::Passage::mechanism(race,i,cue.flight,frame);
+    const float hang=cue.sound==Sound::pendulum ? float(temple::bladeLow-temple::swingTop) : 0.f;
+    vec3 position=m*glm::vec4(0,hang,0,1);
+    position.z-=float(metres);
+    return position;
+}
+} // namespace
 
 Live::Live() {
     for (const auto& cue : spotTake())
@@ -69,6 +123,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
 
 void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
     const run::Pose pose(race, 1);
+    if (!race.now.tick && race.journey) gates(scheduled);
     sample = race.now.tick * stride;
     static_assert(journeyLength>=unsigned(temple::finishFrame+1)*stride);
     const bool crossed=race.journey && rig::course(pose.course).metres>=temple::start;
@@ -89,6 +144,7 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
         case hands: return world(hold.centre);
         case skid: return {ear.x, 0, ear.z - float(spot::skidForward)};
         case obstacle: {
+            if (cue.crossing>=run::Race::boundary) return moving(race,cue,pose.course,metres);
             const auto event = quay::crossings[cue.crossing];
             vec3 p = quay::pose(event, pose.course, 0)[3];
             p.x = float(race.lateral(cue.crossing));

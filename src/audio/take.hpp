@@ -16,6 +16,7 @@ struct Cue {
     float level;
     float range;
     unsigned crossing;
+    unsigned flight{};
 
     const Clip& clip() const { return clips[unsigned(sound)]; }
 };
