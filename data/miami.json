@@ -202,5 +202,15 @@
     "fern": [0.055, 0.24, 0.05],
     "smoke": [0.21, 0.32, 0.42],
     "_source": "Original linear RGB colour chart for Riptide Radio. Balance dark blue glass and shadows against pastel walls. Keep the hottest red, lemon and magenta for the canopies, rescue props and boat liveries."
+  },
+  "mean": {
+    "Pavers": [0.6699138, 0.5989422, 0.4594071],
+    "Lime": [0.8527281, 0.8089966, 0.7258042],
+    "Sand": [0.7478126, 0.5942991, 0.3448331],
+    "Timber": [0.6816173, 0.5795799, 0.4350707],
+    "Ripples": [0.0036971, 0.2610532, 0.3691199],
+    "Leaf": [0.201449, 0.3399302, 0.0352567],
+    "Weave": [0.8349334, 0.8065755, 0.7384508],
+    "_source": "Measured by tools/stages/miami/surfaces.py from the exported 8-bit textures in linear light with ambient occlusion and one minus metalness applied."
   }
 }

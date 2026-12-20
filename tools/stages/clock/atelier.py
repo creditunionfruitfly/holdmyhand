@@ -1,6 +1,7 @@
 """Build reusable mesh primitives in Blender. X right, Y down-course, Z up."""
 import json
 from pathlib import Path
+from contextlib import contextmanager
 from math import pi, tau, cos, sin
 import random
 import bpy
@@ -32,6 +33,7 @@ def init(key='temple'):
     title, prefix, folder = {
         'temple': ('The Flood Clock', 'Clock ', 'clock'),
         'sahara': ('The Salt Road', 'Salt ', 'sahara'),
+        'miami': ('Riptide Radio', 'Tide ', 'miami'),
         'tokyo': ('Electric Rain', 'Rain ', 'tokyo')
     }[key]
     asset = key
@@ -140,6 +142,39 @@ class Form:
         if stop-start<tau:
             faces.extend([(0,1,2,3), tuple(range(steps*4+3,steps*4-1,-1))])
         self.poly(verts,faces,mat,tint)
+
+    @contextmanager
+    def at(self,where,yaw=0,pitch=0,roll=0):
+        save=self.transform
+        self.transform=(save@Matrix.Translation(where)@Matrix.Rotation(yaw,4,'Z')
+                        @Matrix.Rotation(pitch,4,'X')@Matrix.Rotation(roll,4,'Y'))
+        try:
+            yield
+        finally:
+            self.transform=save
+
+    def quad(self,material,centre,w,h,t=1):
+        x,y,z=centre
+        self.poly([(x+a*w/2,y,z+b*h/2) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]],
+                  [[0,1,2,3]],material,t)
+
+    def oval(self,material,centre,size,t=1,n=None,m=None):
+        n=n or solid['shaftSides']
+        m=m or n//2
+        x,y,z=centre
+        a,b,c=size
+        rings=[]
+        # Two short cap fans avoid the duplicated vertices of a UV sphere.
+        for j in range(1,m):
+            lat=(j/m-.5)*pi
+            rings.append([(x+a*cos(lat)*cos(i*tau/n),y+b*cos(lat)*sin(i*tau/n),z+c*sin(lat)) for i in range(n)])
+        self.loft(rings,material,t,cap=False,smooth=True)
+        for sign,base in [(-1,rings[0][::-1]),(1,rings[-1])]:
+            self.poly([*base,(x,y,z+sign*c)],[(i,(i+1)%n,n) for i in range(n)],material,t,True)
+
+    def pipe(self,mat,points,r,t=1,n=None):
+        for a,b in zip(points,points[1:]):
+            self.bar(mat,a,b,r,t,sides=n)
 
     def make(self, name):
         if not self.verts:
