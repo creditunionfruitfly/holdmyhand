@@ -84,11 +84,27 @@ void Player::resize(unsigned w, unsigned h) {
 }
 
 glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut) {
-    if (!review) throw std::logic_error("Review scene is inactive");
+    prepare(frame, w, h, options, cut, nullptr);
+    return present();
+}
+
+void Player::prepare(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut,
+                     hair::Dispatch send) {
+    if (!review || pending) throw std::logic_error("Unexpected review request");
     review->timings.begin();
     cut |= w != width || h != height;
     resize(w, h);
-    if (frame != lastSample || cut) reviewCamera = review->place(frame, options, float(w) / h);
+    const bool sample = frame != lastSample || cut;
+    if (sample) reviewCamera = review->place(frame, options, float(w) / h, send);
+    pending = Sample{frame, options, cut, sample && send};
+}
+
+glm::vec2 Player::present() {
+    if (!pending) throw std::logic_error("Missing review request");
+    const auto [frame, options, cut, deferred] = *pending;
+    pending.reset();
+    if (deferred) review->finish();
+    const unsigned w = width, h = height;
     // A paused sample reuses the mesh. Publish zero motion once after a seek
     // or the first repeated frame, then leave the upload revision alone.
     if (cut || (frame == lastSample && moving)) review->stationary();

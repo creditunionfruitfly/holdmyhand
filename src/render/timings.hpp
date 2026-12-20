@@ -19,7 +19,7 @@ struct FrameTimes {
     }
     void lap(Mark mark) {
         const auto t = Clock::now();
-        ms[mark] = std::chrono::duration<double,std::milli>(t-previous).count();
+        ms[mark] += std::chrono::duration<double,std::milli>(t-previous).count();
         previous = t;
     }
 #else

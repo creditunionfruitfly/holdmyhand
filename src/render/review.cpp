@@ -57,6 +57,18 @@ Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
     place(0, {}, float(width) / height);
 }
 
+void Review::finish() {
+    auto& scene = stage.scene;
+    // Account for any remaining wait and transfer, once, before submission.
+    timings.lap(FrameTimes::locks);
+    contact.beam(scene, cards.opacity());
+    timings.lap(FrameTimes::contact);
+    weave.update(scene);
+    contours.update(scene);
+    scene.updateWorld();
+    timings.lap(FrameTimes::contours);
+}
+
 void Review::stationary() {
     auto& scene = stage.scene;
     for (auto& v : std::span(scene.vertices).subspan(scene.deform.firstVertex))
@@ -64,7 +76,7 @@ void Review::stationary() {
     ++scene.deform.revision;
 }
 
-r::Perspective Review::place(double frame, const ReviewOptions& options, float aspect) {
+r::Perspective Review::place(double frame, const ReviewOptions& options, float aspect, hair::Dispatch send) {
     auto& scene = stage.scene;
     guides.seek(take, frame, options.right);
     timings.lap(FrameTimes::guides);
@@ -77,11 +89,6 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     const auto world = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
     const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
     timings.lap(FrameTimes::stage);
-    take.publish(scene, world, true);
-    timings.lap(FrameTimes::skin);
-    if (paris) ground.update(scene, world);
-    timings.lap(FrameTimes::ground);
-    visibility.apply(scene, frame, options.right);
     const float sign = options.right ? -1.f : 1.f;
     const auto centre = take.grip();
     grip = transform(centre);
@@ -113,17 +120,27 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     }
     const auto key = paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
+    // Joint transforms and the camera are known before either mesh is built.
+    const auto source = glm::normalize(glm::transpose(glm::mat3(world)) * key);
+    if (send) {
+        cards.dispatch(send, scene, guides, eye, source);
+        timings.lap(FrameTimes::locks);
+    }
+    take.publish(scene, world, true);
+    timings.lap(FrameTimes::skin);
+    if (paris) ground.update(scene, world);
+    timings.lap(FrameTimes::ground);
+    visibility.apply(scene, frame, options.right);
     details.update(scene, take.her, eye, pupil.at(frame));
     lids.update(scene, take.her);
     timings.lap(FrameTimes::detail);
-    cards.update(scene, guides, eye, glm::normalize(glm::transpose(glm::mat3(world)) * key));
-    timings.lap(FrameTimes::locks);
-    contact.update(scene, guides, cards.opacity());
+    if (!send) {
+        cards.update(scene, guides, eye, source);
+        timings.lap(FrameTimes::locks);
+    }
+    contact.cover(scene, guides);
     timings.lap(FrameTimes::contact);
-    weave.update(scene);
-    contours.update(scene);
-    scene.updateWorld();
-    timings.lap(FrameTimes::contours);
+    if (!send) finish();
     float fovy = view == View::eyes ? glm::radians(fov) :
         2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));
     if (clasp || view == View::face)

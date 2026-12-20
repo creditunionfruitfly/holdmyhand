@@ -46,13 +46,21 @@ class Opacity {
         return glm::clamp((glm::vec4(depth) - glm::vec4(0, 1, 2, 3)) + .5f, 0.f, 1.f);
     }
 
-    void build(const Guides& groom, vec3 scalp, vec3 sun) {
+    // Only the integrated shadow is needed by the receiving surfaces.
+    // Segment handles and the four-way scatter stay with the card builder.
+    std::span<const std::byte> shadow() const { return std::as_bytes(std::span(grid)); }
+    std::span<std::byte> receive(vec3 scalp, vec3 sun) {
         centre = scalp;
         const auto ref = std::abs(sun.x) > std::abs(sun.y) ? vec3(0, 1, 0) : vec3(1, 0, 0);
         const auto x = glm::normalize(glm::cross(sun, ref));
         const auto y = glm::cross(sun, x);
         worldToLight = glm::transpose(glm::mat3(x, y, sun)) / cell;
-        grid.assign(side * side, Column{-float(side), {}});
+        grid.resize(side * side);
+        return std::as_writable_bytes(std::span(grid));
+    }
+    void build(const Guides& groom, vec3 scalp, vec3 sun) {
+        receive(scalp, sun);
+        std::ranges::fill(grid, Column{-float(side), {}});
         segments.resize(groom.size() * cfg::points);
         for (unsigned i = 0; i < groom.size(); ++i)
             for (unsigned j = 0; j < cfg::points; ++j) {

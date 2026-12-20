@@ -2,6 +2,7 @@
 #include "review.hpp"
 #include <engine/device/pipeline.hpp>
 #include <memory>
+#include <optional>
 
 namespace hmh {
 class Player {
@@ -11,6 +12,12 @@ class Player {
     engine::gpu::Pipeline pipeline;
     engine::render::Perspective reviewCamera{};
     double lastSample = -1;
+    struct Sample {
+        double frame;
+        ReviewOptions options;
+        bool cut, deferred;
+    };
+    std::optional<Sample> pending;
     bool moving = false;
     unsigned width, height;
     void resize(unsigned w, unsigned h);
@@ -18,6 +25,8 @@ class Player {
 public:
     Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false,
            bool measure = false);
+    void prepare(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut, hair::Dispatch);
+    glm::vec2 present();
     glm::vec2 inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut);
     void frame(double seconds, unsigned w, unsigned h);
 #ifdef HMH_GPU_TIMING

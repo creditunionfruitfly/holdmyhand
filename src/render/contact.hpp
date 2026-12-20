@@ -14,6 +14,7 @@ class ContactLight {
 
   public:
     ContactLight(const engine::render::Scene&, const rig::Performer&);
-    void update(engine::render::Scene&, const hair::Guides&, const hair::Opacity&);
+    void cover(engine::render::Scene&, const hair::Guides&);
+    void beam(engine::render::Scene&, const hair::Opacity&);
 };
 } // namespace hmh

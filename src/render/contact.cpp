@@ -64,7 +64,7 @@ float ContactLight::sample(vec3 p) const {
     return result;
 }
 
-void ContactLight::update(Scene& scene, const hair::Guides& guides, const hair::Opacity& light) {
+void ContactLight::cover(Scene& scene, const hair::Guides& guides) {
     using namespace hair;
     const auto place = [&](vec3 p) { return vec3(guides.scalp() * glm::vec4(p, 1)); };
     const auto& head = cfg::colliders[0];
@@ -89,9 +89,19 @@ void ContactLight::update(Scene& scene, const hair::Guides& guides, const hair::
         const float body = std::min(visible(p, n, centre, head.radius), visible(p, n, chin, jawRadius));
         const float cover = sample(p + n * (pitch * .5f)) + sample(p + n * (pitch * 1.5f));
         const float reach = body / (1 + cover * .5f);
-        const float beam = light.sunlight(p);
-        const auto byte = [](float x) { return unsigned(std::clamp(x, 0.f, 1.f) * 255 + .5f); };
-        v.color.w = float((unsigned(v.color.w) & 255u) | (byte(reach) << 8) | (byte(beam) << 16));
+        const unsigned ambient = unsigned(std::clamp(reach, 0.f, 1.f) * 255 + .5f);
+        v.color.w = float((unsigned(v.color.w) & 255u) | (ambient << 8));
+    }
+}
+
+// Direct light waits for the four-layer shadow. The view-independent
+// hemisphere above can be integrated as soon as the skin is available.
+void ContactLight::beam(Scene& scene, const hair::Opacity& light) {
+    for (auto id : receivers) {
+        auto& v = scene.vertices[id];
+        const float beam = light.sunlight(v.position);
+        const unsigned direct = unsigned(std::clamp(beam, 0.f, 1.f) * 255 + .5f);
+        v.color.w = float(unsigned(v.color.w) | (direct << 16));
     }
 }
 } // namespace hmh
