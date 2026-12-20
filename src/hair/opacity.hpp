@@ -9,7 +9,7 @@ namespace hmh::hair {
 // Four optical depth layers starting at the sunward surface. Integrate
 // projected fibre area, independent of the shape of the camera-facing strip.
 class Opacity {
-    static constexpr unsigned layers = 4;
+    static constexpr unsigned layers = glm::vec4::length();
     static constexpr float cell = studio::span;
     using vec3 = glm::vec3;
     struct Column {
@@ -40,6 +40,12 @@ class Opacity {
     }
 
   public:
+    // Fraction of each unit optical interval intersected by the ray.
+    // The centres are indexed in order from the illuminated surface.
+    static glm::vec4 crossed(float depth) {
+        return glm::clamp((glm::vec4(depth) - glm::vec4(0, 1, 2, 3)) + .5f, 0.f, 1.f);
+    }
+
     void build(const Guides& groom, vec3 scalp, vec3 sun) {
         centre = scalp;
         const auto ref = std::abs(sun.x) > std::abs(sun.y) ? vec3(0, 1, 0) : vec3(1, 0, 0);
@@ -91,20 +97,22 @@ class Opacity {
         neighbours(s, [&](unsigned id, float w) {
             const auto& c = grid[id];
             const auto depth = c.front - s.z;
+            // Scale all four layers together. Keep the ordered sums, since
+            // rounding at a half step changes the packed visibility byte.
+            const glm::vec4 a = glm::vec4(c.area[0], c.area[1], c.area[2], c.area[3]) * w;
             if constexpr (scatter) {
-                for (const auto area : c.area)
-                    total += w * area;
+                total += a.x;
+                total += a.y;
+                total += a.z;
+                total += a.w;
             }
-            // Each interval has unit width. A ray crosses complete layers
-            // followed by at most one fractional layer. A face looking up
-            // from outside the hair often needs no layers at all.
             if (depth <= -.5f)
                 return;
-            unsigned j = 0;
-            for (; j < layers && depth >= float(j) + .5f; ++j)
-                front += w * c.area[j];
-            if (j < layers)
-                front += (w * c.area[j]) * (depth - float(j) + .5f);
+            const glm::vec4 cut = a * crossed(depth);
+            front += cut.x;
+            front += cut.y;
+            front += cut.z;
+            front += cut.w;
         });
         if constexpr (!scatter)
             return {1 / (1 + front), 0};
