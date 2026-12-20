@@ -26,7 +26,7 @@ class Live {
     std::vector<Cue> scheduled, history;
     std::vector<Active> active;
     vec3 listener{};
-    unsigned index{}, serial{}, foot{}, step{}, cuff{}, lastPull{};
+    unsigned index{}, serial{}, foot{}, step{}, cuff{}, lastPull{}, air{};
     run::Action airborne{};
     double face{};
     bool tight{},started{};

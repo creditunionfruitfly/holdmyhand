@@ -33,7 +33,9 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
         const bool dry=desert && rig::course(s.course).metres>=sahara::start;
         check(mix.sample == s.tick*stride && mix.tier==s.tier()+(dry ? paceCount*2 : lock ? paceCount : 0));
         check(mix.sample<lengthFor(through,desert));
-        if (lock) check(mix.levels.master>0);
+        if (desert && s.finish==run::Finish::won) {
+            check(mix.levels.master==0 && mix.levels.music==0);
+        } else if (lock) check(mix.levels.master>0);
         tiersSeen |= 1u << (mix.tier%paceCount);
         const auto motors = haptics(s.tether.tension,s.impact,1);
         check(motors.low == float(s.tether.tension) && motors.high == float(s.impact));
@@ -49,6 +51,7 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                 if (point.sound <= Sound::heel5) ++footfalls;
                 if (point.sound>=Sound::grain0 && point.sound<=Sound::grain5) ++her;
                 if (point.sound>=Sound::track0 && point.sound<=Sound::track5) ++him;
+                if (point.sound==Sound::arch) check(s.next==race.count() && s.hearts);
                 if (point.sound==Sound::caught) check(s.stuck && !race.before.stuck);
                 if (point.sound==Sound::loose) check(s.course>race.before.course &&
                                                      race.before.stuck==sahara::release);
@@ -62,6 +65,7 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                 seen.second|=k.relative.x>0;
                 movement|=k.ratio>1;
             }
+            if(point.sound==Sound::arch) check(std::abs(k.ratio-1)<std::numeric_limits<float>::epsilon());
             if (point.sound == Sound::tumble) {
                 approaching |= k.ratio>1;
                 receding |= k.ratio<1;
@@ -101,6 +105,7 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                 return std::ranges::count(sahara::gates,kind,&sahara::Gate::hazard);
             };
             check(her && him==her && approaching && receding);
+            check(count[Sound::arch]==1 && count[Sound::crossair] && count[Sound::catchair] && count[Sound::downair]);
             check(count[Sound::tumble]==gates(sahara::Hazard::tumble));
             check(count[Sound::canvas]==gates(sahara::Hazard::squall));
             check(count[Sound::furrow]==count[Sound::canvas]);

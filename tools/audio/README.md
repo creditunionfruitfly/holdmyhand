@@ -69,6 +69,8 @@ The [Salt Road sheet](../../audio/sfx/sahara.json) continues the stereo print th
 - **Silt** is a stream of small bubbles escaping the cut. **Caught** needs an actual missed jump. **Loose** marks the first step that moves again.
 - **Grain** and **track** are the two shoes on sand, six takes each. **Furrow** follows a slide. Preserve the uneven spacing of the steps against the drums.
 
+The short turns between the alignment markers have three new breaths. Their jaw onsets follow the existing pose timing. Once the last stone clears, the band drops away and a plucked D answers the opening toll. Its third climbs from the quarter tone to the major third. The chime stays in front of the listener at a constant distance to keep it in tune. The last release follows the finish line at any speed.
+
 All the sounds come from a separate synthetic session with the same cue boundaries and metering as the earlier banks.
 
 ## Paris movement and ambience
