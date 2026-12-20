@@ -13,23 +13,26 @@ void verify(bool ok, int line) {
     if (!ok) throw std::runtime_error("Invalid running mix at line " + std::to_string(line));
 }
 
-void trace(rig::Performance& take, bool right, bool idle, bool through=false) {
+void trace(rig::Performance& take, bool right, bool idle, bool through=false,bool desert=false,bool miss=false) {
     auto seed = config::seed;
     while (run::Race(seed).mirrored != right) ++seed;
-    run::Race race(seed,through);
+    run::Race race(seed,through,desert);
     Live mix;
     std::map<unsigned,float> cursors;
     std::map<Sound,unsigned> count;
     unsigned tiersSeen{}, footfalls{};
     bool impact{}, ducked{}, load{}, away{}, approach{};
     std::map<unsigned,std::pair<bool,bool>> bolts;
-    bool movement=false;
+    bool movement=false,skipped=false,approaching=false,receding=false;
+    unsigned her{},him{};
     for (;;) {
         const auto hold = rig::follow(take, run::Pose(race,1), right);
         mix.advance(race,take,hold);
         const auto& s = race.now;
         const bool lock=through && rig::course(s.course).metres>=temple::start;
-        check(mix.sample == s.tick*stride && mix.tier==s.tier()+(lock ? paceCount : 0));
+        const bool dry=desert && rig::course(s.course).metres>=sahara::start;
+        check(mix.sample == s.tick*stride && mix.tier==s.tier()+(dry ? paceCount*2 : lock ? paceCount : 0));
+        check(mix.sample<lengthFor(through,desert));
         if (lock) check(mix.levels.master>0);
         tiersSeen |= 1u << (mix.tier%paceCount);
         const auto motors = haptics(s.tether.tension,s.impact,1);
@@ -44,6 +47,11 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false) {
                 check(!k.cursor && point.arrival >= mix.sample);
                 ++count[point.sound];
                 if (point.sound <= Sound::heel5) ++footfalls;
+                if (point.sound>=Sound::grain0 && point.sound<=Sound::grain5) ++her;
+                if (point.sound>=Sound::track0 && point.sound<=Sound::track5) ++him;
+                if (point.sound==Sound::caught) check(s.stuck && !race.before.stuck);
+                if (point.sound==Sound::loose) check(s.course>race.before.course &&
+                                                     race.before.stuck==sahara::release);
             } else if (point.arrival < mix.sample) check(k.cursor > where->second);
             where->second = k.cursor;
             check(k.ratio > 0 && std::isfinite(k.ratio) && k.amplitude > 0);
@@ -54,13 +62,22 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false) {
                 seen.second|=k.relative.x>0;
                 movement|=k.ratio>1;
             }
+            if (point.sound == Sound::tumble) {
+                approaching |= k.ratio>1;
+                receding |= k.ratio<1;
+            }
             if (point.sound == Sound::cask) {
                 away |= k.ratio < 1;
                 approach |= k.ratio > 1;
             }
         }
         if (s.finish != run::Finish::live) break;
-        race.step(idle ? run::Input{} : journey::precision(race));
+        auto in=idle ? run::Input{} : journey::precision(race);
+        if(miss && !skipped && s.next>=run::Race::dunes && in.press==run::Action::jump) {
+            in={};
+            skipped=true;
+        }
+        race.step(in);
     }
     std::cout << "right=" << right << " idle=" << idle << " contacts=" << footfalls
               << " cues=" << cursors.size() << " voice=";
@@ -73,11 +90,23 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false) {
         auto number=[](auto kind) {
             return std::ranges::count(temple::gates,kind,&temple::Gate::trap);
         };
-        check(!impact && race.now.finish==run::Finish::won);
+        check(impact==miss && race.now.finish==run::Finish::won);
         check(count[Sound::aperture]==1 && count[Sound::boulder]==number(boulder));
         check(count[Sound::fracture]==number(floor) && count[Sound::pendulum]==number(blade));
         check(count[Sound::dart]==number(darts)*temple::flights && movement);
         for (auto [id,seen]:bolts) check(seen.first && seen.second);
+        check(count[Sound::sunwheel]==unsigned(desert));
+        if(desert) {
+            const auto gates=[](sahara::Hazard kind) {
+                return std::ranges::count(sahara::gates,kind,&sahara::Gate::hazard);
+            };
+            check(her && him==her && approaching && receding);
+            check(count[Sound::tumble]==gates(sahara::Hazard::tumble));
+            check(count[Sound::canvas]==gates(sahara::Hazard::squall));
+            check(count[Sound::furrow]==count[Sound::canvas]);
+            check(count[Sound::silt]==gates(sahara::Hazard::silt));
+            check(count[Sound::caught]==unsigned(miss) && count[Sound::loose]==unsigned(miss));
+        } else check(!her && !him);
     } else if (idle) {
         check(impact && race.now.finish == run::Finish::lost);
     } else {
@@ -103,6 +132,8 @@ int main(int argc, char** argv) try {
         trace(take,right,false);
         trace(take,right,true);
         trace(take,right,false,true);
+        trace(take,right,false,true,true);
+        trace(take,right,false,true,true,true);
     }
     return 0;
 } catch (const std::exception& error) {

@@ -10,6 +10,32 @@ using namespace config;
 // Source positions are functions of the same rigid transforms as the
 // moving set. Schedule on the course clock and play on the output clock.
 namespace {
+void desertGates(std::vector<Cue>& schedule) {
+    constexpr auto middle=(sahara::start+sahara::end)/2;
+    const auto post=[&](Sound id,double seconds,double db,double range,unsigned offset) {
+        if (!(seconds>=0 && seconds*rate<roadLength)) throw std::logic_error("Cue off the Salt Road");
+        schedule.push_back({id,Anchor::obstacle,unsigned(std::lround(seconds*rate)),gain(db),float(range),
+                            run::Race::dunes+offset});
+    };
+    post(Sound::sunwheel,sahara::finishFrame/hz+(middle-sahara::last)/takeSpeed-spot::open,
+         level::sunwheel,temple::bay,unsigned(sahara::gates.size()));
+    for(unsigned i=0;i<sahara::gates.size();++i) {
+        const auto& mark=sahara::gates[i];
+        const auto time=mark.frame/hz;
+        switch(mark.hazard) {
+        case sahara::Hazard::tumble:
+            post(Sound::tumble,time-spot::roll,level::tumble,config::link*spot::propLinks,i);
+            break;
+        case sahara::Hazard::squall:
+            post(Sound::canvas,time+config::link/takeSpeed-spot::gust,level::canvas,config::link*spot::beamLinks,i);
+            break;
+        case sahara::Hazard::silt:
+            post(Sound::silt,time-spot::bubbles,level::silt,config::link*spot::propLinks,i);
+            break;
+        }
+    }
+}
+
 void gates(std::vector<Cue>& schedule) {
     using enum temple::Trap;
     constexpr double linkTime=config::link/takeSpeed;
@@ -51,6 +77,14 @@ vec3 moving(const run::Race& race,const Cue& cue,double frame,double metres) {
         // The copper chime belongs to the lip of the advancing arch.
         return {0,float(config::eyeHeight),-float((temple::start+temple::end)/2)};
     }
+    if(cue.sound==Sound::sunwheel)
+        return {0,float(config::eyeHeight),-float((sahara::start+sahara::end)/2)};
+    if(cue.crossing>=run::Race::dunes) {
+        const auto m=world::Passage::crossing(race,cue.crossing-run::Race::dunes,frame);
+        vec3 p=m[3];
+        p.z-=float(metres);
+        return p;
+    }
     auto i=cue.crossing-run::Race::boundary;
     const auto m=world::Passage::mechanism(race,i,cue.flight,frame);
     const float hang=cue.sound==Sound::pendulum ? float(temple::bladeLow-temple::swingTop) : 0.f;
@@ -76,22 +110,31 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     // The look layer starts at the spine. Only the lower-body clip can
     // plant a shoe. Keep the opening contact silent and accent recovery.
     const auto& s = race.now;
+    const bool sand=race.desert && rig::course(pose.course).metres >= (sahara::start+sahara::end)/2;
+    const bool caught=s.stuck && !race.before.stuck;
+    const auto pool=[&](Sound id,double db) {
+        history.push_back({id,obstacle,sample,gain(db),float(config::link),s.next-1});
+    };
+    if(caught) pool(Sound::caught,level::caught);
+    if(race.before.stuck==sahara::release && s.course>race.before.course)
+        pool(Sound::loose,level::loose);
     const bool acting = pose.action.weight > .5;
     const auto legs = acting ? pose.action : pose.wrap.weight > .5 ? pose.wrap : pose.gait;
     const auto plant = footPlant[unsigned(legs.frame)];
     if (acting && airborne == run::Action::stride && pose.move == slide) {
         add(Sound::land, hisRight, level::sit);
-        add(Sound::skid, skid, level::skid);
+        if(sand) add(Sound::furrow, skid, level::furrow);
+        else add(Sound::skid, skid, level::skid);
         airborne = slide;
     }
     if (acting && pose.move == jump && !plant && pose.action.frame <= run::rules::leap.peak)
         airborne = jump;
-    if (s.tick && plant && plant != foot) {
-        stepPair(history, sample, plant, step++, airborne == jump, airborne == slide);
+    if (started && plant && plant != foot) {
+        stepPair(history, sample, plant, step++, airborne == jump, airborne == slide,sand);
         airborne = run::Action::stride;
     }
     foot = plant;
-    if (s.impact > race.before.impact)
+    if (!caught && s.impact > race.before.impact)
         add(Sound::land, hands, level::landing);
     // A hard pull has one onset. Wait for an unload and never
     // overlap two versions of the same creak.
@@ -123,19 +166,28 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
 
 void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
     const run::Pose pose(race, 1);
-    if (!race.now.tick && race.journey) gates(scheduled);
+    if(!started && race.journey) {
+        if(race.desert) desertGates(scheduled);
+        gates(scheduled);
+        // An optional approach start has no backlog of audible transients.
+        while(index<scheduled.size() && scheduled[index].sample<pose.course*stride) ++index;
+    }
     sample = race.now.tick * stride;
     static_assert(journeyLength>=unsigned(temple::finishFrame+1)*stride);
     const bool crossed=race.journey && rig::course(pose.course).metres>=temple::start;
-    tier = race.now.tier()+(crossed ? paceCount : 0);
+    static_assert(roadLength>=unsigned(sahara::finishFrame+1+
+                  run::rules::hearts*(sahara::hold+sahara::release))*stride);
+    const bool arid=race.desert && rig::course(pose.course).metres>=sahara::start;
+    tier = race.now.tier()+(scoreCount(crossed,arid)-1)*paceCount;
     const auto start = history.size();
     contacts(race, pose);
-    levels = envelope(double(sample) / rate, history, race.journey ? journeyLength : duration);
+    levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert));
     const auto lane = pose.her + (take.rightHand ? -1 : 1) * run::rules::centre;
     const auto metres = rig::course(pose.course).metres;
     const auto world = [&](vec3 p) { return vec3(lane - p.x, p.y, -metres - p.z); };
     const auto ear = world(take.runner.eyes() + hold.runner);
-    const auto velocity = sample ? (ear - listener) * float(hz) : vec3{};
+    const auto velocity = started ? (ear - listener) * float(hz) : vec3{};
+    started = true;
     listener = ear;
     const auto source = [&](const Cue& cue) -> vec3 {
         using enum Anchor;
