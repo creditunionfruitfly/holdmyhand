@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hardware, percentiles, summarize, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
+import { hardware, percentiles, summarize, crossing, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
 const budget = read("performance-budget");
 
 test("timing refuses unverified or fallback adapters", () => {
@@ -61,4 +61,34 @@ test("the native live route includes every fixed step and its actual scene dimen
   assert.equal(run.width,read("presets").widths.performance);
   assert.equal(run.height,run.width*read("stages").view.height/read("stages").view.width);
   assert.equal(summarize(run.frames).count,smoke.ticks);
+});
+
+test("Journey measures the intervals straddling both sides of the sweep",()=>{
+  const {smoke,join,finish}=read("world"),{chunk_m}=read("stages");
+  const {takeSpeed,rampSteps,cadence}=read("performance").course;
+  const {hz,paris}=read("run");
+  const {placements,temple}=read("hazards");
+  const count=placements.length+temple.crossings.length;
+  const header="D3D12 adapter=Test device tracing=false\r\nJourney window=1280x720\r\n";
+  const finishLine="\nJourney complete ticks="+smoke.ticks+" passed="+count+" hearts="+paris.hearts+
+    " score="+smoke.score+" hand=left";
+  const at=n=>hz*(n*chunk_m/takeSpeed+rampSteps/(2*cadence));
+  const last=at(finish);
+  let ms=0;
+  const samples=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=(i+1)*last/smoke.ticks;
+    const gap=join.some(n=>at(n)>i*last/smoke.ticks && at(n)<=tick);
+    ms+=1000/hz*(gap?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const run=header+samples.join("\n")+finishLine;
+  assert.throws(()=>windowsResult(run,"performance"),/finish/);
+  const {frames}=windowsResult(run,"performance","journey");
+  assert.throws(()=>summarize(frames),/Invalid frame/);
+  const report=summarize(frames,"journey");
+  const sweep=crossing(frames,report);
+  assert.equal(sweep.long,2);
+  assert(sweep.worst>sweep.limit && sweep.count<report.count);
+  assert.throws(()=>crossing(frames.slice(0,sweep.count),report),/Incomplete/);
+  assert.match(markdown({scene:"journey",report,sweep}),/Transition in ms/);
 });

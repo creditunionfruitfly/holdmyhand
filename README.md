@@ -576,6 +576,8 @@ pnpm smoke                  # headless Chromium on SwiftShader against the web b
 pnpm smoke:live             # the same smoke test against the live site
 pnpm smoke --build windows  # on the owner's GPU machine: the Windows player's autoplay
 pnpm perf --stage 1 --build web   # on a reference GPU machine only: frame-time percentiles
+pnpm smoke:journey                 # physical WebGPU, both grips and return to Paris
+pnpm perf --stage 2 --scene journey --build web  # time the live route and transition
 ```
 
 Open [Journey](http://localhost:8080/holdmyhand/?scene=journey) with the local server or launch **HoldMyHand.app**. Keep its Runtime folder alongside the app. Choose **Run Journey** for both stages or **Paris only** for the shorter route. They keep separate best scores. Use A/D or the arrows to steer, Space to jump, S to slide, M to swap hands, Escape to pause and R to start over.
