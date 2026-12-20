@@ -1,5 +1,6 @@
 #pragma once
 #include "review.hpp"
+#include "flash.hpp"
 #include <engine/device/pipeline.hpp>
 #include <memory>
 #include <optional>
@@ -18,6 +19,8 @@ class Player {
         bool cut, deferred;
     };
     std::optional<Sample> pending;
+    FlashGuard flashes;
+    FlashGuard::Print print{};
     bool moving = false;
     unsigned width, height;
     void resize(unsigned w, unsigned h);
@@ -25,6 +28,11 @@ class Player {
 public:
     Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false,
            bool measure = false, bool live = false);
+    void comfort(Comfort value) {
+        if (!value.valid() || !review || pending) throw std::logic_error("Invalid camera controls");
+        review->comfort = value;
+        lastSample = -1;
+    }
     void restart(std::uint32_t seed, bool right, bool separate = false);
     void play(double seconds, hmh::run::Input input, unsigned w, unsigned h, hmh::View view,
               bool cut, hair::Dispatch send = nullptr);

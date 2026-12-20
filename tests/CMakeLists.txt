@@ -1,3 +1,10 @@
+add_executable(flash-tests visual/flashes.cpp)
+target_link_libraries(flash-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(flash-tests PRIVATE -sENVIRONMENT=node)
+endif()
+add_test(NAME flash-limit COMMAND flash-tests)
+
 add_executable(route-tests sim/route.cpp)
 target_link_libraries(route-tests PRIVATE simulation)
 if(EMSCRIPTEN)

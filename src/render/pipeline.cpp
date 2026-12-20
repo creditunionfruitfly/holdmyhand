@@ -1,4 +1,5 @@
 #include "pipeline.hpp"
+#include <chrono>
 #include "lookdev.hpp"
 #include "programs.hpp"
 #include "daylight.hpp"
@@ -77,6 +78,7 @@ Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool
 
 void Player::restart(std::uint32_t seed, bool right, bool separate) {
     if (!review || pending) throw std::logic_error("Invalid restart");
+    flashes.enabled = false;
     review->restart(seed,right,separate);
     lastSample = -1;
 }
@@ -85,7 +87,13 @@ void Player::play(double seconds, hmh::run::Input input, unsigned w, unsigned h,
                   bool cut, hair::Dispatch send) {
     if (!review || !review->race || pending) throw std::logic_error("Invalid play request");
     review->timings.begin();
+    const auto hearts = review->race->now.hearts;
     const auto frame = review->advance(seconds,input);
+    const auto& race = *review->race;
+    // Presentation time never flows into the replay.
+    const auto clock = std::chrono::steady_clock::now().time_since_epoch();
+    print = flashes.frame(std::chrono::duration<double>(clock).count(),race.now.hearts < hearts,
+                          run::Pose(race,race.alpha()),review->comfort);
     prepare(frame,w,h,{view,Light::soft,review->hand,true},cut || lastSample < 0,send);
 }
 
@@ -157,6 +165,14 @@ glm::vec2 Player::present() {
     effects.preciseShadowDepth = true;
     effects.filterNormals = true;
     effects.finish.filmic = true;
+    if (review->race) {
+        // Paris interprets the lens spread as lateral colour, and uses
+        // the bloom channel to admit a bounded neutral impact vignette.
+        effects.finish.shutter = moving ? print.smear : 0;
+        effects.finish.defocus = print.fringe;
+        effects.finish.maxBlurPixels = lens::blurRadius;
+        effects.finish.bloom = print.edge;
+    }
     const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
     pipeline.draw(view, sun, effects, Style{{}, track.scene, travel, review->paris ? &review->ground : nullptr});
     review->timings.lap(FrameTimes::submit);

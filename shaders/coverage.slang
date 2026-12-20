@@ -110,7 +110,7 @@ float3 sharper(float2 uv,float3 centre,float z,float threshold) {
 
 // Calibrated with the same display transform as the Cycles quay study.
 // Keep display colours out of the compressed radiance history.
-float3 quayPrint(float3 radiance) {
+float3 quayLinear(float3 radiance) {
     float3 c = whiteBalance(max(0,radiance),quayTemperature)*exp2(quayStops);
     float3 x = max(0,float3(dot(c,inputRed),dot(c,inputGreen),dot(c,inputBlue)));
     float3 t = sqrt(x), p = x*t;
@@ -121,7 +121,53 @@ float3 quayPrint(float3 radiance) {
     float peak = max(c.r,max(c.g,c.b));
     // Preserve the late sun's colour and the detail in the bright sky.
     float shoulder = smoothstep(shoulderRange.x,shoulderRange.y,peak);
-    return linearToSrgb(lerp(print,filmicShoulder(c),shoulder));
+    return lerp(print,filmicShoulder(c),shoulder);
+}
+
+// The camera finish operates on exposed colour only. No display effect
+// enters the temporal history. Use the front sample's motion and reject
+// foreground taps on the other side of a depth discontinuity.
+float3 shutterColour(float3 centre, float4 mv, int2 pixel, int2 last) {
+    float2 line = mv.xy*frame.screen.xy*(frame.optics.z*.5);
+    float reach = length(line);
+    if (reach<.5 || mv.z<=0 || mv.w<=0) return centre;
+    line *= min(1.,frame.optics.w/reach);
+    float3 result = centre;
+    float total = 1;
+    // Four symmetric midpoints along the exposure plus the sharp sample.
+    [ForceUnroll] for (int k=0;k<4;++k) {
+        int2 at = clamp(pixel+int2(round(line*((k+.5)*.5-1.))),0,last);
+        float z = motion.Load(at,k).w;
+        float w = 1-smoothstep(0,max(absoluteDepth,relativeDepth*mv.w),abs(z-mv.w));
+        result += colourAt(at,k).rgb*w;
+        total += w;
+    }
+    return result/total;
+}
+
+float3 finishOptics(float3 colour,float4 mv,int2 pixel) {
+    int2 last = int2(frame.screen.xy)-1;
+    float3 current = colour;
+    [branch] if(frame.optics.z>0) current = shutterColour(colour,mv,pixel,last);
+    // The Paris resolve uses the lens spread for lateral colour. The centre
+    // stays registered and the separation grows toward the edge of the glass.
+    [branch] if(frame.optics.y>0) {
+        float2 radial = (float2(pixel)+.5)*frame.screen.zw*2-1;
+        float r = length(radial);
+        int2 offset = int2(round(radial/max(r,1e-6)));
+        float3 outside = gatherSamples(clamp(pixel+offset,0,last));
+        float3 inside = gatherSamples(clamp(pixel-offset,0,last));
+        current.rb = lerp(current.rb,float2(outside.r,inside.b),saturate(r*r*frame.optics.y));
+    }
+    return current;
+}
+
+float3 displayGuard(float3 base,float3 optics,float edge) {
+    // Bound each linear component. Any positive unit-sum luminance
+    // weighting satisfies the same bound. Never add a coloured hit flash.
+    float3 delta = clamp(optics-base,-effectLimit,effectLimit);
+    float3 value = base+delta;
+    return saturate(value*(1-effectLimit*edge));
 }
 
 Resolved psResolve(float4 position:SV_Position) {
@@ -179,7 +225,18 @@ Resolved psResolve(float4 position:SV_Position) {
     Resolved outValue;
     outValue.history = float4(c,mv.w);
     float3 exposed = expandColour(c)*frame.ambientExposure.w;
-    float3 rgb = frame.reserved[0].w>0 ? quayPrint(exposed) : toFinishedDisplay(exposed,frame.finishTone);
+    float3 rgb;
+    [branch] if (frame.reserved[0].w>0) {
+        float3 base = quayLinear(exposed);
+        float3 optics = base;
+        [branch] if (frame.optics.y>0 || frame.optics.z>0) {
+            float3 filtered = finishOptics(c,mv,pixel);
+            optics = quayLinear(expandColour(filtered)*frame.ambientExposure.w);
+        }
+        float2 uv = position.xy*frame.screen.zw*2-1;
+        float edge = saturate(dot(uv,uv))*frame.finishBloom.x;
+        rgb = linearToSrgb(displayGuard(base,optics,edge));
+    } else rgb = toFinishedDisplay(exposed,frame.finishTone);
     outValue.display = float4(rgb,1);
     return outValue;
 }
