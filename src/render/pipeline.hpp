@@ -38,6 +38,7 @@ public:
     void restart(std::uint32_t seed, bool right, bool separate = false);
     void play(double seconds, hmh::run::Input input, unsigned w, unsigned h, hmh::View view,
               bool cut, hair::Dispatch send = nullptr);
+    void release() { if (review && review->race) review->race->release(); }
     const hmh::run::Race& race() const { return review->race.value(); }
     void prepare(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut, hair::Dispatch);
     glm::vec2 present();

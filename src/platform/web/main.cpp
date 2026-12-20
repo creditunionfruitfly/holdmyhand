@@ -117,12 +117,14 @@ EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion) try {
     return -1;
 }
 
+EMSCRIPTEN_KEEPALIVE void parisRelease() { player->release(); }
+
 EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsigned w, unsigned h,
-                                   unsigned view, int cut, int separate) try {
+                                   unsigned view, int cut, int separate, double tap) try {
     using namespace hmh;
     if (edge > unsigned(run::Action::slide) || view > unsigned(View::angle))
         throw std::invalid_argument("Invalid action or camera");
-    player->play(dt,{axis,run::Action(edge)},w,h,View(view),cut,separate ? send : nullptr);
+    player->play(dt,{axis,run::Action(edge),tap},w,h,View(view),cut,separate ? send : nullptr);
     const auto& race = player->race();
     const auto& s = race.now;
     const auto b = ui::Board(race);
@@ -140,6 +142,9 @@ EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsign
             mirrored:!!$12, impact:$13, timing:$14, count:$15});
     }, b.cue,b.prop,b.countdown,b.line,b.safeLow,b.safeHigh,b.approach,int(b.visible),
        int(b.ready),int(b.positioned),int(b.award),b.age,int(race.mirrored),pose.impact,b.timing,unsigned(s.marks.size()));
+    EM_ASM({
+        Object.assign(Module['board'], {poseTick:$0, x:$1, runnerX:$2, herX:$3, actionWeight:$4});
+    }, race.before.tick+race.alpha(),pose.his,s.tether.his.x,s.tether.her.x,pose.action.weight);
     return 0;
 } catch (const std::exception& error) {
     failure = error.what();
