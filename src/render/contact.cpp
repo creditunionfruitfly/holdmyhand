@@ -71,7 +71,7 @@ void ContactLight::update(Scene& scene, const hair::Guides& guides, const hair::
     const vec3 chin = place(jawCentre);
     const vec3 centre = place(head.a);
     origin = centre - vec3(pitch * side * .5f, pitch * side - head.radius * 2, pitch * side * .5f);
-    std::ranges::fill(density, 0);
+    std::ranges::fill(density, 0.f);
     // Projected ribbon area per cell. Each guide represents its share of
     // the final strands regardless of render strip density or camera facing.
     const float scale = 2 * filamentRadius * cfg::strands / (pitch * pitch * guides.size());

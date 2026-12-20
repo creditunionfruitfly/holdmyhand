@@ -58,14 +58,19 @@ struct Style : engine::render::ScenePolicy {
 };
 } // namespace
 
-Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris)
+Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
+               [[maybe_unused]] bool measure)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
           device.shaderDirectory.parent_path() / "assets" / "character", paris) : nullptr),
       pipeline(track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? studio::stillSamples : samples,
            .photometric = true, .reversedDepth = true,
-           .environment = lookdev && paris ? &review->field : nullptr, .differentialMotion = lookdev}),
+           .environment = lookdev && paris ? &review->field : nullptr,
+#ifdef ENGINE_STUDIO_BENCHMARK
+           .benchmark = measure,
+#endif
+           .differentialMotion = lookdev}),
       width(device.width), height(device.height) {
     if (review) review->field = {};
 }
@@ -80,6 +85,7 @@ void Player::resize(unsigned w, unsigned h) {
 
 glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut) {
     if (!review) throw std::logic_error("Review scene is inactive");
+    review->timings.begin();
     cut |= w != width || h != height;
     resize(w, h);
     if (frame != lastSample || cut) reviewCamera = review->place(frame, options, float(w) / h);
@@ -123,6 +129,7 @@ glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions op
     effects.finish.filmic = true;
     const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
     pipeline.draw(view, sun, effects, Style{{}, track.scene, travel, review->paris ? &review->ground : nullptr});
+    review->timings.lap(FrameTimes::submit);
     const auto hand = camera.project(review->grip);
     return hand ? hand->uv : glm::vec2(-1);
 }

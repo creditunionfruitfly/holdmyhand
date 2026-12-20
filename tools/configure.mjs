@@ -154,7 +154,7 @@ const { _source: markerSource, ...cues } = markers;
 header.push(`inline constexpr unsigned cues[]{${Object.values(cues).join(",")}};`);
 header.push("}");
 writeFileSync(`${out}/lookdev.hpp`, header.join("\n") + "\n");
-const web = { run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height },
+const web = { budget: process.argv[3] === "ON" ? read("performance-budget") : null, run, strings, stage: name, pauseKey: input.pause, view: { width: view.width, height: view.height },
   review: { enabled: read("flags").character_review, frames: performance.frames, cues } };
 writeFileSync(`${out}/settings.mjs`, Object.entries(web)
   .map(([key, value]) => `export const ${key} = ${JSON.stringify(value)};\n`).join(""));

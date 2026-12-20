@@ -1,4 +1,4 @@
-import { run, view, strings, stage, pauseKey, review } from "./settings.mjs";
+import { budget, run, view, strings, stage, pauseKey, review } from "./settings.mjs";
 
 const $ = selector => document.querySelector(selector);
 const canvas = $("#view");
@@ -40,7 +40,15 @@ async function boot() {
   const { vendor, architecture, isFallbackAdapter } = adapter.info;
   if (!adapter.features.has("texture-compression-bc")) return stop(strings.bc);
   if (isFallbackAdapter && !smoke) return stop(strings.software);
-  const device = await adapter.requestDevice({ requiredFeatures: ["texture-compression-bc"] });
+  const timed = budget && query.get("timing") === "1";
+  const features = ["texture-compression-bc"];
+  if (timed) {
+    if (isFallbackAdapter !== false || !adapter.features.has("timestamp-query"))
+      return stop("Timing requires a hardware adapter with timestamp-query.");
+    features.push("timestamp-query");
+  }
+  const device = await adapter.requestDevice({ requiredFeatures: features });
+  if (timed) window.hmhTiming = (await import("./timing.mjs")).attach(device, budget);
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);

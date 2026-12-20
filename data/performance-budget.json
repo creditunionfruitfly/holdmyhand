@@ -1,0 +1,16 @@
+{
+  "gpu95":16.67,
+  "gpu99":20,
+  "submission95":4,
+  "longMultiple":2,
+  "webPasses":["Reflective shadow map","Opaque and transparent","Temporal resolve"],
+  "cpuPasses":["guides","stage","skin","ground","detail","locks","contact","contours","submit"],
+  "_source":{
+    "gpu95":"README Performance and testing. GPU p95 at most 16.67 ms per trial.",
+    "gpu99":"README Performance and testing. GPU p99 strictly below 20 ms per trial.",
+    "submission95":"README Performance and testing. CPU submission p95 at most 4 ms.",
+    "longMultiple":"README Performance and testing. A long interval exceeds twice the trial median.",
+    "webPasses":"Chrome GPUCommandEncoder pass labels captured on the Apple M5 Paris route. The scene includes hair and skin. The temporal pass includes finishing.",
+    "cpuPasses":"FrameTimes scopes in src/render/timings.hpp, Review::place and Player::inspect, in measurement order."
+  }
+}

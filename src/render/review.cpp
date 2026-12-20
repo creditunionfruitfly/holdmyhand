@@ -67,6 +67,7 @@ void Review::stationary() {
 r::Perspective Review::place(double frame, const ReviewOptions& options, float aspect) {
     auto& scene = stage.scene;
     guides.seek(take, frame, options.right);
+    timings.lap(FrameTimes::guides);
     const auto [lane, metres] = rig::course(frame);
     if (paris) {
         quay.place(scene, frame);
@@ -75,8 +76,11 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     }
     const auto world = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
     const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
+    timings.lap(FrameTimes::stage);
     take.publish(scene, world, true);
+    timings.lap(FrameTimes::skin);
     if (paris) ground.update(scene, world);
+    timings.lap(FrameTimes::ground);
     visibility.apply(scene, frame, options.right);
     const float sign = options.right ? -1.f : 1.f;
     const auto centre = take.grip();
@@ -111,11 +115,15 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
                      options.light == Light::low ? studio::low : studio::diffuse;
     details.update(scene, take.her, eye, pupil.at(frame));
     lids.update(scene, take.her);
+    timings.lap(FrameTimes::detail);
     cards.update(scene, guides, eye, glm::normalize(glm::transpose(glm::mat3(world)) * key));
+    timings.lap(FrameTimes::locks);
     contact.update(scene, guides, cards.opacity());
+    timings.lap(FrameTimes::contact);
     weave.update(scene);
     contours.update(scene);
     scene.updateWorld();
+    timings.lap(FrameTimes::contours);
     float fovy = view == View::eyes ? glm::radians(fov) :
         2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));
     if (clasp || view == View::face)

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <iostream>
 #include <string_view>
+#include <vector>
 
 using namespace hmh;
 namespace cfg = hmh::config;
@@ -22,7 +23,15 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM key, LPARAM 
 }
 
 int main(int argc, char** argv) try {
-    bool smoke = false;
+    bool smoke = false, timing = false;
+#ifdef ENGINE_STUDIO_BENCHMARK
+    struct Row {
+        double tick, ms;
+        engine::gpu::BenchmarkSample gpu;
+        std::array<double,FrameTimes::count> cpu;
+    };
+    std::vector<Row> rows;
+#endif
     bool inspect = studio::enabled, paused = false, cut = true;
     ReviewOptions options;
     unsigned start = 0;
@@ -33,6 +42,9 @@ int main(int argc, char** argv) try {
     for (int i = 1; i < argc; ++i) {
         std::string_view option(argv[i]);
         if (option == "--smoke") smoke = true;
+#ifdef ENGINE_STUDIO_BENCHMARK
+        else if (option == "--timing") timing = true;
+#endif
         else if ((option == "--seed" || option == "--frame") && i + 1 < argc) {
             std::string_view value(argv[++i]);
             unsigned result;
@@ -61,6 +73,7 @@ int main(int argc, char** argv) try {
         } else return 2;
     }
     if (paused && (!inspect || smoke)) return 2;
+    if (timing && !(smoke && inspect && options.paris)) return 2;
     double frame = start;
     SetProcessDPIAware();
     WNDCLASSW wc{};
@@ -81,11 +94,12 @@ int main(int argc, char** argv) try {
     ShowWindow(window.handle, SW_SHOW);
     const auto shaders = std::filesystem::absolute(argv[0]).parent_path() / "shaders";
     Player player({.width = cfg::width, .height = cfg::height, .shaderDirectory = shaders,
-                   .window = window.handle, .preferLowPower = false}, seed, inspect, options.paris);
+                   .window = window.handle, .preferLowPower = false}, seed, inspect, options.paris, timing);
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
     using Clock = std::chrono::steady_clock;
     auto previous = Clock::now();
+    [[maybe_unused]] const auto epoch = previous;
     std::unique_ptr<audio::Playback> sound;
     auto silence = [&](const std::exception& error) {
         sound.reset();
@@ -167,10 +181,27 @@ int main(int argc, char** argv) try {
                 } catch (const std::exception& error) { silence(error); }
             }
             player.inspect(frame, unsigned(rect.right), unsigned(rect.bottom), options, cut);
+#ifdef ENGINE_STUDIO_BENCHMARK
+            if (timing) {
+                // Pipeline waits here for the submitted frame. Keep the wait
+                // out of CPU draw times and report the serialized cadence.
+                const auto gpu = player.stamps();
+                if (frame > 0) rows.push_back({frame, std::chrono::duration<double,std::milli>(now-epoch).count(),
+                                                 gpu, player.cpuTimes().ms});
+            }
+#endif
             cut = false;
             if (frame >= cfg::lastFrame && !paused) {
                 std::cout << "Performance complete hand=" << (options.right ? "right" : "left")
                           << " frames=" << cfg::lastFrame + 1 << std::endl;
+#ifdef ENGINE_STUDIO_BENCHMARK
+                for (const auto& [at, ms, gpu, cpu] : rows) {
+                    std::cout << "FRAME " << at << ' ' << ms << ' ' << gpu.gpuMs << ' ' << gpu.lightMs
+                              << ' ' << gpu.sceneMs << ' ' << gpu.resolveMs << ' ' << gpu.videoBytes;
+                    for (double value : cpu) std::cout << ' ' << value;
+                    std::cout << '\n';
+                }
+#endif
                 if (smoke) return player.tracing() ? 1 : 0;
                 if (sound) sound->stop();
                 paused = true;
