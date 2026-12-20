@@ -15,7 +15,7 @@
     "bake": "node tools/bake/build.mjs",
     "audio:check": "node tools/audio/check.mjs",
     "assets": "node tools/stub.mjs",
-    "perf": "node tools/stub.mjs",
+    "perf": "node tools/engine/perf.mjs",
     "serve": "node tools/serve.mjs",
     "smoke": "node tests/smoke/run.mjs",
     "smoke:live": "node tests/smoke/run.mjs --live"
