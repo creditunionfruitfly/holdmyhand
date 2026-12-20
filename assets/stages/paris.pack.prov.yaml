@@ -1,0 +1,10 @@
+source: >-
+  Original art/stages/paris/paris.blend and canopy.png assembled with the
+  CC0-1.0 surface and sky maps listed with contributor names and URLs in
+  CREDITS.md. Per-file SHA-256 digests and scale are in data/paris.json.
+  Built with tools/stages/export.py and tools/stages/compile.mjs.
+tool: Blender 5.3.1, Basis Universal 1.60 and RaySynapse 059f0b5
+date: "2026-12-20"
+license: original
+author_role: environment
+derived_from_photos: false

@@ -7,3 +7,16 @@ node tools/stages/library.mjs --download
 ```
 
 The offline build verifies the SHA-256 of every CC0 input against the material catalogue. It reuses the local cache at `out/stages/library/`. The three surface maps are base colour, an OpenGL tangent-space normal, and linear occlusion, roughness and metalness. The separate sky uses a linear EXR. Keep these authoring inputs out of the player. See [credits](../../CREDITS.md) for each contributor and the [Poly Haven API terms](https://polyhaven.com/our-api) before using the download tool in a new production context.
+
+In Blender 5.3.1 append the scene from `art/stages/paris/paris.blend`. The library stores the mesh and material assignments. The compiler binds the texture inputs. Keep `Pass-i` and `Line-i` aligned to the zero-based row in [hazards](../../data/hazards.json). A line moves with its girder. The ten crossings follow the P3 performance at 60 Hz.
+
+Set `BASIS_UNIVERSAL` as for [the character compiler](../character/README.md). After downloading the inputs above, run these commands at the project root.
+
+```sh
+git lfs pull --include="art/stages/paris/**"
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/stages/export.py
+node tools/stages/compile.mjs
+pnpm stages:check
+```
+
+The pack includes sRGB albedo, linear normals and material channels, a cutout canopy and a half-float sky. The radiance scale lives in [paris.json](../../data/paris.json). Every image contains its full mip chain. Only the player pack belongs in the distribution.

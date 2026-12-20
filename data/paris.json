@@ -41,6 +41,18 @@
       "far": "Two hundred P1 ten-metre chunks, beyond the sky radius."
     }
   },
+  "textures": {
+    "closeSide": 2048,
+    "kitSide": 1024,
+    "skySide": 2048,
+    "skyRange": 4,
+    "_source": {
+      "closeSide": "Use native 2K tiles under the eye camera for the 2.5 m setts.",
+      "kitSide": "Use the same 1024 base dimension as the P3 actor maps for other surfaces.",
+      "skySide": "Half the source EXR width. Each output texel integrates a 2 by 2 block from the upper hemisphere.",
+      "skyRange": "The measured brightest pixel has a linear red value of 127975.195, near twice the 65504 limit of FP16. Two binary stops leave one stop of headroom."
+    }
+  },
   "materials": [
     {"id": "bark_platanus", "tile": 1.5, "_source": "Poly Haven asset metadata, tile dimensions in metres and SHA-256 of the downloaded files.", "authors": ["Dimitrios Savva"], "maps": [
       ["Diffuse", "1k/bark_platanus/bark_platanus_diff_1k.jpg", "4e302eeb6a66d50880484a08bd2c6e43974eb1636397d94d9c8bc54d508c2c1b"],

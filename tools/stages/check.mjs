@@ -1,0 +1,121 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { inspect } from "./library.mjs";
+import { checkFolder } from "../provenance/check.mjs";
+
+const read = file => JSON.parse(readFileSync("data/" + file + ".json"));
+const { set, textures, materials } = read("paris");
+const { course, frames } = read("performance");
+const { hz } = read("run");
+const { link_m: link } = read("tether");
+const { placements, piano, barrel, girder } = read("hazards");
+
+export function layout(events) {
+  const nodes = new Map();
+  const width = read("stages").blockout.trackWidth;
+  const kinds = {
+    barrel: [barrel.large[0], barrel.large[1] / 2, ["left", "right", "centre"]],
+    keg: [barrel.small[0], barrel.small[1] / 2, ["jump"]],
+    girder: [link * girder.links, piano.height, ["pass", "slide"]],
+    piano: [piano.width, set.lampHeight, ["left", "right", "centre"]]
+  };
+  let previous = 0;
+  for (const [i, [model, frame, x, move]] of events.entries()) {
+    assert(Object.hasOwn(kinds, model), "unknown hazard");
+    const [span, height, choices] = kinds[model];
+    assert(choices.includes(move), "action incompatible with hazard");
+    assert(Number.isInteger(frame) && frame > previous && frame < frames, "invalid crossing");
+    assert(Number.isFinite(x) && Math.abs(x) + span / 2 <= width / 2, "outside carriageway");
+    let d = course.takeSpeed * (frame / hz - course.rampSteps / course.cadence / 2);
+    if (model === "barrel" || model === "keg") d += 2 * link;
+    if (move === "pass") {
+      const length = set.lampHeight - piano.height;
+      d += Math.sqrt(length ** 2 - (length - course.dodgeMetres) ** 2);
+    }
+    const point = [x, height, -d].map(Math.fround);
+    nodes.set("Pass-" + i, point);
+    if (model === "girder") nodes.set("Line-" + i, point);
+    previous = frame;
+  }
+  return nodes;
+}
+
+// Inspect the SCENE001 envelope without allocating a second copy of its geometry.
+// The native loader owns triangle, index, UV and transform validation.
+export function checkPack(bytes, events = placements) {
+  assert.equal(bytes.toString("ascii", 0, 8), "SCENE001", "fetch assets/stages with Git LFS");
+  let offset = 8;
+  function take(n) {
+    assert(n >= 0 && offset + n <= bytes.length, "truncated stage");
+    offset += n;
+    return offset - n;
+  }
+  const int = () => bytes.readInt32LE(take(4));
+  const name = () => bytes.toString("utf8", take(int()), offset);
+  const [nodes, draws, surfaces, images, vertices, indices] = Array.from({ length: 6 }, int);
+  for (const size of [nodes, draws, surfaces, images, vertices, indices]) assert(size > 0);
+  const expected = layout(events);
+  for (let i = 0; i < nodes; ++i) {
+    const key = name();
+    assert.equal(int(), -1, "stage transforms must be absolute");
+    const at = take(64);
+    if (/^(Pass|Line)-/.test(key)) {
+      const position = [12, 13, 14].map(k => bytes.readFloatLE(at + k * 4));
+      assert.deepEqual(position, expected.get(key), "stage and hazard layout disagree at " + key);
+      expected.delete(key);
+    }
+  }
+  assert(!expected.size, "missing hazards or suspension cables");
+  take(draws * 40);
+  const names = new Set();
+  for (let i = 0; i < surfaces; ++i) {
+    const key = name();
+    assert(!names.has(key));
+    names.add(key);
+    const at = take(64);
+    if (key === "Canopy") {
+      assert(bytes.readFloatLE(at + 40) > 0 && bytes.readInt32LE(at + 44) >= 0, "missing leaf mask");
+      assert.equal(bytes.readInt32LE(at + 60), 1, "one-sided foliage");
+    }
+  }
+  for (const key of ["Setts", "La Seine", "Heavens", "Canopy", "Lutetian stone"]) assert(names.has(key));
+  take(vertices * 64 + indices * 4);
+  const missing = new Set(["Foliage", "Sky radiance"]);
+  for (const { id, maps, tile } of materials) if (tile)
+    for (const [kind] of maps) missing.add(id + "-" + kind);
+  for (let i = 0; i < images; ++i) {
+    const key = name();
+    assert(missing.delete(key), "unexpected texture " + key);
+    const sky = key === "Sky radiance";
+    const colour = key === "Foliage" || key.endsWith("-Diffuse");
+    const close = key === "Foliage" || key.startsWith("cobblestone_pavement-");
+    const side = sky ? textures.skySide : close ? textures.closeSide : textures.kitSide;
+    let w = int(), h = int();
+    const format = int(), levels = int();
+    assert.deepEqual([w, h, format, levels],
+      [side, sky ? side / 4 : side, sky ? 2 : colour ? 4 : 3, 1 + Math.log2(side)], key);
+    for (let level = 0; level < levels; ++level) {
+      take(sky ? w * h * 8 : Math.ceil(w / 4) * Math.ceil(h / 4) * 16);
+      w = Math.max(1, w >> 1);
+      h = Math.max(1, h >> 1);
+    }
+  }
+  assert(!missing.size && offset === bytes.length, "missing image or trailing content");
+  return { nodes, draws, surfaces, images, vertices, crossings: events.length };
+}
+
+export async function checkParis() {
+  await inspect();
+  checkFolder("art/stages");
+  checkFolder("assets/stages");
+  const credits = readFileSync("CREDITS.md", "utf8");
+  const dossier = readFileSync("docs/references/paris.md", "utf8");
+  assert(dossier.includes("Paris") && dossier.includes("https://"));
+  for (const { id, authors } of materials) {
+    assert(credits.includes("https://polyhaven.com/a/" + id));
+    for (const author of authors) assert(credits.includes(author));
+  }
+  return checkPack(readFileSync("assets/stages/paris.pack"));
+}
+
+if (import.meta.main) console.log("Paris", await checkParis());
