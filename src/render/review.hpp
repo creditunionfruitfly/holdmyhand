@@ -44,7 +44,7 @@ struct Review {
     std::optional<run::Race> race;
     bool hand{};
     Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false);
-    void restart(std::uint32_t seed, bool right);
+    void restart(std::uint32_t seed, bool right, bool separate = false);
     void crossings(double frame);
     double advance(double seconds, run::Input input);
     void stationary();

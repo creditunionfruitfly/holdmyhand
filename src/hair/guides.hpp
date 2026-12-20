@@ -1,5 +1,7 @@
 #pragma once
 #include "groom.hpp"
+#include "config.hpp"
+#include <optional>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -15,6 +17,7 @@ class Guides {
         Strand rest, current, previous, velocity{};
         std::array<float, cfg::points> length{}, pin{}, pull{};
     };
+public:
     struct Shape {
         glm::vec3 a, b;
         float radius;
@@ -24,6 +27,17 @@ class Guides {
         std::array<Shape, std::size(cfg::colliders) + 6> body;
         glm::vec3 force;
     };
+    // One clamped frame of input plus the optional initial pose. Each
+    // strip of independent curves consumes the same uninterrupted stream.
+    struct Motion {
+        glm::mat4 head;
+        float blend;
+        unsigned reset{}, count{};
+        std::array<Pose, 1 + unsigned(config::hz * config::maxFrame)> ticks;
+        void append(const Pose& state) { ticks.at(count++) = state; }
+    };
+private:
+    std::optional<Motion> batch;
     std::shared_ptr<Record> recording;
     Pose last{};
     glm::mat4 currentHead{1};
@@ -36,13 +50,24 @@ class Guides {
     float blend{};
     Pose pose(const rig::Performer& her, unsigned frame) const;
     void solve(const Pose& to);
+    void settleAt(const Pose&);
+    void interpolate();
 
 public:
     explicit Guides(const std::filesystem::path& file, unsigned stride = cfg::guideStride);
     const glm::mat4& scalp() const { return output.empty() ? last.head : currentHead; }
     // Physical updates follow fixed ticks. Project intermediate points onto
     // the interpolated scalp without feeding them back into the next tick.
-    void begin(const rig::Performer& her);
+    void begin(const rig::Performer& her, bool separate = false);
+    bool streaming() const { return batch.has_value(); }
+    template<class F> void consume(F submit) {
+        auto& input = batch.value();
+        submit(input, std::span(output));
+        input.reset = input.count = 0;
+    }
+    // Workers own disjoint ranges and retain velocity between messages.
+    void partition(unsigned id, unsigned count);
+    std::span<const Strand> apply(const Motion&);
     void step(const rig::Performer& her, double rightMetres, double forwardMetres);
     void sample(const rig::Performer& her, float alpha);
     void load(const std::filesystem::path& path);

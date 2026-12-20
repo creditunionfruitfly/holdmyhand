@@ -60,6 +60,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME guide-motion COMMAND guide-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(partition-tests visual/partitions.cpp)
+target_link_libraries(partition-tests PRIVATE groom simulation)
+if(EMSCRIPTEN)
+    target_link_options(partition-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME guide-partitions COMMAND partition-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(record-tests visual/record.cpp)
 target_link_libraries(record-tests PRIVATE groom)
 if(EMSCRIPTEN)
