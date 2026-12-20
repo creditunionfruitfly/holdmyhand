@@ -49,5 +49,9 @@ int main(int argc,char** argv) {
     draw("clear");
     menu.clean=true;
     if (!panel.draw(menu,race,config::width,config::height).empty()) return 1;
+    const auto& still=panel.draw(menu,race,config::width,config::height,true);
+    if (still.size()!=1 || still.quads()[0].source!=engine::gpu::HudQuad::feed) return 2;
+    menu.clean=false;
+    if (panel.draw(menu,race,config::width,config::height,true).batches()!=2) return 3;
     std::cout << samples << " native HUD frames, single atlas batch\n";
 }

@@ -38,7 +38,7 @@ inline std::optional<Nav> navigation(WPARAM key) {
     }
 }
 
-int paris(HWND,Player&,ui::PanelArt&,std::uint32_t,std::optional<bool>,bool,const std::filesystem::path&);
+int paris(HWND,Player&,ui::PanelArt&,std::uint32_t,std::optional<bool>,bool,unsigned,const std::filesystem::path&);
 
 struct Pad {
     DWORD index = XUSER_MAX_COUNT;

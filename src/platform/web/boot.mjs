@@ -58,6 +58,12 @@ async function boot() {
   const paris = play || query.get("stage") === "paris";
   const files = ["her.rig", "runner.rig", "her.hair.bin", "visibility.pack", "hands.pack", ...(play ? [] : ["sway.pack"])]
     .map(name => "assets/character/" + name);
+  // Exercise the native offscreen view and atlas on a WebGPU test adapter.
+  const native = play && navigator.webdriver && query.get("hud")==="native";
+  if (native) {
+    runtime.FS.mkdirTree("/assets/ui");
+    files.push("assets/ui/lettering.pack");
+  }
   if (lookdev) {
     $("p").textContent = paris ? "Loading the riverside and performance…" : "Loading the performance…";
     runtime.FS.mkdirTree("/assets/character");
@@ -99,7 +105,7 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
-  if (runtime._startRun(canvas.width, canvas.height, seed, play ? 2 : +lookdev, +paris, stride, samples) < 0)
+  if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
     tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,

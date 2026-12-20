@@ -145,7 +145,7 @@ struct Host {
 }
 
 int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
-          std::optional<bool> hand,bool smoke,const std::filesystem::path& audioFolder) {
+          std::optional<bool> hand,bool smoke,unsigned ceiling,const std::filesystem::path& audioFolder) {
     Host host{player,smoke ? std::filesystem::path{} : profile()};
     auto& menu=host.menu;
     if (!host.data.empty()) {
@@ -206,8 +206,7 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
             try { host.mix->update(player.mix(),menu.prefs); }
             catch (const std::exception& e) { host.mute(e); }
         }
-        player.hud(panel.draw(menu,race,w,h));
-        player.present();
+        player.composite(panel,menu,ceiling);
         if (smoke && s.finish!=run::Finish::live) {
             std::cout << "Paris complete ticks=" << s.tick << " passed=" << s.next << " hearts=" << s.hearts
                       << " score=" << s.score << " hand=" << (menu.prefs.right?"right":"left") << std::endl;

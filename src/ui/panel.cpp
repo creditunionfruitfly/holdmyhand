@@ -184,8 +184,9 @@ void PanelArt::action(const run::Race& race) {
     }
 }
 
-const engine::gpu::Hud& PanelArt::draw(const Menu& menu,const run::Race& race,unsigned w,unsigned h) {
+const engine::gpu::Hud& PanelArt::draw(const Menu& menu,const run::Race& race,unsigned w,unsigned h,bool feed) {
     hud.clear();
+    if (feed) hud.target(0,{0,0,float(w),float(h)});
     if (menu.clean || !w || !h) return hud;
     factor=std::min(float(w)/config::width,float(h)/config::height);
     width=w/factor;

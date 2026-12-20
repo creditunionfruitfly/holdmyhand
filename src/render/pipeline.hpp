@@ -6,7 +6,7 @@
 #include <optional>
 
 namespace hmh {
-namespace ui { class PanelArt; }
+namespace ui { class PanelArt; struct Menu; }
 class Player {
     Track track;
     Simulation run;
@@ -20,6 +20,7 @@ class Player {
         bool cut, deferred;
     };
     std::optional<Sample> pending;
+    std::optional<engine::gpu::RenderTarget> target;
     FlashGuard flashes;
     FlashGuard::Print print{};
     bool moving = false;
@@ -31,7 +32,7 @@ public:
     Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false,
            bool measure = false, bool live = false, unsigned stride = hair::cfg::guideStride,
            unsigned samples = studio::stillSamples, ui::PanelArt* panel = nullptr);
-    void hud(const engine::gpu::Hud& overlay) { pipeline.setHud(overlay); }
+    glm::vec2 composite(ui::PanelArt&,const ui::Menu&,unsigned ceiling);
     void comfort(Comfort value) {
         if (!value.valid() || !review || pending) throw std::logic_error("Invalid camera controls");
         review->comfort = value;

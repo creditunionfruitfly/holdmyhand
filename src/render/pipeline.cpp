@@ -1,5 +1,6 @@
 #include "pipeline.hpp"
 #include "ui/panel.hpp"
+#include <engine/device/pacing.hpp>
 #include <chrono>
 #include "lookdev.hpp"
 #include "programs.hpp"
@@ -125,12 +126,31 @@ void Player::prepare(double frame, unsigned w, unsigned h, ReviewOptions options
     pending = Sample{frame, options, cut, sample && send};
 }
 
+glm::vec2 Player::composite(ui::PanelArt& panel, const ui::Menu& menu, unsigned ceiling) {
+    const auto area = double(ceiling)*ceiling*config::height/config::width;
+    const auto scale = float(std::min(1.,std::sqrt(area/(double(width)*height))));
+    auto next = gpu::scaledTarget(width,height,scale);
+    if (next && next->width==width && next->height==height) next.reset();
+    if (target!=next) {
+        target=next;
+        if (target) {
+            pipeline.setHud({});
+            pipeline.setTargets({&*target,1});
+        } else pipeline.setTargets({});
+    }
+    const auto& hud = panel.draw(menu,race(),width,height,target.has_value());
+    if (!target) pipeline.setHud(hud);
+    auto grip=present();
+    if (target) pipeline.present(hud);
+    return grip;
+}
+
 glm::vec2 Player::present() {
     if (!pending) throw std::logic_error("Missing review request");
     const auto [frame, options, cut, deferred] = *pending;
     pending.reset();
     if (deferred) review->finish();
-    const unsigned w = width, h = height;
+    const auto w = target ? target->width : width, h = target ? target->height : height;
     // A paused sample reuses the mesh. Publish zero motion once after a seek
     // or the first repeated frame, then leave the upload revision alone.
     if (cut || (frame == lastSample && moving)) review->stationary();
@@ -178,7 +198,9 @@ glm::vec2 Player::present() {
         effects.finish.bloom = print.edge;
     }
     const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
-    pipeline.draw(view, sun, effects, Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr});
+    const auto style = Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr};
+    if (target) pipeline.renderTo(0,view,sun,effects,style);
+    else pipeline.draw(view,sun,effects,style);
     review->timings.lap(FrameTimes::submit);
     const auto hand = camera.project(review->grip);
     return hand ? hand->uv : glm::vec2(-1);
