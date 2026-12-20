@@ -184,7 +184,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (fibre) tint.rgb = tint.rrr;
     if (kind==SURFACE_iris) tint.rgb = 1; // Original corner colours are integrated in the iris map.
     bool hand = kind==SURFACE_hand || kind==SURFACE_forearm;
-    float nail = hand ? smoothstep(0,1,tint.g) : 0;
+    // Keep fractional area for subpixel plates. The extra contrast and
+    // shadow in the fold only resolve as the fingertip fills the frame.
+    float nailBlur = saturate(fwidth(tint.g));
+    float nail = hand ? lerp(smoothstep(0,1,tint.g),tint.g,nailBlur) : 0;
     float volar = hand ? saturate(tint.b) : 0;
     bool underHair = kind==SURFACE_face || kind==SURFACE_poplin;
     float returnLight = underHair ? saturate(tint.g) : 1;
@@ -203,6 +206,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 yarnColour = a.base.rgb;
     if (woven) a.base.rgb = 1;
     float4 tangent = i.tangent;
+    if (hand) tangent.w = sign(tangent.w);
     if (kind==SURFACE_face || kind==SURFACE_eye || kind==SURFACE_iris) tangent.w = 1;
     if (kind==SURFACE_iris) tangent.xyz = cross(float3(0,1,0),i.tangent.xyz);
     Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
@@ -313,22 +317,41 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             // can bleed onto the knuckle. Preserve the local red and detail.
             float fraction = (1-nail)*(1-volar)*smoothstep(dorsalLimit,cuticleLimit,colour.b/max(colour.r,1e-6));
             colour = lerp(colour,runnerDermis*(colour.r/runnerDermis.r),fraction);
-        } else if (kind==SURFACE_hand) {
-            // The plate turns ivory where the dorsal surface meets the pad.
-            float3 keratin = lerp(plateRose,plateTip,volar);
-            colour = lerp(colour,keratin,nail*plateCoat);
+        }
+        float plateDetail = 1;
+        if (hand) {
+            float thickness = kind==SURFACE_hand ? plateWidth.x : plateWidth.y;
+            float area = length(cross(dx,dy));
+            // When the free edge is narrower than a pixel, filter it
+            // back into the original painted atlas.
+            plateDetail = thickness*rsqrt(max(area,thickness*thickness));
+            float tip = plateDetail*(1-smoothstep(0,1,abs(i.tangent.w)-1));
+            float3 keratin = lerp(plateRose,plateTip,tip);
+            float foldShade = 1-plateCoat*(1-tip)*(1-nailBlur)*4*nail*(1-nail);
+            colour = foldShade*lerp(colour,keratin,nail*lerp(plateCoat,1,plateDetail));
         }
         float width = hand ? lerp(dorsalRoughness,palmRoughness,volar) : s.rough;
         width = lerp(width,plateRoughness,nail);
         float level = lerp(2*skinGloss,2*skinGloss+(1-2*skinGloss)*plateCoat,nail);
         float3 glossNormal = unit(lerp(n,geometric,nail));
         float rough = broaden(width,keySpread);
-        float3 spec = direct*specular(glossNormal,v,l,rough,skinIOR)
+        float3 spec = direct*specular(glossNormal,v,l,rough,lerp(skinIOR,plateIOR,nail))
                     + skinLight(glossNormal,v,width,outside)*visibility;
         // Reflected light under another finger travels farther through skin.
         // Retain a warm return there without bringing back the white lobe.
         float3 lift = lerp(kind==SURFACE_face ? sqrt(visibility) : visibility,1,skinReturn*skinRadius);
         result = colour*(diffuse*lift+direct*scatter/PI) + level*spec*returnLight;
+        [branch] if (nail > 0) {
+            float3 r = reflect(-v,glossNormal);
+            float filtered = broaden(plateRoughness,saturate(normalFootprint));
+            float3 incoming = outside ? localRadiance(r,filtered,false) : ambient;
+            float nv = saturate(dot(v,glossNormal));
+            float f0 = squareOf((plateIOR-1)/(plateIOR+1));
+            float f = lerp(f0,1,pow5(1-nv));
+            float glint = cameraHighlight(v,r,normalFootprint);
+            result = lerp(result,incoming,nail*cavity*f*plateDetail);
+            result += nail*cavity*glint*nv*nv*plateCoat;
+        }
         if (kind==SURFACE_face) {
             // Past the lip line the incoming light is limited by the mouth opening.
             float dyeAtLid = saturate(-i.tangent.w);

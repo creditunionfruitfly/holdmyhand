@@ -17,5 +17,11 @@ struct Visibility {
     Collar collar;
     std::vector<unsigned char> bytes;
     std::vector<std::array<unsigned char, 2>> finish;
+    struct Edge {
+        unsigned id;
+        float distance;
+    };
+    std::vector<Edge> tips;
+    void nails(const rig::Performer& performer, bool her);
 };
 } // namespace hmh

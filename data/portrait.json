@@ -14,6 +14,22 @@
       "roughness": "Blender fabric Noise Texture roughness. Used for the amplitude of successive slubs."
     }
   },
+  "plates": {
+    "herAspect": [0.91, 0.91, 0.91, 0.91, 0.91],
+    "hisAspect": [1.04, 0.94, 0.95, 0.95, 0.93],
+    "herRadius": [0.0096, 0.0074, 0.0073, 0.0068, 0.0052],
+    "hisRadius": [0.0114, 0.0089, 0.0088, 0.0073, 0.0058],
+    "herDepth": 0.0005,
+    "hisDepth": 0.0006,
+    "_source": {
+      "herAspect": "Fingernail Configuration, mean width over length from thumb to small finger, female group. https://pmc.ncbi.nlm.nih.gov/articles/PMC4659990/",
+      "hisAspect": "Same measurement for the male group. https://pmc.ncbi.nlm.nih.gov/articles/PMC4659990/",
+      "herRadius": "Transverse curvature radii from the same study in metres. Also the artistic rounding radius at the free edge and nail fold.",
+      "hisRadius": "Same study, male transverse radii in metres, thumb first.",
+      "herDepth": "Mean plate thickness in metres used as the width of the edge transition. https://pmc.ncbi.nlm.nih.gov/articles/PMC5383514/",
+      "hisDepth": "Same review, average plate thickness in metres for men."
+    }
+  },
   "optics": {
     "eyeCentre": [0.029829, 1.56563, 0.116907],
     "globeRadii": [0.01645, 0.016, 0.01581],
@@ -94,6 +110,7 @@
     "dorsalRoughness": 0.535,
     "plateRoughness": 0.236,
     "linerDye": [0.02217388, 0.00749903, 0.00856813],
+    "plateIOR": 1.47,
     "plateCoat": 0.3,
     "plateRose": [0.5645, 0.2677, 0.254],
     "plateTip": [0.6159, 0.4756, 0.4404],
@@ -164,6 +181,7 @@
       "dorsalLimit": "98th percentile of the linear blue to red ratio in the same knuckle patch.",
       "cuticleLimit": "Same percentile centred at (252,60) on the runner's index nail. Restrict that colour to the nail plate on both hands.",
       "linerDye": "Upper lashes in the P3 Blender material. Original sRGB 291517 converted to linear.",
+      "plateIOR": "OCT refractive index used as a visible-light approximation. https://pubmed.ncbi.nlm.nih.gov/17714567/",
       "plateCoat": "Blender dermis clear-coat weight on the nail plate.",
       "skinRadius": "Normalized RGB subsurface radii in the P3 Cycles Principled BSDF. The review uses the ratios for the three terminator widths.",
       "skinIOR": "Effective air to epidermis interface. Model in Verdel et al. 2019, https://pmc.ncbi.nlm.nih.gov/articles/PMC6377901/.",
