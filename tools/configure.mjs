@@ -117,6 +117,8 @@ constants("glm::vec3", lighting);
 const { eyeCentre, globeRadii, ...lens } = optics;
 constants("glm::vec3", { eyeCentre, globeRadii });
 constants("float", { ...lens, lipCut: finish.lipCut, mouthZ: finish.oralDepth[0], incisorY: finish.crownHeight[1] });
+constants("unsigned", { collarStride: contact.collarStride });
+constants("float", { collarTop: contact.collarTop, floorRatio: finish.floorColour[1] / finish.skyColour[1] });
 constants("float", { jawRadius: contact.jawRadius, fibreLength: hair.guide_range_m[1] });
 constants("glm::vec3", { jawCentre: contact.jawCentre });
 header.push("namespace yarn {");

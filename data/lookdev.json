@@ -79,9 +79,13 @@
     }
   },
   "contact": {
+    "collarTop": 1.423,
+    "collarStride": 3,
     "jawCentre": [0, 1.504, 0.098],
     "jawRadius": 0.044,
     "_source": {
+      "collarTop": "Highest Y of Poplin in the glTF rest frame of the P3 performance. Restrict the extended trace to exposed skin and fade it out below the shirt.",
+      "collarStride": "P3 60 Hz collar trace. Over 956 frames per clip, sampling every third pose held the 95th percentile absolute interpolated sky visibility error above the collar to 0.66 left and 0.63 right on the 0 to 255 scale after the square root. The final trace also includes floor return.",
       "jawCentre": "Fit to the lower face in Her inverse head space at rest. The chin starts at 1.46 m. The median forward coordinate at 1.47 and 1.48 m is 98 mm.",
       "jawRadius": "An inscribed sphere fitted to the same lower jaw. The half width at 1.48 m is 46 mm and the outer forward coordinate is 141 mm. Mean of 46 and 43 mm rounded down to whole millimetres."
     }
