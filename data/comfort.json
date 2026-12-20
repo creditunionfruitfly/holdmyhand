@@ -18,6 +18,18 @@
     "chromatic_aberration": false,
     "_source": "docs/research.md, The hand-hold rig, Comfort. One action removes every optional camera and optical effect."
   },
+  "optics": {
+    "shutterAngle": 180,
+    "splitPixels": 1,
+    "maxBlurPixels": 12,
+    "flashThreshold": 0.1,
+    "_source": {
+      "shutterAngle": "Paris camera design. A half-frame exposure at a full Chaos Meter, closed when empty. Angle measured in degrees of a rotating shutter.",
+      "splitPixels": "Paris optical review. Limit red and blue displacement to the two adjacent texels on either side of green at the frame edge.",
+      "maxBlurPixels": "RaySynapse 059f0b5, engine/device/pipeline.hpp, Finish::maxBlurPixels. Radius of the bounded shutter gather.",
+      "flashThreshold": "WCAG 2.3.1 general flash definition. https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds. Allocate at most a quarter of this change per effect before sRGB. Keep impacts neutral."
+    }
+  },
   "max_flashes_per_second": 3,
   "_source": "docs/research.md, The hand-hold rig, WCAG 2.3.1. For the narrow lens, direct half the reduction in vertical view slope toward the hands. Framing review uses both grip surfaces and both iris centres throughout the run."
 }

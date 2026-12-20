@@ -114,6 +114,12 @@ finish.cornealPower = optics.cornealRise *
 finish.textureSteps = weave.texels;
 finish.cottonCount = weave.poplin;
 finish.cuffCount = weave.chambray;
+const comfort = read("comfort");
+const opticsBudget = comfort.optics;
+if (!(opticsBudget.flashThreshold > 0 && opticsBudget.flashThreshold <= 0.1 &&
+      Number.isInteger(comfort.max_flashes_per_second) && comfort.max_flashes_per_second > 0 &&
+      comfort.max_flashes_per_second <= 3)) throw Error("Invalid flash budget");
+finish.effectLimit = opticsBudget.flashThreshold / 4;
 finish.irisLuma = [sampler.red, sampler.green, sampler.blue];
 finish.keyVector = read("lookdev").lighting.diffuse;
 finish.melaninAmount = -Math.log(1 - hair.melanin);
@@ -186,11 +192,13 @@ header.push(`inline constexpr unsigned cues[]{${Object.values(cues).join(",")}};
 header.push("}");
 writeFileSync(`${out}/lookdev.hpp`, header.join("\n") + "\n");
 const fovStops = read("character").camera.vertical_fov_deg;
-const comfort = read("comfort");
 const standard = comfort.standard;
 const [minimum, base, maximum] = fovStops;
 if (!(minimum < base && base < maximum && base === view.fov)) throw Error("Invalid FOV limits");
 header = ["#pragma once", "namespace hmh::lens {"];
+constants("unsigned", { flashLimit:comfort.max_flashes_per_second });
+constants("float", { open:opticsBudget.shutterAngle/360, split:opticsBudget.splitPixels,
+  blurRadius:opticsBudget.maxBlurPixels });
 constants("float", { minimum, base, maximum, crop:comfort.crop, pull:standard.camera_motion,
   bob:standard.head_bob, shake:standard.shake, kick:standard.fov_kick });
 header.push(`inline constexpr bool fringe = ${standard.chromatic_aberration}, shutter = ${standard.motion_blur};`);
