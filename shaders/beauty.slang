@@ -56,17 +56,65 @@ float specular(float3 n,float3 v,float3 l,float rough,float ior) {
     float f = lerp(f0,1,pow5(1-saturate(dot(l,h))));
     return d*f*nl/max(2*lambda,1e-6);
 }
-float3 locks(Surface s, float3 t, float3 v, float3 l, float3 diffuse, float shadow) {
-    // A guide's axis, unlike its facing ribbon, is independent of the camera.
-    float lv = dot(t,v), ll = dot(t,l);
-    float lengthL = sqrt(saturate(1-ll*ll));
-    float sinH = dot(t,unit(l+v));
-    float variance = fibreBase*fibreBase;
-    float shine = exp(-sinH*sinH/variance);
-    float scatter = lerp(1,lengthL,1-fibreBase);
-    float3 key = frame.radiance.rgb*shadow/PI;
-    return s.base.rgb*(diffuse+key*scatter) +
-           key*shine*fibreBase*(s.base.rgb+pow5(abs(lv)));
+// Far-field cylindrical fibre approximation. Normalized longitudinal
+// Gaussians and azimuthal lobes share one measured pigment distribution.
+// R reflects at the cuticle, TT crosses the fibre, TRT reflects once inside.
+float longitudinalPeak(float delta,float width) {
+    return exp(-.5*squareOf(delta/width))/(sqrt(2*PI)*width);
+}
+
+float3 fibrePanel(float3 t, float3 v, float3 vector, float diameter,
+                   float width, float tilt, float f0, float3 energy) {
+    float3 axis = unit(vector);
+    float aperture = cone(diameter,vector);
+    float3 h = unit(axis+v);
+    float incidence = saturate(dot(h,v));
+    float fresnel = lerp(f0,1,pow5(1-incidence));
+    float deviation = dot(h,t)*2+2*tilt;
+    float sigma = sqrt(width*width+aperture*aperture);
+    return energy * fresnel * longitudinalPeak(deviation,sigma) * .25;
+}
+
+float3 locks(Surface s, float3 t, float3 v, float3 l, float3 diffuse,
+             float shadow, float escape, float sunDepth, float dye, bool outside) {
+    float tv = dot(t,v), tl = dot(t,l);
+    float cv = sqrt(saturate(1-tv*tv)), cl = sqrt(saturate(1-tl*tl));
+    float phi = clamp((dot(v,l)-tv*tl)/max(cv*cl,1e-6),-1,1);
+    float cosHalf = sqrt(.5*(1+phi));
+    float cd = sqrt(max(.5*(1+cv*cl+tv*tl),1e-6));
+    float halfTilt = (tv+tl)/cd;
+    float tilt = cuticleDegrees*PI/180;
+    float beta = fibreBase*lerp(1-strandSpread,1+strandSpread,dye);
+    float width = dot(longitudinal,float3(beta,beta*beta,pow(beta,longPower)));
+    float f0 = squareOf((hairIOR-1)/(hairIOR+1));
+    float f = lerp(f0,1,pow5(1-cd*cosHalf));
+    float g = lerp(f0,1,pow5(1-cd));
+    float3 sigma = melaninAmount*lerp(eumelanin,pheomelanin,redFraction);
+    float3 trans = exp(-2*sigma*rsqrt(1-(1-cd*cd)/(hairIOR*hairIOR)));
+    float primary = longitudinalPeak(halfTilt+2*tilt,width) * cosHalf*.25;
+    float forward = longitudinalPeak(halfTilt-tilt,width*.5) * longitudinalPeak(2*cosHalf,beta);
+    float internal = longitudinalPeak(halfTilt-4*tilt,width*2) * (1+phi*phi)/(3*PI);
+    float3 returnLight = f*primary + squareOf(1-g)*trans*(forward+g*trans*internal);
+    // Direct transmission through neighbouring strands, plus wide-angle
+    // return on the way out of the volume. Bound by the intercepted energy.
+    float column = max(0,1/max(sunDepth,1./255)-1);
+    float3 through = exp(-(1-trans)*column);
+    float3 fibre = s.base.rgb;
+    float3 sheen = 0;
+    if (outside) {
+        float3 fill = panelTint*panelPower/(dot(panel,panel)+squareOf(panelWidth*.5));
+        float3 top = silkTint*silkPower/(dot(silk,silk)+squareOf(topDiameter*.5));
+        sheen = (fibrePanel(t,v,panel,panelWidth,width,tilt,f0,fill)
+               + fibrePanel(t,v,silk,topDiameter,width,tilt,f0,top))*panelScale/PI;
+    } else {
+        sheen = fibrePanel(t,v,fillVector,fillDiameter,width,tilt,f0,fillTint*fillWatts/keyWatts)
+              + fibrePanel(t,v,topVector,topDiameter,width,tilt,f0,topTint*topWatts/keyWatts);
+    }
+    float3 indirect = diffuse * fibre * (escape + (1-escape)*trans*trans)
+                    + sheen * sqrt(escape);
+    float3 multiple = fibre * trans * sqrt(escape) * (1-through);
+    float3 single = through*(fibre + returnLight*PI);
+    return indirect + (multiple+single)*frame.radiance.rgb*(cl*shadow/PI);
 }
 
 struct Sample {
@@ -84,8 +132,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool canopy = kind==SURFACE_canopy;
     if (fibre || canopy) a.surface.w = 0;
     float4 tint = i.coveredTint;
-    // RGB8 carries tint, coverage phase and the dense/loose distinction.
-    float2 strand = tint.gb;
+    // G packs a constant phase and strip type over a five-bit escape
+    // fraction. B stores the reciprocal depth of the sunward column.
+    uint flags = uint(round(tint.g*255));
+    float escape = float(flags & 31u)/31;
+    float sunDepth = tint.b;
+    float dye = tint.r;
     if (fibre) tint.rgb = tint.rrr;
     float visibility = 1;
     if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
@@ -100,11 +152,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     o.coverage = 0xffffffffu;
     if (fibre || canopy) {
         float alpha = saturate(s.base.a);
-        if (fibre) alpha *= lerp(fibreBase,1,strand.y);
+        if (fibre && (flags & 32u)!=0u) alpha *= fibreBase;
         uint count = uint(round(alpha*4));
         uint bits = count==0 ? 0u : count==1 ? 1u : count==2 ? 9u : count==3 ? 13u : 15u;
         // Adjacent locks must not all hide the same MSAA subsamples.
-        uint roll = fibre ? uint(strand.x*4)&3u : 0u;
+        uint roll = fibre ? flags>>6 : 0u;
         o.coverage = ((bits<<roll)|(bits>>(4u-roll)))&15u;
         if (count==0) discard;
     }
@@ -178,7 +230,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 rim = colour*(diffuse + direct*saturate(dot(n,l))/PI);
         result = rim*sqrt(nv) + (glint+window*fillTint*skinGloss+direct*gloss)*nv*nv;
     } else if (fibre) {
-        result = locks(s,unit(cross(i.normal,i.tangent.xyz)),v,l,diffuse,shadow);
+        result = locks(s,unit(cross(i.normal,i.tangent.xyz)),v,l,diffuse,shadow,escape,sunDepth,dye,outside);
     } else {
         result = colour*diffuse*s.ao*(1-s.metal) + direct*litSurface(s,a,v,l);
         [branch] if (outside) result += streetReflection(s,v,river);

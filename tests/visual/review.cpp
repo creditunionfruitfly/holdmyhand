@@ -9,6 +9,26 @@ using namespace hmh::config;
 using glm::vec3;
 
 namespace {
+bool volume(const hair::Guides& groom) {
+    const auto origin = glm::vec3(groom.scalp()*glm::vec4(hair::cfg::colliders[0].b,1));
+    hair::Opacity field;
+    for (auto d : {glm::normalize(studio::diffuse), vec3(0,1,0), glm::normalize(studio::edge)}) {
+        field.build(groom,origin,d);
+        bool shaded=false;
+        for (unsigned i=0;i<groom.size();++i) {
+            const auto p=groom.point(i,hair::cfg::points/2);
+            const auto escape=field.visibility(p);
+            const auto front=field.visibility(p+studio::span*d).x;
+            const auto back=field.visibility(p-studio::span*d).x;
+            if (!(front>=escape.x-hair::cfg::epsilon && escape.x>=back-hair::cfg::epsilon &&
+                  back>0 && front<=1 && escape.y>0 && escape.y<=1)) return false;
+            shaded |= back<front;
+        }
+        if (!shaded) return false;
+    }
+    return true;
+}
+
 bool contacts(Review& stage) {
     auto& scene = stage.stage.scene;
     const auto palm = [&](std::string_view name) {
@@ -59,6 +79,7 @@ int main(int argc, char** argv) try {
         Track track(false);
         Review stage(track, argv[1], paris);
         if (!paris && !contacts(stage)) return 13;
+        if (!volume(stage.guides)) return 22;
         const auto& scene = track.scene;
         if (paris != (stage.quay.sky >= 0) || paris != (stage.field.width > 0)) return 14;
         if (paris) {
