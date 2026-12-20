@@ -315,6 +315,12 @@ function playConfig() {
   constants("unsigned", { hearts: play.hearts, buffer: Math.ceil(play.bufferSteps * step),
     blend: play.plantFade, loop: play.neutral, initial: rules.initial, points: rules.clearPoints,
     combo: rules.chainSteps, nearUnits: rules.nearUnits, tiers: manifest.tiers.length });
+  const smoke = play.smoke;
+  if (!smoke.steer.every(([a,b,x])=>Number.isInteger(a)&&a>=0&&Number.isInteger(b)&&a<b&&Math.abs(x)===1))
+    throw Error("Invalid Paris smoke replay");
+  header.push("struct Pulse { unsigned start,end; int axis; };",
+    "inline constexpr Pulse demoSteer[]{"+smoke.steer.map(v=>"{"+v.join(",")+"}").join(",")+"};");
+  constants("unsigned", { demoJump:smoke.jump, demoSlide:smoke.slide });
   constants("double", { closeGap: rules.nearHands * tether.standIn.handWidth, beat: step,
     assist: params.alignSteps * step, radius: params.radius, centre: params.centre, front: params.front,
     speedup: top / base - 1, beamWidth: read("hazards").girder.width });

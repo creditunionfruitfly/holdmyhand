@@ -1,4 +1,5 @@
 #include "pipeline.hpp"
+#include "ui/panel.hpp"
 #include <chrono>
 #include "lookdev.hpp"
 #include "programs.hpp"
@@ -61,11 +62,13 @@ struct Style : engine::render::ScenePolicy {
 } // namespace
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
-               [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage)
+               [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
+               ui::PanelArt* panel)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
           device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride) : nullptr),
-      pipeline(track.scene, device,
+      pipeline(panel ? panel->install(track.scene,device.shaderDirectory.parent_path() / "assets/ui/lettering.pack")
+                     : track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? coverage : samples,
            .photometric = true, .reversedDepth = true,
            .environment = lookdev && paris ? &review->field : nullptr,
