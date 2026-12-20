@@ -7,7 +7,7 @@
   },
   "mono": {
     "file": "sahara-motion.wav",
-    "sha256": "0744c8573bdcff066a334d1b0dd91536d10b68b54d4902fa29a5f0615310caf6",
+    "sha256": "a508e6d7e6fae5a86bbc85d54ebb94a430a1c725956fc45db4661ac987b507bf",
     "clips": [
       {
         "name": "tumble",
@@ -141,6 +141,34 @@
         "offset": 779664,
         "frames": 20016,
         "lufs": -20.68
+      },
+      {
+        "name": "crossair",
+        "bus": "voice",
+        "offset": 799680,
+        "frames": 31200,
+        "lufs": -24.73
+      },
+      {
+        "name": "catchair",
+        "bus": "voice",
+        "offset": 830880,
+        "frames": 27456,
+        "lufs": -22.53
+      },
+      {
+        "name": "downair",
+        "bus": "voice",
+        "offset": 858336,
+        "frames": 31200,
+        "lufs": -24.31
+      },
+      {
+        "name": "arch",
+        "bus": "effects",
+        "offset": 889536,
+        "frames": 59952,
+        "lufs": -20.03
       }
     ]
   },

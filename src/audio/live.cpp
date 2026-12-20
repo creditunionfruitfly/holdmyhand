@@ -111,6 +111,9 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     // plant a shoe. Keep the opening contact silent and accent recovery.
     const auto& s = race.now;
     const bool sand=race.desert && rig::course(pose.course).metres >= (sahara::start+sahara::end)/2;
+    const bool final=race.desert && s.next==race.count();
+    if(final && s.hearts && race.before.next<s.next)
+        add(Sound::arch,hands,level::arch);
     const bool caught=s.stuck && !race.before.stuck;
     const auto pool=[&](Sound id,double db) {
         history.push_back({id,obstacle,sample,gain(db),float(config::link),s.next-1});
@@ -151,8 +154,16 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
             {spot::laugh, Sound::laugh, level::laugh}, {spot::exhale, Sound::smile, level::exhale}};
         const auto breath = breaths[unsigned(pose.reaction)];
         if (race.before.glance.start != s.glance.start) face = 0;
-        if (!acting && face < breath.frame && pose.face.frame >= breath.frame)
-            add(breath.voice, jaw, breath.db);
+        if (started && !acting && !final && face < breath.frame && pose.face.frame >= breath.frame) {
+            if (sand && (breath.voice==Sound::startle || breath.voice==Sound::gasp)) {
+                // Keep the same jaw marker. Let the quick turns play as
+                // a sharp intake, a voiced catch, then an unvoiced release.
+                constexpr Sound variants[]{Sound::crossair,Sound::catchair,Sound::downair};
+                static_assert(std::size(variants)==std::size(level::air));
+                const auto i=air++%std::size(variants);
+                add(variants[i],jaw,level::air[i]);
+            } else add(breath.voice,jaw,breath.db);
+        }
     }
     face = pose.face.frame;
     // Crossing sounds follow course progress, even when the music changes
@@ -182,6 +193,15 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     const auto start = history.size();
     contacts(race, pose);
     levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert));
+    // Keep the last response on the effects fader. The player can
+    // finish at any tempo, even just after losing a heart. Let the
+    // bed settle and end the output on the actual final sample.
+    if(race.desert && race.now.next==race.count() && race.now.hearts) {
+        const auto speed=race.now.speed()*hz;
+        const auto release=(race.now.course-race.now.mark(race.count()-1).frame)/speed;
+        levels.music*=float(1-glm::smoothstep(0.,timing::impact,release));
+        levels.master*=float(glm::smoothstep(0.,timing::fadeOut,(race.finish()-race.now.course)/speed));
+    }
     const auto lane = pose.her + (take.rightHand ? -1 : 1) * run::rules::centre;
     const auto metres = rig::course(pose.course).metres;
     const auto world = [&](vec3 p) { return vec3(lane - p.x, p.y, -metres - p.z); };
@@ -191,6 +211,8 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     listener = ear;
     const auto source = [&](const Cue& cue) -> vec3 {
         using enum Anchor;
+        // The finish chime follows the listener at a fixed distance.
+        if(cue.sound==Sound::arch) return ear-vec3(0,0,float(config::link));
         switch (cue.source) {
         case jaw: return world(take.her.joint("jaw")[3]);
         case hands: return world(hold.centre);
