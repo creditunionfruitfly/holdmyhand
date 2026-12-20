@@ -116,12 +116,12 @@ def walls():
         enclosed = top*chunk<=at<clear*chunk
         for s in (-1,1):
             place('Cliff','Bluff-%d-%d'%(s,i),(s*wall,at,0),pi if s>0 else 0)
-            if enclosed or i%2==0:
+            if enclosed or i%2==0 and at<world['finish']*chunk:
                 place(stone,'Pier-%d-%d'%(s,i),(s*side,at,0))
-            if not enclosed and i%2:
+            if not enclosed and (i%2 or at>=world['finish']*chunk):
                 place(stone,'Far-%d-%d'%(s,i),(s*(wall-bay/2),at,river),
                       scale=(1,1,2))
-        if (enclosed and i%2==0) or i%solid['suspended']==0:
+        if (enclosed and i%2==0) or at==clear*chunk or at==top*chunk-chunk*2:
             place(archway,'Arch-%d'%i,(0,at,0))
 
 

@@ -47,3 +47,13 @@ node tools/stages/clock/pack.mjs --cache
 ```
 
 The normal maps use positive green toward increasing V. The packed linear channels store occlusion, roughness and metalness. The colour textures use sRGB. The cache check encodes all 15 maps and verifies the BC7 mip chains. Recheck the measured diffuse returns in `out/stages/clock/means.json` against the palette before rebaking light after a surface edit. All intermediates stay under `out/stages/clock/`.
+
+Build the prelit geometry inputs from the repository root. The Blender source of record is the set of modelling scripts and dimensions in `data/temple.json`. The scripts make a clean scene with no linked libraries.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/stages/clock/build.py
+node tools/stages/clock/inspect.mjs
+node tools/stages/clock/pack.mjs
+```
+
+Open `out/stages/clock/temple.blend` to inspect the editable instances. The runner moves along positive Y in Blender and negative Z in the resulting RaySynapse scene. Review the span report before accepting `out/stages/clock/temple.pack`. The exported neutral position of each moving gate is its crossing point. The runtime rotates the hanging blades about the exported pivots and translates the bolts relative to their centre line. Bring the pack and its light field forward together after changing the static geometry.
