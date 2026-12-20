@@ -4,7 +4,8 @@ source: >-
   swatches in data/world.json, data/hazards.json and data/temple.json.
   The five map sets are generated offline from seeded fields. All stone
   profiles, metalwork, foliage, water and moving mechanisms are original.
-  Each weir follows a parabolic free-fall arc with varying exit speeds.
+  Rails extend into the stone bed. Paired sockets match the height
+  loss over each bolt flight. Each weir follows a parabolic free-fall arc with varying exit speeds.
 tool: Blender 5.3.1, NumPy 2.5.5, SciPy 1.18.1, Basis Universal 1.60 and RaySynapse 059f0b5
 date: "2026-12-20"
 license: original

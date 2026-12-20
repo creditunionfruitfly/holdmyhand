@@ -77,6 +77,10 @@ export function checkTemple(data, events=temple.crossings) {
       near(f(off+32),drop);
       falls.add(key);
     }
+    if(key.startsWith("Path-") && labels[mat]==="Clock Copper"){
+      near(f(off+20),-kit.step/2);
+      near(f(off+32),kit.rail[2]);
+    }
     if(key.startsWith("Path-") && labels[mat]==="Clock Dolmen"){
       near(f(off+16),-settsWidth/2);
       near(f(off+28),settsWidth/2);
