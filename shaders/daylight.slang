@@ -52,6 +52,28 @@ float3 fieldIntegral(float nv, float rough) {
     return fieldSample(11,float2(sqrt(nv),rough)*float(field_reflectionSize-3));
 }
 
+// A sphere's fraction of projected sky on a horizontal receiver is
+// sin²(angular radius) times the cosine to its centre. For a horizontal
+// capsule, use the nearest point of the centre line. Shorten the range
+// to the same radius of influence as the static pavement solve.
+float movingAccess(float3 receiver, uint mask) {
+    float access = 1;
+    while (mask!=0u) {
+        uint id = uint(firstbitlow(mask));
+        mask &= mask-1u;
+        Transform volume = instances[id].world;
+        float radius = volume.y.y;
+        float3 delta = volume.w.xyz-receiver;
+        float extent = volume.x.x-radius;
+        delta.x -= clamp(delta.x,-extent,extent);
+        float d = max(radius,length(delta));
+        float fraction = saturate(delta.y/d)*squareOf(radius/d);
+        float fade = 1-smoothstep(radius,radius+field_stepMetres,d);
+        access *= 1-fraction*fade;
+    }
+    return access;
+}
+
 float groundAccess(float3 p) {
     float along = -p.z-field_start.z;
     float length = field_stepMetres*(field_nz-1);

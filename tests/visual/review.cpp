@@ -181,6 +181,42 @@ bool shadows(Review& stage) {
     return shade && clear && move && shift;
 }
 
+bool floorLighting(const Review& stage) {
+    const auto& scene = stage.stage.scene;
+    const auto rigid = unsigned(std::ranges::count_if(quay::crossings, [](auto event) {
+        return event.prop!=quay::Prop::girder;
+    }));
+    const auto total = stage.ground.count();
+    if (total!=rigid+6) return false;
+    unsigned enabled=0;
+    for (unsigned i=total;i<scene.deform.firstDraw;++i) {
+        const auto& d=scene.draws[i];
+        const auto& m=scene.materials[d.material];
+        if (m.name!="Setts" && m.name!="Pavers") continue;
+        // Receiver bounds are translated in the stage axes.
+        if (glm::mat3(scene.nodes[d.node].world)!=glm::mat3(1)) return false;
+        enabled|=stage.ground.mask(scene,d);
+    }
+    if (enabled>>total) return false;
+    float bottom=gi::infinity, mesh=gi::infinity;
+    for (unsigned j=0;j<total;++j) {
+        const auto& volume=scene.nodes[scene.draws[j].node];
+        const auto& m=volume.world;
+        if (volume.visible || !(m[0].x>=m[1].y && m[1].y>0 && m[2].z==m[1].y)) return false;
+        const float y=m[3].y-m[1].y;
+        if (y<floorLimit && !(enabled&(1u<<j))) return false;
+        if (j>=rigid) bottom=std::min(bottom,y);
+    }
+    const auto& actor=stage.take.her.actor;
+    for(unsigned j=actor.firstDraw;j<actor.firstDraw+actor.drawCount;++j) {
+        const auto& draw=scene.draws[j];
+        if(scene.materials[draw.material].name!="Rubber") continue;
+        for (unsigned i=0;i<draw.indexCount;++i)
+            mesh=std::min(mesh,scene.vertices[scene.indices[draw.firstIndex+i]].position.y);
+    }
+    return std::abs(bottom-mesh)<floorLimit;
+}
+
 bool contacts(Review& stage) {
     auto& scene = stage.stage.scene;
     const auto palm = [&](std::string_view name) {
@@ -260,6 +296,10 @@ int main(int argc, char** argv) try {
             if (stage.field.width != 4 * gi::grid::atlasSize) return 15;
             const auto& skyMap = scene.textures.at(stage.quay.sky);
             if (skyMap.name != "Sky radiance" || !scene.instanceRuns) return 16;
+            for (unsigned t:{leapFrame, slideFrame, joyFrame, 0u}) {
+                stage.place(t, {}, float(width)/height);
+                if (!floorLighting(stage)) return 27;
+            }
             const auto barrel = std::ranges::find(scene.nodes, "Pass-0", &engine::render::Node::name);
             if (barrel == scene.nodes.end()) return 17;
             const float z = barrel->world[3].z;
@@ -294,6 +334,7 @@ int main(int argc, char** argv) try {
             const auto frames = full ? lastFrame : 0u;
             for (unsigned f = 0; f <= frames; ++f) {
                 const auto camera = stage.place(f, {.right = right}, float(width) / height);
+                if (paris && !floorLighting(stage)) return 27;
                 const auto screen = camera.project(stage.grip);
                 if (!screen || !screen->inside) return 5;
                 low = glm::min(low, screen->uv);

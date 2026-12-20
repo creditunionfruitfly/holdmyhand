@@ -6,6 +6,7 @@
 #include "feature.hpp"
 #include "weave.hpp"
 #include "gi/grids.hpp"
+#include "ground.hpp"
 #include "world/paris.hpp"
 #include "world/track.hpp"
 #include <engine/render/camera.hpp>
@@ -23,6 +24,7 @@ struct Review {
     bool paris;
     quay::Paris quay;
     gi::grid::Environment field;
+    GroundLight ground;
     rig::Performance take;
     Visibility visibility;
     ContactLight contact;

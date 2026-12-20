@@ -39,10 +39,15 @@ Program program(std::string_view name) {
 struct Style : engine::render::ScenePolicy {
     const engine::render::Scene& scene;
     float travel;
+    const GroundLight* ground = nullptr;
     void configure(unsigned index, const engine::render::Material& mat, engine::render::DrawStyle& out) const {
         // The host program owns the optional two-component brush field.
         out.detail.x = float(program(mat.name)) / 256;
         out.detail.y = travel;
+        // Positive W means unlit. On a lit receiver its negative range
+        // selects the nearby contact volumes for this chunk.
+        if (ground && out.detail.w == 0 && (mat.name == "Setts" || mat.name == "Pavers"))
+            out.detail.w = -float(ground->mask(scene, scene.draws[index]));
         // Static occlusion is already traced in the atlas. Keep the local
         // depth pass for moving props, both actors and the groom.
         if (travel >= 0 && index < scene.deform.firstDraw) {
@@ -117,7 +122,7 @@ glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions op
     effects.filterNormals = true;
     effects.finish.filmic = true;
     const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
-    pipeline.draw(view, sun, effects, Style{{}, track.scene, travel});
+    pipeline.draw(view, sun, effects, Style{{}, track.scene, travel, review->paris ? &review->ground : nullptr});
     const auto hand = camera.project(review->grip);
     return hand ? hand->uv : glm::vec2(-1);
 }

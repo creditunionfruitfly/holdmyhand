@@ -139,7 +139,8 @@ header = ["#pragma once", "#include <array>", "namespace hmh::quay {"];
 constants("double", { pivot: set.lampHeight, lowPoint: piano.height, leadSteps: piano.leadSteps,
   gravity: read("gait").gravity_mps2, rollFraction: barrel.rollFraction,
   barrelRadius: barrel.large[1] / 2, kegRadius: barrel.small[1] / 2 });
-constants("float", { farPlane: landmark.far });
+constants("float", { farPlane: landmark.far, barrelLength: barrel.large[0], kegLength: barrel.small[0],
+  caseWidth: piano.width, caseDepth: piano.depth });
 header.push("enum class Prop { piano, barrel, keg, girder };",
   "struct Crossing { Prop prop; unsigned frame; double x; bool pass; };",
   `inline constexpr std::array<Crossing, ${placements.length}> crossings{{`);
