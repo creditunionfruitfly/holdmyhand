@@ -390,7 +390,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float phase=(fall-frame.eyeTime.w)*freq;
         float t=p.z/flood_rim;
         float white=sin(phase+sin(t)+t)*sin(phase-t);
-        float contrast=1-saturate(max(fwidth(phase),fwidth(t))/PI);
+        // Reuse the position slopes taken before material branching.
+        float3 footprint=abs(dx)+abs(dy);
+        float duration=sqrt(fall*fall+2*footprint.y/flood_gravity)-fall;
+        float contrast=1-saturate(max(duration*freq,footprint.z/flood_rim)/PI);
         result=colour*(diffuse+flood_shelf*(1+contrast*white));
     } else if (river) {
         float3 reflection = canal ? clockRadiance(reflect(-v,n),s.rough) : riverRadiance(p,reflect(-v,n),s.rough);
