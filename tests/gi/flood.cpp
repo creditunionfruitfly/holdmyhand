@@ -1,6 +1,7 @@
 #include "render/gi/flood.hpp"
 #include <iostream>
 #include <utility>
+#include <glm/packing.hpp>
 #include <stdexcept>
 
 using namespace hmh::gi;
@@ -55,5 +56,13 @@ int main(int argc, char** argv) {
             const auto q=&field.rgba16f[fc::address(fc::bandColumn(k)+z,y)];
             check(std::equal(p,p+4,q));
         }
+    // The last row is extended to the end wall in the player. A
+    // receiver on the open centreline sees the full upper hemisphere
+    // within one metre. It must never sample the bottom of a joint.
+    field.rgba16f=original;
+    fc::load(field,std::filesystem::path(argv[1]).parent_path()/"temple-light.pack");
+    const auto u=fc::gloss+fc::nz-1;
+    const auto v=fc::face+fc::across/2;
+    check(glm::unpackHalf2x16(field.rgba16f[fc::address(u,v)+2]).x==1.f);
     std::cout<<grid::columns*grid::rows*grid::channels<<" Paris depths unchanged\n";
 }

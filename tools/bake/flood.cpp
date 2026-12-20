@@ -60,7 +60,11 @@ void row(fc::Environment& out, const Tracer& tracer, unsigned z) {
             const auto& b=tracer.surfaces();
             auto ground=b.intersect(origin,-up,fc::steps.y);
             if (!ground) { sum[c]=1; continue; }
-            auto p=origin+up*(transport::offset-ground.t);
+            // The sheet applies to the causeway. Joints are narrower
+            // than a receiver. A ray through one can hit the subgrade.
+            // Keep that sample on the walking plane, including the last
+            // row, which supplies all paving beyond the finish mark.
+            auto p=origin+up*(transport::offset-std::min(ground.t,origin.y));
             float open=0, total=0;
             for (auto d : directions()) if (d.y>0) {
                 auto hit=b.intersect(p,d,fc::steps.y);
