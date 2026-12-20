@@ -2,6 +2,11 @@
   "join": [185, 205],
   "sections": [185, 230, 270, 310],
   "finish": 300,
+  "smoke": {
+    "ticks": 3189,
+    "score": 9600,
+    "_source": "tests/sim/sahara.cpp, measured at 60 Hz on the CPU and WebAssembly. Clean default replay 121b70c4 clears all thirty gates with three hearts."
+  },
   "_source": {
     "join": "The Salt Road dossier. Begin at the first whole five-metre bay after the final rolling contact at 184.3666 m, measured with both grips. Two chunks match the Paris crossing. The midpoint clears the leading face of the clock at 197.5 m.",
     "sections": "The Salt Road dossier. Global metre lines at the veil, the two cuts between the dune, palm and canyon sets, and the end of the run-out.",

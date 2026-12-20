@@ -4,6 +4,7 @@
 #include "paris-config.hpp"
 #include "play.hpp"
 #include "temple-config.hpp"
+#include "sahara-config.hpp"
 #include <algorithm>
 
 namespace hmh::run {
@@ -39,8 +40,13 @@ struct State {
     Finish finish{};
     std::array<Mark, quay::crossings.size()> marks{};
     std::array<Mark, temple::gates.size()> templeMarks{};
+    std::array<Mark, sahara::gates.size()> desertMarks{};
+    unsigned stuck{};
     const Mark& mark(unsigned i) const {
-        return i<marks.size() ? marks[i] : templeMarks.at(i-marks.size());
+        if (i < marks.size()) return marks[i];
+        i -= unsigned(marks.size());
+        if (i < templeMarks.size()) return templeMarks[i];
+        return desertMarks.at(i - templeMarks.size());
     }
     Motion move;
     Turn glance;
@@ -50,7 +56,13 @@ struct State {
     unsigned tier() const { return unsigned(std::min<double>(rules::tiers - 1, meter() * rules::tiers)); }
     unsigned multiplier() const { return 1 + tier(); }
     unsigned chainSize() const { return rules::combo + tier(); }
-    double speed() const { return 1 + meter() * rules::speedup; }
+    double speed() const {
+        const auto travel = 1 + meter() * rules::speedup;
+        if (!stuck) return travel;
+        if (stuck > sahara::release) return 0.;
+        const auto t = double(sahara::release + 1 - stuck) / sahara::release;
+        return travel * (t*t*(3-2*t));
+    }
 };
 
 struct Approach { unsigned index; };
@@ -65,8 +77,9 @@ class Race {
     double fraction{};
     Action queued{};
     double latched{};
-    std::array<bool,temple::gates.size()> flipped{};
+    std::array<bool,temple::gates.size()+sahara::gates.size()> flipped{};
     Mark& current() {
+        if (now.next>=dunes) return now.desertMarks.at(now.next-dunes);
         return now.next<now.marks.size() ? now.marks[now.next] :
                                          now.templeMarks.at(now.next-now.marks.size());
     }
@@ -80,18 +93,23 @@ class Race {
 public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
-    const bool mirrored, journey;
-    explicit Race(std::uint32_t seed = config::seed, bool through = false);
+    const bool mirrored, journey, desert;
+    explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false);
     static constexpr unsigned boundary = unsigned(quay::crossings.size());
-    unsigned count() const { return boundary + (journey ? unsigned(temple::gates.size()) : 0); }
-    double finish() const { return journey ? temple::finishFrame : config::lastFrame; }
+    static constexpr unsigned dunes = boundary + unsigned(temple::gates.size());
+    unsigned count() const { return desert ? dunes+unsigned(sahara::gates.size()) : journey ? dunes : boundary; }
+    double finish() const { return desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
+    double at(unsigned i) const {
+        if (i>=dunes) return sahara::gates.at(i-dunes).frame;
+        return i<boundary ? quay::crossings[i].frame : temple::gates.at(i-boundary).frame;
+    }
     double warning(unsigned i) const;
     void release() { remaining = 0; latched = 0; }
     void step(Input input);
     double advance(double seconds, Input input);
     double alpha() const { return now.finish == Finish::live ? fraction : 1.; }
     double eta(unsigned i) const {
-        return (i<boundary ? quay::crossings[i].frame : temple::gates.at(i-boundary).frame) - now.course;
+        return at(i) - now.course;
     }
     double lateral(unsigned i) const;
     Cue cue(unsigned i) const;

@@ -384,6 +384,46 @@ function journeyConfig() {
 }
 journeyConfig();
 
+// Distances along the Salt Road use the same clock as the first two
+// sets. A recovery changes the rate of travel, never the gate positions.
+function saharaConfig() {
+  const { join:[start,end], sections, finish:last }=read("sahara");
+  const { sahara, play:{warnings,radius} }=read("hazards");
+  const { crossings, holdSteps, releaseSteps, ...sizes }=sahara;
+  const { takeSpeed,cadence,rampSteps,dodgeMetres }=performance.course;
+  const frameAt=z=>run.hz*(z/takeSpeed+rampSteps/(2*cadence));
+  const steps=beats=>Math.round(run.hz*beats/cadence);
+  if (!(start===sections[0] && end<sections[1] && last<sections.at(-1) &&
+        start<end && last>sections.at(-2) && end-start===chunk_m*2 &&
+        start>read("hazards").temple.crossings.at(-1)[1]+tether.link_m &&
+        sections.every((v,i)=>v>(sections[i-1]??0)) && steps(releaseSteps)>0 && steps(holdSteps)>0))
+    throw Error("Invalid desert run-out");
+  header=["#pragma once",'#include "play.hpp"',"namespace hmh::sahara {",
+    "enum class Hazard { tumble, squall, silt };",
+    "struct Gate { Hazard hazard; double frame, metres, x; unsigned chunk; run::rules::Warning signal; };",
+    "inline constexpr bool enabled = "+read("flags").sahara+";",
+    "inline constexpr std::array<Gate, "+crossings.length+"> gates{{"];
+  for (const [i,[kind,z,x]] of crossings.entries()) {
+    const stone=kind==="tumble";
+    const cue=stone ? (x>0 ? "left" : "right") : kind==="silt" ? "jump":"slide";
+    const lead=run.hz/cadence*warnings[stone ? 1 : kind==="silt" ? 2 : 3];
+    if (!(["tumble","silt","squall"].includes(kind) && z<last &&
+        frameAt(z)-lead>frameAt(i?crossings[i-1][1]:end) &&
+        (stone ? Math.abs(x)<sizes.stoneRadius+radius &&
+        Math.abs(x)+dodgeMetres>sizes.stoneRadius+radius : x===0)))
+      throw Error("Invalid desert crossing "+i);
+    header.push("    {Hazard::"+kind+", "+[frameAt(z),z,x,Math.floor(z/chunk_m)].join(", ")+
+      ", {run::rules::Cue::"+cue+", "+lead+"}},");
+  }
+  header.push("}};");
+  constants("double",{start,end,last,finishFrame:frameAt(last),...sizes});
+  constants("unsigned",{hold:steps(holdSteps),release:steps(releaseSteps)});
+  header.push("}");
+  writeFileSync(out+"/sahara-config.hpp",header.join("\n")+"\n");
+}
+saharaConfig();
+
+
 // The third projected shadow tile also has a constant-depth region
 // wide enough for a filtered environment capture.
 {
