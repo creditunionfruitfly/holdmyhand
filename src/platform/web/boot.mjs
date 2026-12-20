@@ -18,6 +18,7 @@ function stop(message, error) {
   $("p").textContent = message;
   if (status.journey && error && !$("#return-to-paris")) {
     const url=new URL(location.href);
+    url.searchParams.delete("practice");
     url.searchParams.set("scene","play");
     const link=document.createElement("a");
     Object.assign(link,{id:"return-to-paris",href:url.href,textContent:strings.journey.back});

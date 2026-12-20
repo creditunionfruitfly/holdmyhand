@@ -17,7 +17,7 @@ export function select(query,saved,profiles) {
 export async function calibrate(runtime,device,seed,w,h,hz,check) {
   const frames = runtime._samplesPerStill();
   const cpu = [],gpu = [];
-  check(runtime._parisStart(seed,0,+!!runtime.capture));
+  check(runtime._parisStart(seed,0,+!!runtime.capture,0));
   for (let i=0;i<frames;++i) {
     const start=performance.now();
     runtime.pending=null;

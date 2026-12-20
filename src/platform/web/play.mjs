@@ -40,6 +40,7 @@ function mount(route) {
         <p id="copy"></p>
         <div id="totals"></div>
         <div class="choices">${button(route.begin,"go","↵")} ${button(t.again,"restart","R")}
+          <button type="button" id="practice" hidden><strong></strong><span></span></button>
           <span class="legs"><a id="change-route"></a><a id="more-route"></a></span></div>
         <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
           <button id="adjust">${strings.camera.title}</button></div>
@@ -65,11 +66,12 @@ function mount(route) {
 
 export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const route=status.sahara ? strings.sahara : status.journey ? strings.journey : t;
-  const record=status.sahara ? "saharaBest" : status.journey ? "journeyBest" : "best";
+  status.practice=status.sahara && query.get("practice")==="dial";
   const root = mount(route);
   root.classList.toggle("journey",status.journey);
   root.classList.toggle("sahara",status.sahara);
   const url=new URL(location.href);
+  url.searchParams.delete("practice");
   url.searchParams.set("scene",status.journey ? "play" : "journey");
   Object.assign(root.querySelector("#change-route"),{href:url.href,
     textContent:status.journey ? strings.journey.short : strings.journey.long});
@@ -103,6 +105,12 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     phase = next;
     if (playing()) feel.start(); else feel.stop();
     const ready = next === "ready", paused = next === "paused";
+    const {practice}=status;
+    const record=practice ? "practiceBest" : status.sahara ? "saharaBest" : status.journey ? "journeyBest" : "best";
+    el("practice").hidden=!status.sahara || (paused && !practice);
+    el("practice").firstElementChild.textContent=practice ? strings.sahara.full : strings.sahara.practice;
+    el("practice").lastElementChild.textContent=practice ? strings.sahara.begin : strings.sahara.crossing;
+    root.querySelector(".ticket").firstChild.textContent=practice ? strings.sahara.training : t.place;
     binding.held.clear();
     edge = tap = 0;
     if (paused) runtime._parisRelease();
@@ -114,8 +122,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     el("video").hidden = paused;
     el("headline").innerHTML = ready ? "Hold My<br><em>Hand</em>" :
       paused ? t.paused : phase === "won" ? route.win : t.lose;
-    el("copy").textContent = ready ? route.intro : paused ? t.tip : "";
-    el("go").firstChild.textContent = ready ? route.begin : paused ? t.resume : t.again;
+    el("copy").textContent = ready ? (practice ? strings.sahara.practiceIntro : route.intro) : paused ? t.tip : "";
+    el("go").firstChild.textContent = ready ? (practice ? strings.sahara.practice : route.begin) : paused ? t.resume : t.again;
     el("restart").hidden = !paused;
     root.querySelector(".legs").hidden=paused;
     el("side").hidden = paused;
@@ -141,6 +149,20 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const pause = () => playing() ? menu("paused") : phase === "paused" && start();
   el("go").onclick = () => start();
   el("restart").onclick = () => start(true);
+  el("practice").onclick = () => {
+    if(!status.sahara || playing()) return;
+    status.practice=!status.practice;
+    const here=new URL(location.href);
+    if(status.practice) here.searchParams.set("practice","dial");
+    else here.searchParams.delete("practice");
+    history.replaceState(null,"",here);
+    reset=true;
+    if (status.practice) start(true);
+    else {
+      menu("ready");
+      el("go").focus();
+    }
+  };
   el("break").onclick = pause;
   function swap() {
     if (playing() || phase === "paused") return;
@@ -240,7 +262,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
         adjusted = false;
       }
       if (reset) {
-        check(runtime._parisStart(seed,+right,+!!runtime.capture));
+        check(runtime._parisStart(seed,+right,+!!runtime.capture,+status.practice));
         el("beads").replaceChildren();
         previous = undefined;
       }

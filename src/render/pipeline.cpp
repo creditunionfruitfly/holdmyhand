@@ -142,9 +142,13 @@ void Player::prepare(double frame, unsigned w, unsigned h, ReviewOptions options
     if (!review->race) review->timings.begin();
     cut |= w != width || h != height;
     resize(w, h);
-    const bool sample = frame != lastSample || cut;
+    // Wet sand stops forward travel while the hands, impact and hair
+    // still advance. Consume every live pose even at the same course
+    // position. A real pause freezes both clocks and reuses the mesh.
+    const auto pose = review->race ? review->race->now.tick + review->race->alpha() : frame;
+    const bool sample = pose != lastSample || cut;
     if (sample) reviewCamera = review->place(frame, options, float(w) / h, send);
-    pending = Sample{frame, options, cut, sample && send};
+    pending = Sample{frame, pose, options, cut, sample && send};
 }
 
 glm::vec2 Player::composite(ui::PanelArt& panel, const ui::Menu& menu, unsigned ceiling) {
@@ -171,15 +175,15 @@ glm::vec2 Player::composite(ui::PanelArt& panel, const ui::Menu& menu, unsigned 
 
 glm::vec2 Player::present() {
     if (!pending) throw std::logic_error("Missing review request");
-    const auto [frame, options, cut, deferred] = *pending;
+    const auto [frame, pose, options, cut, deferred] = *pending;
     pending.reset();
     if (deferred) review->finish();
     const auto w = target ? target->width : width, h = target ? target->height : height;
     // A paused sample reuses the mesh. Publish zero motion once after a seek
     // or the first repeated frame, then leave the upload revision alone.
-    if (cut || (frame == lastSample && moving)) review->stationary();
-    moving = !cut && frame != lastSample;
-    lastSample = frame;
+    if (cut || (pose == lastSample && moving)) review->stationary();
+    moving = !cut && pose != lastSample;
+    lastSample = pose;
     const auto& camera = reviewCamera;
     const engine::render::ViewInput view{.camera = camera, .width = w, .height = h,
         .time = float(frame / hz), .sampling = engine::render::Sampling::temporal, .cut = cut};
