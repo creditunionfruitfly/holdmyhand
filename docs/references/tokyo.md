@@ -1,0 +1,34 @@
+# Stage dossier · Tokyo
+
+## Electric Rain
+
+Run out of the canyon into a fictional Tokyo neighbourhood at blue hour just after a downpour. Follow the last gold disc into the eye of a giant catfish. Its long fins pass behind distant buildings first. The second pass brings the animal almost close enough to touch. It banks across the street above the pair and leaves a spreading wave of light along the pavement. Keep the camera on the run and the hands visible. Give the player the first clear view of each danger well before the timing window.
+
+## Place and light
+
+- [GO TOKYO on Shibuya](https://www.gotokyo.org/en/destinations/western-tokyo/shibuya/index.html) and the [Tokyo night guide, Shibuya and Harajuku](https://www.gotokyo.org/book/wp-content/uploads/2019/10/2010_tokyonightstory_2020_EN.pdf#page=22) inform the diagonal zebra crossings, simultaneous foot traffic and the way large luminous faces colour the crowd. Open the street into an intersection and clear the sky for the animal.
+- [Akihabara Electric Town](https://www.gotokyo.org/en/spot/55/index.html) informs the tightly layered shop fronts. Stack lamps, narrow text panels, vending bays and a game arcade in the close approach. Set all signs in original geometric lettering or pictograms. No real shop names, games, characters or posters.
+- [JR Central’s 2025 guide, dedicated tracks](https://global.jr-central.co.jp/en/company/data-book/_pdf/2025.pdf#page=7) explains the separation of the train from street traffic. Put the original express beside the run on a raised viaduct. Its passing gust lifts a loose awning. The awning is the playable hazard, and the train stays on the rails.
+- Build original shapes and surface maps in Blender and Python. The glossy ground breaks the coloured strips into small irregular pieces. Reflect cool signs on wet paving and let amber shop windows warm the shadows on the hands. Keep the horizon deep blue, hold shadow detail on the hair and use steady light throughout.
+
+## Blocking sheet
+
+All distances are metres from the Paris start. Follow the [stage grid](../../data/stages.json), the same four-link running corridor and half-chunk bays as the [Flood Clock](temple.md). The extra chunk beyond 400 gives the last wave and the musical answer room to land. Rotate each lane challenge by a seeded left or right choice.
+
+| Distance | Action |
+| --- | --- |
+| 295–315 | The last roller has cleared. The low desert sun splits into the long reflected streaks of a wet street. Sweep a luminous front across the road and then the grip. Hold input through the entire change. |
+| 315–345 | A narrow shopping street. Dodge a toppling arcade cabinet, jump the cans spilled by the vending machine, dodge a second cabinet. |
+| 345–370 | Look up the right side for the express. Duck under the dislodged awning, then dodge a moving vending machine and jump another row of cans. |
+| 370–390 | Two opposing flows of umbrellas on the diagonal crossings. Take the opening in each crowd. The people make room on a miss. |
+| 390–410 | The Rain Bell sounds. Duck the trailing whisker and jump the luminous wave. Run under its climbing tail into clear air. |
+
+## The Rain Bell
+
+An original, airborne river catfish. Its broad blunt head carries twin inset amber eyes, an enormous downturned lower jaw, two sweeping whiskers and a fan of translucent-looking enamel fins. The belly carries three bright bell shapes with a swinging tongue in each. Dark blue overlapping scales and turquoise edges give the silhouette a clear top and bottom. Bend the spine in sequence from skull to split tail. Fold the near fin into the bank and let the two whiskers trail the head by different amounts. The danger travels with the bright pendant at the end of the long whisker.
+
+The first appearance is a question over the skyline. Answer it with a close dive, a pitched low bell and a long, rising fin stroke. Avoid violent contact with anything in the city. There are no attacks on landmarks, pedestrians or the train. Keep the animal and all sound sources original.
+
+## Audio and rehearsal
+
+Carry the desert guitar bend into a portamento lead. Change the backing on a bar to a synthwave bass, electric keys, drum machine and a wide pad. Pan the express on its elevated path, then let a low bell and water announce the two final cues. Use the existing motion controls. Give practice its own score and start immediately after the last rolling stone with the full approach speed.
