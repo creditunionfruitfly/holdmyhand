@@ -1,4 +1,51 @@
 {
-  "placements": [],
-  "_source": "README Day 1: Foundation, flat unobstructed gray-box route."
+  "piano": {
+    "width": 1.52,
+    "height": 1.21,
+    "depth": 0.61,
+    "leadSteps": 1,
+    "_source": {
+      "width": "Full-size upright envelope, p. 13 of https://www.gsgpianos.co.uk/uploads/yamahauprightpianos_brochure.pdf#page=13. Original unbranded case.",
+      "height": "Same upright envelope, 121 cm.",
+      "depth": "Same upright envelope, 61 cm including the keyboard.",
+      "leadSteps": "Land one stride event before the lead actor reaches the keyboard. Timing measured in performance.json step periods."
+    }
+  },
+  "barrel": {
+    "large": [0.95, 0.685, 0.572],
+    "small": [0.53, 0.38, 0.30],
+    "rollFraction": 0.5,
+    "_source": {
+      "large": "225 L Bordeaux barrel, stave length, bilge diameter and head diameter in metres. https://www.radoux.fr/en/wp-content/uploads/sites/2/2019/06/Bordeaux-225l-Radoux-En.pdf",
+      "small": "30 L oak barrel, length and both diameters in metres. https://barris.pt/wp-content/uploads/2024/12/Catalogo-Barris.pt-2024-2025.pdf#page=9",
+      "rollFraction": "Choreography. A cask meets the pair at half their forward speed. It travels one link in the time the actors cover two."
+    }
+  },
+  "girder": {
+    "height": 0.24,
+    "width": 0.12,
+    "web": 0.0062,
+    "flange": 0.0098,
+    "links": 2,
+    "_source": {
+      "height": "IPE 240 profile, dimensions in metres. https://steel.ie/wp-content/uploads/2016/01/IPE-Data-Sheet.pdf",
+      "width": "IPE 240, flange width.",
+      "web": "IPE 240, web thickness.",
+      "flange": "IPE 240, flange thickness.",
+      "links": "Two rigid links cover half of the 5.2 m carriageway. The piano height sets the centre of the beam at its low point. The pivot is level with the 4.77 m lantern cap."
+    }
+  },
+  "placements": [
+    ["barrel", 145, 0.475, "left"],
+    ["piano", 193, 0.91, "left"],
+    ["piano", 279, -0.91, "right"],
+    ["barrel", 312, -0.515, "right"],
+    ["keg", 362, 0, "jump"],
+    ["piano", 438, -1.46, "centre"],
+    ["girder", 532, 0, "slide"],
+    ["barrel", 662, 1.075, "centre"],
+    ["girder", 743, 0, "pass"],
+    ["piano", 846, 1.46, "centre"]
+  ],
+  "_source": "Paris review choreography. Columns give mesh, crossing frame at 60 Hz, lateral centre in metres and action. Fitted against the combined skinned bounds of both performances. Frames 145–209 and 268–310 are the outer dodges, 362 the airborne sole peak and 532 the low slide. The second beam gains the recorded 0.76 m dodge distance in height. These are authored events for character review."
 }
