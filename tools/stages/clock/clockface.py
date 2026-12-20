@@ -51,7 +51,7 @@ def mount():
         # final disc blocks the horizon and is visible through the gate.
         end = i==len(world['chambers'])-2
         scale = 1 if end else parts['smallRing']
-        z = parts['gearY'] if end else roof-level*3
+        z = parts['gearY'] if end else parts['gearY']+bay/2
         at = chunk*boundary
         for key,name,y in [('Escapement','Regulator',0),('Heart','Heart',-bay/2)]:
             place(key,name+'-'+str(i),(0,at+y,z),scale=(scale,)*3)
@@ -76,6 +76,8 @@ def lanterns():
         m.bar('Dolmen',(x,y,-h),(x,y,h),rim*2,sides=4)
     m.make('Gauge')
     for j in range(round((limit-start)/chunk)):
+        if start+j*chunk>=world['finish']*chunk:
+            continue
         for s in [-1,1]:
             place('Gauge','Light-%d-%d'%(j,s),
                   (s*side,start+j*chunk-(side-width/2),parts['lamp']))

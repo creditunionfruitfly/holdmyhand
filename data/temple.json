@@ -146,5 +146,26 @@
       "smallRing": "Inner wheel at 3.6 m, the height of the spring line. Radius relative to the 5 m outer ring.",
       "swing": "Arc extends one link toward and one link away from the fixed hanger at the crossing. Same excursion as the Paris girder."
     }
+  },
+  "garden": {
+    "banks": 3,
+    "spires": 5,
+    "shelves": 7,
+    "corners": 9,
+    "roots": 7,
+    "fronds": 11,
+    "leaves": 8,
+    "springs": 5,
+    "trickle": 3,
+    "drop": 7.5,
+    "well": 8.5,
+    "lip": 1.25,
+    "diameter": 2.5,
+    "trough": 2,
+    "tail": 8,
+    "notch": 0.35,
+    "split": 0.24,
+    "recess": 0.74,
+    "_source": "Original sinkhole elevation. Three instances of the outer bank, five stacks per bay, seven ledges, a nine-point fracture profile. Group vegetation in seven exposed roots, eleven fronds of eight leaflet pairs. Five foaming spill strips and three descending rivulets. Metre grid from the dossier. The 7.5 m drop is a bay and a half. The well line is one bay outside the piers. Lip, rock diameter, trough and tail use quarter-bay or metre units. Notch, split and recess set the asymmetric silhouettes as fractions of a slab."
   }
 }
