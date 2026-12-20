@@ -199,6 +199,14 @@ int main(int argc,char** argv) {
             }
         }
     }
+    const auto awning=std::ranges::find(tokyo::gates,tokyo::Hazard::awning,&tokyo::Gate::hazard);
+    const auto cue=unsigned(awning-tokyo::gates.begin());
+    const run::Race sightline(config::seed,true,true,true);
+    const auto open=awning->frame-awning->signal.frames*(1-tokyo::slacken);
+    const auto cloth=path.street(sightline,cue,open);
+    require(cloth[3].x+tokyo::street/2<0 && path.express(open).z<0);
+    const auto wake=path.street(sightline,unsigned(tokyo::gates.size()-1),frameAt(tokyo::mark));
+    require(wake[3].y < -quay::kegRadius*2);
     // Verify actual streamed transforms on a slow sweep. Both chains
     // must meet the moving bar exactly, even when it yields on a miss.
     run::Race finale(config::seed,true,true,true);

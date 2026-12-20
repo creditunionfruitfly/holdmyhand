@@ -3,6 +3,7 @@
 #include "render/review.hpp"
 #include "render/gi/erg.hpp"
 #include "density.hpp"
+#include "display.hpp"
 #include <iostream>
 
 using namespace hmh;
@@ -67,7 +68,7 @@ int main(int argc,char** argv) {
             review.restart(config::seed,hand,false,true);
             const auto& lead=*review.race;
             if(!lead.practice || lead.now.next!=run::Race::streets || lead.now.score) return 14;
-            unsigned visible=0;
+            unsigned visible=0,eyes=0;
             while(lead.now.finish==run::Finish::live) {
                 const auto frame=review.advance(1./config::hz,input::demo(lead));
                 if(lead.now.tick%config::hz && lead.now.finish==run::Finish::live) continue;
@@ -77,9 +78,19 @@ int main(int argc,char** argv) {
                 if(bell->visible) {
                     const auto centre=camera.project(glm::vec3(bell->world[3]));
                     if(centre && centre->inside) ++visible;
+                    const auto metres=distanceAt(frame);
+                    constexpr auto margin=float(ui::style::top+ui::style::line)/config::height;
+                    if(metres>=tokyo::mark-tokyo::stroke && metres<tokyo::mark-tokyo::wide/2) {
+                        for(int sign:{-1,1}) {
+                            const glm::vec4 point(sign*tokyo::eyeSpan,tokyo::eyeLift,tokyo::eyeOut,1);
+                            const auto pupil=camera.project(glm::vec3(bell->world*point));
+                            if(!pupil || !pupil->inside || pupil->uv.y<margin) return 17;
+                            ++eyes;
+                        }
+                    }
                 }
             }
-            if(!visible || lead.now.finish!=run::Finish::won || lead.now.next!=lead.count()) return 16;
+            if(!eyes || !visible || lead.now.finish!=run::Finish::won || lead.now.next!=lead.count()) return 16;
             std::cout<<"Rain Bell centre in view on "<<visible<<" one-second samples\n";
         }
     } else if(sand) {

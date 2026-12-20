@@ -302,14 +302,20 @@ glm::mat4 Passage::street(const run::Race& race,unsigned gate,double frame) {
         x=std::copysign((tokyo::street+curb)*(1-fall),item.metres<tokyo::lead ? 1. : -1.);
         y=caseDepth*(1-fall)-bandDepth*release;
         break;
-    case Hazard::awning:
-        y=underside+(top-underside)*(1-fall)+config::link*release;
+    case Hazard::awning: {
+        // Pull it out from the left so the express remains visible
+        // over the right shoulder while its nose is approaching.
+        const auto loose=1-glm::smoothstep(slacken,taut,leadIn);
+        x=-walk*loose;
+        y=underside+(top-underside)*loose+config::link*release;
         break;
+    }
     case Hazard::whisker:
         y=underside+config::link*release;
         break;
     case Hazard::wake:
-        y=-bandDepth*release;
+        // Rise out of the reflection in the wake of the animal.
+        y=-bandDepth*(release+1-fall);
         break;
     }
     auto base=glm::translate(glm::mat4(1),glm::vec3(x,y,z));
