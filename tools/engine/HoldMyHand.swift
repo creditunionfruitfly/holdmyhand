@@ -12,7 +12,7 @@ struct Preview:Decodable {
     let maxHeaderBytes:Int
 }
 let preview=try JSONDecoder().decode(Preview.self,from:Data(contentsOf:resources.appendingPathComponent("preview.json")))
-let queue = DispatchQueue(label:"Paris")
+let queue = DispatchQueue(label:"HoldMyHand")
 let serveOnly = CommandLine.arguments.contains("--serve-only")
 let local = "127.0.0.1"
 let prefix = "/holdmyhand/"
@@ -56,7 +56,7 @@ func fail(_ message:String) -> Never {
     if serveOnly { FileHandle.standardError.write(Data(message.utf8)) }
     else {
         let alert=NSAlert()
-        alert.messageText="Could not open Paris"
+        alert.messageText="Could not open HoldMyHand"
         alert.informativeText=message
         alert.runModal()
     }
@@ -80,9 +80,10 @@ class Session:NSObject,NSApplicationDelegate {
     func open() {
         guard let address=address else { return }
         guard let executable=browser else {
-            fail("Keep the Runtime folder alongside Play Paris or install Chrome or Edge.")
+            fail("Keep the Runtime folder alongside HoldMyHand or install Chrome or Edge.")
         }
         let data=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
+        // Keep the first review's profile across the application rename.
         let profile=data.appendingPathComponent("Hold My Hand/Paris Review",isDirectory:true)
         let child=Process()
         child.executableURL=executable
@@ -142,9 +143,9 @@ if serveOnly { dispatchMain() }
 let app=NSApplication.shared
 app.delegate=session
 let menu=NSMenu()
-let root=menu.addItem(withTitle:"Paris",action:nil,keyEquivalent:"")
+let root=menu.addItem(withTitle:"HoldMyHand",action:nil,keyEquivalent:"")
 let item=NSMenu()
-item.addItem(withTitle:"Quit Paris",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+item.addItem(withTitle:"Quit HoldMyHand",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
 root.submenu=item
 app.mainMenu=menu
 app.run()
