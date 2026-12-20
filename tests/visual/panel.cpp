@@ -1,4 +1,5 @@
 #include "ui/panel.hpp"
+#include "input/review.hpp"
 #include "../sim/journey.hpp"
 #include <iostream>
 #include <fstream>
@@ -53,8 +54,8 @@ int main(int argc,char** argv) {
     if (still.size()!=1 || still.quads()[0].source!=engine::gpu::HudQuad::feed) return 2;
     menu.clean=false;
     if (panel.draw(menu,race,config::width,config::height,true).batches()!=2) return 3;
-    for (bool desert:{false,true}) {
-        run::Race trip(config::seed,true,desert);
+    for(unsigned stages:{2u,3u,4u}) {
+        run::Race trip(config::seed,true,stages>=3,stages==4);
         menu.show(Screen::ready);
         unsigned stage=1;
         const auto verify=[&]{
@@ -72,16 +73,23 @@ int main(int argc,char** argv) {
         while (trip.now.finish==run::Finish::live) {
             trip.step(journey::clean(trip));
             auto board=Board(trip);
-            if (board.inSahara && board.inTemple) return 4;
-            const unsigned next=board.inSahara ? 3 : board.inTemple ? 2 : 1;
+            if (int(board.inTokyo)+int(board.inSahara)+int(board.inTemple)>1) return 4;
+            const unsigned next=board.inTokyo ? 4 : board.inSahara ? 3 : board.inTemple ? 2 : 1;
             if(next<stage || next>stage+1) return 5;
             stage=next;
             if (board.visible && board.prop>=std::size(copy::props)) return 6;
             verify();
         }
-        if (stage!=(desert ? 3u : 2u) || trip.now.finish!=run::Finish::won) return 7;
+        if (stage!=stages || trip.now.finish!=run::Finish::won) return 7;
         menu.show(Screen::won);
         verify();
+        if(stages==4) {
+            run::Race practice(config::seed,true,true,true);
+            input::approach(practice);
+            menu.show(Screen::ready);
+            if(!Board(practice).inSahara || panel.draw(menu,practice,config::width,config::height).batches()!=1)
+                return 8;
+        }
     }
     std::cout << samples << " native HUD frames, single atlas batch\n";
 }
