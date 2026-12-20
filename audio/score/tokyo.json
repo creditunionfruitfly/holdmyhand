@@ -1,0 +1,94 @@
+{
+  "title": "Pluie de néon",
+  "stage": "tokyo",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "tokyo-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "prism",
+          "file": "tokyo-stroll-prism.wav",
+          "lufs": -23.83,
+          "sha256": "63cd332e377f52e22f2338681062e1860beb6ce5ac80fdcd10de7308a46125f6"
+        },
+        {
+          "part": "current",
+          "file": "tokyo-stroll-current.wav",
+          "lufs": -25.47,
+          "sha256": "405b89f6613b8795cce74840848a03a0c53315e43ad89b86ede67c89f12748ec"
+        },
+        {
+          "part": "machine",
+          "file": "tokyo-stroll-machine.wav",
+          "lufs": -25.38,
+          "sha256": "f8a18f3bfc125fc81299f00adc17155b33f756e2e3b436ebf6ea6220796403d4"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "tokyo-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "prism",
+          "file": "tokyo-run-prism.wav",
+          "lufs": -23.83,
+          "sha256": "f25c947a932f3b6d7a4f83f8b3d80cf98ef91ad25af0e01dcab93de42d8da7ae"
+        },
+        {
+          "part": "current",
+          "file": "tokyo-run-current.wav",
+          "lufs": -25.45,
+          "sha256": "30dc26359b580da9ce6cc0b3e29c119b4fc46f2d8921ffe0f67986d8725d861e"
+        },
+        {
+          "part": "machine",
+          "file": "tokyo-run-machine.wav",
+          "lufs": -25.36,
+          "sha256": "725822007de4a81a172021c08204d6dadfb937da77025d4cfaa809e1c2557e45"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "tokyo-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "prism",
+          "file": "tokyo-rush-prism.wav",
+          "lufs": -23.83,
+          "sha256": "798b4fae09f3dbbd37ed1561eb21d0c72e48a7353fe8f1ffa3578f39a468057a"
+        },
+        {
+          "part": "current",
+          "file": "tokyo-rush-current.wav",
+          "lufs": -25.45,
+          "sha256": "bd4b6825e415e837c60b220d5afca4c9185072ac536f09e8cf8f05cd2977676f"
+        },
+        {
+          "part": "machine",
+          "file": "tokyo-rush-machine.wav",
+          "lufs": -25.34,
+          "sha256": "ff422ed13acbabe5c9b4af1f3d8003eaf7b38def393eb210d26e41c4ebef82cf"
+        }
+      ]
+    }
+  ],
+  "_source": "Original conductor tracks. The nine cycles of four in the machine beat run across twelve three-beat bars. The lead inherits the final bent note of La piste du sel. Use the common Encore un pas bar map for the tempo tiers and downbeat changes. Printed PCM, stereo frame counts and BS.1770-5 integrated loudness at the rate in data/audio.json."
+}

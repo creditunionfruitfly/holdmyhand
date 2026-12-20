@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 // Read the format-1 MIDI subset printed by our session. The flattened WAVs
 // cannot tell a later arranger whether the wire was tuned between frets.
-export function checkTake(song,{bars,beatsPerBar,breaks,bendRange}) {
+function readParts(song,{bars,beatsPerBar}) {
   const division=song.readUInt16BE(12);
   assert(division>0 && !(division&0x8000));
   const length=division*bars*beatsPerBar;
@@ -53,6 +53,30 @@ export function checkTake(song,{bars,beatsPerBar,breaks,bendRange}) {
     tracks.set(name,{notes,wheel,controllers,sounded});
   }
   assert.equal(pos,song.length);
+  return {tracks,division,length};
+}
+
+export function checkRain(song,score) {
+  const {tracks,division,length}=readParts(song,score);
+  const voices=["Ribbon","Drops","Glass","Cycle","Pulse","Undertow","Machine","Tin","Toms"];
+  assert.equal(tracks.size,voices.length+1);
+  for(const name of voices) assert(tracks.get(name)?.notes.length,"missing "+name);
+  const {sounded,controllers,wheel}=tracks.get("Ribbon");
+  assert.deepEqual(controllers.slice(0,4),[[101,0],[100,0],[6,2],[38,0]]);
+  assert(sounded.has(-2048) && sounded.has(2048),"the opening bend and the answering bend");
+  assert.equal(wheel.at(-1),0);
+  // The machine plays nine groups of four quarters across twelve threes.
+  const drum=tracks.get("Machine").notes;
+  for(let i=0;i<length;i+=division*4) {
+    assert(drum.some(([at,n])=>n===36 && at===i),"lost the accented kick");
+    for(const k of [1,3])
+      assert(drum.some(([at,n])=>n===38 && Math.round(at/division)===i/division+k),"lost the backbeat");
+  }
+}
+
+export function checkTake(song,score) {
+  const {breaks,bendRange,beatsPerBar}=score;
+  const {tracks,division}=readParts(song,score);
   const lead=tracks.get("Wire");
   assert.deepEqual(lead.controllers.slice(0,4),[[101,0],[100,0],[6,bendRange],[38,0]]);
   const quarter=8192/(2*bendRange);

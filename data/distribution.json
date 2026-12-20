@@ -191,6 +191,42 @@
     [
       "stages/tokyo-light.pack",
       "9c71b09fbab4a938f7cfbaf25a8f0ae436ee035b8918b50e3b39307b5343c368"
+    ],
+    [
+      "audio/tokyo-stroll-prism.wav",
+      "63cd332e377f52e22f2338681062e1860beb6ce5ac80fdcd10de7308a46125f6"
+    ],
+    [
+      "audio/tokyo-stroll-current.wav",
+      "405b89f6613b8795cce74840848a03a0c53315e43ad89b86ede67c89f12748ec"
+    ],
+    [
+      "audio/tokyo-stroll-machine.wav",
+      "f8a18f3bfc125fc81299f00adc17155b33f756e2e3b436ebf6ea6220796403d4"
+    ],
+    [
+      "audio/tokyo-run-prism.wav",
+      "f25c947a932f3b6d7a4f83f8b3d80cf98ef91ad25af0e01dcab93de42d8da7ae"
+    ],
+    [
+      "audio/tokyo-run-current.wav",
+      "30dc26359b580da9ce6cc0b3e29c119b4fc46f2d8921ffe0f67986d8725d861e"
+    ],
+    [
+      "audio/tokyo-run-machine.wav",
+      "725822007de4a81a172021c08204d6dadfb937da77025d4cfaa809e1c2557e45"
+    ],
+    [
+      "audio/tokyo-rush-prism.wav",
+      "798b4fae09f3dbbd37ed1561eb21d0c72e48a7353fe8f1ffa3578f39a468057a"
+    ],
+    [
+      "audio/tokyo-rush-current.wav",
+      "bd4b6825e415e837c60b220d5afca4c9185072ac536f09e8cf8f05cd2977676f"
+    ],
+    [
+      "audio/tokyo-rush-machine.wav",
+      "ff422ed13acbabe5c9b4af1f3d8003eaf7b38def393eb210d26e41c4ebef82cf"
     ]
   ],
   "full": [
@@ -198,7 +234,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs. The Tokyo music stems, exact loop lengths and digests are in audio/score/tokyo.json.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }
