@@ -22,11 +22,18 @@
     "dxr": true,
     "_source": "README Rendering on RaySynapse, Presets, Cinematic. DXR only for enclosed stages on supported Windows GPUs."
   },
+  "Smooth": {
+    "scene_samples": 4,
+    "dxr": false,
+    "_source": "P2 owner AA review at 6c645b4, first look-back, ticks 145 through 178. Four scene samples at the lighter resolution cut temporal luma error on hair from 15.94 to 7.77. Ms per frame exceeded the 60 Hz budget on the M5, so offer this separately."
+  },
+  "autoWidth": 1088,
   "widths": {
     "performance": 960,
     "balanced": 1280,
     "high": 1600,
     "cinematic": 1920,
+    "smooth": 960,
     "_source": "P2 Metal trials on the M5, 3b65a62. At 960 by 540 the 128 moving guides delivered 60.0 fps on the left and 57.0 on the right. Balanced is the stages.json view. Extend that measured quarter-width step through 1080p on faster displays."
   },
   "movingGuides": {
@@ -34,9 +41,11 @@
     "balanced": 256,
     "high": 512,
     "cinematic": 512,
+    "smooth": 128,
     "_source": "P3 contact and bend sweep in hair.json validated 128 moving guides. At 512 guides the M5 left and right runs at 3e0439c spent 19.8 and 20.7 ms in the worker. Test powers of two between this floor and the original 512-guide pass. Keep all scalp and temple bindings."
   },
   "_source": {
+    "autoWidth": "P2 live-run sweep, 6c645b4, Apple M5. 1088 by 612 with 128 moving guides delivered 59.95 fps left and 59.73 right. Keep the 960 by 540 option available under Use lighter renderer.",
     "active": "D1-0 step 5, raster only. Performance is the single-sun-map preset.",
     "linux_smoke_scale": "Linux SwiftShader reached 156 m but missed the 300 s completion budget at 1280 x 720 in https://github.com/creditunionfruitfly/holdmyhand/actions/runs/50550933990/job/155979705080. Halve each test dimension for one quarter of the pixels at the same aspect ratio.",
     "shadow_resolution": "RaySynapse 059f0b5, examples/game/main.cpp, Session photometric setup."

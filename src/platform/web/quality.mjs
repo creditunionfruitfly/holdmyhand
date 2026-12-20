@@ -35,11 +35,11 @@ export async function calibrate(runtime,device,seed,w,h,hz,check) {
   return {cpu:median(cpu),queue:median(gpu),pixels:w*h};
 }
 
-export function fit(probe,hz,view,widths) {
+export function fit(probe,hz,view,widths,minimum=widths.performance) {
   // Reserve the measured CPU cost. Project the remaining queue time
   // against pixel area. Never resize or flush the queue mid-stride.
   const {cpu,queue,pixels} = probe;
-  const floor = widths.performance;
+  const floor = minimum;
   if (!(cpu>=0 && queue>0 && pixels>0 && cpu<1000/hz)) return floor;
   const capacity = pixels*(1000/hz-cpu)/queue;
   return Math.max(floor,...Object.values(widths)

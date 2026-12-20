@@ -43,3 +43,14 @@ test("area scaling keeps aspect and respects the real texture limit and display 
     }
   }
 });
+
+test("automatic samples a finer grid and Smooth keeps the light mode’s resolution",()=>{
+  const p=read("presets");
+  assert(widths.performance<p.autoWidth && p.autoWidth<widths.balanced);
+  assert.equal(fit({cpu:6.3,queue:19.6,pixels},hz,view,widths,p.autoWidth),p.autoWidth);
+  assert.equal(fit({cpu:1,queue:1,pixels},hz,view,widths,p.autoWidth),widths.cinematic);
+  assert.equal(widths.smooth,widths.performance);
+  assert.equal(p.movingGuides.smooth,p.movingGuides.performance);
+  assert.equal(p.Smooth.scene_samples,p.Cinematic.scene_samples);
+  assert(p.Smooth.scene_samples>p.Performance.scene_samples);
+});

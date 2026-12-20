@@ -31,9 +31,9 @@ try {
     assert.equal(await page.locator("#renderer").inputValue(),quality);
     assert.equal(await page.locator("#view").isVisible(),true);
     assert.equal(s.width*height,s.height*width);
-    assert.equal(s.samples,quality==="cinematic"?4:1);
+    assert.equal(s.samples,["cinematic","smooth"].includes(quality)?4:1);
     assert.equal(s.stride,read("hair").guides/movingGuides[quality==="auto"?"performance":quality]);
-    if(quality==="auto") assert(s.probe.queue>0 && s.probe.pixels===width*height);
+    if(quality==="auto") assert(s.probe.queue>0 && s.probe.pixels===width*height && s.width>=read("presets").autoWidth);
     else assert.equal(s.width,widths[quality]);
     assert.deepEqual(errors,[]);
     console.log(quality,s.width,s.height,s.samples);
@@ -42,7 +42,7 @@ try {
   await page.goto(link);
   await wait("auto");
   await page.screenshot({path:out+"/auto.png"});
-  for (const q of ["cinematic","high","balanced","performance"]) {
+  for (const q of ["cinematic","high","balanced","smooth","performance"]) {
     await page.locator("#renderer").selectOption(q);
     await page.waitForURL("**/*quality="+q);
     await wait(q);

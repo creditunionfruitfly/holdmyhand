@@ -75,7 +75,7 @@ try {
   const args = ["--mute-audio","--enable-gpu"];
   if (process.platform === "darwin") args.push("--use-angle=metal");
   browser = await chromium.launch({args});
-  for (const quality of ["performance","balanced","cinematic"]) {
+  for (const quality of ["performance","balanced","smooth","cinematic"]) {
     const reference = await run("worker",quality);
     const split = await run("auto",quality);
     for (const [i,row] of split.entries()) assert.deepEqual(row,reference[i],"Difference at sample "+i);

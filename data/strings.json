@@ -17,6 +17,7 @@
       "_source": "README Presets and the owner request for a lighter renderer. Each mode selects the matching entry in presets.json.",
       "auto": "Automatic · 60 Hz target",
       "performance": "Use lighter renderer",
+      "smooth": "Smooth edges · 4× MSAA",
       "balanced": "Balanced",
       "high": "High detail",
       "cinematic": "Cinematic · 4× MSAA"
