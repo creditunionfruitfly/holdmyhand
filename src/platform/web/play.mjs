@@ -76,7 +76,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     ["left","right","jump","slide"].forEach((a,i)=>shortcuts[i].textContent = tag(a));
   }
   const {binding, modal, listen} = configure(root,game,prefs,l,labels);
-  let previous, remaining = 0, edge = 0, board, hidden = false;
+  let previous, remaining = 0, edge = 0, tap = 0, board, hidden = false;
   let adjusted = false;
   const {panel,values:c} = options(root,prefs,query,()=>{
     adjusted = dirty = true;
@@ -88,7 +88,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     phase = next;
     const ready = next === "ready", paused = next === "paused";
     binding.held.clear();
-    edge = 0;
+    edge = tap = 0;
+    if (paused) runtime._parisRelease();
     previous = undefined;
     hidden = false;
     root.hidden = !board;
@@ -141,6 +142,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       root.hidden = hidden = !hidden;
     }
     if (playing()) {
+      if (action === "left" || action === "right") tap = binding.read();
       if (action === "jump") edge = 1;
       if (action === "slide") edge = 2;
     } else if (action === "start") start();
@@ -231,8 +233,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       dirty = reset = false;
       runtime.pending = null;
       window.hmhTiming?.begin(board?.course ?? 0, playing());
-      check(runtime._parisStep(delta,axis,edge,canvas.width,canvas.height,0,+restart,+!!runtime.send));
-      edge = 0;
+      check(runtime._parisStep(delta,axis,edge,canvas.width,canvas.height,0,+restart,+!!runtime.send,tap));
+      edge = tap = 0;
       const worker = runtime.pending ? await runtime.pending : undefined;
       check(runtime._showTake());
       window.hmhTiming?.end(runtime.cpuTimes,worker);

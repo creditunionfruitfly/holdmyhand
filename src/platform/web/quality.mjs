@@ -21,7 +21,7 @@ export async function calibrate(runtime,device,seed,w,h,hz,check) {
   for (let i=0;i<frames;++i) {
     const start=performance.now();
     runtime.pending=null;
-    check(runtime._parisStep(i===0?0:1/hz,0,0,w,h,0,+(i===0),+!!runtime.send));
+    check(runtime._parisStep(i===0?0:1/hz,0,0,w,h,0,+(i===0),+!!runtime.send,0));
     if (runtime.pending) await runtime.pending;
     check(runtime._showTake());
     const submitted=performance.now();
