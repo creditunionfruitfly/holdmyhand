@@ -6,7 +6,7 @@ export function audioSettings(write, target) {
   const score = read("audio/score/manifest.json");
   const { stereo, mono } = read("audio/sfx/manifest.json");
   const { rate } = read("data/audio.json");
-  const { level, steps, spot, clock, cuffs } = read("data/mix.json");
+  const { level, steps, spot, clock, cuffs, room } = read("data/mix.json");
   const names = mono.clips.map(c => c.name);
   assert(names.every(n => /^[a-z]+[0-9]*$/.test(n)));
   assert.equal(new Set(names).size, names.length);
@@ -48,9 +48,9 @@ export function audioSettings(write, target) {
     ...settings("steps",steps,["offsetHer","offsetHim","advance"]),
     ...settings("spot",spot,["intake","alarm","laugh","exhale","skid"]),
     ...settings("cuffs",cuffs,["strong","peaks"]),
-    ...settings("timing",clock),"}"
+    ...settings("room",room), ...settings("timing",clock),"}"
   ];
   write(target + "/audio-plan.hpp",header.join("\n") + "\n");
-  const web = { rate, score, active, stereo, mono, clock };
+  const web = { rate, score, active, stereo, mono, clock, room };
   write(target + "/arrangement.mjs","export const arrangement = " + quotes(web) + ";\n");
 }
