@@ -2,5 +2,10 @@
   "sh_order": 2,
   "paths": 96,
   "bounces": 3,
+  "partition": {
+    "buckets": 12,
+    "cost": 0.5,
+    "_source": "PBRT 4e, Bounding Volume Hierarchies. Surface area heuristic bucket count and traversal cost relative to triangle intersection. https://www.pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies"
+  },
   "_source": "docs/research.md, Light without real-time path tracing, Traced probe grids. Bake inputs only."
 }
