@@ -78,6 +78,12 @@ for (const { joint, a, b, r } of hair.colliders) {
 }
 header.push("};", "}");
 writeFileSync(`${out}/groom.hpp`, header.join("\n") + "\n");
+const { paths, bounces, sh_order, partition } = read("gi");
+header = ["#pragma once", "namespace hmh::gi::transport {"];
+constants("unsigned", { paths, bounces, order: sh_order, buckets: partition.buckets });
+constants("float", { cost: partition.cost });
+header.push("}");
+writeFileSync(`${out}/transport-config.hpp`, header.join("\n") + "\n");
 const { programs, finish } = read("portrait");
 finish.keyVector = read("lookdev").lighting.diffuse;
 if (new Set(programs).size !== programs.length || programs.length > 255 ||
