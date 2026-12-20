@@ -1,9 +1,33 @@
 #include "pipeline.hpp"
 #include "lookdev.hpp"
+#include "programs.hpp"
+#include <string_view>
 
 namespace hmh {
 using namespace config;
 namespace gpu = engine::gpu;
+
+namespace {
+Program program(std::string_view name) {
+    if (name == "portrait") return Program::face;
+    if (name.starts_with("palm-") || name.starts_with("forearm-")) return Program::hand;
+    if (name == "Iris") return Program::iris;
+    if (name == "Globe" || name == "Tearline") return Program::eye;
+    if (name == "Enamel") return Program::enamel;
+    if (name == "Tongue" || name == "Mouth" || name == "Gingiva") return Program::mouth;
+    if (name == "Sandy blonde") return Program::groom;
+    if (name == "Upper lashes") return Program::lash;
+    if (name.starts_with("Poplin") || name.starts_with("Runner") || name == "Twill") return Program::fabric;
+    return Program::ordinary;
+}
+
+struct Style : engine::render::ScenePolicy {
+    void configure(unsigned, const engine::render::Material& mat, engine::render::DrawStyle& out) const {
+        // The host program owns the optional two-component brush field.
+        out.detail.x = float(program(mat.name)) / 256;
+    }
+};
+} // namespace
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris)
     : track(!lookdev), run(seed),
@@ -54,7 +78,8 @@ glm::vec2 Player::inspect(double frame, unsigned w, unsigned h, ReviewOptions op
     effects.reflections = 0;
     effects.preciseShadowDepth = true;
     effects.filterNormals = true;
-    pipeline.draw(view, sun, effects);
+    effects.finish.filmic = true;
+    pipeline.draw(view, sun, effects, Style{});
     const auto hand = camera.project(review->grip);
     return hand ? hand->uv : glm::vec2(-1);
 }

@@ -1,6 +1,12 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync as write } from "node:fs";
 
 const out = process.argv[2];
+// Updating one material should not rebuild the simulation and tests.
+function writeFileSync(path, value) {
+  try { if (readFileSync(path, "utf8") === value) return; }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  write(path, value);
+}
 const read = name => JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
 const { _source, sfc32, replay, ...run } = read("run");
 const { view, palette, blockout, tower, name, chunk_m } = read("stages");
@@ -72,6 +78,21 @@ for (const { joint, a, b, r } of hair.colliders) {
 }
 header.push("};", "}");
 writeFileSync(`${out}/groom.hpp`, header.join("\n") + "\n");
+const { programs, finish } = read("portrait");
+finish.keyVector = read("lookdev").lighting.diffuse;
+if (new Set(programs).size !== programs.length || programs.length > 255 ||
+    programs.some(name => !/^[a-z]+$/.test(name))) throw Error("Invalid material program table");
+writeFileSync(`${out}/programs.hpp`,
+  `#pragma once\nnamespace hmh { enum class Program { ${programs.join(", ")} }; }\n`);
+const shader = programs.map((name, i) => `static const uint SURFACE_${name} = ${i};`);
+for (const [key, value] of Object.entries(finish)) {
+  if (key === "_source") continue;
+  const values = [value].flat();
+  if (!/^[A-Za-z]\w*$/.test(key) || !values.every(Number.isFinite)) throw Error(key);
+  const type = values.length === 1 ? "float" : "float" + values.length;
+  shader.push(`static const ${type} ${key} = ${type}(${values.join(", ")});`);
+}
+writeFileSync(`${out}/portrait.slang`, shader.join("\n") + "\n");
 const { cards, camera, lighting } = read("lookdev");
 const { pigment, root, pixels, ...fibres } = cards;
 const { handEye, handAim, ...lenses } = camera;
