@@ -1,0 +1,103 @@
+// Stretch the last disc in the canyon into a column of wet neon.
+// Project all scenery and the sky onto a common rounded tunnel, so
+// a point on the near shop and one on the far cliff agree on the wipe.
+float rainFront(float3 p,float travel,bool scenery) {
+    float t=(travel-city_enter)/(city_leave-city_enter);
+    if(t<=0) return -city_horizon;
+    if(t>=1) return city_horizon;
+    float gate=city_front*(1-2*t)/(2*t*(1-t));
+    if(scenery) {
+        float3 eye=frame.eyeTime.xyz-float3(0,0,travel);
+        float3 ray=p-eye;
+        float2 axis=erg_sun.xy/(-erg_sun.z);
+        float open=smoothstep(0,.5,t);
+        float2 q=ray.xy+ray.z*axis*(1-open);
+        float2 scale=float2(flood_post,lerp(flood_post,flood_bank,open));
+        float3 test=float3(q/scale,ray.z/city_horizon);
+        p=eye+ray*rsqrt(max(dot(test,test),squareOf(flood_joint)));
+    }
+    float gap=(-p.z-travel)-gate;
+    if(scenery) gap*=city_front/max(gate,city_front);
+    [branch] if(abs(gap)<flood_blend) {
+        float ribbon=p.x+flood_grain*p.y;
+        float thin=sin(ribbon/flood_rim);
+        float body=sin(ribbon/flood_ripple+cos(p.z/city_front));
+        float ripple=veilNoise(float2(ribbon/flood_ripple,p.y/city_front));
+        float bend=flood_lip*body+flood_ripple*thin+city_front*city_pool*(ripple-.5);
+        gap+=bend*(1-smoothstep(flood_lip,flood_blend,abs(gap)));
+    }
+    return gap;
+}
+
+float3 citySky(float3 d) {
+    float edge=1-saturate(d.y);
+    return lerp(city_skyTop,city_skyBase,squareOf(edge*edge));
+}
+
+float3 cityIrradiance(float3 p,float3 n) {
+    float3 t=(float3(p.xy,-p.z)-city_start)/city_steps;
+    t=clamp(t,0,float3(city_nx,city_ny,city_nz)-1);
+    float dy=t.y>=city_ny-1 ? 0 : city_nx;
+    float2 at=float2(t.z,t.x+floor(t.y)*city_nx)+float2(city_left,city_top);
+    float poly[9]={1,n.x,n.y,n.z,n.x*n.y,n.y*n.z,n.z*n.x,
+                   n.x*n.x-n.y*n.y,3*n.z*n.z-1};
+    float3 sum=0;
+    [unroll] for(uint k=0;k<9;k++) {
+        float2 uv=at+float2(k%3*city_nz,k/3*city_nx*city_ny);
+        float3 a=fieldSample(9,uv);
+        float3 b=fieldSample(9,uv+float2(0,dy));
+        sum+=poly[k]*(lerp(a,b,frac(t.y))-(k==0 ? 0 : city_bias));
+    }
+    return max(0,sum)/PI;
+}
+
+float3 cityRadiance(float3 r,float rough) {
+    float side=float(flood_side-2);
+    float2 uv=clamp(envOctahedron(r)*side-.5,0,side-1);
+    float level=saturate(rough)*3;
+    uint a=min(uint(level),2u);
+    uv+=float2(float(city_left)+float(a)*side,city_top+3*city_nx*city_ny);
+    return lerp(fieldSample(9,uv),fieldSample(9,uv+float2(side,0)),level-a);
+}
+
+float3 cityReflection(Surface s,float3 v) {
+    float3 lookup=fieldIntegral(saturate(dot(s.n,v)),s.rough);
+    float3 f=lerp(.04,s.base.rgb,s.metal);
+    return cityRadiance(reflect(-v,s.n),s.rough)*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
+}
+
+// The street and paint keep their colour and normal. Their packed
+// linear slot is a sheet of 64 reflected views, radiance + axial range.
+float4 reflectedSample(uint id,float2 slope) {
+    float2 uv=float2(.5*(1+slope.x/city_slope),slope.y/city_slope);
+    float2 guard=.5/float2(city_cols,city_rows);
+    float2 cell=float2(id%city_columns,id/city_columns);
+    float2 pos=(cell+clamp(uv,guard,1-guard))/float2(city_columns,city_tiles/city_columns);
+    return orm.SampleLevel(wrap,pos,0);
+}
+
+float3 reflectedEye(uint id,float3 p,float2 slope) {
+    float z=city_zero+city_stride*id;
+    float depth=max(reflectedSample(id,slope).a,city_start.y);
+    // Shift by the actual impact point, preserving the projected
+    // direction for distant sky even during jumps and side steps.
+    float2 offset=p.xy+float2(0,city_capture.y)+slope*(p.z+z);
+    return reflectedSample(id,slope+offset/depth).rgb;
+}
+
+float3 wetStreet(Surface s,float3 p,float3 v,float3 geometric,float travel,bool stripe) {
+    float3 n=unit(lerp(geometric,s.n,city_pool));
+    float3 ray=reflect(-v,n);
+    float2 slope=ray.xy/max(-ray.z,city_blur);
+    float station=clamp((travel-frame.eyeTime.z-city_zero)/city_stride,0,city_tiles-1);
+    uint a=min(uint(station),city_tiles-2);
+    float3 glow=lerp(reflectedEye(a,p,slope),reflectedEye(a+1,p,slope),station-a);
+    float3 lookup=fieldIntegral(saturate(dot(v,n)),s.rough);
+    float f0=squareOf((waterIndex-1)/(waterIndex+1));
+    float gloss=f0*(lookup.x-lookup.y)+lookup.y;
+    float gain=stripe ? city_pool : 1;
+    // A second, rougher lobe follows the mineral colour under the film.
+    float wet=1-smoothstep(city_blur,city_pool,s.base.b);
+    float strength=lerp(gloss,city_shine,wet*city_shine);
+    return glow*(strength*gain*s.ao*saturate(geometric.y));
+}

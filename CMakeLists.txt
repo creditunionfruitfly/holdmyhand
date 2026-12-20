@@ -99,7 +99,8 @@ if(HMH_PLAYER)
     add_custom_command(OUTPUT "${surface}" APPEND DEPENDS "${generated}/portrait.slang"
         "${generated}/field.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/daylight.slang"
         "${generated}/flood.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/chambers.slang"
-        "${generated}/erg.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/sahara.slang")
+        "${generated}/erg.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/sahara.slang"
+        "${generated}/neon.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/tokyo.slang")
     # Keep the stock resolve for the capsule via the non-motion branch.
     # Compile each texture type separately, including the temporal presets.
     engine_shader(temporal "${profile}" physical-resolve-ps
