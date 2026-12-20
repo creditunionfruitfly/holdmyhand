@@ -1,8 +1,11 @@
 #include "render/pipeline.hpp"
+#include "lookdev.hpp"
 #include <windows.h>
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <iostream>
 #include <string_view>
 
@@ -19,16 +22,45 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM key, LPARAM 
 
 int main(int argc, char** argv) try {
     bool smoke = false;
+    bool inspect = studio::enabled, paused = false, cut = true;
+    ReviewOptions options;
+    unsigned start = 0;
+    constexpr std::array<std::string_view, 8> views{
+        "eyes", "front", "side", "rear", "face", "grip", "palm", "angle"};
+    constexpr std::array<std::string_view, 3> lights{"soft", "low", "edge"};
     std::uint32_t seed = cfg::seed;
     for (int i = 1; i < argc; ++i) {
         std::string_view option(argv[i]);
         if (option == "--smoke") smoke = true;
-        else if (option == "--seed" && i + 1 < argc) {
+        else if ((option == "--seed" || option == "--frame") && i + 1 < argc) {
             std::string_view value(argv[++i]);
-            auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), seed);
+            unsigned result;
+            auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), result);
             if (error != std::errc{} || end != value.data() + value.size()) return 2;
+            if (option == "--seed") seed = result;
+            else {
+                if (result > cfg::lastFrame) return 2;
+                start = result;
+                paused = true;
+            }
+        } else if (i + 1 < argc) {
+            const std::string_view value(argv[++i]);
+            if (option == "--scene" && value == "lookdev") inspect = true;
+            else if (option == "--stage" && value == "paris") options.paris = true;
+            else if (option == "--hand" && (value == "left" || value == "right")) options.right = value == "right";
+            else if (option == "--view") {
+                auto it = std::ranges::find(views, value);
+                if (it == views.end()) return 2;
+                options.view = static_cast<View>(it - views.begin());
+            } else if (option == "--light") {
+                auto it = std::ranges::find(lights, value);
+                if (it == lights.end()) return 2;
+                options.light = static_cast<Light>(it - lights.begin());
+            } else return 2;
         } else return 2;
     }
+    if (paused && (!inspect || smoke)) return 2;
+    double frame = start;
     SetProcessDPIAware();
     WNDCLASSW wc{};
     wc.lpfnWndProc = procedure;
@@ -48,7 +80,7 @@ int main(int argc, char** argv) try {
     ShowWindow(window.handle, SW_SHOW);
     const auto shaders = std::filesystem::absolute(argv[0]).parent_path() / "shaders";
     Player player({.width = cfg::width, .height = cfg::height, .shaderDirectory = shaders,
-                   .window = window.handle, .preferLowPower = false}, seed);
+                   .window = window.handle, .preferLowPower = false}, seed, inspect, options.paris);
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
     using Clock = std::chrono::steady_clock;
@@ -57,6 +89,23 @@ int main(int argc, char** argv) try {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) return smoke ? 1 : 0;
+            if (inspect && !smoke && message.message == WM_KEYDOWN) {
+                const auto key = message.wParam;
+                if (key == VK_SPACE) {
+                    if (frame >= cfg::lastFrame) frame = 0;
+                    paused = !paused;
+                } else if (key == VK_LEFT || key == VK_RIGHT || key == VK_HOME) {
+                    const auto next = key == VK_HOME ? 0. : std::round(frame) + (key == VK_LEFT ? -1 : 1);
+                    frame = std::clamp(next, 0., double(cfg::lastFrame));
+                    paused = true;
+                } else if (key >= VK_F1 && key <= VK_F8) {
+                    frame = studio::cues[key - VK_F1];
+                    paused = true;
+                } else if (key >= '1' && key <= '8') options.view = static_cast<View>(key - '1');
+                else if (key == 'M') options.right = !options.right;
+                else if (key == 'L') options.light = static_cast<Light>((unsigned(options.light) + 1) % lights.size());
+                cut = true;
+            }
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
@@ -69,6 +118,19 @@ int main(int argc, char** argv) try {
         auto now = Clock::now();
         double seconds = std::chrono::duration<double>(now - previous).count();
         previous = now;
+        if (inspect) {
+            if (!paused && !cut)
+                frame = std::min(double(cfg::lastFrame), frame + std::min(seconds, cfg::maxFrame) * cfg::hz);
+            player.inspect(frame, unsigned(rect.right), unsigned(rect.bottom), options, cut);
+            cut = false;
+            if (frame >= cfg::lastFrame && !paused) {
+                std::cout << "Performance complete hand=" << (options.right ? "right" : "left")
+                          << " frames=" << cfg::lastFrame + 1 << std::endl;
+                if (smoke) return player.tracing() ? 1 : 0;
+                paused = true;
+            }
+            continue;
+        }
         if (smoke) seconds = std::min(seconds, double(cfg::smokeTicks - player.state().tick) / cfg::hz);
         player.frame(seconds, unsigned(rect.right), unsigned(rect.bottom));
         if (smoke && player.state().tick == cfg::smokeTicks) {

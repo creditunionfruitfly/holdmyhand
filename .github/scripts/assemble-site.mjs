@@ -10,7 +10,7 @@ const tagPattern = /^v0\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const required = ["index.html", "boot.mjs", "settings.mjs", "holdmyhand.js", "holdmyhand.wasm",
                   "holdmyhand.data", "NOTICES.md", "CREDITS.md"];
 const asset = /^assets\/(?:[\w-]+\/)*[\w-]+\.(?:pack|rig|hair\.bin|wav|m4a)$/;
-const publicFile = path => required.includes(path) || /^licenses\/[\w-]+\.txt$/.test(path)
+const publicFile = path => required.includes(path) || path === "review.mjs" || /^licenses\/[\w-]+\.txt$/.test(path)
   || (asset.test(path) && !path.endsWith("-full.pack"));
 
 export function newest(tags) {
