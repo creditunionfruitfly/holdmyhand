@@ -19,6 +19,25 @@ test("hand masks cover both actors and match current scene vertex order", () => 
   assert.throws(() => checkHands(bytes), /damaged/);
 });
 
+test("the rolled cuff and its sleeve stay sewn across the draw boundary", () => {
+  const bytes = readFileSync("assets/character/runner.rig");
+  inspect("runner", bytes, ({ geometry, draws, surfaces, elements }) => {
+    const vertices = name => {
+      const d = draws.find(x => surfaces[x.material].name === "Runner • " + name);
+      return Array.from({ length: d.size }, (_, j) =>
+        geometry + 64 * bytes.readUInt32LE(elements + 4 * (d.first + j)));
+    };
+    const xyz = i => bytes.toString("hex", i, i + 12);
+    const sleeve = new Set(vertices("indigo").map(xyz));
+    const hem = vertices("chambray").find(i => sleeve.has(xyz(i)));
+    assert(hem);
+    bytes[hem + 12] ^= 1;
+    assert.throws(() => inspect("runner", bytes), /split cuff seam/);
+    bytes[hem] ^= 1;
+    assert.throws(() => inspect("runner", bytes), /missing cuff vertices/);
+  });
+});
+
 test("reject a missing texture tail and a generated name in a compiled rig", () => {
   const bytes = readFileSync("assets/character/her.rig");
   assert.throws(() => inspect("her", bytes.subarray(0, -1)), /truncated rig/);

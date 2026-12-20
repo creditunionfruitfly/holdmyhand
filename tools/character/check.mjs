@@ -90,5 +90,5 @@ if (import.meta.main) {
   checkGroom();
   console.table(checkRigs());
   checkHands();
-  console.log("Skeletons, grip, hand masks, groom, neck seam, expressions, clip timing, BC7 maps and provenance verified.");
+  console.log("Skeletons, grip, hand masks, groom, cuff and neck seams, expressions, clip timing, BC7 maps and provenance verified.");
 }
