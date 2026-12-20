@@ -10,7 +10,7 @@ function writeFileSync(path, value) {
   write(path, value);
 }
 const read = name => JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
-const { _source, sfc32, replay, ...run } = read("run");
+const { _source, sfc32, replay, paris:play, ...run } = read("run");
 const { view, palette, blockout, tower, name, chunk_m } = read("stages");
 const { sunDirection, ...dimensions } = blockout;
 const tether = read("tether"), presets = read("presets");
@@ -207,6 +207,45 @@ for (const [prop, frame, x, action] of placements) {
 }
 header.push("}};", "}");
 writeFileSync(`${out}/paris-config.hpp`, header.join("\n") + "\n");
+
+function playConfig() {
+  const rules = read("chaos");
+  const manifest = JSON.parse(readFileSync("audio/score/manifest.json", "utf8"));
+  const [base, top] = rules.tempo.map(id => manifest.tiers.find(t => t.id === id).bpm);
+  const params = read("hazards").play;
+  const warn = ["piano", "barrel", "keg", "girder"];
+  const step = run.hz / performance.course.cadence;
+  function ordered(range, count) {
+    if (range.length !== count || !range.every((v,i) => Number.isSafeInteger(v) &&
+        v > (range[i-1] ?? 0) && v < performance.frames)) throw Error("Invalid play interval");
+    return "{" + range.join(", ") + "}";
+  }
+  header = ["#pragma once", "#include <array>", "namespace hmh::run::rules {",
+    "struct Move { unsigned first, clear, peak, lastClear, last; };",
+    "struct Look { unsigned first, peak, last; };",
+    "enum class Cue { left, right, jump, centre, slide, pass };",
+    "struct Warning { Cue cue; double frames; };",
+    `inline constexpr Move leap${ordered(play.jump,5)}, duck${ordered(play.slide,5)};`,
+    "inline constexpr Look turns[]{" + play.looks.map(r => ordered(r,3)).join(", ") + "};",
+    `inline constexpr bool enabled = ${read("flags").paris_play};`,
+    `inline constexpr std::array<Warning,${placements.length}> signals{{`];
+  for (const [prop,,,move] of placements) {
+    const lead = step * params.warnings[warn.indexOf(prop)];
+    if (!["left","right","centre","jump","slide","pass"].includes(move) || !(lead > 0))
+      throw Error("Missing play cue");
+    header.push(`    {Cue::${move}, ${lead}},`);
+  }
+  header.push("}};");
+  constants("unsigned", { hearts: play.hearts, buffer: Math.ceil(play.bufferSteps * step),
+    blend: play.plantFade, loop: play.neutral, initial: rules.initial, points: rules.clearPoints,
+    combo: rules.chainSteps, nearUnits: rules.nearUnits, tiers: manifest.tiers.length });
+  constants("double", { closeGap: rules.nearHands * tether.standIn.handWidth, beat: step,
+    assist: params.alignSteps * step, radius: params.radius, centre: params.centre, front: params.front,
+    speedup: top / base - 1, beamWidth: read("hazards").girder.width });
+  header.push("}");
+  writeFileSync(`${out}/play.hpp`, header.join("\n") + "\n");
+}
+playConfig();
 
 const light = read("daylight");
 header = ["#pragma once", "#include <glm/vec3.hpp>", "#include <string_view>", "namespace hmh::gi::day {"];
