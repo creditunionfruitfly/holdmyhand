@@ -1,7 +1,8 @@
 source: >-
   Original synthetic guide curves and parting, fitted to the head's CC0
   MakeHuman hm08 scalp topology. Lifted at the part and swept over the
-  ear surfaces measured from the synthetic head in her.rig. See NOTICES.md.
+  ear surfaces measured from the synthetic head in her.rig. Four curves
+  include the measured playback allowance documented in tools/hair. See NOTICES.md.
 tool: Blender 5.3.1
 date: "2026-12-20"
 license: original

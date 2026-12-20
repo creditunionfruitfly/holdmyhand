@@ -1,7 +1,7 @@
 source: >-
   Native CPU guide solver for her.hair.bin and both original performance
   clips in her.rig, using data/hair.json with the fitted thigh capsules and the combed
-  temple and crown guides.
+  temple and crown guides fitted with playback clearance.
 tool: tools/bake/groom.cpp
 date: "2026-12-20"
 license: original
