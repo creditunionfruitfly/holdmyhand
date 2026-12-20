@@ -48,8 +48,42 @@ export function checkScore(score = manifest) {
   return rows;
 }
 
+export function checkSounds({ mono, stereo } = JSON.parse(readFileSync("audio/sfx/manifest.json"))) {
+  const load = (record, channels) => {
+    assert(/^paris-[a-z]+\.wav$/.test(record.file));
+    const bytes = readFileSync(asset + record.file);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"),record.sha256,record.file);
+    return pcm(bytes, channels);
+  };
+  function level(record, samples) {
+    const report = measure(samples);
+    assert.equal(report.frames, record.frames);
+    assert(report.peak < 0 && Number.isFinite(report.lufs), "silent or clipped cue");
+    assert(Math.abs(report.lufs - record.lufs) <= audio.meter.tolerance, record.name ?? record.file);
+    return report;
+  }
+  const air = level(stereo, load(stereo, 2));
+  assert(air.seam <= audio.seam && air.peak <= -audio.headroom);
+  const [samples] = load(mono, 1);
+  const names = new Set();
+  let offset = 0;
+  for (const cue of mono.clips) {
+    assert.equal(cue.offset,offset,"overlap or gap in cue bank");
+    assert(/^[a-z]+[0-9]*$/.test(cue.name) && !names.has(cue.name));
+    assert(["voice","effects"].includes(cue.bus));
+    names.add(cue.name);
+    const chunk = samples.subarray(cue.offset, cue.offset + cue.frames);
+    assert(chunk[0] === 0 && chunk.at(-1) === 0, "cue endpoints must be silent");
+    level(cue, [chunk]);
+    offset += cue.frames;
+  }
+  assert.equal(offset,samples.length);
+  return { clips:names.size, monoFrames:offset, ambienceLUFS:air.lufs.toFixed(2) };
+}
+
 if (import.meta.main) {
   checkFolder("audio");
   checkFolder("assets/audio");
   console.table(checkScore());
+  console.log(checkSounds());
 }

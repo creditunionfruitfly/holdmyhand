@@ -27,3 +27,19 @@ ffmpeg -i assets/audio/paris-run-reeds.wav -af ebur128=peak=true -f null -
 ```
 
 The guard reports sample peak in dBFS. The independent fourfold check on the initial nine stems put the loudest true peak at −9.3 dBTP. Loudness uses the 48 kHz tables from [ITU-R BS.1770-5](https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1770-5-202311-I%21%21PDF-E.pdf) and both gates in [EBU Tech 3341](https://tech.ebu.ch/docs/tech/tech3341.pdf#page=5).
+
+## Paris movement and ambience
+
+The [second manifest](../../audio/sfx/manifest.json) indexes a mono sound bank for the moving sources. Read one clip at a time. The first and last sample of each range are zero, so seeking never plays a fragment of the adjacent effect. The stereo ambience has its own file.
+
+| Cue | Listen for |
+| --- | --- |
+| `rubber`, `heel` | Six variations per runner. The short harder contact belongs to Her. The near shoe has more energy low down, followed by a soft release. |
+| `sleeve`, `land`, `skid` | Folds in the joined cuffs, both soles taking weight, then the long scrape past the beam. |
+| `snap`, `case` | A latch, a speeding ratchet and the rush down. Each landing excites a different group of detuned strings through the frame. |
+| `cask`, `keg` | Irregular stone contacts under the pulse of 28 staves. The smaller radius gives a faster roll. |
+| `beam`, `swing` | A few links take load before the rush of air. Keep the higher swing quieter. |
+| `gasp`, `startle`, `laugh`, `smile` | Wordless timing sketches for an adult synthetic voice. Resonant breath, a catch, a short laugh and a small exhale. These are replaceable independently of music and effects. |
+| `paris-quay.wav` | Leaves and terrace sounds on the left, water and a small motor to the right. Wind builds as the pair leave the start. |
+
+The breath instruments use oscillators, noise and changing filters. The [vowel reference](https://csound.com/manual/misc/formants/) informed the placement of the resonances. No actor, voice clone or recorded ambience is present. Keep new vocal recordings and identifying material outside this tree until cleared for game use.
