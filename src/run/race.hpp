@@ -3,6 +3,7 @@
 #include "rig/tether.hpp"
 #include "paris-config.hpp"
 #include "play.hpp"
+#include "temple-config.hpp"
 #include <algorithm>
 
 namespace hmh::run {
@@ -37,6 +38,10 @@ struct State {
     unsigned streak{}, best{}, chain{}, chains{}, score{}, narrow{};
     Finish finish{};
     std::array<Mark, quay::crossings.size()> marks{};
+    std::array<Mark, temple::gates.size()> templeMarks{};
+    const Mark& mark(unsigned i) const {
+        return i<marks.size() ? marks[i] : templeMarks.at(i-marks.size());
+    }
     Motion move;
     Turn glance;
     rig::Tether tether;
@@ -60,6 +65,12 @@ class Race {
     double fraction{};
     Action queued{};
     double latched{};
+    std::array<bool,temple::gates.size()> flipped{};
+    Mark& current() {
+        return now.next<now.marks.size() ? now.marks[now.next] :
+                                         now.templeMarks.at(now.next-now.marks.size());
+    }
+    void mechanism(unsigned i);
     void act(double delta);
     void check();
     void react();
@@ -69,14 +80,20 @@ class Race {
 public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
-    const bool mirrored;
-    explicit Race(std::uint32_t seed = config::seed);
+    const bool mirrored, journey;
+    explicit Race(std::uint32_t seed = config::seed, bool through = false);
+    static constexpr unsigned boundary = unsigned(quay::crossings.size());
+    unsigned count() const { return boundary + (journey ? unsigned(temple::gates.size()) : 0); }
+    double finish() const { return journey ? temple::finishFrame : config::lastFrame; }
+    double warning(unsigned i) const;
     void release() { remaining = 0; latched = 0; }
     void step(Input input);
     double advance(double seconds, Input input);
     double alpha() const { return now.finish == Finish::live ? fraction : 1.; }
-    double eta(unsigned i) const { return quay::crossings.at(i).frame - now.course; }
-    double lateral(unsigned i) const { return quay::crossings.at(i).x * (mirrored ? -1 : 1); }
+    double eta(unsigned i) const {
+        return (i<boundary ? quay::crossings[i].frame : temple::gates.at(i-boundary).frame) - now.course;
+    }
+    double lateral(unsigned i) const;
     Cue cue(unsigned i) const;
 };
 } // namespace hmh::run

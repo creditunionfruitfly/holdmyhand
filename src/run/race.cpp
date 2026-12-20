@@ -6,12 +6,29 @@ using namespace config;
 using namespace quay;
 using namespace rules;
 
-Race::Race(std::uint32_t value)
-    : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0) {}
+Race::Race(std::uint32_t value, bool through)
+    : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0), journey(through) {
+    if (!through) return;
+    // Derive each chunk independently. Skipping a draw or reordering a
+    // load can never consume the next chamber's random value.
+    for (unsigned i=0;i<temple::gates.size();++i) {
+        const auto chunk = temple::gates[i].chunk;
+        flipped[i] = ((Sfc32(value^chunk).next() ^ Sfc32(seed^chunk).next()) & 1) != 0;
+    }
+}
+
+double Race::lateral(unsigned i) const {
+    if (i<boundary) return crossings[i].x * (mirrored ? -1 : 1);
+    return temple::gates.at(i-boundary).x * (flipped.at(i-boundary) ? -1 : 1);
+}
+
+double Race::warning(unsigned i) const {
+    return i<boundary ? signals[i].frames : temple::gates.at(i-boundary).signal.frames;
+}
 
 Cue Race::cue(unsigned i) const {
-    const auto value = signals.at(i).cue;
-    if (!mirrored) return value;
+    const auto value = i<boundary ? signals[i].cue : temple::gates.at(i-boundary).signal.cue;
+    if (!(i<boundary ? mirrored : flipped.at(i-boundary))) return value;
     return value == Cue::left ? Cue::right : value == Cue::right ? Cue::left : value;
 }
 
@@ -25,7 +42,7 @@ void Race::act(double delta) {
         // Begin the plant on the first tick that accepts the press.
         // Stretch only the anticipation when the cue arrives early. The
         // flight and recovery retain their fitted cadence.
-        for (unsigned i = now.next; i < crossings.size(); ++i) {
+        for (unsigned i = now.next; i < count(); ++i) {
             if (eta(i) > windup + assist) break;
             if (eta(i) >= 0 && cue(i) == (jumping ? Cue::jump : Cue::slide))
                 left = eta(i);
@@ -49,8 +66,8 @@ void Race::act(double delta) {
 
 void Race::resolve(Result result) {
     auto& s = now;
+    auto& mark = current();
     const auto i = s.next++, tier = s.tier();
-    auto& mark = s.marks[i];
     mark.result = result;
     mark.frame = s.course;
     unsigned bonus = 0;
@@ -81,10 +98,39 @@ void Race::resolve(Result result) {
     if (s.tier() != tier) events.emit(Level{s.tier()});
 }
 
+void Race::mechanism(unsigned i) {
+    using enum temple::Trap;
+    const auto kind = temple::gates[i-boundary].trap;
+    const auto& move = now.move;
+    const auto clears = [&](Action action) {
+        return move.kind==action && move.frame>=move.clip().clear && move.frame<=move.clip().lastClear;
+    };
+    // The stone advances into the run. The hanging blade, dart sockets
+    // and hinges on the falling blocks stay fixed in their cross sections.
+    const auto depth = kind==boulder ? temple::stoneRadius : kind==floor ?
+                       temple::breakDepth/2 : beamWidth/2;
+    const auto dz = eta(i)*takeSpeed/hz*(kind==boulder ? 1+rollFraction : 1);
+    if (dz>front+depth) return;
+    auto& m = current();
+    if (kind==boulder) {
+        const auto& t = now.tether;
+        const auto gap = [&](double x) { return std::abs(x-lateral(i))-temple::stoneRadius-radius; };
+        m.gap = std::min({m.gap,gap(t.his.x),gap(t.her.x)});
+    } else if (kind==floor) {
+        // The pair jumps together on the lead plant. Test the soles
+        // across the break while it is under that stride.
+        if (dz>=-depth && !clears(Action::jump)) m.gap = -depth;
+    } else if (!clears(Action::slide)) m.gap = -depth;
+    if (m.gap<0) resolve(Result::hit);
+    else if (dz < -config::link-depth)
+        resolve(m.gap<closeGap ? Result::nearMiss : Result::clear);
+}
+
 void Race::check() {
     auto& s = now;
-    if (s.next == crossings.size()) return;
+    if (s.next == count()) return;
     const auto i = s.next;
+    if (i >= boundary) return mechanism(i);
     const auto prop = crossings[i].prop;
     const bool beam = prop == Prop::girder, small = prop == Prop::keg;
     const bool rolls = prop == Prop::barrel || small;
@@ -122,7 +168,7 @@ void Race::react() {
         turn.kind = Reaction::forward;
     }
     if (s.move.kind != Action::stride || s.impact > 0) return;
-    const bool close = s.next < crossings.size() && eta(s.next) <= signals[s.next].frames;
+    const bool close = s.next < count() && eta(s.next) <= warning(s.next);
     const auto task = close ? cue(s.next) : Cue::pass;
     if (task == Cue::jump || task == Cue::slide) return;
     const bool dodge = task == Cue::left || task == Cue::right;
@@ -132,7 +178,7 @@ void Race::react() {
     // priority over celebrating a chain. Never restart a held turn.
     if (dodge && lastLook != s.next+1 && t.tension >= lookPull) {
         turn = {hard ? Reaction::panic : Reaction::shock, s.course};
-    } else if (pending == Reaction::amusement && previous == pending && s.next < crossings.size()) {
+    } else if (pending == Reaction::amusement && previous == pending && s.next < count()) {
         pending = Reaction::forward;
         return;
     } else if (pending != Reaction::forward && (!dodge || pending == Reaction::panic)) {
@@ -156,8 +202,8 @@ void Race::step(Input input) {
     const double delta = s.speed();
     act(delta);
     ++s.tick;
-    s.course = std::min(s.course + delta, double(lastFrame));
-    while (warned < signals.size() && eta(warned) <= signals[warned].frames)
+    s.course = std::min(s.course + delta, finish());
+    while (warned < count() && eta(warned) <= warning(warned))
         events.emit(Approach{warned++});
     double tilt = 0;
     if (s.move.kind != Action::stride) {
@@ -172,7 +218,7 @@ void Race::step(Input input) {
     check();
     react();
     if (!s.hearts) s.finish = Finish::lost;
-    else if (s.course == lastFrame) s.finish = Finish::won;
+    else if (s.course == finish()) s.finish = Finish::won;
     events.emit(Advanced{});
     if (s.finish != Finish::live) events.emit(End{s.finish});
 }
