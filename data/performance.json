@@ -4,6 +4,18 @@
   "neck_vertices": 48,
   "cuff_vertices": 100,
   "texture_side": 1024,
+  "topstitch": {
+    "rows": [267, 277],
+    "return_ring": 26,
+    "mask_m": 0.028,
+    "pitch_m": [0.00136, 0.00142],
+    "_source": {
+      "mask_m": "Depth of the UnderSleeve mask on the runner, measured along each forearm from the elbow. The first exposed vertices of both rest arms are at 28.12 mm. Round down to a millimetre.",
+      "return_ring": "The underside begins on the 26th edge loop from the welded colour seam in both chambray cuffs of performance.blend. Only the folded return touches the arm.",
+      "rows": "Needle counts measured on the two closed rows per roll in the Runner body of art/character/rig/performance.blend. Fit the nearest whole stitch count at 18 per inch per https://propercloth.com/reference/high-quality-dress-shirt/.",
+      "pitch_m": "Straight distances between needle entries along the fitted arcs. The four rows in runner.rig span 1.3620 to 1.4191 mm per stitch. Bounds round outward to a hundredth of a millimetre."
+    }
+  },
   "validation": {
     "floorLimit": 0.000001,
     "slipLimit": 0.0001,
