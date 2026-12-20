@@ -169,4 +169,12 @@ const sky = Object.entries({ ...sizes, ...metric, start: field.start, skyRange: 
   const type = Array.isArray(value) ? "float3" : key in sizes ? "uint" : "float";
   return `static const ${type} field_${key} = ${type}(${[value].flat().join(", ")});`;
 });
+for (const [key, val] of Object.entries({ ...light.surface, gravity: read("gait").gravity_mps2,
+    goldenAngle: Math.PI * (3 - Math.sqrt(5)) })) {
+  if (key === "_source") continue;
+  const values = [val].flat();
+  if (!/^[A-Za-z]+$/.test(key) || !values.every(Number.isFinite)) throw Error("Invalid lighting " + key);
+  const type = values.length === 1 ? "float" : "float" + values.length;
+  sky.push(`static const ${type} ${key} = ${type}(${values.join(", ")});`);
+}
 writeFileSync(`${out}/field.slang`, sky.join("\n") + "\n");

@@ -11,8 +11,14 @@ using namespace config;
 using glm::vec3;
 namespace r = engine::render;
 namespace {
-r::Scene& prepare(Track& track, bool paris) {
-    if (paris) return track.scene;
+r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
+    auto& track = review.stage;
+    if (review.paris) {
+        const auto stages = folder.parent_path() / "stages";
+        review.quay.load(track.scene, stages / "paris.pack");
+        review.field = gi::grid::load(stages / "paris-light.pack");
+        return track.scene;
+    }
     r::MeshBuilder build;
     const auto floor = build.material({.name = "Studio floor", .base = {roof.r, roof.g, roof.b, 1}});
     const auto line = build.material({.name = "Lane", .base = {chalk.r, chalk.g, chalk.b, 1}});
@@ -37,7 +43,7 @@ r::Scene& prepare(Track& track, bool paris) {
 } // namespace
 
 Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
-    : stage(track), paris(bridge), take(prepare(track, bridge), folder),
+    : stage(track), paris(bridge), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take), guides(folder / "her.hair.bin"),
       cards(track.scene, guides, take.her.actor.node) {
     place(0, {}, float(width) / height);
@@ -55,12 +61,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     guides.seek(take, frame, options.right);
     const auto [lane, metres] = rig::course(frame);
     if (paris) {
-        const int chunk = int(metres / chunkMetres);
-        for (unsigned i = 0; i < chunks; ++i) {
-            const int slot = chunk + int(i) - 1;
-            const auto at = unsigned(slot + int(chunks)) % chunks;
-            scene.nodes[stage.sections[at]].local[3].z = float(metres - (slot + .5) * chunkMetres);
-        }
+        quay.place(scene, frame);
     } else {
         scene.nodes[stage.rig].local[3].z = float(metres - std::floor(metres));
     }
@@ -78,7 +79,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     float lens = bodyLens;
     if (view == View::eyes) {
         eye = take.runner.eyes();
-        aim = eye + vec3(sign * yawOffset, -downOffset, 1);
+        aim = eye + vec3(sign * yawOffset, paris ? -quaySlope : -downOffset, 1);
     } else if (clasp) {
         const vec3 mirror(sign, 1, 1);
         vec3 offset = handEye;
@@ -107,6 +108,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));
     if (clasp || view == View::face)
         fovy = 2 * std::atan(gate / (2 * lens * std::min(aspect, float(width) / height)));
-    return {transform(eye), glm::normalize(transform(aim) - transform(eye)), fovy, aspect, nearPlane, farClip};
+    return {transform(eye), glm::normalize(transform(aim) - transform(eye)), fovy, aspect, nearPlane,
+            paris ? hmh::quay::farPlane : farClip};
 }
 } // namespace hmh
