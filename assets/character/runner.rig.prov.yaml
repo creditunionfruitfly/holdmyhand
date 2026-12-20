@@ -1,8 +1,9 @@
 source: >-
-  art/character/rig/performance.blend, first-person arms, hands and rolled cuffs.
+  art/character/rig/performance.blend, first-person arms, hands and fitted sleeves
+  sewn to the rolled cuffs.
   Original synthetic design and movements. CC0 base mesh data as credited in NOTICES.md.
 tool: Blender 5.3.1, Basis Universal 1.60, RaySynapse 059f0b5
-date: "2026-12-19"
+date: "2026-12-20"
 license: original
 author_role: character
 derived_from_photos: false

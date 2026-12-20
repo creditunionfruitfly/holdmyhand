@@ -106,31 +106,43 @@ export function inspect(actor, bytes, onGeometry) {
     const mat = surfaces.find(m => m.name === (lead ? "palm-" : "forearm-") + side);
     assert.deepEqual(mat.slots.slice(0, 2).map(i => formats[i]), [4, 3], "missing colour or normal map");
   }
-  if (lead) {
-    const byName = name => draws.filter(d => surfaces[d.material].name === name);
-    const [neck, head] = byName("portrait");
-    assert.equal(formats[surfaces[head.material].slots[0]], 4);
-    function eachVertex(draw, fn) {
-      for (let i = 0; i < draw.size; ++i) fn(bytes.readUInt32LE(elements + 4 * (draw.first + i)));
-    }
+  const byName = name => draws.filter(d => surfaces[d.material].name === name);
+  function eachVertex(draw, fn) {
+    assert(draw, "missing fitted surface");
+    for (let i = 0; i < draw.size; ++i) fn(bytes.readUInt32LE(elements + 4 * (draw.first + i)));
+  }
+  // At a material boundary the exporter duplicates vertices. The two
+  // copies must deform identically under every clip and facial shape.
+  function seam(label, a, b, count) {
     const rest = new Map(), shared = new Set();
     const xyz = i => bytes.toString("hex", geometry + 64 * i, geometry + 64 * i + 12);
     const diff = (base, size, i, j) => Buffer.compare(
       bytes.subarray(base + 64 * i, base + 64 * i + size),
       bytes.subarray(base + 64 * j, base + 64 * j + size));
-    eachVertex(neck, i => rest.set(xyz(i), i));
-    eachVertex(head, i => {
+    eachVertex(a, i => rest.set(xyz(i), i));
+    eachVertex(b, i => {
       const key = xyz(i), j = rest.get(key);
       if (j === undefined) return;
       shared.add(key);
-      assert(!moved.has(i) && !moved.has(j), "morph crosses neck seam");
-      assert(!diff(geometry, 24, i, j) && !diff(weights, 64, i, j), "split neck seam");
+      assert(!moved.has(i) && !moved.has(j), `morph crosses ${label} seam`);
+      assert(!diff(geometry, 24, i, j) && !diff(weights, 64, i, j), `split ${label} seam`);
     });
-    assert.equal(shared.size, perf.neck_vertices, "missing neck vertices");
+    assert.equal(shared.size, count, `missing ${label} vertices`);
+  }
+  if (lead) {
+    const [neck, head] = byName("portrait");
+    assert.equal(formats[surfaces[head.material].slots[0]], 4);
+    seam("neck", neck, head, perf.neck_vertices);
     const facial = new Set();
     for (const part of [head, ...["Upper lashes", "Tearline", "Tongue"].flatMap(byName)])
       eachVertex(part, i => facial.add(i));
     for (const i of moved) assert(facial.has(i), "morph on body");
+  } else {
+    for (const suffix of ["", ".001"]) {
+      const [body] = byName("Runner • indigo" + suffix);
+      const [fold] = byName("Runner • chambray" + suffix);
+      seam("cuff", body, fold, perf.cuff_vertices);
+    }
   }
   if (onGeometry) onGeometry({ actor, vertices, draws, surfaces, geometry, elements, bytes });
   return { actor, bindings, vertices, morphs, maps, frames: perf.frames, clips };

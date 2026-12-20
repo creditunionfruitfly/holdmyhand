@@ -2,6 +2,7 @@
   "frames": 956,
   "clips": ["performance-left", "performance-right"],
   "neck_vertices": 48,
+  "cuff_vertices": 100,
   "texture_side": 1024,
   "validation": {
     "floorLimit": 0.000001,
@@ -65,6 +66,7 @@
     "frames": "Both Blender takes are keyed from 0 to 955 inclusive at the simulation rate.",
     "clips": "NLA track names for both armatures and the facial keys in performance.blend. The suffix gives the runner's hand.",
     "neck_vertices": "48 distinct shared positions in the split head and neck, measured before UV duplication.",
+    "cuff_vertices": "Shared positions along each rolled cuff in the Runner body in performance.blend. Each of the 50 radial panels is divided once before export.",
     "texture_side": "Square Cycles material maps baked at 1024 pixels per side on the P3 authoring workstation."
   }
 }

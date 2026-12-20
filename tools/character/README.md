@@ -17,6 +17,8 @@ pnpm character:check
 
 The compiler aligns the head and neck after Blender quantizes split normals. Positions and binding weights must already agree. RaySynapse compiles the two skins and transcodes UASTC mip chains to BC7. The guard reads the resulting packs, checks the whole timeline and rejects any morph touching the neck seam or body. Continuous pose and contact checks use the engine's animation player.
 
+The runner's two indigo sleeves share their last edge with the inside of the lighter rolled cuff. Keep those loops welded in Blender. The exporter splits them at the material boundary. The guard verifies their shared positions, normals and weights against [the measured count](../../data/performance.json). Any change to the order or shape of the garment vertices requires a [fresh contact bake](../bake/README.md) as well as the rig build.
+
 The take uses the four reactions and blinks. The remaining facial shapes, including the 15 speech channels, are available for separate animation. No dialogue track is included.
 
 
