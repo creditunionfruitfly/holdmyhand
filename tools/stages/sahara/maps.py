@@ -57,10 +57,10 @@ def tile(name, index, spec):
         rain = field(flutes,pitch)
         bed = np.sin(tau*bend*flutes+lamina)
         scar = np.exp(-np.square((a+b/2+c/4)*pitch))
-        h = layers/2 + bed/4 + lamina + e/4 + micro - scar
+        h = layers/2 + bed/8 + lamina/2 + e/4 + micro - scar/2
         colour = mix(deep,base,.625+(layers+lamina+rain/2+d/2)/4)
-        colour = mix(colour,pale,(h+rain/2+micro)/4)
-        colour = mix(colour,deep,scar/2)
+        colour = mix(colour,pale,(h+rain/2+micro)/8)
+        colour = mix(colour,deep,scar/4)
     elif name=='Pan':
         def cracks(nx,ny):
             ox,oy=np.mgrid[:nx,:ny]
