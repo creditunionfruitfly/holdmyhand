@@ -125,9 +125,10 @@ constants("glm::vec3", lighting);
 const { eyeCentre, globeRadii, irisSpokes, ...lens } = optics;
 constants("glm::vec3", { eyeCentre, globeRadii });
 constants("unsigned", { irisSpokes });
-const { herDepth, hisDepth, ...plates } = nails;
+const { herDepth, hisDepth, herFolds, hisFolds, ...plates } = nails;
 header.push("namespace plates {");
 constants("float", { herDepth, hisDepth });
+constants("glm::vec3", { herFolds, hisFolds });
 for (const [name, values] of Object.entries(plates)) {
   if (name === "_source") continue;
   if (!/^(his|her)(Aspect|Radius)$/.test(name) || values.length !== 5 ||

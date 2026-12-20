@@ -11,7 +11,7 @@ test("the host and shader use identical material codes and measured positive wid
   execFileSync(process.execPath, ["tools/configure.mjs", folder]);
   const cpp = readFileSync(join(folder, "programs.hpp"), "utf8");
   const slang = readFileSync(join(folder, "portrait.slang"), "utf8");
-  const { programs, finish } = JSON.parse(readFileSync("data/portrait.json", "utf8"));
+  const { programs, finish, plates } = JSON.parse(readFileSync("data/portrait.json", "utf8"));
   assert.equal(programs[0], "ordinary");
   assert.deepEqual(/Program \{ ([a-z, ]+) \}/.exec(cpp)[1].split(", "), programs);
   for (const [index, name] of programs.entries())
@@ -19,7 +19,20 @@ test("the host and shader use identical material codes and measured positive wid
   for (const [key, value] of Object.entries(finish)) {
     if (key === "_source") continue;
     if (!Array.isArray(value)) assert(value > 0, key);
-    else assert.equal(value.length, 3, key);
+    else if (["creaseCentre", "creaseWidth", "creaseTint"].includes(key)) {
+      assert.equal(value.length, 4, key);
+      assert(slang.includes(`float4 ${key} = float4(${value.join(", ")});`));
+    } else assert.equal(value.length, 3, key);
+  }
+  for (const [i, centre] of finish.creaseCentre.entries()) {
+    const width = finish.creaseWidth[i], tint = finish.creaseTint[i];
+    assert(width > 0 && Math.abs(centre) + width/2 < finish.creaseRange);
+    assert(tint > 0 && tint < 1);
+    if (i) assert(finish.creaseCentre[i-1] < centre);
+  }
+  for (const weights of [plates.herFolds, plates.hisFolds]) {
+    assert.equal(weights.length, 3);
+    assert(weights.every(v => v > 0 && v <= 1));
   }
 });
 

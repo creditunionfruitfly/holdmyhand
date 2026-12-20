@@ -483,20 +483,27 @@ bool contacts(Review& stage) {
     const auto palm = [&](std::string_view name) {
         double total = 0;
         unsigned count = 0;
-        bool nail = false, palmar = false, dorsal = false;
+        bool nail = false, palmar = false, dorsal = false, before = false, after = false;
         for (const auto& draw : scene.draws) {
             if (scene.materials[draw.material].name != name) continue;
             for (auto j = draw.firstIndex; j < draw.firstIndex + draw.indexCount; ++j) {
                 const auto& v = scene.vertices[scene.indices[j]];
                 const auto code = unsigned(v.color.w);
-                nail |= ((code >> 8) & 255u) == 255;
+                const auto mask = (code >> 8) & 255u;
+                nail |= mask == 255;
+                if (name != "portrait" && mask < 127) {
+                    const auto phase = std::abs(v.tangent.w) - 1;
+                    if (!(phase >= 0 && phase <= 1)) return -1.;
+                    before |= phase < .5f;
+                    after |= phase > .5f;
+                }
                 palmar |= (code >> 16) == 255;
                 dorsal |= (code >> 16) == 0;
                 total += (code & 255u) / 255.;
                 ++count;
             }
         }
-        if (name != "portrait" && !(nail && palmar && dorsal)) return -1.;
+        if (name != "portrait" && !(nail && palmar && dorsal && before && after)) return -1.;
         return count ? total / count : -1.;
     };
     for (bool right : {false, true}) {

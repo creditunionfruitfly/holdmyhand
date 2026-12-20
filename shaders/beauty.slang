@@ -186,8 +186,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool hand = kind==SURFACE_hand || kind==SURFACE_forearm;
     // Keep fractional area for subpixel plates. The extra contrast and
     // shadow in the fold only resolve as the fingertip fills the frame.
-    float nailBlur = saturate(fwidth(tint.g));
-    float nail = hand ? lerp(smoothstep(0,1,tint.g),tint.g,nailBlur) : 0;
+    float plate = saturate(tint.g*2-1);
+    float nailBlur = saturate(fwidth(plate));
+    float nail = hand ? lerp(smoothstep(0,1,plate),plate,nailBlur) : 0;
+    float foldAmount = hand ? saturate((127-255*tint.g)/127) : 0;
+    float along = (abs(i.tangent.w)-1.5)*(4*creaseRange);
+    float2 slope = float2(ddx(along),ddy(along));
     float volar = hand ? saturate(tint.b) : 0;
     bool underHair = kind==SURFACE_face || kind==SURFACE_poplin;
     float returnLight = underHair ? saturate(tint.g) : 1;
@@ -229,6 +233,23 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float2 dpdx=ddx(p.xz), dpdy=ddy(p.xz);
     float3 dx=ddx(p),dy=ddy(p);
     float2 stx=ddx(i.uv),sty=ddy(i.uv);
+    [branch] if (foldAmount > 1./255) {
+        // Convolve the measured dorsal grooves with a pixel box of
+        // equal variance. Its physical footprint expands on a bend.
+        float4 width2 = creaseWidth*creaseWidth/(8*log(2.));
+        float4 inv = rcp(width2+dot(slope,slope)/12);
+        float4 offset = along-creaseCentre;
+        float4 grooves = exp(-.5*offset*offset*inv)*sqrt(width2*inv);
+        float4 depth = creaseSlope*sqrt(exp(1.)*width2);
+        float gradient = dot(depth*grooves,offset*inv);
+        float3 u = cross(dy,n), w = cross(n,dx);
+        float det = dot(dx,u);
+        float3 axis = (slope.x*u+slope.y*w)*sign(det);
+        float scale = max(length(axis),abs(det));
+        float3 surface = scale > 0 ? axis/scale : float3(0);
+        n = unit(n-foldAmount*gradient*surface);
+        colour *= 1-foldAmount*dot(creaseTint,grooves);
+    }
     if (woven) {
         // R is a dye deviation, GB carry the filtered weave slopes.
         // Construct the local frame from the rest-space UV gradient.

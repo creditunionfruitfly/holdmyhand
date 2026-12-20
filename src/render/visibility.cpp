@@ -36,14 +36,21 @@ Visibility::Visibility(const std::filesystem::path& file, const rig::Performance
         std::string_view(header.data(), header.size()) != "HMHMSK01" ||
         !masks.read(reinterpret_cast<char*>(finish.data()), payload))
         throw std::runtime_error("Invalid hand mask header");
-    nails(take.her, true);
-    nails(take.runner, false);
+    std::vector<float> phase(count, -1.f);
+    for (bool her : {true, false}) {
+        const auto& who = her ? take.her : take.runner;
+        nails(who, her, phase);
+        knuckles(scene, who, her, phase);
+    }
+    for (unsigned i = 0; i < count; ++i)
+        if (phase[i] >= 0)
+            relief.push_back({i, phase[i]});
 }
 
 // Project each nail once in its distal phalanx frame. The authored
 // mask locates the dorsal surface and the endpoints, the rounded
 // profile supplies a continuous fold even across sparse UV seams.
-void Visibility::nails(const rig::Performer& who, bool her) {
+void Visibility::nails(const rig::Performer& who, bool her, std::vector<float>& field) {
     using namespace studio::plates;
     const auto& actor = who.actor;
     const auto& rig = actor.rig;
@@ -116,7 +123,92 @@ void Visibility::nails(const rig::Performer& who, bool her) {
             finish[point.id][0] = static_cast<unsigned char>(std::lround(255 * coverage));
             // Supply the distance outside the plate too. Interpolation
             // against an unmarked point would paint the sidewall ivory.
-            tips.push_back({point.id, std::clamp(tip / depth, 0.f, 1.f)});
+            field[point.id] = std::clamp(tip / depth, 0.f, 1.f);
+        }
+    }
+}
+
+// Store one transverse crease coordinate in the unused part of the
+// hand material. Each support follows the surface across its UV seams.
+void Visibility::knuckles(const engine::render::Scene& scene, const rig::Performer& who, bool her,
+                          std::vector<float>& field) {
+    const auto& actor = who.actor;
+    const auto& rig = actor.rig;
+    auto joint = [&](const std::string& name) {
+        auto it = std::ranges::find(rig.bindings, static_cast<unsigned>(rig.bone(name)),
+                                    &engine::animation::Binding::bone);
+        if (it == rig.bindings.end())
+            throw std::runtime_error("Missing hand joint");
+        return glm::inverse(it->inverseBind);
+    };
+    struct Fold {
+        glm::vec3 centre, normal, along, across;
+        float radius, strength;
+    };
+    std::vector<bool> seen(rig.vertices.size());
+    for (unsigned d = actor.firstDraw; d < actor.firstDraw + actor.drawCount; ++d) {
+        const auto& draw = scene.draws[d];
+        const auto& name = scene.materials[draw.material].name;
+        if (!name.starts_with(her ? "palm-" : "forearm-"))
+            continue;
+        const std::string side(1, name.back());
+        const auto wrist = joint("hand_" + side);
+        const auto first = glm::vec3(joint("index_01_" + side)[3] - wrist[3]);
+        const auto last = glm::vec3(joint("pinky_01_" + side)[3] - wrist[3]);
+        const auto dorsal = glm::normalize(glm::cross(first, last)) * (side == "l" ? 1.f : -1.f);
+        std::vector<Fold> folds;
+        unsigned digit = 0;
+        for (std::string finger : {"thumb", "index", "middle", "ring", "pinky"}) {
+            const float radius = (her ? studio::plates::herRadius : studio::plates::hisRadius)[digit++];
+            const auto weights = her ? studio::plates::herFolds : studio::plates::hisFolds;
+            int partIndex = 0;
+            glm::vec3 previous(0);
+            for (auto part : {"_01_", "_02_", "_03_"}) {
+                const auto bind = joint(finger + part + side);
+                const auto direction = glm::normalize(glm::vec3(bind[1]));
+                const auto along = glm::normalize(previous + direction);
+                previous = direction;
+                const float strength = weights[partIndex++];
+                if (finger == "thumb" && partIndex == 1)
+                    continue;
+                const auto across = glm::normalize(glm::cross(dorsal, along));
+                folds.push_back(
+                    {glm::vec3(bind[3]), glm::cross(along, across), along, across, radius, strength});
+            }
+        }
+        for (unsigned j = draw.firstIndex; j < draw.firstIndex + draw.indexCount; ++j) {
+            const unsigned id = scene.indices[j] - start;
+            const unsigned k = scene.indices[j] - actor.firstVertex;
+            if (seen[k])
+                continue;
+            seen[k] = true;
+            auto& green = finish[id][0];
+            if (green) {
+                green = static_cast<unsigned char>(127 + (green + 1) / 2);
+                continue;
+            }
+            const auto& vertex = rig.vertices[k];
+            float best = std::numeric_limits<float>::max(), phase = 0, weight = 0;
+            for (const auto& f : folds) {
+                const auto p = vertex.position - f.centre;
+                if (glm::dot(p, p) > 4 * f.radius * f.radius)
+                    continue;
+                const float x = glm::dot(p, f.across) / f.radius;
+                const float y = glm::dot(p, f.along) / f.radius;
+                // Bend the line around the joint with the quadratic term
+                // of the transverse arc. Extend phase past the fadeout.
+                const float t = y - .5f * x * x;
+                const float r2 = x * x + t * t;
+                if (r2 >= best)
+                    continue;
+                best = r2;
+                phase = std::clamp(.5f + .25f * t, 0.f, 1.f);
+                const float facing = std::clamp(glm::dot(f.normal, vertex.normal), 0.f, 1.f);
+                weight = f.strength * std::sqrt(facing * (1 - glm::smoothstep(0.f, 1.f, r2)));
+            }
+            green = static_cast<unsigned char>(std::lround(127 * (1 - weight)));
+            if (best < 4 && (weight > 0 || field[id] < 0))
+                field[id] = phase;
         }
     }
 }
@@ -131,7 +223,8 @@ void Visibility::apply(engine::render::Scene& scene, double frame, bool right) c
     for (unsigned i = 0; i < count; ++i) {
         auto& v = actors[i];
         // Preserve the iris and sclera colours and the previous XYZ position.
-        // R is visibility, G is the nail plate, B is the palmar surface.
+        // R is visibility, B is the palmar surface.
+        // G encodes crease depth below 127 and nail coverage above.
         if (v.color.w == 0xffffff) {
             const unsigned occlusion = unsigned(double(a[i] + (b[i] - a[i]) * t) + .5);
             v.color.w = float(occlusion | (finish[i][0] << 8) | (finish[i][1] << 16));
@@ -139,7 +232,7 @@ void Visibility::apply(engine::render::Scene& scene, double frame, bool right) c
     }
     // Preserve tangent handedness. The fractional distance travels
     // with its original vertex even under a non-rigid grip.
-    for (const auto& tip : tips) {
+    for (const auto& tip : relief) {
         auto& sign = actors[tip.id].tangent.w;
         sign = std::copysign(1 + tip.distance, sign);
     }
