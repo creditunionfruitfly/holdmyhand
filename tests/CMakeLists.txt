@@ -41,7 +41,7 @@ target_link_libraries(drape-tests PRIVATE groom transport)
 if(EMSCRIPTEN)
     target_link_options(drape-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
 endif()
-add_test(NAME trouser-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character")
+add_test(NAME guide-clearance COMMAND drape-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
 add_executable(review-tests visual/review.cpp)
 target_link_libraries(review-tests PRIVATE review)
