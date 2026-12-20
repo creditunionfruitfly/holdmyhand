@@ -34,6 +34,8 @@ The season is late summer. A low sun crosses the route. The tower is visible by 
 
 The renovation hoist and piano share a vertical line. Use the gravity from [the gait data](../../data/gait.json) after release. A rolling cask turns by distance divided by its outer radius. A suspended beam follows an arc about a fixed pivot. Stage cues precede the obstacle reaching the track. Validate against the moving geometry with the runner holding either hand.
 
+The upright lands one stride before the crossing. At that distance the runner can see the keyboard under the folded music rack. The `upright-keys` test casts a ray at each natural and accidental in every instance. The early fallboard blocked the upper row. The rack now folds back against the case, leaving the keyboard clear. The instrument has an original four-lobed brass inlay.
+
 ## Out of bounds
 
 The [tower operator distinguishes the daytime monument from its protected lighting](https://www.toureiffel.paris/en/business/use-image-of-eiffel-tower). No illumination, sparkle display, trademarks, figure studies or destruction of a landmark. No signs from real shops. The construction mishaps stay on our fictional promenade.
