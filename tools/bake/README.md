@@ -24,6 +24,8 @@ cmake --build --preset cpu --target bake-quay
 pnpm bake --stage 1
 ```
 
+The bake records SHA-256 digests of the scene, original canopy, transport settings and resulting field in the light pack sidecar. `pnpm stages:check` verifies all four. A checkout with only `assets/**` hydrated uses the canopy object ID from its Git LFS pointer. Fetch the real PNG for a new bake. Rerun the bake after edits to the static scene, sky, probe geometry or sampler. A display grade alone leaves this record unchanged.
+
 The native tool reads the [Paris pack](../stages/README.md) and thresholds the original canopy at the material cutoff. Set `HMH_BAKE_JOBS` to limit CPU use. Workers write disjoint rows, and the result replaces the last good bake only after validation. The player never runs this job.
 
 The [grid](../../data/gi.json) has sixteen equal intervals per chunk. The same probe serves both sides of a chunk boundary. Irradiance uses nine RGB coefficients per site. The street and water reflections use separate filtered panoramas, and the static sun projection covers the carriageway and sidewalks. Moving obstacles and both characters are omitted from the static bake. All measurements share the [EXR scale](../../data/daylight.json).

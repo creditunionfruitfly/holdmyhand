@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
 import { readFileSync } from "node:fs";
+import { parse } from "yaml";
+import { bakeInputs, checkBake } from "../bake/fingerprint.mjs";
 import { inspect } from "./library.mjs";
 import { checkFolder } from "../provenance/check.mjs";
 
@@ -219,7 +221,10 @@ export async function checkParis() {
   assert.deepEqual([field.readUInt32LE(4), field.readUInt32LE(8)], [4 * size, 3 * size]);
   assert.equal(field.length, 16 + 8 * 12 * size * size);
   assert.equal(field.readUInt32LE(12), crc32(field.subarray(16)), "damaged light field");
-  return checkPack(readFileSync("assets/stages/paris.pack"));
+  const scene = readFileSync("assets/stages/paris.pack");
+  const stamp = parse(readFileSync("assets/stages/paris-light.pack.prov.yaml","utf8")).bake_sha256;
+  checkBake(stamp, bakeInputs(scene, readFileSync("art/stages/paris/canopy.png")), field);
+  return checkPack(scene);
 }
 
 if (import.meta.main) console.log("Paris", await checkParis());
