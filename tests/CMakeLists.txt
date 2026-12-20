@@ -15,6 +15,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME rigid-track COMMAND track-tests)
 
+add_executable(performance-tests sim/performance.cpp)
+target_link_libraries(performance-tests PRIVATE performance)
+if(EMSCRIPTEN)
+    target_link_options(performance-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME character-takes COMMAND performance-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 foreach(check IN ITEMS tools/check.mjs tools/provenance/check.mjs tools/engine/check-patches.mjs
                        .github/scripts/gen-pr-template.mjs)
     add_test(NAME "${check}" COMMAND "${NODE}" "${check}" --check WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
