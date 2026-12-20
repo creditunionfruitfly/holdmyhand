@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { checkFolder } from "../provenance/check.mjs";
+import { checkGroom } from "../hair/check.mjs";
 import { shapes, expressions, visemes } from "./names.mjs";
 
 const read = file => JSON.parse(readFileSync(file, "utf8"));
@@ -83,5 +84,6 @@ export function checkSources() {
 
 if (import.meta.main) {
   checkSources();
-  console.log("Both rest skeletons, fitted wrist distances and 67 face channel names verified.");
+  checkGroom();
+  console.log("Both rest skeletons, fitted wrist distances, 67 face channel names and the fitted groom verified.");
 }

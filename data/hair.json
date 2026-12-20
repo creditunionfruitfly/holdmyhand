@@ -1,5 +1,34 @@
 {
   "guides": 2048,
+  "points_per_guide": 32,
   "strands": 125000,
-  "_source": "docs/research.md, Waist-length strand hair. Pitch counts pending GPU qualification."
+  "segment_range_m": [
+    0.017,
+    0.027
+  ],
+  "guide_range_m": [
+    0.53,
+    0.82
+  ],
+  "root_spread_m": 0.006,
+  "interpolation_guides": 3,
+  "seed": 94309208,
+  "melanin": 0.437,
+  "redness": 0.18,
+  "damping": 0.9,
+  "_source": {
+    "guides": "README, Strand hair. High and Cinematic pitch target.",
+    "points_per_guide": "README, Strand hair. Store each root and 31 successive points.",
+    "strands": "README, Strand hair. High and Cinematic pitch target pending GPU qualification.",
+    "segment_range_m": "Blender guide library. Min 17.267 mm through max 26.336 mm over 63,488 segments, rounded outward to millimetres.",
+    "guide_range_m": "Blender guide library. Arc lengths from 535.4 to 816.3 mm, rounded outward to centimetres. The part, crown and temples follow different paths to the waist.",
+    "root_spread_m": "Median temple guide projection to the scalp was 6 mm in the Blender fitting. Distribute secondary roots at that scale.",
+    "interpolation_guides": "HMH groom format v1 stores three guide weights per render strand in one region.",
+    "seed": "Initial seed in data/run.json. Offline strand seeds use an independent generator.",
+    "melanin": "Cycles look development on the synthetic character. Principled Hair BSDF, Chiang parametrization, sandy brown-blonde pass. Pending owner review.",
+    "redness": "Cycles Principled Hair BSDF redness used in the same look development pass.",
+    "damping": "Müller, Kim and Chentanez, 2012. Follow-the-Leader velocity correction as cited in README, Strand hair.",
+    "root_tolerance_m": "One micrometre covers eight binary32 ULPs at head height (1–2 m) when reconstructing a barycentric position."
+  },
+  "root_tolerance_m": 0.000001
 }
