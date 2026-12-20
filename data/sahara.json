@@ -323,8 +323,12 @@
       "grit": "One ninth of the veil reserved for shifting grain variation. Lower the fine band with distance.",
       "shelf": "Keep the lowest part of the moving front near the temple stone edge swatch, 0.42 m above the sand.",
       "wind": "Two and a half hand links per second. Match the two low crests per bay of the desert sail study.",
-      "mud": "Mud swatch. Between spring water polish and a wet basalt slab in temple.json."
-    }
+      "mud": "Mud swatch. Between spring water polish and a wet basalt slab in temple.json.",
+      "shoal": "Original spring sketch. Lift green to the reed height swatch and blue to the amber halo green at the shallower mineral edge. Retain a small red return from the salt.",
+      "shallow": "Linear light returned through the teal spring bed in the third-stage look study. Weight blue most, green to the height of the low wind shelf and red under the warm dune channel. Use the captured reflection above the bed."
+    },
+    "shoal": [0.115, 0.64, 0.48],
+    "shallow": [0.185, 0.42, 0.51]
   },
   "relief": {
     "row0": 75,
