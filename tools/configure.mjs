@@ -107,10 +107,10 @@ for (const [key, value] of Object.entries({ ...finish, ...read("daylight").grade
 }
 writeFileSync(`${out}/portrait.slang`, shader.join("\n") + "\n");
 const { cards, camera, lighting, contour, contact } = read("lookdev");
-const { pigment, root, pixels, swatches, crownPoints, crownSteps, dye, across, rearward, ...fibres } = cards;
+const { pigment, root, pixels, swatches, crownPoints, collarPoints, crownSteps, dye, across, rearward, ...fibres } = cards;
 const { handEye, handAim, ...lenses } = camera;
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::studio {"];
-constants("unsigned", { liningPositions: finish.liningPositions, pixels, swatches, crownPoints, crownSteps, contourPasses: contour.passes, stillSamples: presets.Cinematic.scene_samples });
+constants("unsigned", { liningPositions: finish.liningPositions, pixels, swatches, crownPoints, collarPoints, crownSteps, contourPasses: contour.passes, stillSamples: presets.Cinematic.scene_samples });
 constants("float", { ...fibres, ...lenses, nearPlane: read("character").camera.near_m });
 constants("glm::vec3", { pigment, root, handEye, handAim, dye, across, rearward });
 constants("glm::vec3", lighting);

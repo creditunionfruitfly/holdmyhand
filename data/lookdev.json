@@ -22,6 +22,7 @@
     "pixels": 256,
     "swatches": 8,
     "crownPoints": 10,
+    "collarPoints": 17,
     "crownSteps": 3,
     "filamentRadius": 0.000039,
     "thin": 0.82,
@@ -45,6 +46,7 @@
     "_source": {
       "swatches": "A main and a fine sample for each guide represented by a review guide, twice hair.preview.guideStride. Use a square atlas to preserve longitudinal detail at grazing angles.",
       "crownPoints": "Maximum number of rest controls above pinTop was ten across the 2048 authored curves.",
+      "collarPoints": "Across all 2048 Blender guides, at most 17 rest controls sit above the 1.423 m collar. Add the midpoint of each remaining bend down to this level.",
       "crownSteps": "Maximum guide spacing 26.336 mm, split into three to keep the chord below the 10 mm collision shell at the crown.",
       "contrast": "P3 soft studio local contrast. Scale one standard deviation by sqrt(11.1 / 3.9) from the observed horizontal hair step on the sheet vs the first projected filaments.",
       "thin": "P3 Cycles strand radius variation, minimum relative to the authored filament.",
