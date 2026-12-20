@@ -26,7 +26,7 @@ export function newest(tags) {
   return [...gates].sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)));
 }
 
-function copyPublic(from, destination) {
+export function copyPublic(from, destination) {
   for (const name of publicFiles) {
     const file = join(from, name);
     const info = lstatSync(file, { throwIfNoEntry: false });
@@ -38,7 +38,7 @@ function copyPublic(from, destination) {
   }
 }
 
-function verify(folder) {
+export function verify(folder) {
   for (const path of required)
     if (!lstatSync(join(folder, path)).size) throw new Error(`Empty player file ${path}`);
 }
