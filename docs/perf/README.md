@@ -13,4 +13,6 @@ The three GPU rows cover shadows, the shaded scene and the temporal resolve incl
 
 The CPU scopes separate the guide update, stage props, body deformation, ground lighting, facial details, hair geometry and opacity, contact shadows, surface finishing and final submission. The submission scope includes camera and draw setup. The overall CPU row includes every scope. A trial can satisfy the [GPU and submission budgets](../../data/performance-budget.json) and still miss the desired frame cadence. Check delivery and total CPU time too.
 
+On a browser with more than one logical processor, the lookdev player can prepare hair in an isolated worker. The `worker` row times its calculations. Its duration overlaps skinning and ambient contact. The `locks` row includes the time the host spends dispatching the work and waiting for the rest of the result. Add `&groom=serial` to the review URL for the synchronous comparison. Inspect `window.holdMyHand.groom` to confirm the path in use.
+
 Reserve comparisons for the same physical machine and conditions. Record background work alongside any result used for a decision. An unsupported adapter, software renderer or missing timestamp feature prevents a hardware report.

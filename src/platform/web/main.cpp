@@ -6,6 +6,18 @@ namespace {
 std::unique_ptr<hmh::Player> player;
 std::string adapter, failure;
 glm::vec2 hand;
+
+EM_JS(void, startJob, (const void* pose, unsigned bytes, void* vertices, unsigned size,
+                       void* lo, void* hi, unsigned stride, void* shadow, unsigned count), {
+    Module['send'](pose, bytes, vertices, size, lo, hi, stride, shadow, count);
+});
+
+void send(hmh::hair::Job job) {
+    static hmh::hair::Packet packet;
+    packet.capture(job);
+    startJob(&packet, sizeof(packet), job.vertices.data(), job.vertices.size_bytes(),
+             &job.draw.minimum, &job.draw.maximum, sizeof(glm::vec3), job.shadow.data(), job.shadow.size());
+}
 }
 
 // Copy from Wasm memory. Later asset uploads can invalidate any view of the heap.
@@ -67,11 +79,20 @@ EMSCRIPTEN_KEEPALIVE double drawRun(double seconds, unsigned width, unsigned hei
     return -1;
 }
 
-EMSCRIPTEN_KEEPALIVE int showTake(double frame, unsigned width, unsigned height, unsigned view,
-                                 unsigned light, int right, int cut) try {
+EMSCRIPTEN_KEEPALIVE int queueTake(double frame, unsigned width, unsigned height, unsigned view,
+                                  unsigned light, int right, int cut, int separate) try {
     if (view > unsigned(hmh::View::angle) || light > unsigned(hmh::Light::edge))
         throw std::invalid_argument("Invalid review selection");
-    hand = player->inspect(frame, width, height, {hmh::View(view), hmh::Light(light), right != 0}, cut != 0);
+    player->prepare(frame, width, height, {hmh::View(view), hmh::Light(light), right != 0},
+                    cut != 0, separate ? send : nullptr);
+    return 0;
+} catch (const std::exception& error) {
+    failure = error.what();
+    return -1;
+}
+
+EMSCRIPTEN_KEEPALIVE int showTake() try {
+    hand = player->present();
 #ifdef HMH_GPU_TIMING
     const auto& times = player->cpuTimes();
     EM_ASM({ Module['cpuTimes'] = HEAPF64.slice($0 >> 3, ($0 >> 3) + $1); }, times.ms.data(), times.ms.size());

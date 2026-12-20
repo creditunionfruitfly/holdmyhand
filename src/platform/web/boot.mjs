@@ -106,6 +106,15 @@ async function boot() {
   }
   $("#report").href = report.href;
   if (lookdev) {
+    if (query.get("groom") !== "serial" && navigator.hardwareConcurrency > 1 && window.Worker) {
+      try {
+        const { prepare } = await import("./prepare.mjs");
+        await prepare(runtime);
+      } catch (error) {
+        console.warn("Using local groom processing", error);
+      }
+    }
+    status.groom = runtime.send ? "worker" : "serial";
     for (const path of files) runtime.FS.unlink("/" + path);
     status.stage = paris ? "paris" : "studio";
     const { inspect } = await import("./review.mjs");

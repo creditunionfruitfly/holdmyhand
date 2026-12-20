@@ -84,7 +84,7 @@ export function inspect({ status, canvas, query, size, runtime, stop }) {
     const cue = Object.values(review.cues)[Number(event.key.slice(1)) - 1];
     if (/^F[1-8]$/.test(event.key) && cue !== undefined) { event.preventDefault(); seek(cue); }
   });
-  function render(now) {
+  async function render(now) {
     if (status.state === "failed") {
       concert?.close();
       document.querySelector("#performance").hidden = true;
@@ -101,15 +101,32 @@ export function inspect({ status, canvas, query, size, runtime, stop }) {
       if (dirty) remaining = runtime._samplesPerStill();
       size();
       window.hmhTiming?.begin(t, playing);
-      if (runtime._showTake(t, canvas.width, canvas.height, view, light, +right, +cut) < 0)
-        return stop(runtime.UTF8ToString(runtime._runError()), true);
-      window.hmhTiming?.end(runtime.cpuTimes);
+      const discontinuity = cut;
+      dirty = cut = false;
+      runtime.pending = null;
+      try {
+        if (runtime._queueTake(t, canvas.width, canvas.height, view, light, +right,
+                               +discontinuity, +!!runtime.send) < 0)
+          throw Error(runtime.UTF8ToString(runtime._runError()));
+        const worker = runtime.pending ? await runtime.pending : undefined;
+        if (runtime._showTake() < 0) throw Error(runtime.UTF8ToString(runtime._runError()));
+        window.hmhTiming?.end(runtime.cpuTimes, worker);
+      } catch (error) {
+        return stop(error.message, true);
+      }
+      // An input or resize can arrive during delivery. Finish the submitted
+      // sample, then honor the newer request without publishing stale controls.
+      if (status.state === "failed") return;
+      if (dirty) {
+        status.settled = false;
+        requestAnimationFrame(render);
+        return;
+      }
       Object.assign(status, { tick: t, view: views[view], light: lights[light], hand: right ? "right" : "left",
         grip: [runtime._gripX(), runtime._gripY()], state: playing ? "running" : t >= last ? "complete" : "paused" });
       status.settled = --remaining === 0;
       status.audio = busy ? "loading" : concert ? "enabled" : "off";
       panel.update(state());
-      dirty = cut = false;
     }
     requestAnimationFrame(render);
   }

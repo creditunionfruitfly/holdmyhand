@@ -21,8 +21,15 @@ test("rank, long intervals and measured GPU span", () => {
   assert.equal(report.long,1);
   assert.equal(report.elapsed,71);
   assert.equal(report.perMinute,60000/71);
+  assert(!("worker" in report.data));
+  frames[0].worker=budget.gpu99;
+  const overlap = summarize(frames);
+  assert.deepEqual(overlap.data.worker,Array(3).fill(budget.gpu99));
+  assert.deepEqual(overlap.data.cpu,report.data.cpu);
+  assert.match(markdown({report:overlap,build:"web"}),/parallel/);
   frames.at(-1).gpu=budget.gpu99;
   assert(!summarize(frames).within);
+  assert.match(markdown({report:summarize(frames)}),/Only submission passed/);
   frames[1].ms=0;
   assert.throws(()=>summarize(frames),/order/);
 });

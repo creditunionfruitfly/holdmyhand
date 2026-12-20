@@ -74,9 +74,10 @@ export function attach(device, budget) {
     begin(tick,playing) {
       if (playing && tick > 0) frame = { tick, ms: performance.now() };
     },
-    end(cpu) {
+    end(cpu, worker) {
       if (!frame) return;
       if (!frame.submitted || cpu.length !== budget.cpuPasses.length) throw Error("Incomplete frame record");
+      if (worker !== undefined) frame.worker = worker;
       frame.cpu = Array.from(cpu);
       frames.push(frame);
       frame = null;

@@ -13,7 +13,7 @@ const required = ["index.html", "boot.mjs", "settings.mjs", "holdmyhand.js", "ho
 const licenses = ["compiler-rt", "dawn", "emscripten", "glm", "libcxx", "libcxxabi", "libunwind",
                   "llvm-libc", "musl", "webgpu-cpp"];
 const publicFiles = new Set([...required, "review.mjs", "transport.mjs", "transport.css", "arrangement.mjs",
-  "sound.mjs", ...licenses.map(name => "licenses/" + name + ".txt")]);
+  "sound.mjs", "prepare.mjs", "groom-worker.mjs", "groom.mjs", "groom.wasm", ...licenses.map(name => "licenses/" + name + ".txt")]);
 
 export function newest(tags) {
   const gates = new Map();
