@@ -36,6 +36,12 @@
       "beamLinks": "Mix 2 reference distance in links for the overhead source. One link to the beam and another half to the edge."
     }
   },
+  "room": {
+    "soften": 3160,
+    "nearTime": 0.058, "nearSide": -0.7, "nearWeight": 0.115,
+    "farTime": 0.134, "farSide": 0.73, "farWeight": 0.053,
+    "_source": "Two early reflections from Paris mix 2. Low-pass frequency in Hz, delay in seconds, stereo pan and linear amplitude. The left return represents the frontage. The weaker distant return represents the river side."
+  },
   "clock": {
     "air": 343, "interval": 25, "lookahead": 100,
     "lead": 0.076, "attack": 0.103, "hold": 0.43, "impact": 0.655, "tail": 0.36,

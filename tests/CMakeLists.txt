@@ -57,6 +57,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME crossing-clearance COMMAND paris-tests "${CMAKE_SOURCE_DIR}/assets")
 
+add_executable(print-tests sim/print.cpp)
+target_link_libraries(print-tests PRIVATE sound)
+if(EMSCRIPTEN)
+    target_link_options(print-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME stereo-print COMMAND print-tests "${CMAKE_SOURCE_DIR}/assets")
+
 add_executable(clock-tests sim/clock.cpp)
 target_link_libraries(clock-tests PRIVATE sound)
 if(EMSCRIPTEN)

@@ -43,3 +43,16 @@ The [second manifest](../../audio/sfx/manifest.json) indexes a mono sound bank f
 | `paris-quay.wav` | Leaves and terrace sounds on the left, water and a small motor to the right. Wind builds as the pair leave the start. |
 
 The breath instruments use oscillators, noise and changing filters. The [vowel reference](https://csound.com/manual/misc/formants/) informed the placement of the resonances. No actor, voice clone or recorded ambience is present. Keep new vocal recordings and identifying material outside this tree until cleared for game use.
+
+## Stereo reference
+
+Run the same plan used for the Windows stereo buses without opening an audio device. For a default CPU build, from the repository root with FFmpeg installed, run
+
+```sh
+cmake --build --preset cpu --target print-tests
+cmake -E make_directory out/print
+out/cpu/tests/print-tests assets out/print
+ffmpeg -f f32le -ar 48000 -ac 2 -i out/print/left.f32 out/print/left.wav
+```
+
+Use `right.f32` for the other grip. The optional directory receives the normal Run mix for each hand. The test also renders all three initial tempos and several changes, including the last partial bar. The peak check sums absolute contributions from the three faders to cover the case where turning a channel down removes cancellation. Only the scripted Paris take can be printed in advance. Browser HRTF playback uses the same timings and source trajectories with its own spatial filters.
