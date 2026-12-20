@@ -71,6 +71,16 @@
     "back": "Return to Paris",
     "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
   },
+  "sahara": {
+    "route": "Sahara",
+    "begin": "Run all three",
+    "win": "Salt Road cleared",
+    "intro": "Follow Her from the Seine through the Flood Clock and out onto the Salt Road. Clear 30 obstacles together.",
+    "long": "All three stages",
+    "short": "End at Temple",
+    "loading": "Loading Paris, the Cursed Temple and the Sahara…",
+    "_source": "English copy for the three-stage review. The counter sums the three sets of crossings in hazards.json."
+  },
   "quay": {
     "desktop": {
       "lives": "Hearts",
@@ -105,12 +115,12 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",
     "awards": ["","","Close call","Hit"],
-    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay and temple enums."
+    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple and Sahara enums."
   },
   "player": {
     "brand": "Hold My Hand",
