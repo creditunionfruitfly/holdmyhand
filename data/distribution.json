@@ -41,6 +41,10 @@
       "c3437c524a4b06821407ddb9f466074954c6b488439c4f058b35a0b8ba85a1e6"
     ],
     [
+      "stages/sahara.pack",
+      "119d7b2b1e98453a05b91619259e4046ed5303a058d94d1955b217ad052912ef"
+    ],
+    [
       "audio/paris-motion.wav",
       "209adbdad632aa7bf5dc491e310880515450629cc5f860fa6949d78934121925"
     ],
@@ -138,7 +142,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }
