@@ -17,6 +17,7 @@ float noise(Sfc32& rng) {
 constexpr float tau = 2 * std::numbers::pi_v<float>;
 constexpr unsigned mainPoints = cfg::points + crownPoints * (crownSteps - 1);
 constexpr unsigned maskWidth = pixels * swatches;
+constexpr unsigned maskRows = maskWidth;
 static_assert(crownPoints + 1 < cfg::points && crownSteps > 0 && swatches > 0);
 
 // All locks share the same segmentation. Store only values that are
@@ -34,7 +35,7 @@ const auto sections = [] {
         const float end = glm::mix(glm::mix(1.f, taper, t), tipWidth, glm::smoothstep(tipStart, 1.f, t));
         const float radius = loose ? midSpread : span * .5f;
         const float support = loose ? 1.f : glm::smoothstep(0.f, float(crownPoints), sample);
-        table[next++] = {radius * start * end, (t * (pixels - 1) + .5f) / pixels, support,
+        table[next++] = {radius * start * end, (t * (maskRows - 1) + .5f) / maskRows, support,
                          sample - unsigned(sample), unsigned(sample)};
     };
     for (unsigned j = 0; j < cfg::points; ++j) {
@@ -49,56 +50,106 @@ const auto sections = [] {
 }();
 
 Texture fibres(Sfc32& rng) {
-    Texture texture{"Groom filaments", maskWidth, pixels, 1, Format::srgb8, {}};
-    texture.bytes.resize(maskWidth * pixels * 4);
-    // Resolve displaced strands in texture space. Vary phase, pigment and
-    // terminal length independently of the lock's coarse colour.
+    Texture texture{"Groom filaments", maskWidth, maskRows, 1, Format::srgb8, {}};
+    texture.bytes.reserve(maskWidth * maskRows * 4 * 4 / 3);
+    texture.bytes.resize(maskWidth * maskRows * 4);
+    // Each swatch projects one guide's worth of individual filaments.
+    // Stratify across the lock. Siblings share a bend and pigmentation,
+    // then cross with independent phase, fine displacement and taper.
+    constexpr unsigned count = cfg::strands * cfg::guideStride / cfg::guides;
+    constexpr unsigned groups = unsigned(span / midSpread + .5f);
+    static_assert(groups > 0 && count >= groups);
+    auto signedNoise = [&]() { return 2 * noise(rng) - 1; };
+    struct Curl {
+        float phase, cycles, colour;
+        float wave(float t) const { return std::sin(phase + t * cycles); }
+    };
+    auto curl = [&]() {
+        return Curl{tau * noise(rng), tau * glm::mix(lowWaves, highWaves, noise(rng)), signedNoise()};
+    };
+    struct Thread {
+        Curl fine;
+        float x, end, radius;
+    };
+    const float texels = pixels / span;
     for (unsigned slot = 0; slot < swatches; ++slot) {
-        const float phase = tau * noise(rng);
-        const float cycles = glm::mix(lowWaves, highWaves, noise(rng));
-        std::array<float, pixels> tint{}, end{}, density{};
-        for (unsigned x = 0; x < pixels; ++x) {
-            tint[x] = 1 + variation * (2 * noise(rng) - 1);
-            end[x] = glm::mix(tipStart, 1.f, noise(rng));
-            density[x] = noise(rng);
+        std::array<Curl, groups> locks;
+        float average = 0;
+        for (auto& m : locks) {
+            m = curl();
+            average += m.colour / groups;
         }
-        for (unsigned y = 0; y < pixels; ++y) {
-            const float t = (y + .5f) / pixels;
+        float variance = 0;
+        for (auto& m : locks) {
+            m.colour -= average;
+            variance += m.colour * m.colour / groups;
+        }
+        for (auto& m : locks)
+            m.colour /= std::sqrt(std::max(cfg::epsilon, variance));
+        std::array<Thread, count> strands;
+        for (unsigned i = 0; i < count; i++) {
+            const float x = ((float(i) + noise(rng)) / count - .5f) * (span - 2 * midSpread);
+            strands[i] = {curl(), x, glm::mix(tipStart, 1.f, noise(rng)),
+                          filamentRadius * glm::mix(thin, thick, noise(rng))};
+        }
+        for (unsigned y = 0; y < maskRows; y++) {
+            const float t = (y + .5f) / maskRows;
             const auto colour = glm::mix(root, pigment, glm::smoothstep(0.f, 1 - tipStart, t));
-            const float wave = std::sin(phase + t * tau * cycles);
-            for (unsigned x = 0; x < pixels; ++x) {
+            std::array<float, pixels> tone{}, area{};
+            std::array<float, groups> drift{};
+            for (unsigned j = 0; j < groups; j++)
+                drift[j] = midSpread * locks[j].wave(t * orbit);
+            for (unsigned i = 0; i < count; i++) {
+                const auto& s = strands[i];
+                if (t >= s.end)
+                    continue;
+                const auto j = i * groups / count;
+                const float x = s.x + drift[j] + s.fine.wave(t) * wiggle * (1 + growth * t);
+                const float at = (.5f * span + x) * texels;
+                const float progress = glm::smoothstep(tipStart * s.end, s.end, t);
+                const float half = s.radius * texels * glm::mix(1.f, tipWidth, progress);
+                const float value = variation * (contrast * locks[j].colour + s.fine.colour);
+                const int begin = std::max(0, int(std::floor(at - half)));
+                const int end = std::min(int(pixels), int(std::ceil(at + half)));
+                for (int k = begin; k < end; k++) {
+                    const float covered = std::min(float(k + 1), at + half) - std::max(float(k), at - half);
+                    tone[k] += value * covered;
+                    area[k] += covered;
+                }
+            }
+            for (unsigned x = 0; x < pixels; x++) {
                 const float u = (x + .5f) / pixels * 2 - 1;
-                const float shift = wave * midSpread / span;
-                const float offset = u + shift * (1 - u * u);
-                const float at = std::clamp((offset * .5f + .5f) * pixels, 0.f, float(pixels - 1));
-                const unsigned k = unsigned(at);
                 const float radial = 1 - u * u;
-                const float coverage =
-                    radial * glm::smoothstep(density[k] - variation, density[k] + variation, radial);
+                const float coverage = radial * std::min(area[x], 1.f);
+                const float shade = (area[x] > 0 ? tone[x] / area[x] : 0.f) * colour.g;
+                const auto c = glm::clamp(colour + shade, vec3(0), vec3(255));
                 const unsigned dest = 4 * (slot * pixels + x + y * maskWidth);
-                const vec3 swatch = colour * tint[k];
-                for (unsigned c = 0; c < 3; ++c)
-                    texture.bytes[dest + c] = std::uint8_t(swatch[c]);
-                texture.bytes[dest + 3] = t < end[k] ? std::uint8_t(255 * coverage) : 0;
+                for (unsigned k = 0; k < 3; k++)
+                    texture.bytes[dest + k] = std::uint8_t(c[k]);
+                texture.bytes[dest + 3] = std::uint8_t(255 * coverage);
             }
         }
     }
     // Coverage is a linear area fraction. Extend pigment under transparent
     // fibres and use RMS as a close approximation for the sRGB average.
     unsigned origin = 0;
-    for (unsigned w = maskWidth, h = pixels; w > 1; w /= 2, h = std::max(1u, h / 2)) {
+    for (unsigned w = maskWidth, h = maskRows; w > 1; w /= 2, h = std::max(1u, h / 2)) {
         auto& bytes = texture.bytes;
         const auto next = unsigned(bytes.size());
         const auto acrossRow = h > 1 ? w : 0u;
         for (unsigned y = 0; y < h; y += 2)
             for (unsigned x = 0; x < w; x += 2)
                 for (unsigned c = 0; c < 4; ++c) {
-                    float sum = 0;
+                    float sum = 0, visible = 0, fill = 0;
                     for (unsigned k : {0u, 1u, acrossRow, acrossRow + 1}) {
-                        const float value = bytes[origin + (y * w + x + k) * 4 + c];
-                        sum += c == 3 ? value : value * value;
+                        const auto p = origin + (y * w + x + k) * 4;
+                        const float a = bytes[p + 3], v = bytes[p + c];
+                        visible += a;
+                        sum += v * v * a;
+                        fill += v;
                     }
-                    bytes.push_back(std::uint8_t(std::round(c == 3 ? sum / 4 : std::sqrt(sum / 4))));
+                    const float value = c == 3 || visible == 0 ? fill / 4 : std::sqrt(sum / visible);
+                    bytes.push_back(std::uint8_t(std::round(value)));
                 }
         origin = next;
         ++texture.levels;
@@ -272,7 +323,7 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
             for (unsigned k = 0; k <= 1; ++k) {
                 const vec3 pos = centre + across * (k ? r : -r);
                 const glm::vec2 uv{float((i % swatches) * pixels + k * (pixels - 1) + .5f) / maskWidth,
-                                   (t * (pixels - 1) / (cfg::points - 1) + .5f) / pixels};
+                                   (t * (maskRows - 1) / (cfg::points - 1) + .5f) / maskRows};
                 auto& v = scene.vertices[next++];
                 v = {pos, normal, uv, {across, 1}, {v.position, paint}};
                 draw.minimum = glm::min(draw.minimum, pos);
