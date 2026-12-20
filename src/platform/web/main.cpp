@@ -72,6 +72,10 @@ EMSCRIPTEN_KEEPALIVE int showTake(double frame, unsigned width, unsigned height,
     if (view > unsigned(hmh::View::angle) || light > unsigned(hmh::Light::edge))
         throw std::invalid_argument("Invalid review selection");
     hand = player->inspect(frame, width, height, {hmh::View(view), hmh::Light(light), right != 0}, cut != 0);
+#ifdef HMH_GPU_TIMING
+    const auto& times = player->cpuTimes();
+    EM_ASM({ Module['cpuTimes'] = HEAPF64.slice($0 >> 3, ($0 >> 3) + $1); }, times.ms.data(), times.ms.size());
+#endif
     return 0;
 } catch (const std::exception& error) {
     failure = error.what();

@@ -72,7 +72,8 @@ runs:
       env:
         PRESET: ${{ inputs.preset }}
       run: |
-        cmake --preset $env:PRESET &&
+        $timing = if ($env:GITHUB_EVENT_NAME -eq 'pull_request' -and $env:PRESET -eq 'windows') { 'ON' } else { 'OFF' }
+        cmake --preset $env:PRESET "-DHMH_GPU_TIMING=$timing" &&
         cmake --build --preset $env:PRESET &&
         ctest --preset $env:PRESET &&
         ctest --preset $env:PRESET -V -R '^replay$'

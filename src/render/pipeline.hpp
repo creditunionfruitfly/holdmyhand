@@ -16,9 +16,16 @@ class Player {
     void resize(unsigned w, unsigned h);
 
 public:
-    Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false);
+    Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false,
+           bool measure = false);
     glm::vec2 inspect(double frame, unsigned w, unsigned h, ReviewOptions options, bool cut);
     void frame(double seconds, unsigned w, unsigned h);
+#ifdef HMH_GPU_TIMING
+    const FrameTimes& cpuTimes() const { return review->timings; }
+#endif
+#ifdef ENGINE_STUDIO_BENCHMARK
+    engine::gpu::BenchmarkSample stamps() const { return pipeline.benchmarkSample(); }
+#endif
     rig::Performance* parisTake() { return review && review->paris ? &review->take : nullptr; }
     const Step& state() const { return run.current; }
     std::string adapter() const { return pipeline.adapter(); }

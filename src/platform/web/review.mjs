@@ -100,8 +100,10 @@ export function inspect({ status, canvas, query, size, runtime, stop }) {
     if (dirty || remaining > 0) {
       if (dirty) remaining = runtime._samplesPerStill();
       size();
+      window.hmhTiming?.begin(t, playing);
       if (runtime._showTake(t, canvas.width, canvas.height, view, light, +right, +cut) < 0)
         return stop(runtime.UTF8ToString(runtime._runError()), true);
+      window.hmhTiming?.end(runtime.cpuTimes);
       Object.assign(status, { tick: t, view: views[view], light: lights[light], hand: right ? "right" : "left",
         grip: [runtime._gripX(), runtime._gripY()], state: playing ? "running" : t >= last ? "complete" : "paused" });
       status.settled = --remaining === 0;

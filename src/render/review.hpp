@@ -1,6 +1,7 @@
 #pragma once
 #include "hair/cards.hpp"
 #include "visibility.hpp"
+#include "timings.hpp"
 #include "contours.hpp"
 #include "contact.hpp"
 #include "feature.hpp"
@@ -21,6 +22,7 @@ struct ReviewOptions {
     bool right{}, paris{};
 };
 struct Review {
+    FrameTimes timings;
     Track& stage;
     bool paris;
     quay::Paris quay;
