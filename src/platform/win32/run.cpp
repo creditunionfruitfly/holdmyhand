@@ -1,4 +1,5 @@
 #include "keys.hpp"
+#include "score.hpp"
 #include "input/review.hpp"
 #include <chrono>
 #include <fstream>
@@ -22,7 +23,14 @@ struct Host {
     ui::Menu menu;
     input::Controls control;
     Pad pad;
+    std::unique_ptr<audio::StageSound> mix;
     bool exit{}, reset{}, fresh{}, changed{};
+
+    void mute(const std::exception& e) {
+        menu.muted=true;
+        mix.reset();
+        std::cerr << "Continuing without audio. " << e.what() << std::endl;
+    }
 
     void save() {
         if (!changed || data.empty()) return;
@@ -38,6 +46,7 @@ struct Host {
         player.release();
         control.release();
         pad.vibrate({});
+        if (mix) mix->stop();
         menu.show(screen);
         fresh=true;
     }
@@ -136,7 +145,7 @@ struct Host {
 }
 
 int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
-          std::optional<bool> hand,bool smoke) {
+          std::optional<bool> hand,bool smoke,const std::filesystem::path& audioFolder) {
     Host host{player,smoke ? std::filesystem::path{} : profile()};
     auto& menu=host.menu;
     if (!host.data.empty()) {
@@ -146,7 +155,10 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
     if (hand) menu.prefs.right=*hand;
     host.control.layout=menu.prefs.layout;
     player.comfort(menu.prefs.lens);
-    menu.muted=true;
+    if (!smoke) {
+        try { host.mix=std::make_unique<audio::StageSound>(audioFolder); }
+        catch (const std::exception& e) { host.mute(e); }
+    }
     host.reset=true;
     if (smoke) host.act(Intent::restart);
     using Clock=std::chrono::steady_clock;
@@ -190,6 +202,10 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
         }
         if (menu.active() && !smoke)
             host.pad.vibrate(audio::haptics(s.tether.tension,s.impact,menu.prefs.vibration));
+        if (menu.active() && menu.prefs.audible && host.mix) {
+            try { host.mix->update(player.mix(),menu.prefs); }
+            catch (const std::exception& e) { host.mute(e); }
+        }
         player.hud(panel.draw(menu,race,w,h));
         player.present();
         if (smoke && s.finish!=run::Finish::live) {

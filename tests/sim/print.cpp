@@ -14,8 +14,16 @@ float listen(const Library& session, const Plan& plan, const Print& take, const 
     float peak = 0;
     double power = 0;
     std::vector<Stereo> score(duration);
-    for (const auto& bar : clock.sequence())
-        renderBar(std::span(score).subspan(bar.first, bar.end - bar.first), session, plan, bar);
+    for (const auto& bar : clock.sequence()) {
+        auto dst=std::span(score).subspan(bar.first, bar.end-bar.first);
+        renderBar(dst,session,bar);
+        const auto old=session.music[bar.previous].at(bar.former());
+        const auto fresh=session.music[bar.tier].at(bar.offset()+overlap);
+        if (dst.front().left!=old.left || dst.front().right!=old.right ||
+            dst[overlap].left!=fresh.left || dst[overlap].right!=fresh.right)
+            throw std::runtime_error("Unexpected live bar seam");
+        renderBar(dst,session,plan,bar);
+    }
     for (unsigned i = 0; i < duration; ++i) {
         // Bound any independent gain selection from silence to unity,
         // even if muting one bus removes phase cancellation.

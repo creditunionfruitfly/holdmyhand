@@ -122,7 +122,7 @@ Print::Print(const Library& session, const Plan& plan) : effects(duration), voic
     }
 }
 
-void renderBar(std::span<Stereo> out, const Library& session, const Plan& plan, const Bar& bar) {
+void renderBar(std::span<Stereo> out, const Library& session, const Bar& bar) {
     if (out.size() != bar.end - bar.first || bar.end > duration)
         throw std::invalid_argument("Expected one bar of output");
     const auto& current = session.music.at(bar.tier);
@@ -133,8 +133,15 @@ void renderBar(std::span<Stereo> out, const Library& session, const Plan& plan, 
             const float u = glm::smoothstep(0.f, float(overlap), float(i));
             value = previous.at(bar.former() + i) * (1 - u) + value * u;
         }
+        out[i] = value;
+    }
+}
+
+void renderBar(std::span<Stereo> out, const Library& session, const Plan& plan, const Bar& bar) {
+    renderBar(out,session,bar);
+    for (unsigned i=0;i<out.size();++i) {
         const auto m = automation(plan, bar.first + i);
-        out[i] = value * (m.music * m.master);
+        out[i] = out[i] * (m.music * m.master);
     }
 }
 } // namespace hmh::audio
