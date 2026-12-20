@@ -5,6 +5,7 @@
 #include "play.hpp"
 #include "temple-config.hpp"
 #include "sahara-config.hpp"
+#include "tokyo-config.hpp"
 #include <algorithm>
 
 namespace hmh::run {
@@ -41,12 +42,15 @@ struct State {
     std::array<Mark, quay::crossings.size()> marks{};
     std::array<Mark, temple::gates.size()> templeMarks{};
     std::array<Mark, sahara::gates.size()> desertMarks{};
+    std::array<Mark, tokyo::gates.size()> streetMarks{};
     unsigned stuck{};
     const Mark& mark(unsigned i) const {
         if (i < marks.size()) return marks[i];
         i -= unsigned(marks.size());
         if (i < templeMarks.size()) return templeMarks[i];
-        return desertMarks.at(i - templeMarks.size());
+        i -= unsigned(templeMarks.size());
+        if (i < desertMarks.size()) return desertMarks[i];
+        return streetMarks.at(i - desertMarks.size());
     }
     Motion move;
     Turn glance;
@@ -77,8 +81,9 @@ class Race {
     double fraction{};
     Action queued{};
     double latched{};
-    std::array<bool,temple::gates.size()+sahara::gates.size()> flipped{};
+    std::array<bool,temple::gates.size()+sahara::gates.size()+tokyo::gates.size()> flipped{};
     Mark& current() {
+        if (now.next>=streets) return now.streetMarks.at(now.next-streets);
         if (now.next>=dunes) return now.desertMarks.at(now.next-dunes);
         return now.next<now.marks.size() ? now.marks[now.next] :
                                          now.templeMarks.at(now.next-now.marks.size());
@@ -93,15 +98,18 @@ class Race {
 public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
-    const bool mirrored, journey, desert;
+    const bool mirrored, journey, desert, city;
     bool practice{};
-    explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false);
+    explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false, bool toTokyo = false);
     static constexpr unsigned boundary = unsigned(quay::crossings.size());
     static constexpr unsigned dunes = boundary + unsigned(temple::gates.size());
-    unsigned count() const { return desert ? dunes+unsigned(sahara::gates.size()) : journey ? dunes : boundary; }
-    unsigned firstGate() const { return practice ? dunes : 0; }
-    double finish() const { return desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
+    static constexpr unsigned streets = dunes + unsigned(sahara::gates.size());
+    unsigned count() const { return city ? streets+unsigned(tokyo::gates.size()) :
+                                    desert ? streets : journey ? dunes : boundary; }
+    unsigned firstGate() const { return practice ? (city ? streets : dunes) : 0; }
+    double finish() const { return city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
     double at(unsigned i) const {
+        if (i>=streets) return tokyo::gates.at(i-streets).frame;
         if (i>=dunes) return sahara::gates.at(i-dunes).frame;
         return i<boundary ? quay::crossings[i].frame : temple::gates.at(i-boundary).frame;
     }
