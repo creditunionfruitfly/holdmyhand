@@ -53,5 +53,13 @@ int main(int argc,char** argv) {
         }
     check(std::ranges::find(mirrors,false)==mirrors.end());
     check(std::ranges::find(seen,false)==seen.end());
+    field.rgba16f=before;
+    auto road=neon::load(field,root/"tokyo-light.pack");
+    check(road.width==neon::width && road.height==neon::lines &&
+          road.format==engine::render::Format::rgba16f && road.bytes.size()==neon::width*neon::lines*8);
+    for(unsigned z=0;z<neon::nz;++z) {
+        const auto pos=neon::address(neon::left+z,neon::top+neon::nx+neon::nx/2);
+        for(unsigned k=0;k<3;++k) check(field.rgba16f[pos+k]>0);
+    }
     std::cout<<seen.size()<<" L2 and gloss samples, "<<mirrors.size()<<" mirror pixels\n";
 }
