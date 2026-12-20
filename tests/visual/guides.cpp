@@ -1,4 +1,5 @@
 #include "hair/guides.hpp"
+#include "lookdev.hpp"
 #include <chrono>
 #include <iostream>
 #include <fstream>
@@ -23,20 +24,36 @@ bool bindings(const std::filesystem::path& file, const Guides& groom) {
     in.seekg(bound);
     const auto& roots = groom.parting();
     auto next = cfg::guides;
+    std::array<unsigned,4> regions{};
     for (unsigned i = 0; i < h[7] && next < roots.size(); ++i) {
         unsigned face;
         float u, v;
         in.read(reinterpret_cast<char*>(&face), sizeof(face));
         in.read(reinterpret_cast<char*>(&u), sizeof(u));
         in.read(reinterpret_cast<char*>(&v), sizeof(v));
-        in.seekg(h[9] - sizeof(face) - sizeof(u) - sizeof(v), std::ios::cur);
+        std::uint16_t region;
+        constexpr auto adjacent = 3 * sizeof(std::uint16_t);
+        in.seekg(adjacent, std::ios::cur);
+        in.read(reinterpret_cast<char*>(&region), sizeof(region));
+        in.seekg(h[9] - sizeof(face) - sizeof(u) - sizeof(v) - adjacent - sizeof(region), std::ios::cur);
         const auto [a,b,c] = triangles.at(face);
         const auto expected = positions.at(a)*(1-u-v) + positions.at(b)*u + positions.at(c)*v;
-        if (glm::distance(expected, roots[next][0]) <= cfg::epsilon)
-            ++next;
+        if (glm::distance(expected, roots[next][0]) > cfg::epsilon) continue;
+        ++regions.at(region);
+        // Roots from behind the temples must straddle the gap, grow
+        // outwards and leave a visible part between the two banks.
+        if (region >= 2) {
+            const auto x = roots[next][0].x;
+            const auto width = std::abs(x) * 2;
+            if (width <= studio::midSpread || width >= studio::partWidth ||
+                x * (roots[next][1].x - x) <= 0) return false;
+        }
+        ++next;
     }
     if (next <= cfg::guides || next != roots.size()) return false;
-    std::cout << "temple_bindings=" << next - cfg::guides << '\n';
+    for (auto count : regions) if (!count) return false;
+    std::cout << "temple_bindings=" << regions[0] + regions[1]
+              << " part_bindings=" << regions[2] + regions[3] << '\n';
     // Reject an out-of-bounds triangle, a non-finite weight and a bad
     // guide reference even on a strand excluded from the preview.
     const std::filesystem::path bad = "invalid-binding.test";

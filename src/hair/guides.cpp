@@ -100,9 +100,8 @@ struct Scalp {
         if (b.triangle >= faces.size() || !inside(b.u, b.v) || !inside(b.first, b.second) ||
             b.region >= 4 || b.index[0] >= guides || b.index[1] >= guides || b.index[2] >= guides)
             throw std::runtime_error("Invalid strand binding");
-        // Regions zero and one are the temples. Sample at the same rate as
-        // the long locks, independently of guide order.
-        if (b.region >= 2 || b.seed % guideStride)
+        // Sample all four regions at the rate of the moving locks.
+        if (b.seed % guideStride)
             return;
         const auto [i, j, k] = faces[b.triangle];
         const auto a = positions[i];
@@ -115,7 +114,16 @@ struct Scalp {
         // Skip the centre of a clump and stop at the diagonal of its arch.
         const auto gap = p - interpolate(0);
         const float r2 = glm::dot(gap, gap);
-        if (gap.z <= 0 || gap.y >= 0 || r2 < studio::midSpread * studio::midSpread ||
+        // At the centre part, include roots closer to the seam than the
+        // driving guide. Follow only chords crossing the crown laterally.
+        // Keep one tuft width clear down the centre of the parting.
+        const auto chord = interpolate(1) - interpolate(0);
+        const bool part = std::abs(p.x) * 2 < studio::partWidth && std::abs(p.x) * 2 > studio::midSpread &&
+                          p.x * chord.x > 0 && gap.x * chord.x < 0 &&
+                          chord.x * chord.x > chord.y * chord.y + chord.z * chord.z;
+        const bool temple =
+            b.region < 2 && gap.z > 0 && gap.y < 0 && r2 >= studio::midSpread * studio::midSpread;
+        if ((!part && !temple) ||
             r2 > studio::partRise * studio::partRise + studio::partWidth * studio::partWidth)
             return;
         // Translate the first chord intact so it sweeps along the hairline.
