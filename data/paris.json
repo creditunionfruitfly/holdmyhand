@@ -41,6 +41,18 @@
       "far": "Two hundred P1 ten-metre chunks, beyond the sky radius."
     }
   },
+  "arcade": {
+    "facades": ["Faubourg", "Entresol", "Équerre", "Verrière"],
+    "frontage": 14,
+    "recess": 0.376,
+    "arches": 5,
+    "_source": {
+      "facades": "Four near-bank mesh kits from the original Blender scene. Florist, pastry counter, framed prints and bistro in order.",
+      "frontage": "Placements in the Façades collection in paris.blend, starting 35 m behind the route origin.",
+      "recess": "Local depth to the front of the glazed display backing in metres, measured at X = −0.432 plus half the 0.112 m panel thickness.",
+      "arches": "Five Cinq arches modules each spanning one fifth of the 140 m waterway in the stage model."
+    }
+  },
   "bookstalls": {
     "stalls": 7,
     "volumes": 44,

@@ -6,6 +6,9 @@ source: >-
   and riveted girder webs modeled in the same library.
   Seven bookstalls with picture mounts, hardbacks, curved cloth spines
   and recessed paper blocks. The Impressions UVs use editions.png.
+  Recessed displays with original ceramic, bakery and flower meshes,
+  lanterns, picture frames, stone bridge vaults with cast medallions,
+  glazed ports and a folded pennant on the Freycinet barge.
   The library holds the meshes and UV layout without external files.
 tool: Blender 5.3.1
 date: "2026-12-20"
