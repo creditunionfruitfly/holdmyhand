@@ -7,17 +7,22 @@ export function audioSettings(write, target) {
   const { stereo, mono } = read("audio/sfx/manifest.json");
   const temple = read("audio/score/temple.json");
   const water = read("audio/sfx/temple.json");
+  const road = read("audio/score/sahara.json");
+  const wind = read("audio/sfx/sahara.json");
   const timing=s=>s.tiers.map(t=>[t.id,t.bar,t.loopLength]);
   assert.deepEqual(timing(temple),timing(score));
-  const end=mono.clips.at(-1), shared=end.offset+end.frames;
-  const clips=[...mono.clips,...water.mono.clips.map(s=>({...s,offset:s.offset+shared}))];
+  assert.deepEqual(timing(road),timing(score));
+  const frames=b=>b.clips.at(-1).offset+b.clips.at(-1).frames;
+  const shared=frames(mono), lock=frames(water.mono), sand=frames(wind.mono);
+  const append=(bank,offset)=>bank.clips.map(s=>({...s,offset:s.offset+offset}));
+  const clips=[...mono.clips,...append(water.mono,shared),...append(wind.mono,shared+lock)];
   const { rate, editBits } = read("data/audio.json");
   const { level, steps, spot, clock, cuffs, room } = read("data/mix.json");
   const names = clips.map(c => c.name);
   assert(names.every(n => /^[a-z]+[0-9]*$/.test(n)));
   assert.equal(new Set(names).size, names.length);
-  const files=[mono.file,stereo.file,water.mono.file,water.stereo.file,
-    ...[...score.tiers,...temple.tiers].flatMap(t=>t.stems.map(s=>s.file))];
+  const files=[mono.file,stereo.file,water.mono.file,water.stereo.file,wind.mono.file,wind.stereo.file,
+    ...[...score.tiers,...temple.tiers,...road.tiers].flatMap(t=>t.stems.map(s=>s.file))];
   assert(files.every(f => /^[a-z-]+\.wav$/.test(f)));
   const buses = ["effects","voice"];
   assert(clips.every(c => buses.includes(c.bus)));
@@ -53,9 +58,13 @@ export function audioSettings(write, target) {
     ...score.tiers.map(t => "{" + t.bar + ",{" + t.stems.map(s => quotes(s.file)).join(",") + "}},"),
     "};","inline constexpr Tier templeTiers[]{",
     ...temple.tiers.map(t => "{" + t.bar + ",{" + t.stems.map(s => quotes(s.file)).join(",") + "}},"),
+    "};","inline constexpr Tier roadTiers[]{",
+    ...road.tiers.map(t => "{" + t.bar + ",{" + t.stems.map(s => quotes(s.file)).join(",") + "}},"),
     "};","inline constexpr unsigned paceCount=std::size(tiers);",
     "inline constexpr auto waterFile="+quotes(water.stereo.file)+", lockFile="+quotes(water.mono.file)+";",
     "inline constexpr unsigned journeyLength="+water.stereo.frames+";",
+    "inline constexpr auto windFile="+quotes(wind.stereo.file)+", sandFile="+quotes(wind.mono.file)+";",
+    "inline constexpr unsigned roadLength="+wind.stereo.frames+", lockFrames="+lock+", sandFrames="+sand+";",
     "inline constexpr unsigned takeTier=" + active + ", bars=" + score.bars + ", rate=" + rate + ";",
     "inline constexpr auto bedFile=" + quotes(stereo.file) + ", bankFile=" + quotes(mono.file) + ";",
     "inline constexpr unsigned bedLength=" + stereo.frames + ";",
@@ -66,6 +75,6 @@ export function audioSettings(write, target) {
     ...settings("room",room), ...settings("timing",clock),"}"
   ];
   write(target + "/audio-plan.hpp",header.join("\n") + "\n");
-  const web = { rate, score, active, stereo, mono, clock, room, temple, water };
+  const web = { rate, score, active, stereo, mono, clock, room, temple, water, road, wind };
   write(target + "/arrangement.mjs","export const arrangement = " + quotes(web) + ";\n");
 }

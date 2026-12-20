@@ -26,13 +26,19 @@ struct Bar {
     bool change() const { return previous != tier; }
 };
 
+constexpr unsigned lengthFor(bool journey,bool desert) {
+    return desert ? roadLength : journey ? journeyLength : duration;
+}
+constexpr unsigned scoreCount(bool journey,bool desert) {
+    return desert ? 3u : journey ? 2u : 1u;
+}
 class Clock {
-    std::array<Bar, (journeyLength + shortestBar() - 1) / shortestBar()> list{};
-    unsigned length;
+    std::array<Bar, (roadLength + shortestBar() - 1) / shortestBar()> list{};
+    unsigned length,available;
     unsigned count = 0;
 
   public:
-    explicit Clock(unsigned tier = takeTier,bool journey=false);
+    explicit Clock(unsigned tier = takeTier,bool journey=false,bool desert=false);
     unsigned limit() const { return length; }
     std::span<const Bar> sequence() const { return {list.data(), count}; }
     const Bar& at(unsigned playhead) const;
@@ -48,7 +54,7 @@ class Stream {
     unsigned queued = 0, wanted = takeTier;
 
   public:
-    explicit Stream(bool journey=false):clock(takeTier,journey) {}
+    explicit Stream(bool journey=false,bool desert=false):clock(takeTier,journey,desert) {}
     void seek(unsigned sample, unsigned tier) {
         queued = sample;
         if (!sample || wanted != tier)

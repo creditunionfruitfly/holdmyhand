@@ -108,6 +108,40 @@ int main() try {
         stream.seek(point,paceCount+next);
         stream.fill(point,paceCount+next,fill);
     }
+    for(unsigned previous=0;previous<paceCount;++previous) for(unsigned next=0;next<paceCount;++next) {
+        Clock full(previous,true,true);
+        const auto first=full.request(previous+paceCount,duration);
+        const auto second=full.request(next+2*paceCount,duration*2);
+        const auto bar=full.at(second);
+        require(full.limit()==roadLength && second>first && bar.crossing(),"missing Salt Road");
+        require(bar.previous==paceCount+previous && bar.outgoing()==paceCount+next,"lost the lock");
+        require(bar.fade()==tiers[next].bar && bar.end<=roadLength,"wrong handoff length");
+        validate(full);
+
+        Stream stream(true,true);
+        stream.seek(first,previous+paceCount);
+        unsigned sent=0;
+        auto emit=[&](const Bar& item,unsigned from) {
+            if (from<second) {
+                require(from==second-lookahead && item.end==second && item.tier==previous+paceCount,
+                        "overwrote the end of the temple bar");
+                return;
+            }
+            require(item.crossing() && item.first==second && item.number==bar.number,"new phase on seek");
+            require(from==second+(sent ? item.fade()/2 : 0),"lost position on resume");
+            ++sent;
+        };
+        stream.fill(second-lookahead,2*paceCount+next,emit);
+        stream.fill(second,2*paceCount+next,emit);
+        const auto half=second+bar.fade()/2;
+        stream.seek(half,2*paceCount+next);
+        stream.fill(half,2*paceCount+next,emit);
+        require(sent==2,"omitted crossing");
+        stream.seek(0,previous);
+        stream.fill(0,previous,[&](const Bar& item,unsigned from){
+            require(!from && !item.crossing() && item.tier==previous && !item.number,"failed reset");
+        });
+    }
     // One glissando knot, then a constant rate. Test every possible
     // position of a mid-cue seek against a direct trapezoid integral.
     Voice voice{

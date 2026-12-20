@@ -97,20 +97,21 @@ std::vector<Stereo> readStem(const path& file,unsigned frames) {
     return out;
 }
 
-Library::Library(const path& folder,bool journey) : bed(journey ? journeyLength : bedLength) {
-    static_assert(bedLength >= duration && journeyLength>bedLength);
+Library::Library(const path& folder,bool journey,bool desert)
+    : bed(desert ? roadLength : journey ? journeyLength : bedLength) {
+    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength);
     const auto append=[&](const char* name,unsigned length){
         const auto samples=load(folder/name,length,1);
         std::ranges::transform(samples,std::back_inserter(bank),[](auto n){return n*decode;});
     };
     append(bankFile,sharedFrames);
-    if (journey) {
-        const auto& last = std::end(clips)[-1];
-        append(lockFile,last.offset+last.frames-sharedFrames);
-    }
-    add(bed,folder/(journey ? waterFile : bedFile));
-    for (unsigned i=0;i<(journey ? 2 : 1)*paceCount;++i) {
-        const auto& tier=i<paceCount ? tiers[i] : templeTiers[i-paceCount];
+    if (journey || desert) append(lockFile,lockFrames);
+    if (desert) append(sandFile,sandFrames);
+    add(bed,folder/(desert ? windFile : journey ? waterFile : bedFile));
+    constexpr const Tier* parts[]{tiers,templeTiers,roadTiers};
+    static_assert(std::size(parts)==scoreCount(true,true));
+    for (unsigned i=0;i<scoreCount(journey,desert)*paceCount;++i) {
+        const auto& tier=parts[i/paceCount][i%paceCount];
         music[i].resize(tier.bar*bars);
         for (const auto name:tier.files) add(music[i],folder/name);
     }

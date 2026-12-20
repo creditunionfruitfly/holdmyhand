@@ -52,20 +52,25 @@ int main(int argc, char** argv) try {
     if (argc < 2 || argc > 3)
         return 1;
     const fs::path root(argv[1]);
-    const Library session(root / "audio",true);
+    {
+        const Library shortRoute(root / "audio",true);
+        if (shortRoute.bank.size()!=sharedFrames+lockFrames || shortRoute.bed.size()!=journeyLength ||
+            !shortRoute.music[2*paceCount].empty()) return 9;
+    }
+    const Library session(root / "audio",true,true);
     if (session.bank.size() != clips[std::size(clips)-1].offset + clips[std::size(clips)-1].frames ||
-        session.bed.size()!=journeyLength) return 5;
-    for (unsigned old=0;old<paceCount;++old) for (unsigned next=0;next<paceCount;++next) {
-        Clock both(old,true);
-        const auto at=both.request(next+paceCount,duration);
+        session.bed.size()!=roadLength) return 5;
+    for (unsigned from:{0u,paceCount}) for (unsigned old=0;old<paceCount;++old) for (unsigned next=0;next<paceCount;++next) {
+        Clock both(old+from,true,true);
+        const auto at=both.request(next+paceCount+from,from ? duration*2 : duration);
         const auto bar=both.at(at);
         std::vector<Stereo> fade(bar.end-at);
         renderBar(fade,session,bar);
-        const auto first=session.music.at(old).at(bar.former());
+        const auto first=session.music.at(old+from).at(bar.former());
         if (fade.front().left!=first.left || fade.front().right!=first.right) return 6;
         const auto tap=fade.size()/2;
-        const auto a=session.music.at(next).at(bar.offset()+tap);
-        const auto b=session.music.at(next+paceCount).at(bar.offset()+tap);
+        const auto a=session.music.at(next+from).at(bar.offset()+tap);
+        const auto b=session.music.at(next+paceCount+from).at(bar.offset()+tap);
         const auto mid=(a+b)*std::sqrt(.5f);
         if (std::abs(mid.left-fade[tap].left)>std::numeric_limits<float>::epsilon() ||
             std::abs(mid.right-fade[tap].right)>std::numeric_limits<float>::epsilon()) return 7;
