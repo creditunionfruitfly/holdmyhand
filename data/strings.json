@@ -60,6 +60,19 @@
     "_source": "Original player instructions for the actions in input.json."
   },
   "quay": {
+    "desktop": {
+      "lives": "Hearts",
+      "exit": "Quit",
+      "on": "On",
+      "off": "Off",
+      "keyHelp": "Arrows to move    Enter to choose    Esc to go back",
+      "padHelp": "D-pad to move     A to choose     B to go back",
+      "listen": "Press a free key or swap an existing one",
+      "capture": "Press a controller button",
+      "unavailable": "Unavailable",
+      "change": "Adjust with left and right",
+      "_source": "Original English labels for keyboard and controller navigation on the Paris review."
+    },
     "begin": "Run Paris",
     "again": "Run again",
     "resume": "Resume",

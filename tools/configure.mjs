@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync as write } from "node:fs";
 
+import { display } from "./engine/display.mjs";
 import { graspData } from "./character/grasp.mjs";
 import { audioSettings } from "./audio/configure.mjs";
 
@@ -206,6 +207,7 @@ header.push("}");
 writeFileSync(`${out}/comfort.hpp`, header.join("\n") + "\n");
 const { _source: keySource, ...keys } = input.keys;
 const { _source: padSource, ...pad } = input.pad;
+writeFileSync(`${out}/display.hpp`,display(read("lettering"),strings));
 const commands = Object.keys(keys);
 const list = xs=>xs.map(x=>JSON.stringify(x)).join(",");
 if (commands.some(id=>!strings.bindings[id] || !keys[id].length || !Number.isInteger(pad[id]) ||
