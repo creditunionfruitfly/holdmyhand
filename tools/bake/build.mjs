@@ -2,14 +2,19 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { PNG } from "pngjs";
+import assert from "node:assert/strict";
+import { parseDocument } from "yaml";
+import { bakeInputs, digest } from "./fingerprint.mjs";
 import { checkPack } from "../stages/check.mjs";
 
 const args = process.argv.slice(2).filter(arg => arg !== "--");
 if (args.join(" ") !== "--stage 1") throw Error("Usage: pnpm bake --stage 1");
 const stage = "assets/stages/paris.pack";
-checkPack(readFileSync(stage));
+const scene = readFileSync(stage);
+checkPack(scene);
 const mask = readFileSync("art/stages/paris/canopy.png");
 if (mask[0] !== 137) throw Error('Fetch the atlas with git lfs pull --include="art/stages/paris/canopy.png"');
+const source = bakeInputs(scene, mask);
 const { data, width, height } = PNG.sync.read(mask);
 const path = "out/bake";
 mkdirSync(path, { recursive: true });
@@ -17,6 +22,18 @@ const alpha = Uint8Array.from({ length: width * height }, (_, i) => Number(data[
 writeFileSync(path + "/leaves.bin", alpha);
 const jobs = process.env.HMH_BAKE_JOBS ?? Math.max(1, Math.floor(availableParallelism() / 2));
 const output = path + "/paris-light.pack";
+const field = "assets/stages/paris-light.pack";
+// Refresh the C++ constants if the light or layout changed since configure.
+execFileSync("cmake", ["--build", "out/cpu", "--target", "bake-quay"], { stdio: "inherit" });
 execFileSync("out/cpu/bake-quay" + (process.platform === "win32" ? ".exe" : ""),
   [stage, path + "/leaves.bin", output, String(jobs)], { stdio: "inherit" });
-renameSync(output, "assets/stages/paris-light.pack");
+assert.deepEqual(source, bakeInputs(readFileSync(stage), readFileSync("art/stages/paris/canopy.png")),
+  "Paris inputs changed during the bake");
+const sidecar = field + ".prov.yaml";
+const info = parseDocument(readFileSync(sidecar, "utf8"));
+assert.deepEqual(info.errors, []);
+info.set("bake_sha256", { ...source, field: digest(readFileSync(output)) });
+const record = path + "/paris-light.pack.prov.yaml";
+writeFileSync(record,info.toString({ lineWidth: 0 }));
+renameSync(output,field);
+renameSync(record,sidecar);
