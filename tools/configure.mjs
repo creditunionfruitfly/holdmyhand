@@ -226,7 +226,7 @@ header.push("};");
 constants("int",{dead:input.stick.dead,range:input.stick.range});
 header.push("}");
 writeFileSync(`${out}/commands.hpp`,header.join("\n")+"\n");
-const controls = { keys, pad, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
+const controls = { keys, pad, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
 const { _source: standardNotes, ...normal } = standard;
 const { _source: stillNotes, ...reduced } = comfort.reduced_motion;
 controls.comfort = {standard:normal,reduced,fov:fovStops};
@@ -426,44 +426,51 @@ function saharaConfig() {
 }
 saharaConfig();
 
-// Tokyo's emergency walkways are level with the canyon. The train is
-// separate. Contact is with hanging cloth, never with the train itself.
-function tokyoConfig() {
-  const {join:[start,end],finish:last,sections}=read("tokyo");
-  const {tokyo:{crossings,...sizes},play:{radius,warnings},sahara}=read("hazards");
+// Both of these sets have moving props that settle on an authored
+// footprint before the first shoulder can enter it.
+function crossingConfig(name, clear, layouts) {
+  const {join:[start,end],finish:last,sections}=read(name);
+  const {[name]:{crossings,...sizes},play:{radius,warnings},sahara,girder}=read("hazards");
   const {takeSpeed,cadence,rampSteps,dodgeMetres}=performance.course;
   const station=z=>run.hz*(z/takeSpeed+rampSteps/(2*cadence));
-  const kinds=["arcade","cans","awning","vend","crowd","whisker","wake"];
-  const prior=sahara.crossings.at(-1);
-  const clear=prior[1]+(tether.link_m+sahara.stoneRadius)/(1+barrel.rollFraction);
+  const kinds=Object.keys(layouts);
   if (!(start===sections[0] && start>clear && end-start===2*chunk_m && end<sections[1] &&
         sections.every((v,i)=>Number.isFinite(v) && v>(sections[i-1]??0)) &&
         last>sections.at(-2) && last+chunk_m===sections.at(-1) &&
         sizes.underside===sahara.clothLow && sizes.bandDepth===sahara.wetDepth &&
         crossings.length===placements.length && kinds.every(kind=>crossings.some(c=>c[0]===kind))))
-    throw Error("Invalid route through Tokyo");
-  header=["#pragma once",'#include "play.hpp"',"namespace hmh::tokyo {",
+    throw Error("Invalid route through "+name);
+  header=["#pragma once",'#include "play.hpp"',"namespace hmh::"+name+" {",
     "enum class Hazard { "+kinds.join(", ")+" };",
     "struct Gate { Hazard hazard; double frame, metres, x, halfWidth, halfDepth; unsigned chunk; run::rules::Warning signal; };",
-    "inline constexpr bool enabled = "+read("flags").tokyo+";",
+    "inline constexpr bool enabled = "+read("flags")[name]+";",
     "inline constexpr std::array<Gate, "+crossings.length+"> gates{{"];
   for(const [i,[kind,z,x]] of crossings.entries()) {
-    const jump=kind==="wake" || kind==="cans";
-    const duck=kind==="whisker" || kind==="awning";
+    const layout=layouts[kind];
+    const jump=layout==="jump", duck=layout==="slide";
     const cue=jump?"jump":duck?"slide":x<0?"right":"left";
-    const w=kind==="crowd"?sizes.crowdSpan:sizes.caseSpan;
-    const d=jump?sizes.bandDepth:duck?read("hazards").girder.width:
-      kind==="arcade"?sizes.caseRise:kind==="crowd"?w:sizes.caseDepth;
+    const [w,d]=jump||duck ? [blockout.trackWidth,jump?sizes.bandDepth:girder.width] : layout;
     const lead=run.hz/cadence*warnings[jump?2:duck?3:0];
-    if(!(kinds.includes(kind) && z+d/2+tether.link_m<last &&
+    if(!(kinds.includes(kind) && w>0 && d>0 && z+d/2+tether.link_m<last &&
         station(z)-lead>station(i?crossings[i-1][1]:end) && Number.isFinite(x) &&
         (jump || duck ? x===0 : Math.abs(x)===w/2 && dodgeMetres>radius && w<blockout.trackWidth/2)))
-      throw Error("Invalid Tokyo crossing "+i);
-    header.push("    {Hazard::"+kind+", "+[station(z),z,x,jump||duck?blockout.trackWidth/2:w/2,d/2,
+      throw Error("Invalid "+name+" crossing "+i);
+    header.push("    {Hazard::"+kind+", "+[station(z),z,x,w/2,d/2,
       Math.floor(z/chunk_m)].join(", ")+", {run::rules::Cue::"+cue+", "+lead+"}},");
   }
   header.push("}};");
   constants("double",{start,end,last,finishFrame:station(last),...sizes});
+  return {crossings,last,end};
+}
+
+function tokyoConfig() {
+  const {tokyo:t,sahara}=read("hazards");
+  const prior=sahara.crossings.at(-1);
+  const clear=prior[1]+(tether.link_m+sahara.stoneRadius)/(1+barrel.rollFraction);
+  const {crossings,last,end}=crossingConfig("tokyo",clear,{
+    arcade:[t.caseSpan,t.caseRise], cans:"jump", awning:"slide", vend:[t.caseSpan,t.caseDepth],
+    crowd:[t.crowdSpan,t.crowdSpan], whisker:"slide", wake:"jump"
+  });
   const {kit,rail,fish,motion,look}=read("tokyo");
   const {pose,walkers,drop:[slacken,taut],...swing}=motion;
   const {cars,pitch,deck,ratio,lead}=rail;
@@ -489,6 +496,21 @@ function tokyoConfig() {
   writeFileSync(out+"/tokyo-config.hpp",header.join("\n")+"\n");
 }
 tokyoConfig();
+
+function miamiConfig() {
+  const {tokyo,miami:m}=read("hazards");
+  const clear=tokyo.crossings.at(-1)[1]+tether.link_m+tokyo.bandDepth/2;
+  const {crossings}=crossingConfig("miami",clear,{
+    parasol:[m.parasolSpan,m.parasolDepth], boards:"jump", banner:"slide",
+    breaker:"jump", cooler:[m.chestSpan,m.chestDepth]
+  });
+  if (crossings.filter(([kind])=>kind==="breaker").length!==2 ||
+      read("miami").join[0]>read("tokyo").finish)
+    throw Error("Bad approach to Miami Beach");
+  header.push("}");
+  writeFileSync(out+"/miami-config.hpp",header.join("\n")+"\n");
+}
+miamiConfig();
 
 // A guarded region of zero river visibility holds a 3 by 3 array of
 // coefficient strips. Keep the virtual eyes in the street's material.

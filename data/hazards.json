@@ -94,6 +94,35 @@
       "crossings": "Flood Clock choreography. Columns are mechanism, metres from the start and lateral offset. Leave two and a half open bays after the seam. Alternate the clearances with lateral pairs and keep at least seven metres between centres, over four footsteps at the recorded cadence. See docs/references/temple.md."
     }
   },
+  "miami": {
+    "parasolSpan": 1.3,
+    "parasolDepth": 0.78,
+    "chestSpan": 1.04,
+    "chestDepth": 0.65,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["parasol", 435, 0.65],
+      ["boards", 445, 0],
+      ["banner", 454, 0],
+      ["parasol", 464, -0.65],
+      ["breaker", 474, 0],
+      ["cooler", 484, 0.52],
+      ["banner", 494, 0],
+      ["parasol", 504, -0.65],
+      ["boards", 514, 0],
+      ["breaker", 525, 0]
+    ],
+    "_source": {
+      "parasolSpan": "Riptide Radio. A beach parasol lying on its side fills the same lane as a Tokyo umbrella, one tether link.",
+      "parasolDepth": "Depth of the folded ribs from rim to hub in the side landing, three fifths of the span.",
+      "chestSpan": "The insulated box occupies the same width as the Tokyo cabinet, four fifths of a link.",
+      "chestDepth": "One half link from handle to handle across the short side.",
+      "bandDepth": "Use the same airborne sole test as the last wake of Electric Rain.",
+      "underside": "Clearance of the recorded duck in run.json, shared with the train awning.",
+      "crossings": "Miami Beach blocking sheet. Hazard, metres from Paris, signed offset of the centre in metres. Keep about a chunk between actions, with the second speedboat answering one chunk before the finish."
+    }
+  },
   "tokyo": {
     "caseSpan": 1.04,
     "caseDepth": 0.78,

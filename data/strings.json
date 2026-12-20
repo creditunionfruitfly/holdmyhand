@@ -71,6 +71,21 @@
     "back": "Return to Paris",
     "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
   },
+  "miami": {
+    "route": "Miami Beach",
+    "begin": "Run all five",
+    "practice": "Practice Miami",
+    "crossing": "Start in Tokyo",
+    "full": "Back to full run",
+    "training": "Practice",
+    "practiceIntro": "Follow Her out of Tokyo. Dodge flying parasols, duck the banners and jump both boat wakes.",
+    "win": "Miami Beach cleared",
+    "intro": "From Paris to Miami Beach. Clear 50 obstacles together and outrun the storm.",
+    "long": "Continue to Miami",
+    "short": "End in Tokyo",
+    "loading": "Loading the route from Paris to Miami Beach…",
+    "_source": "Original Riptide Radio copy. Rehearsal takes the last ten gates from the exit of Electric Rain."
+  },
   "tokyo": {
     "route": "Tokyo",
     "begin": "Run all four",
@@ -135,12 +150,12 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",
     "awards": ["","","Close call","Hit"],
-    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara and Tokyo enums."
+    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara, Tokyo and Miami enums."
   },
   "player": {
     "brand": "Hold My Hand",
