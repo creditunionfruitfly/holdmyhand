@@ -82,11 +82,11 @@
       "waterTint": "Multiplicative water colour of the P3 Cycles river shader.",
       "waterIndex": "P3 Cycles air-to-water IOR at the surface.",
       "waterRough": "Cycles river BSDF roughness.",
-      "rippleAxes": "Planar texture-coordinate multipliers along the quay and river axes in the Blender water shader.",
-      "rippleScale": "Cycles water noise scale in cycles per metre before mapping.",
+      "rippleAxes": "Planar texture-coordinate multipliers along and across the quay in the Blender water shader. Shader xz is across then along.",
+      "rippleScale": "Cycles water noise scale in cycles per metre before mapping. Double the base wavelength through the longest octave within the Freycinet beam in paris.json. Study H used a pair of crossing waves per octave, rotated by a golden angle.",
       "rippleDetail": "Cycles water noise detail. Round up for the discrete harmonic count.",
       "rippleFalloff": "Water noise roughness in the Blender shader.",
-      "rippleSlope": "P3 water bump distance 0.094 times strength 0.494. Use the deep-water dispersion relation from https://faculty.washington.edu/luanne/pages/ocean420/notes/gravity_waves.pdf#page=2 for short surface waves."
+      "rippleSlope": "P3 water bump distance 0.094 times strength 0.494. Use the deep-water dispersion relation from https://faculty.washington.edu/luanne/pages/ocean420/notes/gravity_waves.pdf#page=2 for short surface waves. Transfer the unresolved slope variance as in Bruneton et al., Real-time realistic ocean lighting, Eq. 4, https://anato-data.inrialpes.fr/Publications/2010/BNH10/article.pdf#page=3"
     }
   },
   "mean": {
