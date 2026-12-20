@@ -87,7 +87,9 @@ async function measure(hand) {
       [name,percentiles(keys.map(row=>row[name]-row.time))]));
   const fps=dt.length*1000/(frames.at(-1).ms-frames[0].ms);
   const {longMultiple}=read("performance-budget");
-  const report={hand,fps,intervals,latency,long:dt.filter(d=>d>longMultiple*intervals[0]).length};
+  const ticks=frames.slice(1).map((f,i)=>f.tick-frames[i].tick);
+  const repeats=ticks.filter(n=>!n).length, catchups=ticks.filter(n=>n>1).length;
+  const report={repeats,catchups,hand,fps,intervals,latency,long:dt.filter(d=>d>longMultiple*intervals[0]).length};
   writeFileSync(out+"/"+hand+".json",JSON.stringify({report,ready,result,keys,frames},null,2));
   console.log(JSON.stringify(report));
   await page.close();
