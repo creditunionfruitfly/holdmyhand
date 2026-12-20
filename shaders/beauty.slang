@@ -62,6 +62,19 @@ float broaden(float rough,float aperture) {
     float radius2 = .5*(1-sqrt(saturate(1-aperture*aperture)));
     return sqrt(sqrt(lerp(squareOf(squareOf(rough)),1,radius2)));
 }
+// First-order ray footprint at the iris. In a tangent section,
+// Snell's law turns a change in normal into a change in ray angle.
+// Propagate through the thickness of the cap in both principal sections.
+float lensGain(float cosine,float k) {
+    float eta = 1/eyeIOR;
+    float a = saturate(cosine);
+    float b = sqrt(1-eta*eta*(1-a*a));
+    float slope = 1-eta*a/b;
+    float sagittal = 1-k*slope;
+    float meridional = 1-k*slope/(b*b);
+    return rcp(sagittal*meridional);
+}
+
 float3 panelGloss(float3 n,float3 v,float3 pos,float size,float width,float3 incident) {
     return incident*specular(n,v,unit(pos),broaden(width,cone(size,pos)),skinIOR);
 }
@@ -181,6 +194,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (woven) a.base.rgb = 1;
     float4 tangent = i.tangent;
     if (kind==SURFACE_face || kind==SURFACE_eye || kind==SURFACE_iris) tangent.w = 1;
+    if (kind==SURFACE_iris) tangent.xyz = cross(float3(0,1,0),i.tangent.xyz);
     Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
@@ -234,10 +248,15 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 fill = unit(fillVector);
     float spread = cone(fillDiameter,fillVector);
     float keySpread = cone(keyDiameter,keyVector);
-    float side = smoothCosine(dot(n,fill),spread);
+    // The iris is concave beneath the convex cornea. Swing only its
+    // broad lighting normal about the gaze axis. The highlights and all
+    // exterior shadows still belong to the outer shell.
+    float3 tissue = n;
+    if (kind==SURFACE_iris) tissue = reflect(-n,unit(i.tangent.xyz));
+    float side = smoothCosine(dot(tissue,fill),spread);
     float3 sky = skyColour*skyIntensity;
     float3 ambient = lerp(floorColour*skyIntensity,sky,n.y*.5+.5) + floorColour*sky;
-    float upper = smoothCosine(dot(n,unit(topVector)),cone(topDiameter,topVector));
+    float upper = smoothCosine(dot(tissue,unit(topVector)),cone(topDiameter,topVector));
     float3 diffuse = ambient + (side*fillTint*fillWatts + upper*topTint*topWatts*
                                  dot(keyVector,keyVector)/dot(topVector,topVector))/(PI*keyWatts);
     [branch] if (outside && !vault) {
@@ -246,8 +265,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             s.ao *= lerp(1,groundAccess(p),saturate(geometric.y));
         [branch] if (a.detail.w<0) s.ao *= movingAccess(i.position,uint(-a.detail.w));
         [branch] if (motionPacked(i.id)) {
-            diffuse += bounceLight(n,panel,panelWidth,panelPower,panelTint)
-                     + bounceLight(n,silk,topDiameter,silkPower,silkTint);
+            diffuse += bounceLight(tissue,panel,panelWidth,panelPower,panelTint)
+                     + bounceLight(tissue,silk,topDiameter,silkPower,silkTint);
         }
     }
     // Open solid angle on both sides of a lock. The secondary return
@@ -325,6 +344,15 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
                                    : fillTint*fillWatts/keyWatts);
         float3 sunGlint = direct*specular(n,v,l,broaden(s.rough,saturate(normalFootprint)),eyeIOR);
         float3 base = colour*(diffuse + direct*saturate(dot(n,l))/PI);
+        if (kind==SURFACE_iris) {
+            float2 xy = frac(i.uv*float2(2,1))*2-1;
+            float k = cornealPower*saturate(1-dot(xy,xy));
+            float3 forward = unit(i.tangent.xyz);
+            float gain = lensGain(dot(n,l),k);
+            float3 c = direct*saturate(dot(n,l))*gain/PI;
+            float3 area = diffuse*lensGain(dot(n,forward),k);
+            base = colour*(area+c);
+        }
         float film = kind==SURFACE_iris ? 1 : globeCoat;
         float aperture = saturate(i.tangent.w);
         result = (base*sqrt(nv) + (clear+sunGlint)*nv*nv*film)*aperture;
