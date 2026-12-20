@@ -98,11 +98,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         lens = gripLens;
     } else if (view == View::face) {
         aim = take.her.eyes() - vec3(0, focusBelowEye, 0);
-        const auto& actor = take.her.actor.rig;
-        const int head = actor.bone("head");
-        const auto binding = std::ranges::find(actor.bindings, unsigned(head), &engine::animation::Binding::bone);
-        const auto m = take.her.player.joints()[head] * binding->inverseBind;
-        eye = aim + glm::mat3(m) * vec3(0, 0, config::link);
+        eye = take.her.eyes() + details.gaze(take.her) * float(config::link);
         lens = faceLens;
     } else {
         const auto pelvis = vec3(take.her.joint("pelvis")[3]);

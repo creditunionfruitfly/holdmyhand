@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iostream>
 #include <fstream>
+#include <set>
 
 using namespace hmh;
 using namespace hmh::config;
@@ -75,7 +76,12 @@ bool features(Review& stage) {
     const auto& actor = take.her.actor;
     for (bool right : {false, true}) {
         for (auto f : {shockFrame, panicFrame, joyFrame, smileFrame}) {
-            stage.place(f, {.right = right}, float(width)/height);
+            const auto cam = stage.place(f, {.view = View::face, .right = right}, float(width)/height);
+            const auto origin = vec3(glm::inverse(scene.nodes[actor.node].world)*glm::vec4(cam.eye,1));
+            const auto offset = origin-take.her.eyes();
+            if (std::abs(glm::length(offset)-config::link)>floorLimit ||
+                glm::dot(glm::normalize(offset),glm::normalize(take.runner.eyes()-take.her.eyes()))<1-floorLimit)
+                return false;
             for (auto joint : {"eye_L", "eye_R"}) {
                 const auto i = actor.rig.bone(joint);
                 const auto bind = std::ranges::find(actor.rig.bindings, unsigned(i),
@@ -86,10 +92,22 @@ bool features(Review& stage) {
                 const vec3 target = glm::normalize(take.runner.eyes() - vec3(m[3]));
                 if (!(glm::dot(target,axis) > 1-floorLimit)) return false;
             }
+            std::set<std::array<float,3>> cheek;
             bool leftEye = false, rightEye = false, tongue = false, tooth = false;
             for (auto i = actor.firstDraw; i < actor.firstDraw + actor.drawCount; ++i) {
                 const auto& draw = scene.draws[i];
                 const auto& name = scene.materials[draw.material].name;
+                if (name == "portrait") {
+                    for (unsigned j=draw.firstIndex; j<draw.firstIndex+draw.indexCount; ++j) {
+                        const auto id=scene.indices[j];
+                        float depth=scene.vertices[id].tangent.w;
+                        if (!(depth>=0 && depth<=studio::lipCut)) return false;
+                        if (!depth || id-actor.firstVertex>=actor.rig.vertices.size()) continue;
+                        const auto p=actor.rig.vertices[id-actor.firstVertex].position;
+                        if (std::abs(studio::lipCut-p.z-depth)>floorLimit) return false;
+                        cheek.insert({p.x,p.y,p.z});
+                    }
+                }
                 if (name != "Iris" && name != "Tongue" && name != "Enamel") continue;
                 for (unsigned j=draw.firstIndex; j<draw.firstIndex+draw.indexCount; ++j) {
                     const auto id = scene.indices[j];
@@ -110,6 +128,7 @@ bool features(Review& stage) {
                     rightEye |= p.x < 0;
                 }
             }
+            if (cheek.size()!=studio::liningPositions) return false;
             if (!(leftEye && rightEye && tongue && tooth)) return false;
         }
     }
