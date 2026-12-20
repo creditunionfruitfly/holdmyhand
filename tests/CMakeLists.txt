@@ -43,6 +43,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME bake-geometry COMMAND geometry-tests)
 
+add_executable(light-tests gi/light.cpp)
+target_link_libraries(light-tests PRIVATE transport)
+if(EMSCRIPTEN)
+    target_link_options(light-tests PRIVATE -sENVIRONMENT=node)
+endif()
+add_test(NAME light-transport COMMAND light-tests)
+
 foreach(check IN ITEMS tools/check.mjs tools/provenance/check.mjs tools/engine/check-patches.mjs
                        .github/scripts/gen-pr-template.mjs)
     add_test(NAME "${check}" COMMAND "${NODE}" "${check}" --check WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
