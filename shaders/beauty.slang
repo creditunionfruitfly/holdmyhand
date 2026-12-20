@@ -160,6 +160,33 @@ float3 locks(Surface s, float3 t, float3 v, float3 l, float3 diffuse,
     return indirect + (multiple+single)*frame.radiance.rgb*(cl*shadow/PI);
 }
 
+// Preserve projected fibre and leaf area with a four-sample mask. A
+// half-pixel footprint at each rotated-grid location captures the fine
+// structure even when the pixel centre lies in a gap between filaments.
+uint areaMask(float2 uv, float2 dx, float2 dy, uint roll, float density) {
+    float4 opacity, score;
+    [ForceUnroll] for (uint j=0;j<4;++j) {
+        float2 delta = sampleUnit*float2(sampleX[j],sampleY[j]);
+        float2 tap = uv+delta.x*dx+delta.y*dy;
+        float a = albedo.SampleGrad(wrap,tap,.5*dx,.5*dy).a;
+        opacity[j] = saturate(a)*density;
+        // Rank the four positions by opacity, breaking up correlations
+        // between adjacent locks. A constant field keeps the original
+        // ring order of 0, 3, 2, 1 rotated by the lock's phase.
+        uint rank = (4u+roll-j)&3u;
+        score[j] = opacity[j]+(.5-(2*rank+1)*sampleUnit);
+    }
+    uint count = uint(round(dot(opacity,float4(1))));
+    uint mask = 0;
+    [ForceUnroll] for (uint k=0;k<4;++k) {
+        uint ahead = 0;
+        [ForceUnroll] for (uint i=0;i<4;++i)
+            ahead += uint(score[i]>score[k] || (score[i]==score[k] && i<k));
+        if (ahead<count) mask |= 1u<<k;
+    }
+    return mask;
+}
+
 struct Sample {
     float4 hdr : SV_Target0;
     float4 motion : SV_Target1;
@@ -216,15 +243,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
+    float2 stx=ddx(i.uv),sty=ddy(i.uv);
     if (fibre || canopy) {
-        float alpha = saturate(s.base.a);
-        if (fibre && (flags & 32u)!=0u) alpha *= fibreBase;
-        uint count = uint(round(alpha*4));
-        uint bits = count==0 ? 0u : count==1 ? 1u : count==2 ? 9u : count==3 ? 13u : 15u;
-        // Adjacent locks must not all hide the same MSAA subsamples.
-        uint roll = fibre ? flags>>6 : 0u;
-        o.coverage = ((bits<<roll)|(bits>>(4u-roll)))&15u;
-        if (count==0) discard;
+        float density = fibre && (flags & 32u)!=0u ? fibreBase : 1;
+        o.coverage = areaMask(i.uv,stx,sty,fibre ? flags>>6 : 0u,density*tint.a*a.base.a);
+        if (o.coverage==0u) discard;
     }
     float3 v = unit(frame.eyeTime.xyz-i.position);
     float3 l = frame.direction.xyz;
@@ -232,7 +255,6 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 colour = s.base.rgb;
     float2 dpdx=ddx(p.xz), dpdy=ddy(p.xz);
     float3 dx=ddx(p),dy=ddy(p);
-    float2 stx=ddx(i.uv),sty=ddy(i.uv);
     [branch] if (foldAmount > 1./255) {
         // Convolve the measured dorsal grooves with a pixel box of
         // equal variance. Its physical footprint expands on a bend.
@@ -463,7 +485,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     result += a.emissive.rgb;
     float transmittance = exp(-frame.fog.w*length(frame.eyeTime.xyz-i.position));
     if (!vault) result = lerp(frame.fog.rgb,result,transmittance);
-    o.hdr = float4(min(result*frame.reserved[1].x*frame.reserved[1].w,exposedLimit),1);
+    // The moving review owns scene alpha. Reserve the midpoint between
+    // clear and opaque as a material tag. MSAA still controls visibility.
+    bool filtered = (fibre || canopy) && frame.temporal.z>=0 && frame.finishBloom.w<=0;
+    o.hdr = float4(min(result*frame.reserved[1].x*frame.reserved[1].w,exposedLimit),filtered?.5:1);
 
     // Differential motion stores delta clip XYW and previous depth. Both
     // endpoints must refer to the same material point on a moving surface.
