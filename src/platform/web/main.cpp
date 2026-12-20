@@ -13,9 +13,17 @@ EM_JS(void, startJob, (const void* pose, unsigned bytes, void* vertices, unsigne
     Module['send'](pose, bytes, vertices, size, lo, hi, stride, shadow, count);
 });
 
+EM_JS(void, trajectory, (const void* plan, unsigned bytes, void* out, unsigned size), {
+    Module['capture'](plan, bytes, out, size);
+});
+
 void send(hmh::hair::Job job) {
     static hmh::hair::Packet packet;
     packet.capture(job);
+    if (job.groom.streaming())
+        job.groom.consume([](const auto& plan, auto out) {
+            trajectory(&plan, sizeof(plan), out.data(), out.size_bytes());
+        });
     startJob(&packet, sizeof(packet), job.vertices.data(), job.vertices.size_bytes(),
              &job.draw.minimum, &job.draw.maximum, sizeof(glm::vec3), job.shadow.data(), job.shadow.size());
 }
@@ -92,8 +100,8 @@ EMSCRIPTEN_KEEPALIVE int queueTake(double frame, unsigned width, unsigned height
     return -1;
 }
 
-EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right) try {
-    player->restart(seed,right != 0);
+EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion) try {
+    player->restart(seed,right != 0,motion != 0);
     return 0;
 } catch (const std::exception& error) {
     failure = error.what();
