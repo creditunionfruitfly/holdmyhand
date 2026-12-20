@@ -50,6 +50,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME bake-geometry COMMAND geometry-tests)
 
+add_executable(grid-tests gi/grids.cpp)
+target_link_libraries(grid-tests PRIVATE transport)
+if(EMSCRIPTEN)
+    target_link_options(grid-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME field-layout COMMAND grid-tests "${CMAKE_SOURCE_DIR}/assets/stages/paris-light.pack")
+
 add_executable(sky-tests gi/day.cpp)
 target_link_libraries(sky-tests PRIVATE transport promenade)
 if(EMSCRIPTEN)

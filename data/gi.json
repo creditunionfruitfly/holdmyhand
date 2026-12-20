@@ -2,6 +2,32 @@
   "sh_order": 2,
   "paths": 96,
   "bounces": 3,
+  "quay": {
+    "atlasSize": 512,
+    "reflectionSize": 128,
+    "divisions": 16,
+    "counts": [25, 6, 169],
+    "start": [-10, 0.1, -5],
+    "centre": [0, 1.65, 40],
+    "water": [10, -2, 40],
+    "coefficientBias": 4,
+    "coverOrigin": [-10, -1.5],
+    "coverSize": [130, 10],
+    "minimumX": -12,
+    "_source": {
+      "atlasSize": "Largest supported tile in RaySynapse materials/environment.hpp at 059f0b5. One interior of 510 square texels holds nine bands of 169 by 150 samples.",
+      "reflectionSize": "RaySynapse materials/environment.hpp default GGX tile. Its four by three atlas occupies one 512 square when the gutters are dropped.",
+      "divisions": "Sixteen intervals per ten-metre chunk. The first 3,225-probe M5 survey at 0.625 m spacing took 4.28 s on one CPU core. This covers the lane and both pavements in one tile without spacing changes.",
+      "counts": "X, Y and distance. 24 intervals cover 15 m across the bank, five cover the actors through the leap, and 168 cover the 100 m course plus half a chunk behind the origin.",
+      "start": "Leftmost lattice coordinate, initial height and starting distance. One chunk left, one kerb above the deck and half a chunk back.",
+      "centre": "Road reflection centre at the measured P1 eye height and middle of the roughly 80 m P3 take.",
+      "water": "River reflection centre one chunk to the right, one guard-rail height above the water and halfway along the same take.",
+      "coefficientBias": "Half-float signed-channel encoding. The full P3 solve measured coefficients from -3.81409 to 3.83793. A bias of four keeps signed terms in the nonnegative native texture range. Out-of-range inputs fail the bake.",
+      "coverOrigin": "Static shadow projection on X = 0. Begin one chunk behind the origin and half the water depth below the deck.",
+      "coverSize": "Thirteen chunks in projected distance by one chunk in height. A receiver at the shopfront projects about 17 m ahead at the measured sun heading.",
+      "minimumX": "Depth origin for the sun map, 1.5 m behind the shopfront. The margin equals half the water depth."
+    }
+  },
   "ray": {
     "offset": 0.0001,
     "_source": "Reuse the measured 0.1 mm contact tolerance in performance.json for both shadow and bounce origins. The P3 contact bake and enclosed uniform-light test use the same displacement in metres."

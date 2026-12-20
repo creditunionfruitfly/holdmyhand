@@ -12,7 +12,7 @@
     "character:check": "node tools/character/check.mjs",
     "hair:check": "node tools/hair/check.mjs",
     "stages:check": "node tools/stages/check.mjs",
-    "bake": "node tools/stub.mjs",
+    "bake": "node tools/bake/build.mjs",
     "audio:check": "node tools/stub.mjs",
     "assets": "node tools/stub.mjs",
     "perf": "node tools/stub.mjs",
