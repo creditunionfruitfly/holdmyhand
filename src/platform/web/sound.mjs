@@ -1,9 +1,9 @@
 import { arrangement } from "./arrangement.mjs";
 import { run, review } from "./settings.mjs";
 
-const { rate, active, stereo, mono, score, clock, room, temple, water } = arrangement;
+const { rate, active, stereo, mono, score, clock, room, temple, water, road, wind } = arrangement;
 const count=score.tiers.length;
-const voices=mono.clips.concat(water.mono.clips);
+const voices=mono.clips.concat(water.mono.clips,wind.mono.clips);
 const step = rate / run.hz, length = review.frames * step;
 const horizon = Math.round(rate * clock.lookahead / 1000);
 const attack = Math.round(rate * clock.fadeIn);
@@ -35,11 +35,12 @@ async function split(context,part) {
 
 // Each request owns a PCM file through decode. Serialise that cost with
 // the rest of the bank, including the split into one-shot buffers.
-async function tracks(context,journey) {
-  const bedTrack=journey ? water.stereo : stereo;
-  const tiers=journey ? score.tiers.concat(temple.tiers) : score.tiers;
+async function tracks(context,journey,desert) {
+  const bedTrack=desert ? wind.stereo : journey ? water.stereo : stereo;
+  const tiers=score.tiers.concat(journey ? temple.tiers : [], desert ? road.tiers : []);
   const samples=await split(context,mono);
   if(journey) samples.push(...await split(context,water.mono));
+  if(desert) samples.push(...await split(context,wind.mono));
   const bed=await decode(context,bedTrack.file,2,bedTrack.frames);
   const music=[];
   for(const tier of tiers) {
@@ -47,21 +48,21 @@ async function tracks(context,journey) {
     for(const stem of tier.stems) group.push(await decode(context,stem.file,2,tier.loopLength));
     music.push(group);
   }
-  return {samples,bed,music,journey};
+  return {samples,bed,music,journey,desert};
 }
 
 // The packaged app has the files on disk. This context cannot play
 // through the speakers. Open the actual output only on the run gesture.
-export function prepareSound(journey) {
-  return tracks(new OfflineAudioContext(2,1,rate),journey);
+export function prepareSound(journey,desert=false) {
+  return tracks(new OfflineAudioContext(2,1,rate),journey,desert);
 }
 
-export async function openSound(runtime,journey=false) {
+export async function openSound(runtime,journey=false,desert=false) {
   const context = new AudioContext({sampleRate:rate, latencyHint:"interactive"});
   try {
     const ready=runtime.audioBank;
     const [prints]=await Promise.all([
-      ready?.journey===journey ? ready : tracks(context,journey),
+      ready?.journey===journey && ready.desert===desert ? ready : tracks(context,journey,desert),
       context.resume()
     ]);
     return new Concert(context,runtime,prints);

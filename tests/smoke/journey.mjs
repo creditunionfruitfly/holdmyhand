@@ -51,7 +51,11 @@ async function race(hand,prefix) {
   try {
     await configure(page,read);
     await player(page,read,true);
-    const boot=await load(page,url+"?scene="+scene+"&quality=auto&hand="+hand+"&audio=0");
+    // One grip with a preloaded bank, the other with no sound requests.
+    // Playback uses a real AudioContext. Only the simulation clock is virtual.
+    const audible=hand==="left";
+    const mode=audible?"&preload=audio&audio=1":"&audio=0";
+    const boot=await load(page,url+"?scene="+scene+"&quality=auto&hand="+hand+mode);
     const gpu=hardware(boot.capabilities);
     assert.equal(boot.hand,hand);
     assert(boot.journey && boot.stage==="paris" && boot.state==="ready");
@@ -59,6 +63,18 @@ async function race(hand,prefix) {
     assert.equal(boot.count,afterTemple+(desert ? sahara.crossings.length : 0));
     assert.equal(requests.filter(r=>r.includes("/sahara") && r.endsWith(".pack")).length,desert?2:0);
     assert.equal(requests.filter(r=>r.includes("/temple") && r.endsWith(".pack")).length,2);
+    const prints=requests.filter(r=>r.endsWith(".wav"));
+    assert.equal(!!boot.soundReady,audible);
+    assert.equal(prints.length,new Set(prints).size);
+    if(audible) {
+      const stages=["paris","temple",...(desert?["sahara"]:[])];
+      for(const stage of stages) assert(prints.includes("assets/audio/"+stage+"-motion.wav"));
+      assert(prints.includes("assets/audio/"+(desert?"sahara-wind":"temple-water")+".wav"));
+      assert.equal(prints.some(p=>p.includes("/sahara-")),desert);
+      assert.equal(prints.filter(p=>p.includes("-run-")).length,stages.length*3);
+      // Unlock output on a genuine gesture without changing the game state.
+      await page.keyboard.press("Shift");
+    } else assert.equal(prints.length,0);
     const loaded=requests.length;
     await capture("ready");
     await step("start");
@@ -80,6 +96,7 @@ async function race(hand,prefix) {
       trace.push(...rows);
       assert.equal(state.hearts,paris.hearts);
       if(state.state==="won") await settle();
+      else assert.equal(state.audio,audible?"enabled":"off","Lost audio at "+name);
       if(state.state==="running" && state.metres>middle)
         assert.equal(await page.locator("#locale").textContent(),
           (state.metres>=dial ? strings.sahara : strings.journey).route);
