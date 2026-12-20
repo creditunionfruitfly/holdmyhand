@@ -67,3 +67,9 @@ The quick `guide-clearance` CTest checks 512 recorded guides at all eight review
 The full test and the compressed playback test catch different errors. The original clip at `ff9edf0` crossed a temple on frame 166 while its solver stayed clear. The test measures guide centrelines. Individual fibres have width and secondary motion of their own.
 
 The little-endian HMHW recording contains the format version, frame count per hand, guide count, row width, metres per quantization unit, byte offsets and sparse residuals. Four-point interpolation predicts odd samples from the even ones along time and strand length. Sampling reconstructs just the required neighbourhood, then reprojects each segment to its measured length. The recording only applies to this take. Unscripted motion uses the solver.
+
+## The Flood Clock
+
+Build the CPU preset, fetch the approved Paris and temple packs, then run `pnpm bake --stage 2`. The bake retains the Paris sky orientation and the shared solar colour. Moving parts stay out of the static hierarchy. The lamps, spillway and open roof light the scene at every probe, with the same path count and bounce limit as the quay. The last strip stores a capture in the final chamber and a separate local access term for the floor.
+
+The FLC1 packet contains four little-endian words (magic, row pitch in texels, height and CRC-32), followed by RGBA16F rows. The [atlas survey](../../docs/decisions/0006-flood-clock.md) describes publication. A change to the scene, tile returns, projection or sky invalidates the sidecar. Run `pnpm stages:check` and review before refreshing `data/distribution.json`.
