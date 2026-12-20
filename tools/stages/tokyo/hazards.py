@@ -50,10 +50,10 @@ def cabinet(vendor,c):
 def spill(m):
     # One connected row of cans, knocked out of the adjacent dispenser.
     side=width/2
-    r=band/4
+    r=band/4-joint
     n=int(width/(2*r))
     for k in range(n):
-        with m.at(((k+.5)*width/n-side,0,r),pitch=pi/2):
+        with m.at(((k+.5)*width/n-side,0,r+joint),pitch=pi/2):
             c=spark[k%len(spark)]
             m.bar('Cabinet',(0,0,-r),(0,0,r),r,tint(c))
             for s in (-1,1):
@@ -80,7 +80,10 @@ def sonar(m,wake):
     # Shape the crest to the actual swept band. The upper encounter
     # joins the long whisker, the lower one breaks into radial ripples.
     n=solid['divisions']
-    r=band/4 if wake else gutter/2
+    # The outer beads reach 4.5 radii at the crest. Keep them
+    # a paving joint below the recorded jump over the Paris keg.
+    limit=read('hazards')['barrel']['small'][1]
+    r=(limit-joint)/4.5 if wake else gutter/2
     for j in range(n):
         def p(i):
             t=i/n-.5

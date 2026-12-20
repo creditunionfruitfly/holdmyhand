@@ -183,6 +183,10 @@
     [
       "audio/sahara-wind.wav",
       "f882ae933bd22e85b3736ee3f6d0912f17b634766c5c3d8288cc6d254c549578"
+    ],
+    [
+      "stages/tokyo.pack",
+      "ba17508798eb004dbb79b637db7cac9787094abc7bd001f90144023906208b8d"
     ]
   ],
   "full": [
@@ -190,7 +194,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }
