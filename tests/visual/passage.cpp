@@ -1,4 +1,5 @@
 #include "world/streaming.hpp"
+#include "world/bell.hpp"
 #include "world/paris.hpp"
 #include "render/gi/flood.hpp"
 #include <iostream>
@@ -196,6 +197,39 @@ int main(int argc,char** argv) {
                 near(engine.local[3].z-tail.local[3].z,tokyo::cars*tokyo::pitch);
                 if(g.hazard==tokyo::Hazard::awning && offset==0) near(source.z,0);
             }
+        }
+    }
+    // Verify actual streamed transforms on a slow sweep. Both chains
+    // must meet the moving bar exactly, even when it yields on a miss.
+    run::Race finale(config::seed,true,true,true);
+    const auto& head=lookup("Bell-0");
+    const auto& bar=lookup("Gate-"+std::to_string(tokyo::gates.size()-2));
+    for(const auto& pose:tokyo::poses) {
+        path.place(scene,finale,frameAt(pose.at));
+        near(head.local[3].x,pose.x);
+        near(head.local[3].y,pose.y);
+        near(head.local[3].z,-pose.ahead);
+    }
+    using Bell=world::RainBell;
+    for(unsigned miss=0;miss<2;++miss) {
+        if(miss) finale.now.streetMarks[tokyo::gates.size()-2]={run::Result::hit,frameAt(tokyo::mark)};
+        for(double frame=frameAt(tokyo::start)+1;frame<tokyo::finishFrame;++frame) {
+            path.place(scene,finale,frame);
+            for(unsigned side=0;side<2;++side) {
+                glm::vec4 last{};
+                for(unsigned i=0;i<tokyo::rings;i++) {
+                    const auto& joint=lookup("Barbel-"+std::to_string(side*tokyo::rings+i));
+                    require(joint.visible && glm::determinant(joint.local)>0);
+                    if(i) near(glm::length(joint.local[3]-last),0);
+                    last=joint.local*glm::vec4(0,1,0,1);
+                }
+                const auto point=bar.local*glm::vec4((side?1:-1)*tokyo::street/2,tokyo::curb,0,1);
+                near(glm::length(last-point),0);
+            }
+            const auto& fin=lookup("Fin-0");
+            near(glm::length(fin.local[3]-head.local*glm::vec4(-Bell::width,0,0,1)),0);
+            for(unsigned i=0;i<tokyo::rings;i++)
+                near(glm::determinant(lookup("Spine-"+std::to_string(i)).local),1);
         }
     }
     std::cout<<"Fixed scene, "<<scene.nodes.size()<<" nodes. All crossings align.\n";
