@@ -86,3 +86,26 @@
   #quay .route {top:11%}
   #quay #call {right:20px;bottom:15%;max-width:45vw}
 }
+
+#quay dialog {width:min(92vw,590px);padding:clamp(14px,3vw,28px);background:#171a1f;color:var(--cream);
+  border-radius:18px;border:1px solid #ffeac734;box-shadow:0 24px 100px #08060688}
+#quay dialog::backdrop {background:#101115ab;backdrop-filter:blur(6px)}
+#quay .row {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#quay dialog .row small {display:inline;font-weight:450;text-transform:none;letter-spacing:normal;
+  font-size:13px;line-height:1.45;color:#e2d5bc;max-width:33ch}
+#quay dialog h3 {margin:0;font:normal 36px/1.1 Georgia,serif;letter-spacing:-.05em}
+#quay dialog p {min-height:3em;font-size:14px;margin:8px 0;max-width:100%}
+#quay table {border-collapse:collapse;width:100%;font-size:14px;margin:0 0 14px}
+#quay :is(td,th) {text-align:left;padding:3px;border-bottom:1px solid #fff1}
+#quay th {color:var(--brass);font-size:12px}
+#quay .row button {flex-shrink:0}
+#quay .row:first-child button,#quay button[aria-pressed="true"] {background:var(--brass);color:var(--ink)}
+#quay td button {padding:6px 10px;min-width:38px;box-shadow:none;margin:2px}
+#quay #record {font-size:14px;color:var(--brass);font-weight:600}
+#quay #controls {padding:8px 12px}
+#quay .setup {margin-block:6px}
+@media(max-height:600px) {
+  #quay dialog {padding:12px}
+  #quay :is(td,th) {padding-block:1px}
+  #quay .row:first-child {position:sticky;top:0;background:#171a1f}
+}
