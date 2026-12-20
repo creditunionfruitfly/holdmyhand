@@ -156,6 +156,7 @@
     "fronds": 11,
     "leaves": 8,
     "springs": 5,
+    "sprayMesh": [3, 20],
     "trickle": 3,
     "drop": 7.5,
     "well": 8.5,
@@ -166,7 +167,7 @@
     "notch": 0.35,
     "split": 0.24,
     "recess": 0.74,
-    "_source": "Original sinkhole elevation. Three instances of the outer bank, five stacks per bay, seven ledges, a nine-point fracture profile. Group vegetation in seven exposed roots, eleven fronds of eight leaflet pairs. Five foaming spill strips and three descending rivulets. Metre grid from the dossier. The 7.5 m drop is a bay and a half. The well line is one bay outside the piers. Lip, rock diameter, trough and tail use quarter-bay or metre units. Notch, split and recess set the asymmetric silhouettes as fractions of a slab."
+    "_source": "Original sinkhole elevation. Three instances of the outer bank, five stacks per bay, seven ledges, a nine-point fracture profile. Group vegetation in seven exposed roots, eleven fronds of eight leaflet pairs. Five spillway mouths. Each sheet splits into three rivulets, with three panels across the curl and twenty intervals per flight. Even on the taller back wall the parabolic drop chord has a maximum sag of (7.5 + 3) × 1.24 / (4 × 20²) = 8.14 mm, below the 12.5 mm stone joint. Metre grid from the dossier. The 7.5 m drop is a bay and a half. The well line is one bay outside the piers. Lip, rock diameter, trough and tail use quarter-bay or metre units. Notch, split and recess set the asymmetric silhouettes as fractions of a slab."
   },
   "look": {
     "ripple": 0.25,

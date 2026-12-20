@@ -45,23 +45,56 @@ def bank(key):
     m.make(key)
 
 
+def waterfall(m,x,y,width,lip,tint,phase,reach):
+    # A horizontal outfall in vacuum gives x = v t, h = g t^2 / 2.
+    # Parameterise by fraction of flight time. The flight time and
+    # horizontal speed cancel against the measured lip-to-pool reach.
+    height = drop-river
+    across, steps = g['sprayMesh']
+    verts = []
+    faces = []
+    for k in range(steps+1):
+        t = k/steps
+        distance = t*t
+        z = height*(1-distance)
+        for j in range(across+1):
+            v = j/across
+            wave = phase+v*pi
+            # Velocity varies along the opening. Laminar at the sill,
+            # spread into a folded fan above the plunge pool.
+            fold = sin(wave+tau*t)+cos(2*wave-t*pi)
+            edge = (v-.5)*width*(1+notch*distance)
+            spread = edge + t*min(lip,width)*split*sin(phase+distance*pi)
+            rib = (1+notch*cos(wave))*reach + t*kerb*fold
+            verts.append((x-rib*t,y+spread,z))
+            if k and j:
+                b = k*(across+1)+j
+                faces.append((b-across-2,b-across-1,b,b-1))
+    m.poly(verts,faces,'Spill',tint,True)
+
+
 def falls():
-    # The moving water is lighted by the player. These strips give it
-    # an irregular edge, a rounded lip and a separate base of spray.
     m = Form()
     height = drop-river
+    cell = diameter/g['springs']
+    # A separate sequence keeps the bank vegetation stable when we
+    # change the number of fine filaments.
+    plume = random.Random(seed)
     for i in range(g['springs']):
         x = rand(-joint,joint)
-        y = i*diameter/g['springs']
-        w = rand(notch,1)*diameter/g['springs']
+        y = (i+.5)*cell
+        width = rand(notch,1)*cell
         lip = rand(shaft,level)
-        path = [(x+lip,height),(x,height),(x-lip,height-lip),(x-lip*2,height*recess),
-                (x-diameter/2,0)]
-        m.poly([(a,y+b,c) for a,c in path for b in (0,w)],
-               [(j,j+1,j+3,j+2) for j in range(0,len(path)*2-2,2)],'Spill',worn())
+        phase = plume.uniform(0,tau)
+        reach = g['lip']*(recess+width/cell*split)
+        waterfall(m,x,y,cell*recess+width*notch,lip,worn(),phase,reach)
         for j in range(g['trickle']):
+            drift = plume.uniform(-cell/2,cell/2)
+            waterfall(m,x,y+drift,edge+kerb*plume.random(),lip,
+                      plume.uniform(recess,1),phase+tau*j/g['trickle'],
+                      reach+lip*(j+1))
             h = rand(kerb,level*2)
-            m.bar('Foam',(x-diameter/2,y,0),(x-diameter/2-h,y+rand(-w,w),h),h,end=rim,sides=5)
+            m.bar('Foam',(x-reach,y,0),(x-reach-h,y+rand(-width,width),h),h,end=rim,sides=g['springs'])
     for s in [-1,1]:
         y=(s+1)*diameter/2
         m.box('Copper',(0,y,height),(row,level,level),edge)
