@@ -22,7 +22,7 @@ Sound cycle(Sound first, Sound last, unsigned n) {
 }
 
 void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned step,
-              bool landing, bool rising,bool sand) {
+              bool landing, bool rising,bool sand,bool rain) {
     using enum Anchor;
     const auto her = foot == 1 ? herLeft : herRight;
     const auto him = foot == 1 ? hisLeft : hisRight;
@@ -35,9 +35,11 @@ void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned
     const auto add = [&](Sound sound, Anchor where, double level) {
         result.push_back({sound, where, sample, gain(level), float(config::link), 0});
     };
-    add(cycle(sand ? Sound::track0 : Sound::heel0, sand ? Sound::track5 : Sound::heel5,
+    add(cycle(rain ? Sound::splash0 : sand ? Sound::track0 : Sound::heel0,
+              rain ? Sound::splash5 : sand ? Sound::track5 : Sound::heel5,
               variant+steps::offsetHim),him,level::heel+accent);
-    add(cycle(sand ? Sound::grain0 : Sound::rubber0, sand ? Sound::grain5 : Sound::rubber5,
+    add(cycle(rain ? Sound::drip0 : sand ? Sound::grain0 : Sound::rubber0,
+              rain ? Sound::drip5 : sand ? Sound::grain5 : Sound::rubber5,
               variant+steps::offsetHer),her,level::rubber+accent);
     if (landing)
         add(Sound::land, her, level::landing);
