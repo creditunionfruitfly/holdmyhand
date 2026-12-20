@@ -21,6 +21,28 @@ float3 gatherSamples(int2 p) {
     return total*.25;
 }
 
+// Cubic reconstruction over the reprojected history. Combine the two
+// positive central weights on each axis in hardware. The four axial taps
+// restore detail without asking a disoccluded surface for a sharpening halo.
+float3 sharper(float2 uv,float3 centre,float z,float threshold) {
+    float2 at=uv*frame.screen.xy-.5;
+    float2 base=floor(at)+.5;
+    float4 x=catmullWeights(frac(at.x));
+    float4 y=catmullWeights(frac(at.y));
+    float2 major=float2(x.y+x.z,y.y+y.z);
+    float2 p=base+float2(x.z,y.z)/major;
+    float2 positions[4]={float2(base.x-1,p.y),float2(base.x+2,p.y),
+                         float2(p.x,base.y-1),float2(p.x,base.y+2)};
+    float4 weights=float4(x.x*major.y,x.w*major.y,y.x*major.x,y.w*major.x);
+    float3 sum=previous.SampleLevel(linearClamp,p*frame.screen.zw,0).rgb;
+    [unroll] for (int k=0;k<4;++k) {
+        float4 tap=previous.SampleLevel(linearClamp,positions[k]*frame.screen.zw,0);
+        float w=1-smoothstep(0,threshold,abs(tap.w-z));
+        sum+=(tap.rgb-centre)*(weights[k]*w);
+    }
+    return sum;
+}
+
 Resolved psResolve(float4 position:SV_Position) {
     [branch] if (frame.temporal.z<0) return standardResolve(position);
     int2 pixel = int2(position.xy);
@@ -43,7 +65,20 @@ Resolved psResolve(float4 position:SV_Position) {
         float3 xy = gatherSamples(adj);
         float3 lo = min(min(c,x),min(y,xy));
         float3 hi = max(max(c,x),max(y,xy));
-        c = lerp(lerp(c,x,f.x),lerp(y,xy,f.x),f.y);
+        float4 wx = catmullWeights(f.x), wy = catmullWeights(f.y);
+        float2 r = float2(wx.z,wy.z)/float2(wx.y+wx.z,wy.y+wy.z);
+        // Restore the negative cubic shoulders along each jitter axis.
+        // The four immediate samples bound the response at a silhouette.
+        int2 step = int2(sign(jitter));
+        int2 end = int2(frame.screen.xy)-1;
+        float3 ax = gatherSamples(clamp(pixel-int2(step.x,0),0,end));
+        float3 ay = gatherSamples(clamp(pixel-int2(0,step.y),0,end));
+        float3 bx = gatherSamples(clamp(pixel+int2(2*step.x,0),0,end));
+        float3 by = gatherSamples(clamp(pixel+int2(0,2*step.y),0,end));
+        float3 centre = lerp(lerp(c,x,r.x),lerp(y,xy,r.x),r.y);
+        float3 shoulders = wx.x*(ax-centre)+wx.w*(bx-centre)
+                         + wy.x*(ay-centre)+wy.w*(by-centre);
+        c = clamp(centre+shoulders,lo,hi);
         // At a mixed edge use the visible foreground for reprojection. Limit
         // history to this frame's support and reject disoccluded surfaces.
         [unroll] for (int k=1;k<4;++k) {
@@ -53,11 +88,28 @@ Resolved psResolve(float4 position:SV_Position) {
         float2 uv = position.xy*frame.screen.zw+mv.xy;
         if (frame.temporal.x>0 && mv.z>0 && all(uv>=0) && all(uv<1)) {
             float4 sample = previous.SampleLevel(linearClamp,uv,0);
-            if (abs(sample.w-mv.z)<max(absoluteDepth,relativeDepth*mv.z)) {
-                float speed = length(mv.xy*frame.screen.xy);
-                float weight = frame.temporal.x/(1+velocityWeight*speed);
-                c = lerp(c,clamp(sample.rgb,lo,hi),weight);
+            float tolerance = max(absoluteDepth,relativeDepth*mv.z);
+            float speed = length(mv.xy*frame.screen.xy);
+            float weight = frame.temporal.x/(1+velocityWeight*speed);
+            float3 value = sample.rgb;
+            [branch] if (abs(sample.w-mv.z)<tolerance) {
+                value = sharper(uv,value,mv.z,tolerance);
+            } else {
+                // A mixed depth can hide a still-valid sample from the same
+                // surface. Reconstruct those taps only, weighted by support.
+                float2 loc = uv*frame.screen.xy-.5;
+                float2 f = frac(loc);
+                float4 valid = 0;
+                [unroll] for(int i=0;i<4;++i) {
+                    int2 id = int2(i%2,i/2);
+                    float4 tap = previous.Load(int3(clamp(int2(floor(loc))+id,0,end),0));
+                    float2 w = 1-abs(float2(id)-f);
+                    if (abs(tap.w-mv.z)<tolerance) valid += float4(tap.rgb,1)*(w.x*w.y);
+                }
+                value = valid.rgb/max(valid.w,1e-6);
+                weight *= valid.w;
             }
+            c = lerp(c,clamp(value,lo,hi),weight);
         }
     }
     Resolved outValue;
