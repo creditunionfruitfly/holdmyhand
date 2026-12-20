@@ -8,7 +8,8 @@ namespace hmh::world {
 // All requested stages are decoded before the Pipeline receives the scene.
 // No scene topology or asset IO changes between finish lines.
 class Passage {
-    enum class Part { stone, mechanism, regulator, orbit, streamer };
+    enum class Part { stone, mechanism, regulator, orbit, streamer, train, person, shoe };
+    enum class Set { clock, canyon, district };
     struct Attachment {
         unsigned node;
         Part part;
@@ -23,17 +24,22 @@ class Passage {
     std::vector<Chunk> chunks;
     std::vector<unsigned> outgoing;
     unsigned begin{}, end{};
-    unsigned far{};
+    unsigned far{}, limit{};
     bool arrived{};
-    void stage(engine::render::Scene&,engine::render::Scene&,bool desert);
+    void stage(engine::render::Scene&,engine::render::Scene&,Set);
 public:
     void prepare(engine::render::Scene&, const std::filesystem::path& file);
     void prepareSand(engine::render::Scene&, const std::filesystem::path& file);
+    void prepareCity(engine::render::Scene&, const std::filesystem::path& file);
     void place(engine::render::Scene&,const run::Race&,double frame);
     bool resident() const { return end>begin; }
     bool incoming(unsigned node) const { return node>=begin && node<end; }
     bool three() const { return far>end; }
     bool sand(unsigned node) const { return node>=end && node<far; }
+    bool four() const { return limit>far; }
+    bool city(unsigned node) const { return node>=far && node<limit; }
+    static glm::mat4 street(const run::Race&,unsigned gate,double frame);
+    static glm::vec3 express(double frame);
     static glm::mat4 crossing(const run::Race&,unsigned gate,double frame);
     static glm::mat4 mechanism(const run::Race&,unsigned gate,unsigned flight,double frame);
 };

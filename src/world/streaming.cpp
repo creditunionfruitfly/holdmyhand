@@ -70,7 +70,7 @@ void Passage::prepare(r::Scene& scene, const std::filesystem::path& file) {
     begin=unsigned(scene.nodes.size());
     for (unsigned i=0;i<begin;++i) if (!sky[i] && scene.nodes[i].visible) outgoing.push_back(i);
 
-    stage(scene,set,false);
+    stage(scene,set,Set::clock);
     end=unsigned(scene.nodes.size());
 }
 
@@ -78,19 +78,28 @@ void Passage::prepareSand(r::Scene& scene,const std::filesystem::path& file) {
     if(!resident() || three() || scene.nodes.size()!=end)
         throw std::logic_error("Prepare the Salt Road immediately after the clock");
     auto set=engine::assets::loadScene(file,{.validateSurface=true});
-    stage(scene,set,true);
+    stage(scene,set,Set::canyon);
     far=unsigned(scene.nodes.size());
 }
 
-void Passage::stage(r::Scene& scene,r::Scene& set,bool desert) {
+void Passage::prepareCity(r::Scene& scene,const std::filesystem::path& file) {
+    if(!three() || four() || scene.nodes.size()!=far)
+        throw std::logic_error("Prepare Tokyo immediately after the canyon");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    stage(scene,set,Set::district);
+    limit=unsigned(scene.nodes.size());
+}
+
+void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
+    const bool desert=kind==Set::canyon, urban=kind==Set::district;
     const auto base=unsigned(scene.nodes.size());
-    std::vector<unsigned> found(desert?sahara::gates.size():temple::gates.size());
-    const auto limit=desert?sahara::scenery:temple::last+temple::scenery;
+    std::vector<unsigned> found(urban?tokyo::gates.size():desert?sahara::gates.size():temple::gates.size());
+    const auto range=urban?tokyo::scenery:desert?sahara::scenery:temple::last+temple::scenery;
     for (unsigned j=0;j<set.nodes.size();++j) {
         auto& node=set.nodes[j];
         if (node.parent>=0) throw std::runtime_error("Expected independent stage transforms");
         const double metres=-node.local[3].z;
-        if (!(metres>=0 && metres<=limit))
+        if (!(metres>=0 && metres<=range))
             throw std::runtime_error("Scene root outside the track");
         const auto id=unsigned(metres/config::chunkMetres);
         while (id>=chunks.size()) {
@@ -107,7 +116,9 @@ void Passage::stage(r::Scene& scene,r::Scene& set,bool desert) {
             part.part=Part::mechanism;
             part.number=parseIndex(label);
             double at;
-            if (desert) {
+            if (urban) {
+                at=tokyo::gates.at(part.number).metres;
+            } else if (desert) {
                 at=sahara::gates.at(part.number).metres;
             } else {
                 const auto& gate=temple::gates.at(part.number);
@@ -118,6 +129,23 @@ void Passage::stage(r::Scene& scene,r::Scene& set,bool desert) {
                 (found[part.number] & (1u<<part.lane)) || std::abs(metres-at)>temple::joint)
                 throw std::runtime_error("Unexpected stage attachment");
             found[part.number]|=1u<<part.lane;
+        } else if (urban && label.starts_with("Train-")) {
+            part.part=Part::train;
+            label.remove_prefix(std::string_view("Train-").size());
+            part.number=parseIndex(label);
+            if(!label.empty() || part.number>=tokyo::cars ||
+               std::abs(part.local[3].x-tokyo::railX)>tokyo::joint ||
+               std::abs(part.local[3].y-tokyo::deck)>tokyo::joint)
+                throw std::runtime_error("Train outside the guideway");
+        } else if (urban && (label.starts_with("March-") || label.starts_with("Foot-"))) {
+            const bool shoe=label.starts_with("Foot-");
+            part.part=shoe ? Part::shoe : Part::person;
+            label.remove_prefix(label.find('-')+1);
+            part.number=parseIndex(label);
+            part.lane=parseIndex(label);
+            if(!label.empty() || part.lane>=tokyo::walkers*(shoe ? 2 : 1) ||
+               tokyo::gates.at(part.number).hazard!=tokyo::Hazard::crowd)
+                throw std::runtime_error("Unexpected crowd member");
         } else if (desert && label.starts_with("Streamer-")) part.part=Part::streamer;
         else if (label.starts_with("Regulator-")) part.part=Part::regulator;
         else if (label.starts_with("Orbit-")) {
@@ -129,7 +157,7 @@ void Passage::stage(r::Scene& scene,r::Scene& set,bool desert) {
         node.visible=false;
     }
     for (unsigned i=0;i<found.size();++i) {
-        const bool bolts=!desert && temple::gates[i].trap==temple::Trap::darts;
+        const bool bolts=!urban && !desert && temple::gates[i].trap==temple::Trap::darts;
         if (found[i]!=(bolts ? (1u<<temple::flights)-1 : 1))
             throw std::runtime_error("Incomplete stage mechanism");
     }
@@ -222,8 +250,82 @@ glm::mat4 Passage::crossing(const run::Race& race,unsigned gate,double frame) {
     return glm::rotate(base,float(angle),glm::vec3(1,0,0));
 }
 
+glm::vec3 Passage::express(double frame) {
+    const double z=(1+tokyo::ratio)*(distanceAt(frame)-tokyo::lead);
+    return {tokyo::railX,tokyo::deck,float(z)};
+}
+
+glm::mat4 Passage::street(const run::Race& race,unsigned gate,double frame) {
+    using namespace tokyo;
+    const auto& item=gates.at(gate);
+    const auto i=run::Race::streets+gate;
+    const auto& status=race.now.mark(i);
+    const double elapsed=(frame-status.frame)*config::takeSpeed/config::hz;
+    const double release=status.result==run::Result::hit ? glm::smoothstep(0.,run::rules::front,elapsed) : 0.;
+    const double seconds=(frame-item.frame)/config::hz;
+    const double leadIn=1+(frame-item.frame)/item.signal.frames;
+    const double fall=glm::smoothstep(0.,brace,leadIn);
+    double x=race.lateral(i), y=0, z=distanceAt(frame)-item.metres;
+    const double side=std::copysign(1.,x);
+    switch(item.hazard) {
+    case Hazard::arcade: {
+        // The rear lower edge stays on the street. The top moves away
+        // from the pair. On landing the case is centred at the cue.
+        x+=side*config::link*release;
+        auto m=glm::translate(glm::mat4(1),glm::vec3(x,0,z+caseRise/2));
+        m=glm::rotate(m,float(-std::numbers::pi/2*fall*fall),glm::vec3(1,0,0));
+        return glm::translate(m,glm::vec3(0,0,caseDepth/2));
+    }
+    case Hazard::vend:
+        x+=side*(walk-caseSpan)*(1-fall)+side*config::link*release;
+        break;
+    case Hazard::crowd:
+        x+=side*(crowdSpan*(1-fall)+config::link*release);
+        break;
+    case Hazard::cans:
+        x=std::copysign((tokyo::street+curb)*(1-fall),item.metres<tokyo::lead ? 1. : -1.);
+        y=caseDepth*(1-fall)-bandDepth*release;
+        break;
+    case Hazard::awning:
+        y=underside+(top-underside)*(1-fall)+config::link*release;
+        break;
+    case Hazard::whisker:
+        y=underside+config::link*release;
+        break;
+    case Hazard::wake:
+        y=-bandDepth*release;
+        break;
+    }
+    auto base=glm::translate(glm::mat4(1),glm::vec3(x,y,z));
+    if(item.hazard==Hazard::crowd)
+        return glm::rotate(base,float(-side*std::numbers::pi/2),glm::vec3(0,1,0));
+    if(item.hazard==Hazard::awning)
+        return glm::rotate(base,float(curb*std::sin(seconds*config::cadence*std::numbers::pi)),glm::vec3(1,0,0));
+    return base;
+}
+
+namespace {
+glm::mat4 pedestrian(const run::Race& race,unsigned gate,unsigned lane,bool foot,double frame) {
+    using namespace tokyo;
+    const unsigned i=foot ? lane/2 : lane;
+    const auto& item=gates.at(gate);
+    auto m=Passage::street(race,gate,frame);
+    const auto side=std::copysign(1.,m[3].x);
+    m[3].x+=float(side*i*crowdSpan);
+    m[3].z-=float((i%2)*curb);
+    if(!foot) return m;
+    const auto sign=lane%2 ? 1. : -1.;
+    m=glm::translate(m,glm::vec3(sign*arm/2,hip,0));
+    // A short step towards the crossing, then plant both shoes.
+    const double approach=1+(frame-item.frame)/item.signal.frames;
+    const double u=glm::smoothstep(0.,brace,approach);
+    const auto angle=glm::radians(turn)*std::sin(2*std::numbers::pi*u*crowdSpan/step);
+    return glm::rotate(m,float(sign*(i%2 ? angle : -angle)),glm::vec3(1,0,0));
+}
+}
+
 void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
-    if (!resident() || !race.journey || race.desert!=three()) throw std::logic_error("Journey missing resident sets");
+    if (!resident() || !race.journey || race.desert!=three() || race.city!=four()) throw std::logic_error("Journey missing resident sets");
     const auto metres=distanceAt(frame);
     if (arrived!=(metres>=temple::end)) {
         arrived=!arrived;
@@ -236,16 +338,23 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
         for (const auto& part:chunk.parts) {
             auto& node=scene.nodes[part.node];
             const auto desert=sand(part.node);
-            node.visible=desert ? metres>=sahara::start :
+            const auto urban=city(part.node);
+            node.visible=urban ? metres>=tokyo::start :
+                desert ? metres>=sahara::start && (!four() || metres<tokyo::end) :
                 metres>=temple::start && (!three() || metres<sahara::end);
             if (!node.visible) continue;
             if (part.part==Part::mechanism) {
-                node.local=desert ? crossing(race,part.number,frame) :
+                node.local=urban ? street(race,part.number,frame) :
+                    desert ? crossing(race,part.number,frame) :
                     mechanism(race,part.number,part.lane,frame);
                 continue;
             }
             node.local=part.local;
             node.local[3].z+=z;
+            if (part.part==Part::train)
+                node.local[3].z+=float(tokyo::ratio*(metres-tokyo::lead));
+            if (part.part==Part::person || part.part==Part::shoe)
+                node.local=pedestrian(race,part.number,part.lane,part.part==Part::shoe,frame);
             if (part.part==Part::streamer) {
                 const double phase=(frame/config::hz*config::cadence-part.local[3].x/config::link)
                     *std::numbers::pi;
