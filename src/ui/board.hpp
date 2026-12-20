@@ -13,18 +13,19 @@ struct Board {
         const auto& s = race.now;
         passed = s.next;
         if (passed) {
-            const auto& mark = s.marks[passed-1];
+            const auto& mark = s.mark(passed-1);
             award = mark.result;
             age = s.course - mark.frame;
         }
         line = s.tether.his.x / config::dodgeMetres;
-        if (passed >= quay::crossings.size()) return;
-        const auto& item = quay::crossings[passed];
+        if (passed >= race.count()) return;
+        const bool inside = passed >= Race::boundary;
         const auto task = race.cue(passed);
         cue = unsigned(task);
-        prop = unsigned(item.prop);
+        prop = inside ? unsigned(quay::Prop::girder)+1+unsigned(temple::gates[passed-Race::boundary].trap)
+                      : unsigned(quay::crossings[passed].prop);
         countdown = race.eta(passed);
-        const auto warn = rules::signals[passed].frames;
+        const auto warn = race.warning(passed);
         approach = std::clamp(1 - countdown / warn,0.,1.);
         visible = countdown <= warn;
         if (!visible) return;
@@ -37,7 +38,8 @@ struct Board {
             positioned = s.move.kind == (jump ? Action::jump : Action::slide);
         } else {
             const double centre = race.lateral(passed);
-            const double edge = item.prop == quay::Prop::piano ? quay::caseWidth/2 : quay::barrelLength/2;
+            const double edge = inside ? temple::stoneRadius :
+                quay::crossings[passed].prop==quay::Prop::piano ? quay::caseWidth/2 : quay::barrelLength/2;
             safeLow = -1;
             safeHigh = 1;
             if (centre < 0) safeLow = (centre + edge + rules::radius)/config::dodgeMetres;

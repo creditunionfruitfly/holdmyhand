@@ -1,4 +1,5 @@
 #include "performance.hpp"
+#include "core/course.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -9,13 +10,8 @@ namespace fs = std::filesystem;
 using engine::render::Scene;
 
 Course course(double frame) {
-    const double t = std::clamp(frame, 0., double(lastFrame)) / hz;
-    const double step = t * cadence;
-    const double ramp = rampSteps / cadence;
-    const double u = t / ramp;
-    // Integral of smoothstep speed, then a constant-speed run.
-    const double metres = u < 1 ? takeSpeed * ramp * u * u * u * (1 - u / 2)
-                                : takeSpeed * (t - ramp / 2);
+    const double step = std::max(frame,0.) / hz * cadence;
+    const auto metres = distanceAt(frame);
     const auto ease = [step](double a, double b) {
         const double x = std::clamp((step - a) / (b - a), 0., 1.);
         return x * x * (3 - 2 * x);
