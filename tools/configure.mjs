@@ -468,6 +468,34 @@ saharaConfig();
 }
 
 
+
+// The six strips in tile two and three short strips next to the
+// quay mips leave the engine's atlas and binding layout unchanged.
+{
+  const {field,mean}=read("sahara");
+  const {counts:[nx,ny,nz],columns:[first,second],spare:[left,top],bias,
+    start,steps,capture,skyTop,skyBase,dust,sun,direct}=field;
+  const size={nx,ny,nz,first,second,left,top};
+  const vectors={start,steps,capture,skyTop,skyBase,dust,sun,direct};
+  header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::erg {"];
+  constants("unsigned",size);
+  constants("float",{bias});
+  constants("glm::vec3",vectors);
+  header.push("inline constexpr flood::Return paint[]{");
+  for(const [key,value] of Object.entries(mean)) if(key!=="_source"){
+    if(!/^[A-Za-z]+$/.test(key) || value.length!==3 || !value.every(n=>n>=0 && n<=1))
+      throw Error("Invalid diffuse mean");
+    header.push('    {"'+key+'-colour", {'+value.map(v=>v.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/erg-config.hpp",header.join("\n")+"\n");
+  const shader=Object.entries({...size,...vectors,bias}).map(([key,value])=>{
+    const type=Array.isArray(value)?"float3":key in size?"uint":"float";
+    return "static const "+type+" erg_"+key+" = "+type+"("+[value].flat().join(", ")+");";
+  });
+  writeFileSync(out+"/erg.slang",shader.join("\n")+"\n");
+}
+
 const light = read("daylight");
 header = ["#pragma once", "#include <glm/vec3.hpp>", "#include <string_view>", "namespace hmh::gi::day {"];
 const { direct, diffuse, horizontal, ...angles } = light.sun;

@@ -247,6 +247,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME flood-layout COMMAND flood-tests "${CMAKE_SOURCE_DIR}/assets/stages/paris-light.pack")
 
+add_executable(erg-tests gi/erg.cpp)
+target_link_libraries(erg-tests PRIVATE transport)
+if(EMSCRIPTEN)
+    target_link_options(erg-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME erg-layout COMMAND erg-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(grid-tests gi/grids.cpp)
 target_link_libraries(grid-tests PRIVATE transport)
 if(EMSCRIPTEN)
