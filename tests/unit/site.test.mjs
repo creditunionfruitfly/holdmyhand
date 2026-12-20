@@ -31,7 +31,7 @@ test("frozen site retains its own metadata and excludes local-only files", { ski
   const site = join(cwd, "out/web/site");
   mkdirSync(site, { recursive: true });
   mkdirSync(join(cwd, "assets/stages"), { recursive: true });
-  for (const file of ["index.html", "boot.mjs", "review.mjs", "sound.mjs", "arrangement.mjs", "settings.mjs", "holdmyhand.js", "holdmyhand.data",
+  for (const file of ["index.html", "boot.mjs", "review.mjs", "transport.mjs", "transport.css", "sound.mjs", "arrangement.mjs", "settings.mjs", "holdmyhand.js", "holdmyhand.data",
                       "holdmyhand.wasm", "NOTICES.md", "CREDITS.md", "private.jpg"])
     writeFileSync(join(site, file), file);
   for (const file of ["stage-1.pack", "stage-1-full.pack", "stage-1.pack.prov.yaml"])
@@ -46,7 +46,7 @@ test("frozen site retains its own metadata and excludes local-only files", { ski
   assert.equal(version.ref, "v0.0.0");
   assert.equal(JSON.parse(readFileSync(join(output, "builds.json")))[0].channel, "main");
   assert.deepEqual(globSync("m0/assets/stages/*", { cwd: output }), ["m0/assets/stages/stage-1.pack"]);
-  for (const name of ["review.mjs", "sound.mjs", "arrangement.mjs"])
+  for (const name of ["review.mjs", "transport.mjs", "transport.css", "sound.mjs", "arrangement.mjs"])
     assert.equal(readFileSync(join(output, "m0", name), "utf8"), name);
   assert.deepEqual(globSync("**/private.jpg", { cwd: output }), []);
   assert.throws(() => restore(archive, "m0", "v0.0.1", version.commit, join(cwd, "wrong")), /metadata/);
