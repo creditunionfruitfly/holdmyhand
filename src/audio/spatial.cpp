@@ -111,7 +111,7 @@ Levels envelope(double t, const std::vector<Cue>& cues, unsigned length) {
     for (const Cue& cue : cues) {
         const double elapsed = t - double(cue.sample) / rate + timing::lead;
         const bool speaks = cue.clip().bus == Bus::voice;
-        if (!speaks && cue.sound != Sound::land && cue.sound != Sound::fracture &&
+        if (!speaks && cue.sound != Sound::land && cue.sound != Sound::caught && cue.sound != Sound::fracture &&
             (cue.sound < Sound::case0 || cue.sound > Sound::case3))
             continue;
         const double span = speaks ? double(cue.clip().frames) / rate + timing::hold : timing::impact;

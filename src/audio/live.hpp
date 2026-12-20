@@ -1,5 +1,5 @@
 #pragma once
-#include "spatial.hpp"
+#include "clock.hpp"
 #include "rig/hold.hpp"
 
 namespace hmh::audio {
@@ -29,7 +29,7 @@ class Live {
     unsigned index{}, serial{}, foot{}, step{}, cuff{}, lastPull{};
     run::Action airborne{};
     double face{};
-    bool tight{};
+    bool tight{},started{};
     void contacts(const run::Race&, const run::Pose&);
 
   public:
