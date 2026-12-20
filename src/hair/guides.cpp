@@ -34,17 +34,26 @@ struct Capsule {
         d = to - from;
         r = radius;
         inv = 1.f / std::max(glm::dot(d, d), epsilon * epsilon);
-        low = glm::min(from, to) - (r + margin);
-        high = glm::max(from, to) + (r + margin);
+        low = glm::min(from, to) - (r + margin * contactBand);
+        high = glm::max(from, to) + (r + margin * contactBand);
     }
-    void resolve(vec3& p, bool outer) const {
+    // Use the capsule support plane at the parent. The child stays on a
+    // sphere about that parent. Deflect before contact, then impose the
+    // hard plane on the remaining segment without shortening it.
+    void deflect(vec3 root, vec3& u, float length) const {
+        const vec3 p = root + u * length;
         if (p.y < low.y || p.y > high.y || p.x < low.x || p.x > high.x ||
             p.z < low.z || p.z > high.z) return;
-        const auto offset = p - a;
+        const auto offset = root - a;
         const auto delta = offset - d * std::clamp(glm::dot(offset, d) * inv, 0.f, 1.f);
-        const float n = glm::dot(delta, delta), radius = outer ? r + margin : r;
-        if (n < radius * radius)
-            p += (unit(delta, vec3{0, 0, -1}) * radius - delta) * (outer ? softness : 1.f);
+        const float distance = glm::length(delta);
+        if (distance <= epsilon) return;
+        const auto n = delta / distance;
+        const float cosine = glm::dot(n, u);
+        const float hard = (r - distance) / length;
+        const float lead = hard / leadSegments + margin / length;
+        if (cosine < lead)
+            u = bend(u, n, std::min(1.f, std::max(hard, glm::mix(cosine, lead, softness))));
     }
 };
 glm::mat4 deformation(const rig::Performer& her, std::string_view name) {
@@ -143,16 +152,20 @@ void Guides::solve(const Pose& to) {
                 predicted[i] = glm::mix(glm::mix(base, root + dir, s.pin[i]), root + dir, s.pull[i]);
                 auto u = bend(unit(predicted[i] - root, tangent), tangent, restCos);
                 u = bend(u, unit(glm::mix(previous, tangent, blendBend), tangent), bendCos);
+                // A tip may be many links from the contact. Limit changes in
+                // direction before they propagate down the whole chain.
+                const auto before = (s.current[i] - s.current[i - 1]) / s.length[i];
+                u = unit(before + cap(u - before, turnLimit), tangent);
                 if (s.rest[i].y < collisionBelow) {
-                    for (bool outer : {true, false}) {
-                        vec3 q = root + u * s.length[i];
-                        for (const auto& c : body) c.resolve(q, outer);
-                        q.y = std::max(q.y, cfg::floor);
-                        u = bend(bend(unit(q - root, tangent), tangent, contactRestCos), previous, contactBendCos);
-                    }
+                    const auto adjacent = bend(u, previous, contactBendCos);
+                    u = unit(u + cap(adjacent - u, neighbourLimit), u);
+                    for (const auto& c : body) c.deflect(root, u, s.length[i]);
+                    u = bend(u, vec3(0, 1, 0), std::min(1.f, (cfg::floor - root.y) / s.length[i]));
                 }
-                previous = u;
-                next[i] = root + u * s.length[i];
+                // The contact cone can be narrow at a grazing shoulder.
+                // Renormalize after projection to keep the arc length exact.
+                previous = unit(u, tangent);
+                next[i] = root + previous * s.length[i];
             }
             for (unsigned i = 1; i < points; ++i) {
                 const vec3 delta = i + 1 == points ? vec3(0) : (predicted[i + 1] - next[i + 1]) * damping;

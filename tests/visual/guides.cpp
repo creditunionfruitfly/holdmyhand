@@ -19,6 +19,8 @@ int main(int argc, char** argv) try {
     for (const auto& b : actor.bindings) if (int(b.bone) == head) bind = b.inverseBind;
     const auto last = full ? config::lastFrame : config::shockFrame;
     float stretch = 0, attachment = 0, motion = 0;
+    std::vector<glm::vec3> tips(groom.size());
+    float peak = 0;
     const auto start = std::chrono::steady_clock::now();
     for (unsigned frame = 0; frame <= last; ++frame) {
         groom.seek(take, frame, false);
@@ -29,6 +31,9 @@ int main(int argc, char** argv) try {
             const auto rigid = [&](unsigned j) { return glm::vec3(m * glm::vec4(rest[j], 1)); };
             attachment = std::max(attachment, glm::distance(actual(0), rigid(0)));
             motion = std::max(motion, glm::distance(actual(cfg::points - 1), rigid(cfg::points - 1)));
+            const auto tip = actual(cfg::points - 1);
+            if (frame) peak = std::max(peak, glm::distance(tip, tips[i]));
+            tips[i] = tip;
             for (unsigned k = 1; k < cfg::points; ++k) {
                 const float err = std::abs(glm::distance(actual(k), actual(k - 1)) -
                                            glm::distance(rest[k], rest[k - 1]));
@@ -39,9 +44,10 @@ int main(int argc, char** argv) try {
     }
     const auto elapsed = std::chrono::steady_clock::now() - start;
     std::cout << "guides=" << groom.size() << " frames=" << last + 1 << " root=" << attachment
-              << " stretch=" << stretch << " tip=" << motion << " measured_ms_per_step="
+              << " tip_mps=" << peak * config::hz << " stretch=" << stretch << " tip=" << motion << " measured_ms_per_step="
               << std::chrono::duration<double, std::milli>(elapsed).count() / (last + 1) << '\n';
     if (attachment > cfg::epsilon || stretch > cfg::epsilon || motion <= cfg::epsilon) return 3;
+    if (peak * config::hz > cfg::speedCap) return 6;
     groom.seek(take, 0, true);
     const auto sample = groom.point(0, cfg::points - 1);
     groom.seek(take, 1, true);
