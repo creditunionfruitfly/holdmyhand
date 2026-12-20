@@ -57,6 +57,10 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME crossing-clearance COMMAND paris-tests "${CMAKE_SOURCE_DIR}/assets")
 
+if(TARGET paris-session)
+    add_test(NAME paris-stems COMMAND paris-session "${CMAKE_SOURCE_DIR}/assets" --verify)
+endif()
+
 add_executable(print-tests sim/print.cpp)
 target_link_libraries(print-tests PRIVATE sound)
 if(EMSCRIPTEN)

@@ -56,3 +56,28 @@ ffmpeg -f f32le -ar 48000 -ac 2 -i out/print/left.f32 out/print/left.wav
 ```
 
 Use `right.f32` for the other grip. The optional directory receives the normal Run mix for each hand. The test also renders all three initial tempos and several changes, including the last partial bar. The peak check sums absolute contributions from the three faders to cover the case where turning a channel down removes cancellation. Only the scripted Paris take can be printed in advance. Browser HRTF playback uses the same timings and source trajectories with its own spatial filters.
+
+
+## Twelve-track edit
+
+For a new stereo session, from the repository root, run
+
+```sh
+cmake --preset cpu
+cmake --build --preset cpu --target paris-session
+out/cpu/paris-session assets out/paris-edit
+```
+
+Choose a fresh output directory for each revision. In either `Left` or `Right`, put every WAV in `Tracks` at the project start. Use separate stereo tracks, faders at unity and centre balance. Keep `Reference.wav` muted until you want to compare. The twelve tracks already include the performance automation, early reflections and Doppler. The tracks have the same origin and length as the pictures. The longer uncut loops in `assets/audio` belong to the separate score session.
+
+`Cues.csv` gives the first **arrival** sample on the 48 kHz clock and the original clip length before pitch automation. Divide the arrival sample by the sample rate to find the start in seconds. When replacing a sound, line up the transient within it too. The hoist recording ends when the case hits the paving.
+
+`ctest --preset cpu -R paris-stems -V` reconstructs the stereo performance for each hand from the twelve quantized 24-bit tracks. The largest allowed difference is half a rounding step per track plus one float epsilon. The web player places individual mono sources around the listener, so use the browser itself for the headphone check.
+
+## Playback
+
+Start the web build with `pnpm serve` and open [the Paris take](http://localhost:8080/holdmyhand/?scene=lookdev&stage=paris&frame=0). Choose **Play with sound**. Use the settings button to balance the submixes, change the tempo and switch hands. H hides the controls. The time display reads seconds. The marker list goes straight to an action or expression. Space pauses or resumes. A turns sound on and off.
+
+For Windows, run `holdmyhand.exe --scene lookdev --stage paris --frame 0`. Use A to start sound and T to request the next tempo tier. F9 adjusts effects, F10 voice and F11 music. Each cycles through the monitor levels in [mix.json](../../data/mix.json). The console reports the setting. Space pauses or resumes, M switches hands and Home returns to frame zero.
+
+The browser uses the [AudioContext clock](https://web.dev/articles/audio-scheduling). The Windows backend starts three stereo voices in one [XAudio2 operation set](https://learn.microsoft.com/windows/win32/xaudio2/xaudio2-operation-sets) and reads [SamplesPlayed](https://learn.microsoft.com/windows/win32/api/xaudio2/ns-xaudio2-xaudio2_voice_state). The preview supports a fixed performance. Live obstacle events, Spatial Sound objects on Windows and controller vibration remain separate work.

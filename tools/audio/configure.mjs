@@ -5,7 +5,7 @@ const read = path => JSON.parse(readFileSync(path, "utf8"));
 export function audioSettings(write, target) {
   const score = read("audio/score/manifest.json");
   const { stereo, mono } = read("audio/sfx/manifest.json");
-  const { rate } = read("data/audio.json");
+  const { rate, editBits } = read("data/audio.json");
   const { level, steps, spot, clock, cuffs, room } = read("data/mix.json");
   const names = mono.clips.map(c => c.name);
   assert(names.every(n => /^[a-z]+[0-9]*$/.test(n)));
@@ -32,6 +32,8 @@ export function audioSettings(write, target) {
   }
   const header = [
     "#pragma once", "#include <array>", "namespace hmh::audio {",
+    "inline constexpr unsigned editBits=" + editBits + ";",
+    "inline constexpr const char* cueNames[]{" + names.map(quotes).join(",") + "};",
     "enum class Sound { " + names.join(",") + " };",
     "enum class Bus { effects, voice, score, street };",
     "struct Clip { const char* name; unsigned offset, frames; Bus bus; };",
