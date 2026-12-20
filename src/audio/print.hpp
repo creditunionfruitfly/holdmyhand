@@ -27,5 +27,7 @@ struct Print {
     std::vector<Stereo> effects, voice;
     Print(const Library& session, const Plan& plan);
 };
+// The moving mix automates gains on the hardware voices, after queueing.
+void renderBar(std::span<Stereo> out, const Library& session, const Bar& bar);
 void renderBar(std::span<Stereo> out, const Library& session, const Plan& plan, const Bar& bar);
 } // namespace hmh::audio
