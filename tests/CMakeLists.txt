@@ -162,6 +162,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME portrait-contours COMMAND contour-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(passage-tests visual/passage.cpp)
+target_link_libraries(passage-tests PRIVATE promenade transport)
+if(EMSCRIPTEN)
+    target_link_options(passage-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME resident-handoff COMMAND passage-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(paris-tests visual/paris.cpp)
 target_link_libraries(paris-tests PRIVATE promenade)
 if(EMSCRIPTEN)

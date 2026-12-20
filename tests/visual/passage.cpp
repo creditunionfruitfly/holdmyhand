@@ -1,0 +1,74 @@
+#include "world/streaming.hpp"
+#include "world/paris.hpp"
+#include "render/gi/flood.hpp"
+#include <iostream>
+#include <stdexcept>
+#include <algorithm>
+#include <cmath>
+
+using namespace hmh;
+namespace {
+void require(bool condition) {
+    if (!condition) throw std::runtime_error("Bad chamber handoff");
+}
+void near(double a,double b) { require(std::abs(a-b)<temple::joint); }
+double frameAt(double d) {
+    return config::hz*(d/config::takeSpeed+config::rampSteps/(2*config::cadence));
+}
+}
+
+int main(int argc,char** argv) {
+    require(argc==2);
+    const std::filesystem::path root(argv[1]);
+    engine::render::Scene scene;
+    quay::Paris paris;
+    paris.load(scene,root/"paris.pack");
+    world::Passage path;
+    const auto first=unsigned(scene.nodes.size());
+    const auto maps=scene.textures.size();
+    path.prepare(scene,root/"temple.pack");
+    auto field=gi::grid::load(root/"paris-light.pack");
+    gi::flood::load(field,root/"temple-light.pack");
+    require(path.resident() && path.incoming(first) && !path.incoming(first-1));
+    const auto slab=std::ranges::find(scene.nodes,"Gate-2",&engine::render::Node::name);
+    require(slab!=scene.nodes.end());
+    for(const auto& d:scene.draws) {
+        const auto& m=scene.materials.at(d.material);
+        require(path.incoming(d.node)==m.name.starts_with("Clock "));
+        for (int n:{m.albedo,m.normal,m.orm}) {
+            if (n<0) continue;
+            require(unsigned(n)<scene.textures.size() && (unsigned(n)>=maps)==path.incoming(d.node));
+        }
+        for (auto i=d.firstIndex;i<d.firstIndex+d.indexCount;++i)
+            require(scene.indices.at(i)<scene.vertices.size());
+    }
+    const auto* vertex=scene.vertices.data();
+    const auto* nodes=scene.nodes.data();
+    const auto* draws=scene.draws.data();
+    for (auto seed:{config::seed,config::seed+1}) {
+        run::Race race(seed,true);
+        for (double d:{0.,temple::start,temple::start+config::chunkMetres,temple::end,
+                       temple::last,0.}) {
+            auto frame=d>0 ? frameAt(d)+1 : 0;
+            paris.place(scene,frame);
+            path.place(scene,race,frame);
+            const auto& old=scene.nodes[paris.props.front().node];
+            require(old.visible==(d<temple::end) && slab->visible==(d>=temple::start));
+            if (slab->visible) near(slab->local[3].z,d+config::takeSpeed/config::hz-temple::gates[2].metres);
+            require(scene.vertices.data()==vertex && scene.nodes.data()==nodes && scene.draws.data()==draws);
+        }
+        for (unsigned i=0;i<temple::gates.size();++i) {
+            const auto& g=temple::gates[i];
+            const auto cross=path.mechanism(race,i,temple::flights/2-1,g.frame);
+            near(cross[3].z,0);
+            near(cross[3].x,race.lateral(run::Race::boundary+i));
+            switch(g.trap) {
+                case temple::Trap::boulder: near(cross[3].y,temple::stoneRadius); break;
+                case temple::Trap::blade: near(cross[3].y,temple::swingTop); near(cross[1].y,1); break;
+                case temple::Trap::floor: require(cross[3].y < -temple::breakDepth/2); break;
+                case temple::Trap::darts: near(cross[3].y,temple::volleyY); break;
+            }
+        }
+    }
+    std::cout<<"Fixed scene, "<<scene.nodes.size()<<" nodes. All crossings align.\n";
+}

@@ -1,0 +1,196 @@
+#include "streaming.hpp"
+#include "core/course.hpp"
+#include <engine/assets/pack.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <algorithm>
+#include <charconv>
+#include <numbers>
+#include <cmath>
+#include <stdexcept>
+
+namespace hmh::world {
+namespace r=engine::render;
+namespace {
+void append(r::Scene& target, r::Scene& stage) {
+    const auto offset=[](const auto& a,const auto& b) {
+        if (b.size()>std::size_t(std::numeric_limits<int>::max()) ||
+            a.size()>std::size_t(std::numeric_limits<int>::max())-b.size())
+            throw std::length_error("Stage index overflow");
+        return unsigned(a.size());
+    };
+    const auto node=offset(target.nodes,stage.nodes);
+    const auto mat=offset(target.materials,stage.materials);
+    const auto images=offset(target.textures,stage.textures);
+    const auto first=offset(target.indices,stage.indices);
+    const auto vertex=offset(target.vertices,stage.vertices);
+    for (auto& m:stage.materials)
+        for (int* map : {&m.albedo,&m.normal,&m.orm}) if (*map>=0) *map+=int(images);
+    for (auto& d:stage.draws) {
+        d.node+=node;
+        d.material+=mat;
+        d.firstIndex+=first;
+    }
+    for (auto& i:stage.indices) i+=vertex;
+    std::ranges::stable_sort(stage.draws,{},[](auto& d){return std::pair{d.material,d.firstIndex};});
+    const auto extend=[](auto& a,auto& b){
+        a.insert(a.end(),std::make_move_iterator(b.begin()),std::make_move_iterator(b.end()));
+    };
+    extend(target.vertices,stage.vertices);
+    extend(target.indices,stage.indices);
+    extend(target.textures,stage.textures);
+    extend(target.materials,stage.materials);
+    extend(target.nodes,stage.nodes);
+    extend(target.draws,stage.draws);
+}
+
+unsigned parseIndex(std::string_view& label) {
+    unsigned value{};
+    const auto end=label.data()+label.size();
+    const auto [p,error]=std::from_chars(label.data(),end,value);
+    if (error!=std::errc{} || (p!=end && *p!='-')) throw std::runtime_error("Invalid temple root");
+    label.remove_prefix(p-label.data()+(p!=end));
+    return value;
+}
+
+glm::mat4 rotate(glm::mat4 basis,float angle) {
+    const auto point=basis[3];
+    basis[3]={0,0,0,1};
+    auto m=glm::rotate(glm::mat4(1),angle,glm::vec3(0,0,1))*basis;
+    m[3]=point;
+    return m;
+}
+}
+
+void Passage::prepare(r::Scene& scene, const std::filesystem::path& file) {
+    if (resident()) throw std::logic_error("Already prepared");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    std::vector<bool> sky(scene.nodes.size());
+    for (const auto& draw:scene.draws)
+        if (scene.materials[draw.material].name=="Heavens") sky[draw.node]=true;
+    begin=unsigned(scene.nodes.size());
+    for (unsigned i=0;i<begin;++i) if (!sky[i] && scene.nodes[i].visible) outgoing.push_back(i);
+
+    std::array<unsigned,temple::gates.size()> found{};
+    for (unsigned j=0;j<set.nodes.size();++j) {
+        auto& node=set.nodes[j];
+        if (node.parent>=0) throw std::runtime_error("Expected independent temple transforms");
+        const double metres=-node.local[3].z;
+        if (!(metres>=0 && metres<=temple::last+temple::scenery))
+            throw std::runtime_error("Temple root outside the track");
+        const auto id=unsigned(metres/config::chunkMetres);
+        while (id>=chunks.size()) {
+            const auto z=-double(chunks.size())*config::chunkMetres;
+            chunks.push_back({grid.split({0,0,z}),{}});
+        }
+        const auto& origin=chunks[id].origin;
+        auto& part=chunks[id].parts.emplace_back(Attachment{begin+j,Part::stone});
+        part.local=node.local;
+        part.local[3].z=grid.relative(grid.split({0,0,-metres}),origin).z;
+        std::string_view label=node.name;
+        if (label.starts_with("Gate-")) {
+            label.remove_prefix(std::string_view("Gate-").size());
+            part.part=Part::mechanism;
+            part.number=parseIndex(label);
+            const auto& gate=temple::gates.at(part.number);
+            if (gate.trap==temple::Trap::darts) part.lane=parseIndex(label);
+            if (!label.empty() || part.lane>=temple::flights ||
+                (found[part.number] & (1u<<part.lane)) || std::abs(metres-gate.metres)>temple::joint)
+                throw std::runtime_error("Unexpected temple attachment");
+            found[part.number]|=1u<<part.lane;
+        } else if (label.starts_with("Regulator-")) part.part=Part::regulator;
+        else if (label.starts_with("Orbit-")) {
+            part.part=Part::orbit;
+            label.remove_prefix(std::string_view("Orbit-").size());
+            part.number=parseIndex(label);
+            part.lane=parseIndex(label);
+        }
+        node.visible=false;
+    }
+    for (unsigned i=0;i<found.size();++i) {
+        const bool bolts=temple::gates[i].trap==temple::Trap::darts;
+        if (found[i]!=(bolts ? (1u<<temple::flights)-1 : 1))
+            throw std::runtime_error("Incomplete temple mechanism");
+    }
+    append(scene,set);
+    end=unsigned(scene.nodes.size());
+}
+
+glm::mat4 Passage::mechanism(const run::Race& race,unsigned gate,unsigned flight,double frame) {
+    using namespace temple;
+    const auto& item=gates.at(gate);
+    const auto i=run::Race::boundary+gate;
+    const auto& status=race.now.mark(i);
+    const auto t=(frame-item.frame)/config::hz;
+    const auto fall=[](double time){return quay::gravity*time*time/2;};
+    const double elapsed=(frame-status.frame)*config::takeSpeed/config::hz;
+    const double release=status.result==run::Result::hit ? glm::smoothstep(0.,run::rules::front,elapsed) : 0.;
+    double x=race.lateral(i), y=0, z=distanceAt(frame)-item.metres, angle=0;
+    glm::vec3 axis(1,0,0);
+    switch (item.trap) {
+    case Trap::boulder: {
+        const double travel=std::clamp(t*config::takeSpeed*quay::rollFraction,-trackWidth,trackWidth);
+        x+=std::copysign(config::link*release,x);
+        y=stoneRadius;
+        z+=travel;
+        angle=travel/stoneRadius;
+        break;
+    }
+    case Trap::blade: {
+        y=swingTop;
+        const auto arm=swingTop-bladeLow;
+        const auto phase=t*std::sqrt(quay::gravity/arm);
+        angle=-std::asin(swing/arm)*std::sin(phase);
+        angle+=release*std::acos(1-config::link/arm);
+        break;
+    }
+    case Trap::floor: {
+        const double since=std::max(0.,t+dropLead/config::cadence);
+        y=std::max(water-breakDepth,-fall(since));
+        angle=std::atan2(-y,trackWidth);
+        axis={0,0,1};
+        break;
+    }
+    case Trap::darts: {
+        // A staggered row, one launch per socket. Lead and follower
+        // cross together inside the low portion of the recorded slide.
+        const double travel=config::link/config::takeSpeed;
+        const double step=travel/2;
+        const double since=std::clamp(t+(double(flights/2)-flight)*step,0.,travel);
+        const double sign=gate%2 ? -1 : 1;
+        x=sign*trackWidth*(since/travel-.5);
+        y=volleyY+fall(step)-fall(since);
+        if (sign<0) {angle=std::numbers::pi;axis={0,1,0};}
+        break;
+    }
+    }
+    auto base=glm::translate(glm::mat4(1),glm::vec3(x,y,z));
+    return glm::rotate(base,float(angle),axis);
+}
+
+void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
+    if (!resident() || !race.journey) throw std::logic_error("Journey missing resident sets");
+    const auto metres=distanceAt(frame);
+    if (arrived!=(metres>=temple::end)) {
+        arrived=!arrived;
+        for (auto i:outgoing) scene.nodes[i].visible=!arrived;
+    }
+    const auto eye=grid.split({0,0,-metres});
+    const auto turn=float(frame/config::hz*config::cadence*std::numbers::pi/temple::teeth);
+    for (auto& chunk:chunks) {
+        const auto z=grid.relative(chunk.origin,eye).z;
+        for (const auto& part:chunk.parts) {
+            auto& node=scene.nodes[part.node];
+            node.visible=metres>=temple::start;
+            if (!node.visible) continue;
+            if (part.part==Part::mechanism) {
+                node.local=mechanism(race,part.number,part.lane,frame);
+                continue;
+            }
+            node.local=part.local;
+            node.local[3].z+=z;
+            if (part.part==Part::regulator) node.local=rotate(node.local,turn);
+            if (part.part==Part::orbit) node.local=rotate(node.local,part.lane ? turn : -turn);
+        }
+    }
+}
+} // namespace hmh::world
