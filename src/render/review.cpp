@@ -46,7 +46,8 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 Review::Review(Track& track, const std::filesystem::path& folder, bool bridge)
     : stage(track), paris(bridge), take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack"),
-      contact(track.scene, take.her), details(track.scene, take.her), contours(track.scene),
+      contact(track.scene, take.her), details(track.scene, take.her), weave(track.scene),
+      contours(track.scene),
       guides(folder / "her.hair.bin"),
       cards(track.scene, guides, take.her.actor.node) {
     guides.load(folder / "sway.pack");
@@ -111,6 +112,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
                      options.light == Light::low ? studio::low : studio::diffuse;
     cards.update(scene, guides, eye, glm::normalize(glm::transpose(glm::mat3(world)) * key));
     contact.update(scene, guides, cards.opacity());
+    weave.update(scene);
     contours.update(scene);
     scene.updateWorld();
     float fovy = view == View::eyes ? glm::radians(fov) :

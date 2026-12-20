@@ -4,6 +4,7 @@
 #include "contours.hpp"
 #include "contact.hpp"
 #include "feature.hpp"
+#include "weave.hpp"
 #include "gi/grids.hpp"
 #include "world/paris.hpp"
 #include "world/track.hpp"
@@ -26,6 +27,7 @@ struct Review {
     Visibility visibility;
     ContactLight contact;
     FeatureNormals details;
+    Weave weave;
     Contours contours;
     hair::Guides guides;
     hair::Cards cards;

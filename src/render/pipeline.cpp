@@ -29,6 +29,8 @@ Program program(std::string_view name) {
     if (name == "Mouth" || name == "Gingiva") return Program::mouth;
     if (name == "Sandy blonde") return Program::groom;
     if (name == "Upper lashes") return Program::lash;
+    if (name.starts_with("Runner") && name.contains("chambray")) return Program::chambray;
+    if (name.starts_with("Runner") && name.contains("indigo")) return Program::indigo;
     if (name.starts_with("Poplin")) return Program::poplin;
     if (name.starts_with("Runner") || name == "Twill") return Program::fabric;
     return Program::ordinary;
