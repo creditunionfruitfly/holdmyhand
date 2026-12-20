@@ -4,7 +4,9 @@
   "description": "Hold My Hand: Chaos Run",
   "type": "module",
   "packageManager": "pnpm@12.29.0",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "check": "node tools/check.mjs && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
     "character:check": "node tools/character/check.mjs",
@@ -19,6 +21,8 @@
     "smoke:live": "node tests/smoke/run.mjs --live"
   },
   "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
     "playwright": "1.66.1",
     "pngjs": "7.0.0",
     "yaml": "2.9.1"

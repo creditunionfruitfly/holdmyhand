@@ -1,0 +1,68 @@
+"""Blender 5.3.1. Export the two selected armature hierarchies from the actor library."""
+from pathlib import Path
+
+import bmesh
+import bpy
+
+ROOT = Path(__file__).resolve().parents[2]
+LIBRARY = ROOT / "art/character/rig/performance.blend"
+OUTPUT = ROOT / "out/character"
+
+
+def load():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    with bpy.data.libraries.load(str(LIBRARY)) as (source, imported):
+        imported.scenes = ["Performance"]
+    scene = imported.scenes[0]
+    bpy.context.window.scene = scene
+    assert not bpy.data.texts
+    assert all(image.packed_file and image.size[0] for image in bpy.data.images)
+    assert scene.frame_start == 0
+    scene.frame_set(0)
+    return scene
+
+
+def triangulate(body):
+    # The glTF exporter needs triangles for tangent generation on the garment n-gons.
+    mesh = body.data
+    mesh.name = body.name
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.triangulate(bm, faces=list(bm.faces), quad_method="BEAUTY", ngon_method="BEAUTY")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    if mesh.color_attributes:
+        mesh.color_attributes.active_color_index = 0
+        mesh.color_attributes.render_color_index = 0
+
+
+def export(scene, actor):
+    armature = scene.objects[actor + " • rig"]
+    triangulate(scene.objects[actor + " • body"])
+    bpy.ops.object.select_all(action="DESELECT")
+    for item in [armature, *armature.children]:
+        item.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    bpy.context.view_layer.update()
+    status = bpy.ops.export_scene.gltf(
+        filepath=str(OUTPUT / (actor.lower() + ".glb")), export_format="GLB", use_selection=True,
+        export_yup=True, export_apply=False, export_normals=True, export_tangents=True,
+        export_texcoords=True, export_materials="EXPORT", export_vertex_color="NAME",
+        export_vertex_color_name="Color", export_all_vertex_colors=False,
+        export_skins=True, export_influence_nb=8, export_all_influences=False,
+        export_rest_position_armature=True, export_morph=True, export_morph_normal=True,
+        export_morph_tangent=False, export_morph_animation=True,
+        export_animations=True, export_animation_mode="ACTIONS",
+        export_force_sampling=False, export_anim_slide_to_zero=False,
+        export_merge_animation="NLA_TRACK", export_anim_single_armature=False,
+        export_optimize_animation_size=True,
+        export_extras=False, export_cameras=False, export_lights=False)
+    assert "FINISHED" in status
+
+
+if __name__ == "__main__":
+    source = load()
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    for name in ("Her", "Runner"):
+        export(source, name)
