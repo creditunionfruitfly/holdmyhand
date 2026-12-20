@@ -1,0 +1,53 @@
+#include "ui/panel.hpp"
+#include "../sim/journey.hpp"
+#include <iostream>
+#include <fstream>
+
+using namespace hmh;
+using namespace hmh::ui;
+int main(int argc,char** argv) {
+    if (argc<2) return 2;
+    engine::render::Scene scene;
+    PanelArt panel;
+    panel.install(scene,std::filesystem::path(argv[1])/"lettering.pack");
+    run::Race race;
+    Menu menu;
+    unsigned samples{};
+    const auto draw = [&](std::string capture="") {
+        const auto& hud = panel.draw(menu,race,config::width,config::height);
+        if (hud.empty() || hud.batches()!=1) throw std::runtime_error("Missing native HUD or font");
+        for (const auto& item : hud.quads()) {
+            const auto& box = item.rect;
+            const auto x=box.x,y=box.y,w=box.z,h=box.w;
+            if (x<0 || y<0 || x+w>config::width || y+h>config::height)
+                throw std::runtime_error("Native HUD extends past the window");
+        }
+        ++samples;
+        if (!capture.empty() && argc>2) {
+            std::ofstream output(std::filesystem::path(argv[2])/(capture+".bin"),std::ios::binary);
+            output.exceptions(std::ios::failbit | std::ios::badbit);
+            output.write(reinterpret_cast<const char*>(hud.quads().data()),hud.quads().size_bytes());
+        }
+    };
+    draw("home");
+    menu.panel = Panel::settings;
+    draw("camera");
+    menu.panel = Panel::bindings;
+    menu.binding = true;
+    draw("bindings");
+    menu.show(Screen::running);
+    bool cue{};
+    while (race.now.finish==run::Finish::live) {
+        race.step(journey::precision(race));
+        auto board = Board(race);
+        if (board.visible && !cue && !board.positioned) {
+            cue=true;
+            draw("cue");
+        } else draw();
+    }
+    menu.show(Screen::won);
+    draw("clear");
+    menu.clean=true;
+    if (!panel.draw(menu,race,config::width,config::height).empty()) return 1;
+    std::cout << samples << " native HUD frames, single atlas batch\n";
+}

@@ -95,6 +95,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME live-sound COMMAND live-audio-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(panel-tests visual/panel.cpp)
+target_link_libraries(panel-tests PRIVATE controls)
+if(EMSCRIPTEN)
+    target_link_options(panel-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME native-hud COMMAND panel-tests "${CMAKE_SOURCE_DIR}/assets/ui")
+
 add_executable(record-tests visual/record.cpp)
 target_link_libraries(record-tests PRIVATE groom)
 if(EMSCRIPTEN)
