@@ -4,6 +4,18 @@
   "neck_vertices": 48,
   "cuff_vertices": 100,
   "texture_side": 1024,
+  "pinstripe": {
+    "bands": 13,
+    "repeat": 6,
+    "columns": 65,
+    "rows": 59,
+    "_source": {
+      "bands": "Twill base colour in the packed Blender library. Thirteen complete periods per texture, integrated over 64 phases per pixel in linear light.",
+      "repeat": "Original Twill scale 24.6 times 10 / pi gives 78.30 periods. Fit the closest integer over each closed leg, six repeats of the 13-band tile.",
+      "columns": "64 radial panels in the fitted Twill, with one extra column at the split UV seam.",
+      "rows": "Measured on each leg of the exported rig. 39 original rings plus 20 monotone Hermite samples along the upper folds."
+    }
+  },
   "topstitch": {
     "rows": [267, 277],
     "return_ring": 26,

@@ -64,3 +64,9 @@ blender -b --factory-startup --python-exit-code 1 -P tools/character/crowns.py -
 ```
 
 After adopting the library, run the rebuild above and the [contact bake](../bake/README.md). The hand-mask digest covers the full mesh. The contact bake accounts for the changed opening below the lip. The rig check walks the exported triangles to confirm connectivity and measure the central-to-lateral step on both sides.
+
+### Fine twill
+
+Keep the closed UV repeat and the vertical fold grid in [performance.json](../../data/performance.json) together. The base colour integrates the original cosine dye ramp from 0.965 to 0.997 in linear RGB before mip generation. One tile covers a sixth of a leg. The 1024-pixel map now samples each band about 79 times. A single repeat over the whole leg produced uneven widths under magnification.
+
+The fitted upper folds interpolate the original rings with monotone cubic Hermite curves. Preserve the seam, weights and lower rings. Re-export the rig, both masks and the visibility bake together. Check the moving hand view around amusement as well as the still. On the M5 review at 720p the temporal residual over the 86 × 179 pixel upper field fell from 2.823 to 2.447 code values. The 132 × 183 pixel fold went from 2.215 to 2.079.
