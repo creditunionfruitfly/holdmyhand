@@ -348,8 +348,7 @@ function journeyConfig() {
         frameAt(start)>placements.at(-1)[1] && frameAt(start)<performance.frames &&
         chambers.every((n,i)=>Number.isSafeInteger(n) && n>(chambers[i-1]??0)) &&
         finish<chambers.at(-1) && bays>0 && field.start[2]<=start &&
-        field.start[2]+(nz-1)*field.step>=last && nz===dim && nx*ny*5<=2*dim &&
-        field.tile===8 && field.origin.every(x=>x===2*dim))) throw Error("Invalid stage span or light field");
+        field.start[2]+(nz-1)*field.steps[2]>=last && nz<=dim && nx*ny<=dim)) throw Error("Invalid stage span or light field");
   header = ["#pragma once", '#include "play.hpp"', "namespace hmh::temple {",
     "enum class Trap { boulder, blade, floor, darts };",
     "struct Gate { Trap trap; double frame, metres, x; unsigned chunk; run::rules::Warning signal; };",
@@ -373,6 +372,39 @@ function journeyConfig() {
   writeFileSync(out+"/temple-config.hpp",header.join("\n")+"\n");
 }
 journeyConfig();
+
+// The third projected shadow tile also has a constant-depth region
+// wide enough for a filtered environment capture.
+{
+  const {field,join} = read("world");
+  const {counts:[nx,ny,nz],steps,start,bias,reference,columns,gloss,side,levels,capture} = field;
+  const size = {nx,ny,nz,reference,gloss,side,first:columns[0],second:columns[1],last:columns[2]};
+  const inner = read("gi").quay.atlasSize-2;
+  if (!(size.first===0 && reference>=nz*4 && reference<inner && size.second>=inner &&
+      size.second+4*nz<=2*inner && size.last===2*inner && size.last+nz<=gloss &&
+      gloss+(side-2)*levels.length<=3*inner && side-2<=nx*ny && nx*ny<=inner &&
+      levels.length===4 && levels.every((v,i)=>v===i*3))) throw Error("Flood field overlaps a shadow margin");
+  const vectors={start,steps,capture};
+  header=["#pragma once","#include <glm/vec3.hpp>","#include <string_view>","namespace hmh::gi::flood {"];
+  constants("unsigned",size);
+  constants("float",{bias});
+  constants("glm::vec3",vectors);
+  header.push("inline constexpr unsigned levels[]{"+levels.join(",")+"};",
+    "struct Return { std::string_view name; glm::vec3 colour; };","inline constexpr Return paint[]{");
+  for(const [key,value] of Object.entries(read("temple").mean)) if(key!=="_source"){
+    if(!/^[A-Za-z]+$/.test(key) || value.length!==3 || !value.every(n=>n>=0 && n<=1))
+      throw Error("Invalid diffuse mean");
+    header.push('    {"'+key+'-colour", {'+value.map(v=>v.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/flood-config.hpp",header.join("\n")+"\n");
+  const defs={...size,...vectors,bias,enter:join[0]*chunk_m,leave:join[1]*chunk_m};
+  const shader=Object.entries(defs).map(([key,value])=>{
+    const type=Array.isArray(value)?"float3":key in size?"uint":"float";
+    return "static const "+type+" flood_"+key+" = "+type+"("+[value].flat().join(", ")+");";
+  });
+  writeFileSync(out+"/flood.slang",shader.join("\n")+"\n");
+}
 
 
 const light = read("daylight");

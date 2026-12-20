@@ -10,6 +10,8 @@ Use the same noise evaluated in track metres for both draws. Below a moving thre
 
 ## Constraints
 
-The game can fill unused space in its existing lighting atlas. Tile 8 stores ten reflection levels and two pavement strips, leaving a square of two by two reflection faces in its lower right corner. The river has its own projection in tile 9. Use the spare square for the incoming light field. The static sets carry baked visibility. Keep moving hazards clear of the morph and keep contact shadows on the pair throughout.
+A survey of the RGB16F words found that the lower corner of reflection tile 8 already carries an integral of the bridge. Leave that integral intact. In the projected sun field, the same horizontal courses of stone produce identical depth triples for long stretches of each row. Keep the full triple in an untouched column and point those shadow reads at it. This frees room for the incoming light without losing any depth values. The [survey](../../data/world.json) records the rectangles. Compare every aliased texel to the reference before installation, and reject a changed bank until a new layout is verified.
+
+The static sets carry baked visibility. Keep moving hazards clear of the morph and keep contact shadows on the pair throughout.
 
 This approach supports one pair of preloaded sets with a known clear span. It does not solve the general case of arbitrary live overlap. Paged streaming, projected curvature, clipping moving shadow casters and mutable irradiance textures remain separate engine work under the [fork policy](0001-raysynapse-fork.md).

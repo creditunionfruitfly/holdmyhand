@@ -1,45 +1,31 @@
 {
-  "stages": [
-    "paris",
-    "temple"
-  ],
-  "join": [
-    8,
-    10
-  ],
-  "chambers": [
-    8,
-    12,
-    16,
-    20
-  ],
+  "stages": ["paris", "temple"],
+  "join": [8, 10],
+  "chambers": [8, 12, 16, 20],
   "bays": 2,
   "finish": 19,
   "field": {
-    "start": [
-      -4.5,
-      0.1,
-      70
-    ],
-    "step": 1,
-    "counts": [
-      10,
-      5,
-      126
-    ],
-    "origin": [
-      252,
-      252
-    ],
-    "tile": 8,
+    "start": [-3.75, 0.1, 76],
+    "steps": [0.625, 1, 1],
+    "counts": [13, 5, 115],
+    "columns": [0, 560, 1020],
+    "gloss": 1280,
+    "reference": 460,
+    "side": 32,
+    "levels": [0, 3, 6, 9],
+    "capture": [0, 1.65, 170],
     "bias": 2,
     "_source": {
-      "start": "ADR 0006. Start a chunk before the lock, at the same kerb height as the Paris lattice, symmetric about the running line.",
-      "step": "Dossier, ten probe intervals per chunk.",
-      "counts": "Fit the unused 252-square corner of tile 8 as two columns of five 126 by 50 slices. The first nine hold the L2 coefficients, one RGB value per probe. The last contains the environment.",
-      "origin": "Two 126-pixel interior reflection squares to the right and down from the origin of tile 8. See grids.cpp and road.hpp.",
-      "tile": "Tile 8 carries the quay specular map. Tile 9 already uses this region for the river.",
-      "bias": "Same signed half encoding as the Paris field. See gi.json, quay.coefficientBias."
+      "start": "Start on the Paris kerb plane. Keep the last sample on the finish line and centre thirteen receivers across the track, including both lamps.",
+      "steps": "Use the Paris lattice spacing across the track. Keep one metre spacing up the body and along the course.",
+      "counts": "Survey of paris-light.pack at 1207bc5. Sixty-five duplicate shadow rows hold five planes of thirteen probes. Four strips of 115 longitudinal samples fit before the first varying texel at column 462.",
+      "columns": "Interior texels at the start of each of the three runs of repeated PCF depths. Every RGB word in columns 0–459 and 560–1134 for rows 0–64 matched column 460 in paris-light.pack. Keep four bands in each of the first two tiles, one in the third. The packer checks every word again at load.",
+      "gloss": "Reflection rectangle in the next constant stretch of the third tile. Verified columns 1280–1399 for the same 65 rows.",
+      "reference": "First untouched depth column after the opening four bands. All three depth lanes are identical throughout the reserved spans.",
+      "side": "Minimum supported GGX capture side in RaySynapse materials/environment.hpp. Four interiors of thirty texels fit across the spare region.",
+      "levels": "Evenly spaced roughness levels of RaySynapse’s ten-tile octahedral atlas.",
+      "capture": "Eye height in run.json, on the centreline one chunk into the dial chamber. Keep the aperture and spillway in the reflection.",
+      "bias": "Use the calibrated signed encoding of the Paris L2 atlas in gi.json. Reject a negative or overflowing word at bake time."
     }
   },
   "_source": {

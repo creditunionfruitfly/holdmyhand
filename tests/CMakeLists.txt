@@ -215,6 +215,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME bake-geometry COMMAND geometry-tests)
 
+add_executable(flood-tests gi/flood.cpp)
+target_link_libraries(flood-tests PRIVATE transport)
+if(EMSCRIPTEN)
+    target_link_options(flood-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME flood-layout COMMAND flood-tests "${CMAKE_SOURCE_DIR}/assets/stages/paris-light.pack")
+
 add_executable(grid-tests gi/grids.cpp)
 target_link_libraries(grid-tests PRIVATE transport)
 if(EMSCRIPTEN)
