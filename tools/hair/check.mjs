@@ -25,9 +25,12 @@ export function inspectGroom(bytes) {
     assert(indices.every(j => j < vertices) && new Set(indices).size === 3, "invalid scalp face");
     const [a, b, c] = indices.map(j => scalp[j]);
     const e = b.map((x, j) => x - a[j]), f = c.map((x, j) => x - a[j]);
-    assert(Math.hypot(...e.map((x, j) => x * f[(j + 1) % 3] - e[(j + 1) % 3] * f[j])) > 0,
-      "degenerate scalp face");
-    return { a, e, f };
+    const normal = e.map((_, j) => {
+      const u = (j + 1) % 3, v = (j + 2) % 3;
+      return e[u] * f[v] - e[v] * f[u];
+    });
+    assert(Math.hypot(...normal) > 0, "degenerate scalp face");
+    return { a, e, f, normal };
   });
   const samples = [];
   let rootError = 0;
@@ -43,7 +46,7 @@ export function inspectGroom(bytes) {
       prev = next;
     }
     assert(inRange(length, config.guide_range_m), `bad length for guide ${g}`);
-    samples.push({ root, region: bytes.readUInt16LE(rootsAt + g * 32 + 18) });
+    samples.push({ root, next: vec(start + 12), region: bytes.readUInt16LE(rootsAt + g * 32 + 18) });
   }
   const locations = new Set(), seeds = new Set();
   const inside = (u, v) => u >= 0 && v >= 0 && u + v <= 1 + roundoff;
@@ -57,9 +60,12 @@ export function inspectGroom(bytes) {
     assert(inside(f32(at + 20), f32(at + 24)), `invalid weights for strand ${k}`);
     if (k < guides) {
       assert.equal(ids[0], k, "guide binding out of order");
-      const { a, e, f } = triangles[face];
+      const { a, e, f, normal } = triangles[face];
       const error = Math.hypot(...samples[k].root.map((x, j) => x - a[j] - u * e[j] - v * f[j]));
       assert(error <= config.root_tolerance_m, `detached guide ${k}`);
+      const { root, next } = samples[k];
+      const outward = normal.reduce((d, x, j) => d + x * (next[j] - root[j]), 0);
+      assert(outward > 0, `guide ${k} points into the scalp`);
       rootError = Math.max(error, rootError);
     }
     locations.add(bytes.toString("hex", at, at + 12));

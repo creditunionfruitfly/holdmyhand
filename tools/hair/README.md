@@ -26,4 +26,6 @@ All fields are little endian. Coordinates use glTF metres with +Y up and +Z forw
 
 Each strand has a uint32 triangle, float32 barycentric coordinates `u, v`, three uint16 guide indices, a uint16 region, two float32 guide weights and a uint32 random seed. For triangle `a,b,c`, reconstruct `a + u(b-a) + v(c-a)`. The last guide weight is `max(0, 1-w0-w1)` to absorb float rounding. Regions in order are right temple, left temple, right rear and left rear. The first record for each guide uses the guide's exact root. These first records let the validator check registration against the stored surface.
 
+Each first segment must leave its scalp triangle on the outward side. Keep the original triangle winding. In the ear fitting, the outermost helix measured 89.55 mm from the head centreline on either side. Sweep temple curves outside that profile, preserving the chord lengths and the pinned controls at the part. Check the full turn on both grips and [rebuild the movement clip](../bake/README.md) after editing the guides.
+
 The test rejects a missing asset, an unexpanded LFS pointer, malformed roots, invalid segment or curve lengths, bad guide indices, incompatible regions, duplicate root coordinates, duplicate seeds and invalid weights. A change in the measured length ranges needs a new measurement in `data/hair.json`.
