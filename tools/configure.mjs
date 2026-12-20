@@ -103,7 +103,7 @@ for (const [key, value] of Object.entries(finish)) {
   shader.push(`static const ${type} ${key} = ${type}(${values.join(", ")});`);
 }
 writeFileSync(`${out}/portrait.slang`, shader.join("\n") + "\n");
-const { cards, camera, lighting, contour } = read("lookdev");
+const { cards, camera, lighting, contour, contact } = read("lookdev");
 const { pigment, root, pixels, swatches, crownPoints, crownSteps, dye, across, rearward, ...fibres } = cards;
 const { handEye, handAim, ...lenses } = camera;
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::studio {"];
@@ -114,6 +114,8 @@ constants("glm::vec3", lighting);
 const { eyeCentre, globeRadii, ...lens } = optics;
 constants("glm::vec3", { eyeCentre, globeRadii });
 constants("float", lens);
+constants("float", { jawRadius: contact.jawRadius, fibreLength: hair.guide_range_m[1] });
+constants("glm::vec3", { jawCentre: contact.jawCentre });
 header.push(`inline constexpr bool enabled = ${read("flags").character_review};`);
 const { _source: markerSource, ...cues } = markers;
 header.push(`inline constexpr unsigned cues[]{${Object.values(cues).join(",")}};`);

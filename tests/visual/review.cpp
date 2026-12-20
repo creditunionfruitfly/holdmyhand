@@ -77,6 +77,38 @@ bool features(Review& stage) {
     return true;
 }
 
+bool shadows(Review& stage) {
+    auto sample = [&](Light light, unsigned frame) {
+        stage.place(frame, {.light=light}, float(width)/height);
+        std::vector<unsigned> result;
+        const auto& scene=stage.stage.scene;
+        for (const auto& draw : scene.draws) {
+            const auto& name=scene.materials[draw.material].name;
+            if (name!="portrait" && !name.starts_with("Poplin")) continue;
+            for (unsigned i=draw.firstIndex;i<draw.firstIndex+draw.indexCount;++i)
+                result.push_back(unsigned(scene.vertices[scene.indices[i]].color.w));
+        }
+        return result;
+    };
+    const auto soft=sample(Light::soft,shockFrame);
+    const auto edge=sample(Light::edge,shockFrame);
+    const auto run=sample(Light::soft,0);
+    if (soft.empty() || soft.size()!=edge.size() || soft.size()!=run.size() ||
+        soft!=sample(Light::soft,shockFrame)) return false;
+    bool shade=false,clear=false,shift=false,move=false;
+    for (std::size_t i=0;i<soft.size();++i) {
+        // Changing the sun cannot change ambient reach or the source bake.
+        if ((soft[i]&65535)!=(edge[i]&65535)) return false;
+        const auto ambient=(soft[i]>>8)&255;
+        shade |= ambient<255;
+        clear |= ambient==255;
+        shift |= (soft[i]>>16)!=(edge[i]>>16);
+        move |= ambient!=((run[i]>>8)&255);
+    }
+    stage.place(0, {}, float(width)/height);
+    return shade && clear && move && shift;
+}
+
 bool contacts(Review& stage) {
     auto& scene = stage.stage.scene;
     const auto palm = [&](std::string_view name) {
@@ -88,7 +120,6 @@ bool contacts(Review& stage) {
             for (auto j = draw.firstIndex; j < draw.firstIndex + draw.indexCount; ++j) {
                 const auto& v = scene.vertices[scene.indices[j]];
                 const auto code = unsigned(v.color.w);
-                if (name == "portrait" && (code >> 8)) return -1.;
                 nail |= ((code >> 8) & 255u) == 255;
                 palmar |= (code >> 16) == 255;
                 dorsal |= (code >> 16) == 0;
@@ -149,6 +180,7 @@ int main(int argc, char** argv) try {
         if (!paris && !contacts(stage)) return 13;
         if (!volume(stage.guides)) return 22;
         if (!paris && !features(stage)) return 23;
+        if (!paris && !shadows(stage)) return 24;
         const auto& scene = track.scene;
         if (paris != (stage.quay.sky >= 0) || paris != (stage.field.width > 0)) return 14;
         if (paris) {

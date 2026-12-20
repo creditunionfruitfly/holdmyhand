@@ -13,6 +13,7 @@ class Cards {
     Opacity light;
 
   public:
+    const Opacity& opacity() const { return light; }
     Cards(engine::render::Scene& scene, const Guides& groom, unsigned headNode);
     void update(engine::render::Scene& scene, const Guides& groom, glm::vec3 eye, glm::vec3 source);
 };

@@ -1,5 +1,5 @@
 {
-  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue"],
+  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue", "poplin"],
   "optics": {
     "eyeCentre": [0.029829, 1.56563, 0.116907],
     "globeRadii": [0.01645, 0.016, 0.01581],
