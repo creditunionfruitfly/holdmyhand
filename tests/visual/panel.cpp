@@ -53,22 +53,35 @@ int main(int argc,char** argv) {
     if (still.size()!=1 || still.quads()[0].source!=engine::gpu::HudQuad::feed) return 2;
     menu.clean=false;
     if (panel.draw(menu,race,config::width,config::height,true).batches()!=2) return 3;
-    run::Race trip(config::seed,true);
-    menu.show(Screen::running);
-    bool inside=false;
-    while (trip.now.finish==run::Finish::live) {
-        trip.step(journey::clean(trip));
-        auto board=Board(trip);
-        if (inside && !board.inTemple) return 4;
-        inside=board.inTemple;
-        const auto& overlay=panel.draw(menu,trip,config::width,config::height);
-        if (overlay.batches()!=1) return 5;
-        for (const auto& item : overlay.quads()) {
-            const auto& r=item.rect;
-            if (r.x<0 || r.y<0 || r.x+r.z>config::width || r.y+r.w>config::height) return 6;
+    for (bool desert:{false,true}) {
+        run::Race trip(config::seed,true,desert);
+        menu.show(Screen::ready);
+        unsigned stage=1;
+        const auto verify=[&]{
+            const auto& overlay=panel.draw(menu,trip,config::width,config::height);
+            if (overlay.batches()!=1) throw std::runtime_error("Unexpected second HUD atlas");
+            for (const auto& item : overlay.quads()) {
+                const auto& r=item.rect;
+                if (r.x<0 || r.y<0 || r.x+r.z>config::width || r.y+r.w>config::height)
+                    throw std::runtime_error("Route HUD outside window");
+            }
+            ++samples;
+        };
+        verify();
+        menu.show(Screen::running);
+        while (trip.now.finish==run::Finish::live) {
+            trip.step(journey::clean(trip));
+            auto board=Board(trip);
+            if (board.inSahara && board.inTemple) return 4;
+            const unsigned next=board.inSahara ? 3 : board.inTemple ? 2 : 1;
+            if(next<stage || next>stage+1) return 5;
+            stage=next;
+            if (board.visible && board.prop>=std::size(copy::props)) return 6;
+            verify();
         }
-        ++samples;
+        if (stage!=(desert ? 3u : 2u) || trip.now.finish!=run::Finish::won) return 7;
+        menu.show(Screen::won);
+        verify();
     }
-    if (!inside || trip.now.finish!=run::Finish::won) return 7;
     std::cout << samples << " native HUD frames, single atlas batch\n";
 }
