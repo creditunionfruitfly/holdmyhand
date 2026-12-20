@@ -14,13 +14,13 @@ const { values: { stage, build, hand, silent, log, scene, quality } } = parseArg
   scene:{type:"string",default:"lookdev"}, quality:{type:"string"},
   hand:{type:"string",default:"left"}, silent:{type:"boolean"}, log:{type:"boolean",default:true}
 }, allowNegative:true });
-const journey=scene==="journey";
-assert(["web","windows"].includes(build) && stage===(journey?"2":"1"),
-  "Choose --stage 1 or --stage 2 --scene journey with --build web or windows");
+const desert=scene==="sahara", journey=desert || scene==="journey";
+assert(["web","windows"].includes(build) && stage===(desert?"3":journey?"2":"1"),
+  "Choose --stage 1 or --stage 2 --scene journey or --stage 3 --scene sahara with --build web or windows");
 assert(["left","right"].includes(hand),"Use --hand left or right");
 assert(build!=="windows" || process.platform==="win32","Run the Windows profile in a VS x64 shell");
 const play=scene==="play" || journey;
-assert(play || (scene==="lookdev" && !quality),"Choose --scene play or journey with a renderer, or --scene lookdev");
+assert(play || (scene==="lookdev" && !quality),"Choose --scene play, journey or sahara with a renderer, or --scene lookdev");
 const tier=quality ?? (play ? build==="web"?"auto":"balanced" : "cinematic");
 const limits=read("presets").widths;
 assert((tier==="auto" && build==="web") || (tier!=="_source" && Object.hasOwn(limits,tier)),"Unsupported renderer for this player");
@@ -76,9 +76,10 @@ async function web(evidence) {
     assert.equal(result.state.state,play?"won":"complete",result.state.message);
     if(play) {
       assert.equal(result.state.hearts,read("run").paris.hearts);
-      const {placements,temple}=read("hazards");
-      assert.equal(result.state.passed,placements.length+(journey?temple.crossings.length:0));
-      assert.equal(result.state.stage,journey?"temple":"paris");
+      const {placements,temple,sahara}=read("hazards");
+      assert.equal(result.state.passed,placements.length+(journey?temple.crossings.length:0)+
+        (desert?sahara.crossings.length:0));
+      assert.equal(result.state.stage,desert?"sahara":journey?"temple":"paris");
     } else assert.equal(result.state.audio,audio?"enabled":"off");
     assert.equal(result.state.hand,hand);
     await page.waitForFunction(()=>window.holdMyHand.settled);
@@ -106,6 +107,7 @@ const machine = cpus()[0].model+" · "+Math.round(totalmem()/2**30)+" GiB";
 const { frames, ...device } = build==="web" ? await web(evidence) : windows();
 const entry = {date,commit,machine,build,hand,seed,width,height,scene,quality:tier,audio,...device,report:summarize(frames,scene)};
 if(journey) entry.sweep=crossing(frames,entry.report);
+if(desert) entry.dial=crossing(frames,entry.report,true);
 writeFileSync(evidence+"/samples.json",JSON.stringify({...entry,frames})+"\n");
 const text = markdown(entry);
 writeFileSync(evidence+"/results.md",text);
