@@ -6,6 +6,7 @@
 #include <bit>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 namespace hmh::iris {
 using glm::vec2;
@@ -37,10 +38,10 @@ inline vec2 through(vec2 p, vec3 normal, vec3 view) {
 float diameter(float ratio);
 vec2 focus(vec2 p, float opening);
 class Adaptation {
-    std::array<float, config::lastFrame + 1> byFrame{};
+    std::vector<float> byFrame;
 
   public:
-    explicit Adaptation(const gi::grid::Environment& field);
+    explicit Adaptation(const gi::grid::Environment& field,bool journey=false);
     float at(double tick) const;
 };
 

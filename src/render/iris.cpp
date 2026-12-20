@@ -1,4 +1,6 @@
 #include "iris.hpp"
+#include "gi/flood.hpp"
+#include "temple-config.hpp"
 #include <glm/packing.hpp>
 #include <cstring>
 #include <stdexcept>
@@ -87,18 +89,29 @@ float luminance(vec3 p) {
     using namespace gi::transport;
     return float(p.x * red + p.y * green + p.z * blue);
 }
-float ambient(const gi::grid::Environment& field, vec3 at) {
-    using namespace gi::grid;
-    vec3 r = glm::clamp((at - start) / stepMetres, vec3(0), vec3(nx - 1, ny - 1, nz - 1));
-    const auto a = glm::min(glm::uvec3(r), glm::uvec3(nx - 2, ny - 2, nz - 2));
-    const auto f = r - vec3(a);
-    // L0 is the spherical mean of the cosine-convolved incident field.
-    // It excludes the sun. A change in gaze cannot pump the exposure.
-    const auto row = [&](unsigned y, unsigned z) {
-        return glm::mix(gi::grid::read(field, a.x, y, z)[0], gi::grid::read(field, a.x + 1, y, z)[0], f.x);
+// Read L0 (spherical mean of cosine-convolved incident light) along
+// the same route and in the same atlas as the skin shader. A gaze
+// change or one specular glint must not pump the pupil.
+float ambient(const gi::grid::Environment& atlas, vec3 at,bool inside) {
+    namespace quay=gi::grid;
+    namespace lock=gi::flood;
+    const glm::uvec3 count=inside ? glm::uvec3(lock::nx,lock::ny,lock::nz)
+                                  : glm::uvec3(quay::nx,quay::ny,quay::nz);
+    const auto offset=inside ? lock::start : quay::start;
+    const auto pitch=inside ? lock::steps : vec3(quay::stepMetres);
+    const auto r=glm::clamp((at-offset)/pitch,vec3(0),vec3(count-1u));
+    const auto a=glm::min(glm::uvec3(r),count-2u);
+    const auto f=r-vec3(a);
+    const auto mean=[&](unsigned x,unsigned y,unsigned z) {
+        if(!inside) return quay::read(atlas,x,y,z)[0];
+        const auto i=lock::address(lock::bandColumn(0)+z,x+y*lock::nx);
+        vec3 colour;
+        for(unsigned c=0;c<3;++c) colour[c]=glm::unpackHalf2x16(atlas.rgba16f.at(i+c)).x;
+        return colour*lock::dayGain;
     };
-    const auto plane = [&](unsigned z) { return glm::mix(row(a.y, z), row(a.y + 1, z), f.y); };
-    return luminance(glm::mix(plane(a.z), plane(a.z + 1), f.z)) / std::numbers::pi_v<float>;
+    const auto row=[&](unsigned y,unsigned z) { return glm::mix(mean(a.x,y,z),mean(a.x+1,y,z),f.x); };
+    const auto plane=[&](unsigned z) { return glm::mix(row(a.y,z),row(a.y+1,z),f.y); };
+    return luminance(glm::mix(plane(a.z),plane(a.z+1),f.z))/std::numbers::pi_v<float>;
 }
 } // namespace
 
@@ -118,10 +131,11 @@ vec2 focus(vec2 p, float opening) {
         return p * (bind / inner);
     return p * (glm::mix(bind, outer, (r - inner) / (outer - inner)) / r);
 }
-Adaptation::Adaptation(const gi::grid::Environment& field) {
+Adaptation::Adaptation(const gi::grid::Environment& field,bool journey)
+    :byFrame(journey ? unsigned(temple::finishFrame)+2 : config::lastFrame+1) {
     using namespace studio::pupil;
     if (field.rgba16f.empty()) {
-        byFrame.fill(rest);
+        std::ranges::fill(byFrame,rest);
         return;
     }
     const float reference = luminance(skyColour) * skyIntensity;
@@ -132,10 +146,16 @@ Adaptation::Adaptation(const gi::grid::Environment& field) {
                   rest < dark);
     // Integrate on the authored timeline before releasing the CPU atlas.
     // This is an optical cue only, independent of the runtime frame rate.
-    std::array<float, config::lastFrame + 1> target{};
+    std::vector<float> target(byFrame.size());
     for (int i = 0; i < int(target.size()); ++i) {
         const auto [lane, metres] = rig::course(i);
-        const auto flux = ambient(field, {-float(lane), studio::eyeCentre.y, float(metres + config::link)});
+        const vec3 eye{-float(lane),studio::eyeCentre.y,float(metres+config::link)};
+        // Integrate the broad entrance light. The narrow ripple in the
+        // paving is deliberately excluded from the adaptation stimulus.
+        const float weight=journey ? glm::smoothstep(float(temple::start),float(temple::end),eye.z) : 0.f;
+        const float street=weight<1 ? ambient(field,eye,false) : 0.f;
+        const float chamber=weight>0 ? ambient(field,eye,true) : 0.f;
+        const auto flux=glm::mix(street,chamber,weight);
         target[i] = diameter(flux / reference);
         float total = 0;
         for (int delay = lag; delay <= end; ++delay)
@@ -145,8 +165,9 @@ Adaptation::Adaptation(const gi::grid::Environment& field) {
     }
 }
 float Adaptation::at(double tick) const {
-    const double t = std::clamp(tick, 0., double(config::lastFrame));
-    const auto k = std::min(unsigned(t), config::lastFrame - 1);
+    const auto end=unsigned(byFrame.size()-1);
+    const double t=std::clamp(tick,0.,double(end));
+    const auto k=std::min(unsigned(t),end-1);
     return glm::mix(byFrame[k], byFrame[k + 1], float(t - k));
 }
 } // namespace hmh::iris

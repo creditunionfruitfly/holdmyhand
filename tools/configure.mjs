@@ -394,7 +394,7 @@ journeyConfig();
   const vectors={start,steps,capture};
   header=["#pragma once","#include <glm/vec3.hpp>","#include <string_view>","namespace hmh::gi::flood {"];
   constants("unsigned",size);
-  constants("float",{bias});
+  constants("float",{bias,dayGain:read("temple").look.dayGain});
   constants("glm::vec3",vectors);
   header.push("inline constexpr unsigned levels[]{"+levels.join(",")+"};",
     "struct Return { std::string_view name; glm::vec3 colour; };","inline constexpr Return paint[]{");

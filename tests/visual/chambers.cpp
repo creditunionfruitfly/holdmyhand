@@ -1,4 +1,5 @@
 #include "input/review.hpp"
+#include "core/course.hpp"
 #include "render/review.hpp"
 #include "density.hpp"
 #include <iostream>
@@ -14,6 +15,21 @@ int main(int argc,char** argv) {
     const auto node=std::ranges::find(scene.nodes,"Gate-0",&engine::render::Node::name);
     if (!review.passage.resident() || node==scene.nodes.end()) return 2;
     constexpr float aspect=float(config::width)/config::height;
+    {
+        using namespace studio::pupil;
+        const auto& pupil=review.pupil;
+        float low=dark,high=bright;
+        for(unsigned t=config::lastFrame+1;t<=temple::finishFrame;++t) {
+            const auto now=pupil.at(t);
+            if(!(now>=bright && now<=dark &&
+                 now-pupil.at(t-1)<=(dark-bright)/(recovery*config::hz)+config::floorLimit)) return 6;
+            if(distanceAt(t)<temple::end) continue;
+            low=std::min(low,now);
+            high=std::max(high,now);
+        }
+        if(high-low<=config::floorLimit || !std::isfinite(pupil.at(temple::finishFrame))) return 7;
+        std::cout<<"Chamber pupil diameter in metres "<<low<<".."<<high<<'\n';
+    }
     review.restart(config::seed,false);
     const auto& race=*review.race;
     double next=temple::start;
