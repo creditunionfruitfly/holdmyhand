@@ -36,6 +36,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME review-views COMMAND review-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(paris-tests visual/paris.cpp)
+target_link_libraries(paris-tests PRIVATE promenade)
+if(EMSCRIPTEN)
+    target_link_options(paris-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME crossing-clearance COMMAND paris-tests "${CMAKE_SOURCE_DIR}/assets")
+
 add_executable(geometry-tests gi/bvh.cpp)
 target_link_libraries(geometry-tests PRIVATE transport)
 if(EMSCRIPTEN)
