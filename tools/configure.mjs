@@ -418,6 +418,8 @@ function saharaConfig() {
   header.push("}};");
   const deflection=Math.atan2(fly[2],2*fly[1]);
   constants("double",{start,end,last,finishFrame:frameAt(last),scenery,deflection,...sizes});
+  const {wind,front}=read("sahara").look;
+  constants("float",{sandWind:wind,front});
   constants("unsigned",{hold:steps(holdSteps),release:steps(releaseSteps)});
   header.push("}");
   writeFileSync(out+"/sahara-config.hpp",header.join("\n")+"\n");

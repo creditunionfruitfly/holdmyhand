@@ -23,7 +23,7 @@ void Review::restart(std::uint32_t seed, bool right, bool separate) {
         sound->advance(*race,take,held);
         const auto metres = rig::course(b.course).metres;
         guides.step(take.her, b.tether.her.x - a.tether.her.x, metres - rig::course(a.course).metres,
-                    journey ? hair::draft(metres) : glm::vec3{});
+                    journey ? hair::draft(metres,desert) : glm::vec3{});
     });
 }
 
