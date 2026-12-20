@@ -265,8 +265,8 @@
     "stride": 2,
     "columns": 8,
     "tiles": 64,
-    "cols": 128,
-    "rows": 64,
+    "cols": 256,
+    "rows": 128,
     "slope": 1.35,
     "taps": 2,
     "depth": 225,
@@ -275,8 +275,8 @@
       "stride": "Keep the two-metre sampling of the Salt Road along the street. Interpolate between adjacent captures.",
       "columns": "An eight by eight texture sheet, with two to one cells.",
       "tiles": "Sixty-four virtual eye positions, covering 288 to 414 m. Overrun by the width of one sidewalk.",
-      "cols": "Paris reflection resolution. A two to one window covers both sides of the vertical axis.",
-      "rows": "Half of a Paris reflection tile. Capture only above the reflecting plane.",
+      "cols": "Electric Rain 346 m and 388 m comparison. Double the Paris capture resolution on both axes so the sub-bay lights stay separate on the colonnade and crossing.",
+      "rows": "A half-height view of the upper hemisphere. At 128 rows the vertical step is 1.35/128 at unit depth, matching the angular resolution across the road.",
       "slope": "Reflect a vertical field centred on the horizon with a 1.35 unit slope at unit depth, beyond the 60 degree view at 16 by 9. Keep overscan for ripples and dodges.",
       "taps": "Use the same two by two stratification as the sign art in the mirror solve.",
       "depth": "Round up the distance from the first station to the 510 m skyline to a whole shop bay."
@@ -325,7 +325,11 @@
       "bay": "Street lighting alternates across one bay at a time in the Electric Rain shop set. One bay is half a 10 m chunk.",
       "waterKey": "The canyon key clips to white in the 300 m practice frame. Use only a diffuse term under the wet film, at the same level as the road reflection lobe.",
       "lampHalo": "Reference from the wet film normal strength. Hold a soft rim of that weight below letter highlights.",
-      "skinFill": "Night portrait proof at 385 m. Keep the neutral key halfway between the first 43 percent fill and full intensity for the face and both hands. Light the fabric separately."
-    }
+      "skinFill": "Night portrait proof at 385 m. Keep the neutral key halfway between the first 43 percent fill and full intensity for the face and both hands. Light the fabric separately.",
+      "orbit": "Radius at the outer rim of the luminous gold annulus in tools/stages/tokyo/bell.py, in metres.",
+      "crestRadii": "The tallest bead in tools/stages/tokyo/hazards.py occupies 4.5 radii. Fit beneath the small Paris jump by one paving joint."
+    },
+    "orbit": 0.57,
+    "crestRadii": 4.5
   }
 }

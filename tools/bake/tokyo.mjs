@@ -55,7 +55,7 @@ function sidecar(){
 export function current(){
   const bytes=readFileSync(field);
   assert.deepEqual(sidecar().get("bake_sha256")?.toJSON(),
-    {...signature(),field:digest(bytes)},"stale Tokyo light, run pnpm bake --stage 3");
+    {...signature(),field:digest(bytes)},"stale Tokyo light, run pnpm bake --stage 4");
   return validate(bytes);
 }
 

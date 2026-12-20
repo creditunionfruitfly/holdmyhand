@@ -79,6 +79,10 @@ struct Style : engine::render::ScenePolicy {
         if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud ||
                                            kind==Program::wet || kind==Program::stripe))
             out.detail.w = -float(ground->mask(scene, scene.draws[index]));
+        // The film supplies its own specular term. Reuse its unused
+        // anisotropy channel to address the four moving reflections.
+        if(ground && ground->lights() && (kind==Program::wet || kind==Program::stripe))
+            out.detail.z=float(ground->count());
         // Static occlusion is already traced in the atlas. Keep the local
         // depth pass for moving props, both actors and the groom.
         if (travel >= 0 && index < scene.deform.firstDraw) {

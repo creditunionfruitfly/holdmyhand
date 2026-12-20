@@ -515,7 +515,13 @@ tokyoConfig();
   header.push("};","}");
   writeFileSync(out+"/neon-config.hpp",header.join("\n")+"\n");
   const {_source,...air}=look;
-  const defs={...size,...vectors,...scales,...air,rough:read("tokyo").squares.Rain[5],enter,leave};
+  const {palette,kit,rail,ink,motion,squares}=read("tokyo");
+  const lamps={pupil:[motion.eyeSpan,motion.eyeLift,motion.eyeOut],
+    amber:ink.gold,foam:ink.aqua,lamp:ink.white,tube:palette.Tube[2],
+    street:read("gi").quay.settsWidth,band:kit.curb/2,
+    bead:(read("hazards").barrel.small[1]-kit.joint)/look.crestRadii,
+    beam:[rail.width/6,rail.height/3,-rail.nose/16],wheel:rail.wheel};
+  const defs={...size,...vectors,...scales,...air,...lamps,rough:squares.Rain[5],enter,leave};
   const shader=Object.entries(defs).map(([key,value])=>{
     const type=Array.isArray(value)?"float"+value.length:key in size?"uint":"float";
     return "static const "+type+" city_"+key+" = "+type+"("+[value].flat().join(", ")+");";

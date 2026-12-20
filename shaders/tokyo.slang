@@ -85,13 +85,52 @@ float3 reflectedEye(uint id,float3 p,float2 slope) {
     return reflectedSample(id,slope+offset/depth).rgb;
 }
 
-float3 wetStreet(Surface s,float3 p,float3 v,float3 geometric,float travel,bool stripe) {
+// Intersect a reflected ray with a vertical light sheet. Widen each
+// footprint by the wet film cone and preserve the projected area as a
+// source recedes. A line only loses contrast along its narrow axis.
+float wetLamp(float3 delta,float2 slope,float radius,float span) {
+    float distance=-delta.z;
+    float2 miss=abs(slope*distance-delta.xy);
+    miss.x=max(0,miss.x-span);
+    float2 width=radius+max(distance,0)*city_blur*float2(city_pool,1);
+    float2 axis=miss/width;
+    float weight=radius/width.y;
+    if(span==0) weight*=radius/width.x;
+    float range=saturate(distance/radius)*(1-smoothstep(0,city_horizon,distance));
+    return weight*range/squareOf(1+dot(axis,axis));
+}
+
+float3 lampFilm(float3 origin,float2 slope,uint id) {
+    float3 nose=instances[id].world.w.xyz-origin;
+    Transform head=instances[id+1].world;
+    float3 line=instances[id+2].world.w.xyz-origin;
+    float3 wave=instances[id+3].world.w.xyz-origin;
+    float3 lamp=0;
+    [branch] if(abs(nose.z)<city_horizon) {
+        float3 beam=nose+city_beam;
+        float3 other=nose+city_beam*float3(-1,1,1);
+        lamp+=city_lamp*(wetLamp(beam,slope,city_wheel,0)+wetLamp(other,slope,city_wheel,0));
+    }
+    [branch] if(abs(head.w.z-origin.z)<city_horizon) {
+        float3 pupil=head.apply(float4(city_pupil,1)).xyz-origin;
+        float3 other=pupil-2*city_pupil.x*head.x.xyz;
+        lamp+=city_amber*(wetLamp(pupil,slope,city_orbit,0)+wetLamp(other,slope,city_orbit,0));
+        line.y+=city_band;
+        lamp+=city_amber*wetLamp(line,slope,city_band,city_street/2);
+    }
+    wave.y+=city_bead;
+    lamp+=city_foam*wetLamp(wave,slope,city_bead,city_street/2)*saturate(wave.y/city_bead);
+    return city_tube*lamp;
+}
+
+float3 wetStreet(Surface s,float3 p,float3 v,float3 geometric,float travel,bool stripe,uint lamps) {
     float3 n=unit(lerp(geometric,s.n,city_pool));
     float3 ray=reflect(-v,n);
     float2 slope=ray.xy/max(-ray.z,city_blur);
     float station=clamp((travel-frame.eyeTime.z-city_zero)/city_stride,0,city_tiles-1);
     uint a=min(uint(station),city_tiles-2);
     float3 glow=lerp(reflectedEye(a,p,slope),reflectedEye(a+1,p,slope),station-a);
+    glow+=lampFilm(p+float3(0,0,travel),slope,lamps);
     float3 lookup=fieldIntegral(saturate(dot(v,n)),s.rough);
     float f0=squareOf((waterIndex-1)/(waterIndex+1));
     float gloss=f0*(lookup.x-lookup.y)+lookup.y;
