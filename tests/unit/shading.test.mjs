@@ -56,3 +56,42 @@ test("rotated coverage preserves flat colour without ringing or directional bias
     }
   }
 });
+
+
+test("the quay print preserves grey and keeps the exposure ramp monotone", () => {
+  const { grade: g } = JSON.parse(readFileSync("data/daylight.json", "utf8"));
+  for (const channel of ["Red", "Green", "Blue"]) {
+    for (const basis of ["input", "output"]) {
+      const row = g[basis+channel];
+      // The fitted matrices in the file are given to eight decimal places.
+      assert(Math.abs(row[0] + row[1] + row[2] - 1) < 2e-8);
+      if (basis === "input") assert(row.every(x => x >= 0));
+    }
+  }
+  assert([g.printChroma,g.neutralShare].every(x => x >= 0 && x <= 1));
+  const [a,b] = g.curveTop, [d,f,k] = g.curveBase;
+  assert([a,b,d,f,k].every(x => x > 0));
+  // The highest term of the derivative numerator is the only difference.
+  assert(b*f >= a*k);
+  const [start, end] = g.shoulderRange;
+  assert(start >= 0 && end > start);
+  const mix = (a,b,t) => a + (b-a)*t;
+  function grey(x) {
+    const t = Math.sqrt(x), p = t*x;
+    const n = Math.min(1,p*(a+t*b)/(1+d*t+p*(f+t*k)));
+    const u = Math.min(1,Math.max(0,(x-start)/(end-start)));
+    const mapped = mix(n, x/(1+x), g.neutralShare);
+    // Scalar shoulderGain from RaySynapse display.slang on a neutral input.
+    return mix(mapped,x*(x+.15)/(x*x+.7*x+.25),u*u*(3-2*u));
+  }
+  let previous = grey(0);
+  assert.equal(previous,0);
+  // Sweep positive finite half floats as used for the HDR target.
+  for (let i=1;i<0x7c00;++i) {
+    const e = i >> 10, m = (i & 1023)/1024;
+    const x = e ? (1+m)*2**(e-15) : m*2**-14;
+    const y = grey(x);
+    assert(previous <= y && y <= 1, `reversed tone at ${x}`);
+    previous = y;
+  }
+});

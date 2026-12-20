@@ -21,6 +21,36 @@
       "diffuse": "Complementary cosine-weighted hemisphere integral on a horizontal receiver in the open, measured from the full-resolution EXR."
     }
   },
+  "grade": {
+    "inputRed": [0.56151923, 0.32597259, 0.11250818],
+    "inputGreen": [0.13095784, 0.74883214, 0.12021002],
+    "inputBlue": [0.10420333, 0.19526933, 0.70052734],
+    "curveTop": [2.7191655, 3.1868454],
+    "curveBase": [0.63355035, 5.71160677, 2.0960941],
+    "outputRed": [1.89772747, -0.69660026, -0.20112721],
+    "outputGreen": [-0.27430252, 1.30319519, -0.02889267],
+    "outputBlue": [-0.21121014, -0.29017621, 1.50138635],
+    "printChroma": 0.42,
+    "neutralShare": 0.10,
+    "quayTemperature": -0.25,
+    "quayStops": 0.16,
+    "shoulderRange": [1, 4],
+    "_source": {
+      "inputRed": "Linear input basis from the Blender 5.3.1 exposure chart in ADR 0004. Red row of the least-squares fit.",
+      "inputGreen": "Same fit, green row, normalized to preserve a neutral.",
+      "inputBlue": "Same fit, blue row, normalized to preserve a neutral.",
+      "curveTop": "Numerator coefficients on the third and fourth powers of the square root of the sensor value in ADR 0004.",
+      "curveBase": "Denominator coefficients on the first, third and fourth powers. The constant coefficient is one.",
+      "outputRed": "Same chart, red row of the fitted output basis.",
+      "outputGreen": "Same chart, green row of the fitted output basis.",
+      "outputBlue": "Same chart, blue row of the fitted output basis.",
+      "printChroma": "ADR 0004, selected quay study E. Fraction of the chroma expansion retained after the curve.",
+      "neutralShare": "Study E, mix toward the neutral RaySynapse response to retain shadow separation on the dark sleeve.",
+      "quayTemperature": "Study E, whiteBalance parameter from the simultaneous skin, hair and sky comparison.",
+      "quayStops": "Study E, sensor gain in stops after compensating for the change in middle grey.",
+      "shoulderRange": "Study E. Start at diffuse white, finish two stops above it. The two neutral ramps differ by less than four display levels in this interval."
+    }
+  },
   "surface": {
     "panel": [-0.79, 0.67, 1.81],
     "panelTint": [1, 0.839, 0.677],

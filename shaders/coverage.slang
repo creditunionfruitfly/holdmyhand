@@ -72,6 +72,22 @@ float3 sharper(float2 uv,float3 centre,float z,float threshold) {
     return sum;
 }
 
+// Calibrated with the same display transform as the Cycles quay study.
+// Keep display colours out of the compressed radiance history.
+float3 quayPrint(float3 radiance) {
+    float3 c = whiteBalance(max(0,radiance),quayTemperature)*exp2(quayStops);
+    float3 x = max(0,float3(dot(c,inputRed),dot(c,inputGreen),dot(c,inputBlue)));
+    float3 t = sqrt(x), p = x*t;
+    float3 u = saturate(p*(curveTop.x+t*curveTop.y)/
+                        (1+t*curveBase.x+p*(curveBase.y+t*curveBase.z)));
+    float3 film = float3(dot(u,outputRed),dot(u,outputGreen),dot(u,outputBlue));
+    float3 print = lerp(lerp(u,film,printChroma),c/(1+c),neutralShare);
+    float peak = max(c.r,max(c.g,c.b));
+    // Preserve the late sun's colour and the detail in the bright sky.
+    float shoulder = smoothstep(shoulderRange.x,shoulderRange.y,peak);
+    return linearToSrgb(lerp(print,filmicShoulder(c),shoulder));
+}
+
 Resolved psResolve(float4 position:SV_Position) {
     [branch] if (frame.temporal.z<0) return standardResolve(position);
     int2 pixel = int2(position.xy);
@@ -126,6 +142,8 @@ Resolved psResolve(float4 position:SV_Position) {
     }
     Resolved outValue;
     outValue.history = float4(c,mv.w);
-    outValue.display = float4(toFinishedDisplay(expandColour(c)*frame.ambientExposure.w,frame.finishTone),1);
+    float3 exposed = expandColour(c)*frame.ambientExposure.w;
+    float3 rgb = frame.reserved[0].w>0 ? quayPrint(exposed) : toFinishedDisplay(exposed,frame.finishTone);
+    outValue.display = float4(rgb,1);
     return outValue;
 }
