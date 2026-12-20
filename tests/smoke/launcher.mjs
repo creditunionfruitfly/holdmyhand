@@ -11,7 +11,7 @@ const exe=resolve(cwd,"Runtime/Google Chrome for Testing.app/Contents/MacOS/Goog
 const {width,height}=read("stages").view;
 const output=resolve(cwd,"evidence/launcher");
 mkdirSync(output,{recursive:true});
-const app=spawn("./Play Paris.app/Contents/MacOS/Paris",["--serve-only"],{cwd,stdio:["ignore","pipe","inherit"]});
+const app=spawn("./HoldMyHand.app/Contents/MacOS/HoldMyHand",["--serve-only"],{cwd,stdio:["ignore","pipe","inherit"]});
 const exit=once(app,"exit");
 let browser;
 try {
