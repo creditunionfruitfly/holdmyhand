@@ -3,6 +3,7 @@
 #include "groom.hpp"
 #include "temple-config.hpp"
 #include "sahara-config.hpp"
+#include "tokyo-config.hpp"
 #include <glm/common.hpp>
 #include <algorithm>
 #include <cmath>
@@ -28,7 +29,7 @@ inline glm::vec3 spill(double metres) {
 // The airborne pigment blows to screen right. Take a lateral sample
 // at Her station and carry the existing fall through the dissolve.
 // The film and the secondary motion share the same two sail centres.
-inline glm::vec3 draft(double metres,bool desert=false) {
+inline glm::vec3 draft(double metres,bool desert=false,bool city=false) {
     const double z=metres+config::link;
     if(!desert || z<=sahara::start) return spill(metres);
     float peak=0;
@@ -39,6 +40,12 @@ inline glm::vec3 draft(double metres,bool desert=false) {
     }
     const float wind=glm::mix(cfg::crosswind*cfg::flow,sahara::sandWind,peak);
     const glm::vec3 stream(-wind,0,0);
+    if(city && z>=tokyo::start) {
+        // A pressure pulse follows the passing nose along the right wall.
+        const auto gust=1-glm::smoothstep(0.,tokyo::pitch,std::abs(z-tokyo::lead)*(1+tokyo::ratio));
+        const glm::vec3 street(tokyo::rainWind*(1+float(gust)),0,0);
+        return glm::mix(stream,street,float(glm::smoothstep(tokyo::start,tokyo::end,z)));
+    }
     if(z>=sahara::end) return stream;
     return glm::mix(spill(metres),stream,float(glm::smoothstep(sahara::start,sahara::end,z)));
 }

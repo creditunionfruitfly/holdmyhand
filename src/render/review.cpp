@@ -3,7 +3,7 @@
 #include "lookdev.hpp"
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
-#include "gi/erg.hpp"
+#include "gi/blue.hpp"
 #include <engine/render/mesh.hpp>
 #include <engine/render/primitives.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -28,6 +28,10 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
         if (review.desert) {
             review.passage.prepareSand(track.scene,stages/"sahara.pack");
             gi::erg::load(review.field,stages/"sahara-light.pack");
+        }
+        if (review.city) {
+            review.passage.prepareCity(track.scene,stages/"tokyo.pack");
+            gi::neon::bind(track.scene,gi::neon::load(review.field,stages/"tokyo-light.pack"));
         }
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;
@@ -55,10 +59,11 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara)
-    : stage(track), paris(bridge), journey(through || toSahara), desert(toSahara), take(prepare(*this, folder), folder),
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo)
+    : stage(track), paris(bridge), journey(through || toSahara || toTokyo), desert(toSahara || toTokyo), city(toTokyo),
+      take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
-      contact(track.scene, take.her), pupil(field,journey,desert), details(track.scene, take.her),
+      contact(track.scene, take.her), pupil(field,journey,desert,city), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
       contours(track.scene),
       guides(folder / "her.hair.bin",live ? stride : hair::cfg::guideStride),
@@ -151,7 +156,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
             vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
         eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
     }
-    const auto key = desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
+    const auto key = city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
     // Joint transforms and the camera are known before either mesh is built.
     const auto source = glm::normalize(glm::transpose(glm::mat3(world)) * key);

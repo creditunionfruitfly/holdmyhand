@@ -49,6 +49,7 @@ class GroundLight {
         for (unsigned i=0;i<scene.nodes.size();++i) {
             const auto& name=scene.nodes[i].name;
             if (!name.starts_with("Gate-")) continue;
+            if (passage && passage->city(i)) continue;
             if (passage && passage->sand(i)) {
                 for(unsigned j=0;j<sahara::gates.size();++j)
                     if(sahara::gates[j].hazard==sahara::Hazard::tumble && name=="Gate-"+std::to_string(j))

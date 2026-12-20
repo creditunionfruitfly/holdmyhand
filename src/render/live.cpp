@@ -8,7 +8,7 @@ namespace hmh {
 void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
     if(practice && !desert) throw std::logic_error("The dial needs the Salt Road");
-    auto& attempt = race.emplace(seed,journey,desert);
+    auto& attempt = race.emplace(seed,journey,desert,city);
     if(practice) input::approach(attempt);
     // Sample a display period at its centre. At exactly the step rate,
     // rounded presentation timestamps then have half a tick of tolerance
@@ -26,7 +26,7 @@ void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice
         sound->advance(*race,take,held);
         const auto metres = rig::course(b.course).metres;
         guides.step(take.her, b.tether.her.x - a.tether.her.x, metres - rig::course(a.course).metres,
-                    journey ? hair::draft(metres,desert) : glm::vec3{});
+                    journey ? hair::draft(metres,desert,city) : glm::vec3{});
     });
 }
 
