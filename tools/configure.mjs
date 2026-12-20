@@ -87,6 +87,9 @@ header.push("}");
 writeFileSync(`${out}/transport-config.hpp`, header.join("\n") + "\n");
 const { programs, finish } = read("portrait");
 finish.keyVector = read("lookdev").lighting.diffuse;
+finish.melaninAmount = -Math.log(1 - hair.melanin);
+finish.redFraction = hair.redness;
+finish.strandSpread = read("lookdev").cards.variation;
 if (new Set(programs).size !== programs.length || programs.length > 255 ||
     programs.some(name => !/^[a-z]+$/.test(name))) throw Error("Invalid material program table");
 writeFileSync(`${out}/programs.hpp`,

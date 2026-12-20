@@ -1,5 +1,6 @@
 #include "review.hpp"
 #include "lookdev.hpp"
+#include "gi/day.hpp"
 #include <engine/render/mesh.hpp>
 #include <engine/render/primitives.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -103,7 +104,9 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
             vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
         eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
     }
-    cards.update(scene, guides, eye);
+    const auto key = paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
+                     options.light == Light::low ? studio::low : studio::diffuse;
+    cards.update(scene, guides, eye, glm::normalize(glm::transpose(glm::mat3(world)) * key));
     scene.updateWorld();
     float fovy = view == View::eyes ? glm::radians(fov) :
         2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));

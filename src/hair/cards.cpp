@@ -134,17 +134,28 @@ Cards::Cards(Scene& scene, const Guides& groom, unsigned headNode)
     scene.draws.push_back({headNode, material, first, unsigned(scene.indices.size() - first), {}, {}});
 }
 
-void Cards::update(Scene& scene, const Guides& groom, vec3 eye) const {
+void Cards::update(Scene& scene, const Guides& groom, vec3 eye, vec3 source) {
     auto& draw = scene.draws[batch];
     draw.minimum = draw.maximum = groom.point(0, 0);
     auto next = vertex;
     const auto scalp = vec3(groom.scalp() * glm::vec4(cfg::colliders[0].b, 1));
     const auto orbitFrame = glm::mat3(groom.scalp());
+    light.build(groom, scalp, source);
+    const auto encode = [](const Lock& lock, bool loose, glm::vec2 visible) {
+        const unsigned phase = unsigned(lock.phase * 4) % 4;
+        const unsigned g = phase * 64 + (loose ? 32u : 0u) + unsigned(std::round(31 * visible.y));
+        return float(unsigned(std::round(lock.tint * 255)) | g << 8 |
+                     unsigned(std::round(visible.x * 255)) << 16);
+    };
     for (unsigned i = 0; i < groom.size(); ++i) {
         const auto& lock = locks[i];
         Strand fine;
-        for (unsigned j = 0; j < cfg::points; ++j)
-            fine[j] = groom.point(i, j) + orbitFrame * lock.drift[j];
+        std::array<glm::vec2, cfg::points> visible;
+        for (unsigned j = 0; j < cfg::points; ++j) {
+            const auto p = groom.point(i, j);
+            fine[j] = p + orbitFrame * lock.drift[j];
+            visible[j] = light.visibility(p);
+        }
         vec3 width(1, 0, 0);
         const auto section = [&](vec3 centre, vec3 along, float sample, bool loose) {
             const float t = sample / (cfg::points - 1);
@@ -163,9 +174,10 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye) const {
             const float end = glm::mix(glm::mix(1.f, taper, t), tipWidth, glm::smoothstep(tipStart, 1.f, t));
             const float r = radius * start * end;
             const unsigned slot = (i + unsigned(loose)) % swatches;
-            const float paint =
-                float(unsigned(std::round(lock.tint * 255)) | (unsigned(std::round(lock.phase * 255)) << 8) |
-                      (unsigned(loose ? 0 : 255) << 16));
+            const auto index = unsigned(sample);
+            const auto occlusion =
+                glm::mix(visible[index], visible[std::min(index + 1, cfg::points - 1)], sample - index);
+            const float paint = encode(lock, loose, occlusion);
             for (unsigned k = 0; k <= 1; ++k) {
                 const vec3 pos = centre + side * (k ? r : -r);
                 const glm::vec2 uv{float(slot * pixels + k * (pixels - 1) + .5f) / maskWidth,
@@ -213,8 +225,7 @@ void Cards::update(Scene& scene, const Guides& groom, vec3 eye) const {
         const auto across = direction(glm::cross(chord, up), vec3(1, 0, 0));
         const auto change = (at(2) - q - chord) * .5f;
         const auto& lock = locks[i % locks.size()];
-        const float paint = float(unsigned(std::round(lock.tint * 255)) |
-                                  (unsigned(std::round(lock.phase * 255)) << 8) | 0xff0000u);
+        const float paint = encode(lock, false, light.visibility(p));
         for (unsigned j = 0; j <= crownSteps; ++j) {
             const float t = float(j) / crownSteps;
             const float arch = t * (1 - t);
