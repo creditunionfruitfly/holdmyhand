@@ -57,6 +57,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME crossing-clearance COMMAND paris-tests "${CMAKE_SOURCE_DIR}/assets")
 
+add_executable(spatial-tests sim/spatial.cpp)
+target_link_libraries(spatial-tests PRIVATE sound)
+if(EMSCRIPTEN)
+    target_link_options(spatial-tests PRIVATE -sENVIRONMENT=node -sALLOW_MEMORY_GROWTH=1 -sNODERAWFS=1)
+endif()
+add_test(NAME sound-motion COMMAND spatial-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(cue-tests sim/cues.cpp)
 target_link_libraries(cue-tests PRIVATE sound)
 if(EMSCRIPTEN)
