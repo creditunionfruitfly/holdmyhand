@@ -28,12 +28,21 @@ test("a bad timing, move, or lane fails before loading geometry", () => {
   assert.throws(() => layout([["barrel", 145, 3, "left"]]), /carriageway/);
 });
 
-test("reject damaged mips, an opaque leaf mask, or a stale pack", () => {
+test("a damaged print binding, leaf mask or mip chain fails the stage check", () => {
   const bytes = readFileSync("assets/stages/paris.pack");
   assert.throws(() => checkPack(bytes.subarray(0, -1)), /truncated/);
   const events = structuredClone(placements);
   events[0][1]++;
   assert.throws(() => checkPack(bytes, events), /disagree/);
+  const paper = bytes.indexOf("Impressions");
+  assert(paper>0);
+  const binding = paper + "Impressions".length + 44;
+  const index = bytes.readInt32LE(binding);
+  bytes.writeInt32LE(-1,binding);
+  assert.throws(() => checkPack(bytes), /unbound bookstall/);
+  bytes.writeInt32LE((index+1) % bytes.readInt32LE(20),binding);
+  assert.throws(() => checkPack(bytes), /wrong bookstall/);
+  bytes.writeInt32LE(index,binding);
   const at = bytes.indexOf("Canopy");
   assert(at > 0);
   bytes.writeFloatLE(0, at + "Canopy".length + 40);

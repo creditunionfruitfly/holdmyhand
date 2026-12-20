@@ -41,6 +41,22 @@
       "far": "Two hundred P1 ten-metre chunks, beyond the sky radius."
     }
   },
+  "bookstalls": {
+    "stalls": 7,
+    "volumes": 44,
+    "columns": 4,
+    "rows": 2,
+    "spines": 16,
+    "gutter": [6, 5],
+    "_source": {
+      "stalls": "Bouquiniste instances measured in paris.blend, along the shop side of the quay.",
+      "volumes": "Hardback count per Éditions mesh. Each spine spans the two bevels and the central strip.",
+      "columns": "The upper sheet in art/stages/paris/editions.svg has four prints across.",
+      "rows": "Two rows of portrait prints. The binding band at the bottom is one print width high.",
+      "spines": "Sixteen stamped spines across the bottom strip of editions.svg.",
+      "gutter": "UV insets in texels measured in the Blender library at the kitSide resolution. Prints then bindings."
+    }
+  },
   "textures": {
     "closeSide": 2048,
     "kitSide": 1024,

@@ -21,7 +21,8 @@ mkdirSync(cache, { recursive: true });
 
 function encode(id, kind) {
   const alpha = kind === "canopy";
-  const source = alpha ? "art/stages/paris/canopy.png" : inputFile(id, kind);
+  const source = alpha ? "art/stages/paris/canopy.png"
+    : id === "Impressions" ? "art/stages/paris/editions.png" : inputFile(id, kind);
   const filter = kind === "nor_gl" ? ["-normal_map", "-mip_renorm"]
     : kind === "Diffuse" || alpha ? ["-mip_srgb"] : ["-linear"];
   const side = String(id === "cobblestone_pavement" || alpha ? textures.closeSide : textures.kitSide);
@@ -52,6 +53,12 @@ for (const material of doc.getRoot().listMaterials()) {
       .setMimeType("image/png");
     material.setBaseColorTexture(record).setAlphaMode("MASK");
     maps.set(record.getName(), { record, kind: "canopy", surface: "Canopy" });
+  }
+  if (material.getName() === "Impressions") {
+    const record = doc.createTexture("Editions-Diffuse")
+      .setImage(readFileSync("art/stages/paris/editions.png")).setMimeType("image/png");
+    material.setBaseColorTexture(record);
+    maps.set(record.getName(), { record, kind: "Diffuse", surface: material.getName() });
   }
   if (!surface) continue;
   assert(inputs.has(surface), "Unknown map " + surface);
