@@ -1,6 +1,7 @@
 #include "input/review.hpp"
 #include "core/course.hpp"
 #include "render/review.hpp"
+#include "render/gi/erg.hpp"
 #include "density.hpp"
 #include <iostream>
 
@@ -42,6 +43,13 @@ int main(int argc,char** argv) {
         auto [lane,d]=rig::course(frame);
         if (d<next && race.now.finish==run::Finish::live) continue;
         const auto camera=review.place(frame,{},aspect);
+        if (sand && d>=sahara::end && d<sahara::end+config::chunkMetres/2) {
+            const auto ray=gi::erg::key(d);
+            const auto disc=camera.project(camera.eye+ray);
+            if(!disc || !disc->inside || glm::distance(ray,glm::normalize(gi::erg::sun))>config::floorLimit)
+                return 9;
+            std::cout<<"Salt Road solar centre "<<disc->uv.x<<", "<<disc->uv.y<<'\n';
+        }
         if (!std::isfinite(glm::length(camera.eye-review.grip)) ||
             !std::isfinite(glm::length(camera.forward)) ||
             draws!=scene.draws.data() || scene.nodes[prop].visible!=(d<temple::end) ||

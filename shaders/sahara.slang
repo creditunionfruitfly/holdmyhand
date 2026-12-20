@@ -1,13 +1,29 @@
 // Negative on the Flood Clock, positive on the Salt Road. The same
 // continuous wavefront owns both meshes. It enters through the dial.
-float sandFront(float3 p,float travel) {
+float sandFront(float3 p,float travel,bool scenery) {
     float t=(travel-erg_enter)/(erg_leave-erg_enter);
     if (t<=0) return -flood_horizon;
     if (t>=1) return flood_horizon;
-    float reach=erg_front;
-    float farSide=max(0,abs(p.x)-flood_bank);
-    float advance=(-p.z-travel)/(1+squareOf(farSide/reach))-farSide;
-    float gap=advance-reach*(1-2*t)/(2*t*(1-t));
+    // Intersect each sightline with one rounded arcade anchored in
+    // world space. Both landscapes and the sky see the same point.
+    // The canal can sit below a dune without exposing the underside
+    // of the hill. Inside the arcade use true depth on the hands.
+    float front=erg_front*(1-2*t)/(2*t*(1-t));
+    if (scenery) {
+        float3 eye=frame.eyeTime.xyz-float3(0,0,travel);
+        float3 ray=p-eye;
+        // Release the axis of the hub into the long axis of the
+        // colonnade. The initial opening is round in the dial plane.
+        float arc=smoothstep(erg_enter,erg_release+erg_front,travel);
+        float2 hub=float2(-eye.x,erg_height-eye.y)/(erg_dial-min(travel,erg_release));
+        float2 q=ray.xy+ray.z*hub*(1-arc);
+        float width=flood_post-sign(q.x)*eye.x*arc;
+        float up=lerp(flood_post,q.y<0 ? eye.y : erg_height-eye.y,arc);
+        float3 section=float3(q.x/width,q.y/up,ray.z/flood_horizon);
+        p=eye+ray*rsqrt(max(dot(section,section),squareOf(flood_joint)));
+    }
+    float gap=(-p.z-travel)-front;
+    if(scenery) gap*=erg_front/max(front,erg_front);
     [branch] if (abs(gap)<flood_blend) {
         float2 q=float2(p.x+p.y*flood_ripple,p.z-p.y);
         float curl=sin(q.x/erg_foam+cos(q.y/erg_foam));
@@ -63,14 +79,14 @@ float3 springReflection(Surface s,float3 v) {
 float3 sunArc(float travel) {
     float3 eye=frame.eyeTime.xyz;
     float3 axis=float3(0,erg_height,min(travel,erg_release)-erg_dial)-eye;
-    float phase=smoothstep(erg_release,erg_leave,travel);
+    float phase=smoothstep(erg_enter,erg_leave,travel);
     return unit(lerp(unit(axis),unit(erg_sun),phase));
 }
 
 float3 openSky(float3 d,float3 sun,float pixel,float travel) {
     float c=saturate(dot(d,sun));
     float u=1-saturate(d.y);
-    float3 dome=lerp(erg_skyTop,erg_skyBase,u*u*u)+erg_dust*squareOf(squareOf(c*c));
+    float3 dome=lerp(erg_skyTop,erg_skyBase,pow(u,9.))+erg_dust*squareOf(squareOf(squareOf(squareOf(c*c))));
     // A narrow plume stretches over the leeward side of the field.
     float2 ribbon=d.xy*float2(erg_front,erg_front*erg_front);
     float cloud=veilNoise(ribbon+veilNoise(ribbon.yx));
