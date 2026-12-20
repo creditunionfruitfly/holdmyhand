@@ -33,19 +33,38 @@ async function split(context,part) {
   });
 }
 
+// Each request owns a PCM file through decode. Serialise that cost with
+// the rest of the bank, including the split into one-shot buffers.
+async function tracks(context,journey) {
+  const bedTrack=journey ? water.stereo : stereo;
+  const tiers=journey ? score.tiers.concat(temple.tiers) : score.tiers;
+  const samples=await split(context,mono);
+  if(journey) samples.push(...await split(context,water.mono));
+  const bed=await decode(context,bedTrack.file,2,bedTrack.frames);
+  const music=[];
+  for(const tier of tiers) {
+    const group=[];
+    for(const stem of tier.stems) group.push(await decode(context,stem.file,2,tier.loopLength));
+    music.push(group);
+  }
+  return {samples,bed,music,journey};
+}
+
+// The packaged app has the files on disk. This context cannot play
+// through the speakers. Open the actual output only on the run gesture.
+export function prepareSound(journey) {
+  return tracks(new OfflineAudioContext(2,1,rate),journey);
+}
+
 export async function openSound(runtime,journey=false) {
   const context = new AudioContext({sampleRate:rate, latencyHint:"interactive"});
   try {
-    const bedTrack=journey ? water.stereo : stereo;
-    const tiers=journey ? score.tiers.concat(temple.tiers) : score.tiers;
-    const [shared,local,bed,music] = await Promise.all([
-      split(context,mono),journey ? split(context,water.mono) : [],
-      decode(context, bedTrack.file, 2, bedTrack.frames),
-      Promise.all(tiers.map(tier =>
-        Promise.all(tier.stems.map(s => decode(context, s.file, 2, tier.loopLength))))),
+    const ready=runtime.audioBank;
+    const [prints]=await Promise.all([
+      ready?.journey===journey ? ready : tracks(context,journey),
       context.resume()
     ]);
-    return new Concert(context,runtime,{samples:shared.concat(local),bed,music,journey});
+    return new Concert(context,runtime,prints);
   } catch (error) {
     await context.close();
     throw error;
