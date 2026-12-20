@@ -101,7 +101,9 @@ float3 sharper(float2 uv,float3 centre,float z,float threshold) {
     [unroll] for (int k=0;k<4;++k) {
         float4 tap=previous.SampleLevel(linearClamp,positions[k]*frame.screen.zw,0);
         float w=1-smoothstep(0,threshold,abs(tap.w-z));
-        sum+=(tap.rgb-centre)*(weights[k]*w);
+        // Recover the detail lost to the current and previous pixel
+        // footprints. Only the difference changes. Clamp before feedback.
+        sum+=(tap.rgb-centre)*(weights[k]*w*axialGain);
     }
     return sum;
 }
