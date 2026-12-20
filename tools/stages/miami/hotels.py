@@ -10,7 +10,7 @@ def casement(m,k,w,h,colour):
     for q in range(panes):
         x=((q+.5)/panes-.5)*w
         low='denim' if (q+k)%3 else 'smoke'
-        m.quad('Glass',(x,-j,0),w/panes,h,lambda i:c(low,.68) if i<2 else c('sky',.68))
+        m.quad('Glass',(x,-j,0),w/panes,h,lambda i:c(low,.33) if i<2 else c('sky',.46))
         if (q+k)%3==0:
             for i in range(4):
                 m.quad('Enamel',(x,-j*2,(.38-i/14)*h),w/panes,2*j,c('shell',.64))
@@ -28,7 +28,7 @@ def marquee(m,k,w,trim,bright):
     y=-bay/3
     h=rise*1.5
     for a in [-1,1]:
-        m.box('Enamel',(0,y/2,rise*2+a*h/3),(lip*3,-y,lip*2),tint=c(trim))
+        m.box('Enamel',(0,y/2,rise*2+a*h/3),(lip*2,-y,lip*2),tint=c(trim))
     with m.at((0,y,rise*2),-pi/2):
         m.box('Enamel',(0,0,0),(w,lip*3,h),lip,c(trim))
         for x in (-1,1):
@@ -50,7 +50,7 @@ def lobby(m,k,accent,trim):
             w=rise-2*lip
             for sign in (-1,1):
                 m.quad('Glass',(sign*w/4,0,top/2),w/2,top,
-                       lambda n:c('indigo' if n<2 else 'smoke'))
+                       lambda n:c('indigo' if n<2 else 'smoke',.25))
                 m.box('Metal',(sign*w/2,-lip,top/2),(lip,3*lip,top),tint=c('trim'))
                 m.box('Enamel',(sign*w/4,-4*j,top/5),(w/2,5*j,top/3),tint=c(trim))
                 if not i:
@@ -117,7 +117,7 @@ def hotel(k):
                         m.rail(rise*2-rail,rail,trim)
     for i in range(3):
         m.slab('Lime',(0,bay/2,height+rail*i/2),
-               (bay*(1.6-i/3),bay+rail/2,rail*.6),rail/2,c(pale if i!=1 else trim))
+               (bay*(1.6-i/3),bay+rail/(2+i),rail*.6),rail/2,c(pale if i!=1 else trim))
     m.slab('Lime',(0,0,2*rise),(rise,rail*1.5,height*2/3),rail/2,c(pale))
     m.dial(0,-rail*.8,height-lip*2,rail*.82,trim,'surf',True)
     for i in range(-1,2):

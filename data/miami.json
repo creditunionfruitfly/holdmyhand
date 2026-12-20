@@ -212,5 +212,35 @@
     "Leaf": [0.201449, 0.3399302, 0.0352567],
     "Weave": [0.8349334, 0.8065755, 0.7384508],
     "_source": "Measured by tools/stages/miami/surfaces.py from the exported 8-bit textures in linear light with ambient occlusion and one minus metalness applied."
+  },
+  "studio": {
+    "directions": [1, -0.625, 1],
+    "power": 4,
+    "sunRadius": 0.72,
+    "sky": 0.065,
+    "passes": 48,
+    "bounces": 5,
+    "ratio": 1.5,
+    "guides": {
+      "front": [[3, 416, 1.65], [-6.5, 427, 3.95], 23],
+      "eye": [[0, 427, 1.65], [0, 445, 1.65], 18],
+      "high": [[21, 403, 26], [-3, 455, 2], 26],
+      "tower": [[0.65, 481, 1.65], [4.75, 489, 2.8], 30],
+      "hull": [[1.75, 509, 1.65], [9.25, 518.5, 0.75], 32],
+      "deck": [[0, 501, 1.65], [0, 528, 1.65], 18],
+      "lobby": [[-2, 430, 1.65], [-6.5, 432, 2.55], 26],
+      "square": [[6, 430, 4.4], [-7.5, 430, 5.6], 21],
+      "landing": [[0, 524.5, 1.65], [0, 538, 2.25], 21],
+      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures."
+    },
+    "_source": {
+      "directions": "Light study. A rising sun over the Atlantic to the right and behind the camera. Set the elevation near the diagonal of a five by five metre bay. X, Y, Z in Blender.",
+      "power": "Cycles colour test. Reduce the first five-unit study by a fifth to protect the sunlit plaster highlights.",
+      "sunRadius": "Cycles front study. Reduce the angular radius from 1.6 degrees to 0.72 to bring back the shadows of the eyebrows.",
+      "sky": "Cycles fill study. First Cycles study at 0.24 washed out the offset window frames and reduced the separation of the pink and white awnings.",
+      "passes": "Use as many samples as porthole divisions in the review print. Denoise in linear light.",
+      "bounces": "Trace one diffuse segment for each of the five stages in this review, including the shell tiles, wall and underside of the eyebrows.",
+      "ratio": "At full quality use three halves of the 1280 by 720 review canvas, yielding 1920 by 1080."
+    }
   }
 }
