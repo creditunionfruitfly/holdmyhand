@@ -69,7 +69,7 @@ async function boot() {
   const bank=play && location.hostname==="127.0.0.1" && query.get("preload")==="audio"
     ? Promise.all([import("./bindings.mjs"),import("./sound.mjs")]).then(([prefs,sound])=>{
         const enabled=query.has("audio") ? query.get("audio")!=="0" : prefs.profile("local").values.sound!==false;
-        if(enabled) return sound.prepareSound(journey);
+        if(enabled) return sound.prepareSound(journey,sahara);
       }).catch(()=>undefined) : undefined;
   const lookdev = play || (query.has("scene") ? query.get("scene") === "lookdev" : review.enabled);
   const paris = play || query.get("stage") === "paris";
