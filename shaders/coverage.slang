@@ -21,31 +21,33 @@ float3 gatherSamples(int2 p) {
     return total*.25;
 }
 
-// The four-sample pattern is a rotated grid. Offset each interpolation
-// weight by its sample's displacement from the pixel centre. The symmetric
-// first moments and xy product sum to zero. A fully covered pixel retains
-// exactly the same cubic response. The correction peaks at the half-pixel
-// crossing and vanishes at either endpoint, like the derivative of smoothstep.
+// Each rotated-grid sample is part of its own regular lattice. Reconstruct
+// each of the four at the unjittered display position before combining them.
+// The four interpolation cells can lie on different sides of the pixel.
 float3 colourAt(int2 p,int k) {
     float4 c = sceneColor.Load(p,k);
     return compact(sceneUnits(c.rgb)+(1-c.a)*frame.clear.rgb);
 }
 
-float3 stratum(int2 p,int2 q,float2 r,float2 offset,
-               out float3 a,out float3 x,out float3 y,out float3 xy) {
+float3 reconstruct(int2 pixel,int2 end,float2 jitter,out float3 lo,out float3 hi) {
     const float2 grid[4] = {float2(-1,-3),float2(3,-1),float2(-3,1),float2(1,3)};
-    float2 delta = 4*offset*(1-abs(offset))*sampleUnit;
-    float3 result = 0;
-    a=0; x=0; y=0; xy=0;
-    [unroll] for (int k=0;k<4;++k) {
-        float3 c00=colourAt(p,k), c10=colourAt(int2(q.x,p.y),k);
-        float3 c01=colourAt(int2(p.x,q.y),k), c11=colourAt(q,k);
-        float2 t = r-grid[k]*delta;
-        result += lerp(lerp(c00,c10,t.x),lerp(c01,c11,t.x),t.y);
-        a+=c00; x+=c10; y+=c01; xy+=c11;
+    float3 sum=0;
+    lo=exposedLimit; hi=0;
+    [ForceUnroll] for (int k=0;k<4;++k) {
+        float2 shift=jitter-grid[k]*sampleUnit;
+        float2 t=frac(shift);
+        // A convex blend of linear and Hermite weights preserves a constant
+        // field and keeps high contrast edges free of ringing.
+        t=lerp(t,t*t*(3-2*t),phaseCubic);
+        int2 corner=pixel+int2(floor(shift));
+        int2 a=clamp(corner,0,end), b=clamp(corner+1,0,end);
+        float3 row0=lerp(colourAt(a,k),colourAt(int2(b.x,a.y),k),t.x);
+        float3 row1=lerp(colourAt(int2(a.x,b.y),k),colourAt(b,k),t.x);
+        float3 estimate=lerp(row0,row1,t.y);
+        lo=min(lo,estimate); hi=max(hi,estimate);
+        sum+=estimate;
     }
-    a*=.25; x*=.25; y*=.25; xy*=.25;
-    return result*.25;
+    return sum*.25;
 }
 
 // Cubic reconstruction over the reprojected history. Combine the two
@@ -86,29 +88,12 @@ Resolved psResolve(float4 position:SV_Position) {
     } else {
         // Position the current footprint on the unjittered display lattice.
         float2 jitter = frame.jitter.xy*frame.screen.xy;
-        float2 f = abs(jitter);
-        int2 adj = clamp(pixel+int2(sign(jitter)),0,int2(frame.screen.xy)-1);
-        float4 wx = catmullWeights(f.x), wy = catmullWeights(f.y);
-        float2 r = float2(wx.z,wy.z)/float2(wx.y+wx.z,wy.y+wy.z);
-        float3 x,y,xy;
-        float3 base = stratum(pixel,adj,r,jitter,c,x,y,xy);
-        float3 lo = min(min(c,x),min(y,xy));
-        float3 hi = max(max(c,x),max(y,xy));
-        // Restore the negative cubic shoulders along each jitter axis.
-        // The four immediate samples bound the response at a silhouette.
-        int2 step = int2(sign(jitter));
         int2 end = int2(frame.screen.xy)-1;
-        float3 ax = gatherSamples(clamp(pixel-int2(step.x,0),0,end));
-        float3 ay = gatherSamples(clamp(pixel-int2(0,step.y),0,end));
-        float3 bx = gatherSamples(clamp(pixel+int2(2*step.x,0),0,end));
-        float3 by = gatherSamples(clamp(pixel+int2(0,2*step.y),0,end));
-        float3 centre = lerp(lerp(c,x,r.x),lerp(y,xy,r.x),r.y);
-        float3 shoulders = wx.x*(ax-centre)+wx.w*(bx-centre)
-                         + wy.x*(ay-centre)+wy.w*(by-centre);
-        c = clamp(base+shoulders,lo,hi);
+        float3 lo,hi;
+        c = reconstruct(pixel,end,jitter,lo,hi);
         // At a mixed edge use the visible foreground for reprojection. Limit
         // history to this frame's support and reject disoccluded surfaces.
-        [unroll] for (int k=1;k<4;++k) {
+        [ForceUnroll] for (int k=1;k<4;++k) {
             float4 n = motion.Load(pixel,k);
             if (n.w>0 && (n.w<mv.w || mv.w==0)) mv=n;
         }
@@ -117,7 +102,7 @@ Resolved psResolve(float4 position:SV_Position) {
             float4 sample = previous.SampleLevel(linearClamp,uv,0);
             float tolerance = max(absoluteDepth,relativeDepth*mv.z);
             float2 velocity = mv.xy*frame.screen.xy;
-            float weight = frame.temporal.x/(1+velocityWeight*dot(velocity,velocity));
+            float weight = historyScale*frame.temporal.x/(1+velocityWeight*dot(velocity,velocity));
             float3 value = sample.rgb;
             [branch] if (abs(sample.w-mv.z)<tolerance) {
                 value = sharper(uv,value,mv.z,tolerance);
@@ -127,7 +112,7 @@ Resolved psResolve(float4 position:SV_Position) {
                 float2 loc = uv*frame.screen.xy-.5;
                 float2 f = frac(loc);
                 float4 valid = 0;
-                [unroll] for(int i=0;i<4;++i) {
+                [ForceUnroll] for(int i=0;i<4;++i) {
                     int2 id = int2(i%2,i/2);
                     float4 tap = previous.Load(int3(clamp(int2(floor(loc))+id,0,end),0));
                     float2 w = 1-abs(float2(id)-f);

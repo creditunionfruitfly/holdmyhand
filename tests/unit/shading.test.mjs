@@ -24,9 +24,9 @@ test("the host and shader use identical material codes and measured positive wid
 });
 
 
-test("rotated coverage reconstructs fully shaded pixels without a colour or phase shift", () => {
+test("rotated coverage preserves flat colour without ringing or directional bias", () => {
   const text = readFileSync("shaders/coverage.slang", "utf8");
-  const { finish: { sampleUnit } } = JSON.parse(readFileSync("data/portrait.json", "utf8"));
+  const { finish: { sampleUnit, phaseCubic, historyScale } } = JSON.parse(readFileSync("data/portrait.json", "utf8"));
   const pattern = /grid\[4\] = \{(.*)\}/.exec(text)[1];
   const samples = [...pattern.matchAll(/float2\((-?\d+),(-?\d+)\)/g)]
     .map(([, x, y]) => [+x * sampleUnit, +y * sampleUnit]);
@@ -37,10 +37,22 @@ test("rotated coverage reconstructs fully shaded pixels without a colour or phas
   }
   const mean = fn => samples.reduce((total,[x,y]) => total + fn(x,y), 0) / samples.length;
   assert.equal(mean((x,y) => x*y), 0);
-  const blend = (x,y) => (1-x)*(1-y)*2 + x*(1-y)*5 + (1-x)*y*7 + x*y*11;
+  assert(phaseCubic >= 0 && phaseCubic <= 1 && historyScale > 0 && historyScale <= 1);
+  const weight = t => t + phaseCubic * (t*t*(3-2*t)-t);
+  // Every phase must interpolate two adjacent samples. Reversing the
+  // displacement exchanges the weights, including at cell boundaries.
+  const p = (j, x) => {
+    const v = j-x, a = Math.floor(v), t = weight(v-a);
+    assert(t >= 0 && t <= 1 && a >= -1 && a <= 0);
+    return a+t+x;
+  };
   for (let j=-4; j<=4; ++j) for (let i=-4; i<=4; ++i) {
     const f = i/8, g = j/8;
-    // Independent slopes also cover the negative and zero jitter cases.
-    assert.equal(mean((x,y) => blend(f-x*i,g-y*j)), blend(f,g));
+    const result = mean((x,y) => p(f,x) + 2*p(g,y));
+    assert.equal(result + mean((x,y) => p(-f,x) + 2*p(-g,y)), 0);
+    for (const [x,y] of samples) {
+      const a = p(f,x)-x, b = p(g,y)-y;
+      assert.equal((1-a)*(1-b)+a*(1-b)+(1-a)*b+a*b,1);
+    }
   }
 });
