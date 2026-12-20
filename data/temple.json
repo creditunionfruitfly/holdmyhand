@@ -1,0 +1,38 @@
+{
+  "squares": {
+    "Tufa": [1024, 2.5, "645344", "c5b292", "ede1bd", 0.73, 0],
+    "Basalt": [1024, 2.5, "252835", "656966", "b7a37f", 0.49, 0],
+    "Oxide": [512, 1.25, "41281c", "a16233", "469b89", 0.39, 0.92],
+    "Alloy": [512, 1.25, "613218", "da8842", "ffe0a4", 0.34, 0.94],
+    "Lichen": [512, 1.25, "101c14", "456333", "b0ac50", 0.89, 0],
+    "_source": "Flood Clock swatches. Columns give texture side, tile width in metres, three authored sRGB stops, roughness and metalness. Match the Paris 1024 close map and the same texel pitch on the half tiles. Each large tile spans half a pier bay. The stops are art direction for open limestone, wet dark inlay, aged copper, worn brass and moss."
+  },
+  "recipe": {
+    "cells": [3, 8, 16, 32, 72, 160, 384],
+    "drift": [3, 11],
+    "body": [0.36, 0.22, 0.17, 0.12, 0.07, 0.04, 0.02],
+    "relief": [1, 0.75, 0.5, 0.125, 1],
+    "cavity": 0.32,
+    "veil": 0.65,
+    "striation": 0.25,
+    "bump": 0.003125,
+    "_source": {
+      "cells": "Original tile construction. Start at three broad mineral islands across each face. Insert four intermediate scales and stop short of one cycle per two texels in the larger tile.",
+      "drift": "Authoring grid, vertical streaks stretch the 11 by 11 scale to three rows.",
+      "body": "Original coarse-to-fine strata mix in the source artwork. Weights sum to one.",
+      "relief": "Original height scale relative to the limestone tile, in square order. The polished brass picks up the faintest scratches.",
+      "cavity": "Painted cavity contrast on the charcoal swatch.",
+      "veil": "Fraction of the oxide tile reserved for warm underlying copper before the warped patina mask.",
+      "striation": "A quarter of the mix is reserved for mineral veins.",
+      "bump": "One thirty-second of the 0.1 m kerb in stages.json, just over one source texel at 1024 per half bay."
+    }
+  },
+  "mean": {
+    "Tufa": [0.4452399, 0.3541904, 0.2310755],
+    "Basalt": [0.1055478, 0.1094868, 0.1045589],
+    "Oxide": [0.0482475, 0.1184037, 0.0815111],
+    "Alloy": [0.0324165, 0.013137, 0.0038053],
+    "Lichen": [0.0883055, 0.1306323, 0.032945],
+    "_source": "Spatial mean of linear base colour × occlusion × (1 − metallic) at the highest source level. tools/stages/clock/maps.py with NumPy 2.5.5 and SciPy 1.18.1. The native tracer multiplies these measurements by each face tint."
+  }
+}
