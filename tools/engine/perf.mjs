@@ -6,18 +6,21 @@ import assert from "node:assert/strict";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { serve } from "../serve.mjs";
-import { read, hardware, summarize, markdown, windowsResult } from "./metrics.mjs";
+import { player } from "../../tests/smoke/route.mjs";
+import { read, hardware, summarize, markdown, windowsResult, crossing } from "./metrics.mjs";
 
 const { values: { stage, build, hand, silent, log, scene, quality } } = parseArgs({ options: {
   stage:{type:"string",default:"1"}, build:{type:"string",default:"web"},
   scene:{type:"string",default:"lookdev"}, quality:{type:"string"},
   hand:{type:"string",default:"left"}, silent:{type:"boolean"}, log:{type:"boolean",default:true}
 }, allowNegative:true });
-assert(stage==="1" && ["web","windows"].includes(build),"Use --stage 1 --build web or windows");
+const journey=scene==="journey";
+assert(["web","windows"].includes(build) && stage===(journey?"2":"1"),
+  "Choose --stage 1 or --stage 2 --scene journey with --build web or windows");
 assert(["left","right"].includes(hand),"Use --hand left or right");
 assert(build!=="windows" || process.platform==="win32","Run the Windows profile in a VS x64 shell");
-const play=scene==="play";
-assert(play || (scene==="lookdev" && !quality),"Choose --scene play with a renderer, or --scene lookdev");
+const play=scene==="play" || journey;
+assert(play || (scene==="lookdev" && !quality),"Choose --scene play or journey with a renderer, or --scene lookdev");
 const tier=quality ?? (play ? build==="web"?"auto":"balanced" : "cinematic");
 const limits=read("presets").widths;
 assert((tier==="auto" && build==="web") || (tier!=="_source" && Object.hasOwn(limits,tier)),"Unsupported renderer for this player");
@@ -52,21 +55,7 @@ async function web(evidence) {
     page.setDefaultTimeout(timeout);
     // Poll against the real course clock. Never drive simulation time
     // from the benchmark. The physical-device load includes missed frames.
-    if (play) await page.addInitScript(({smoke,pad,buttons})=>{
-      const axes=[0,0];
-      const state={index:0,connected:true,mapping:"standard",axes,buttons:buttons.map(()=>({pressed:false}))};
-      let last=0;
-      Object.defineProperty(navigator,"getGamepads",{value:()=>{
-        const s=window.holdMyHand;
-        if (s?.state!=="running") return [state];
-        const now=s.course;
-        axes[0]=0;
-        for (const [a,b,x] of smoke.steer) if(now>=a && now<b) axes[0]=s.mirrored?-x:x;
-        for(const key of ["jump","slide"]) state.buttons[pad[key]].pressed=last<smoke[key] && now>=smoke[key];
-        last=now;
-        return [state];
-      }});
-    },{smoke:read("run").paris.smoke,pad:read("input").pad,buttons:read("input").buttons});
+    if(play) await player(page,read);
     const query = new URLSearchParams(play ? {scene,timing:1,seed,hand,quality:tier,audio:+audio} :
       {scene,stage:"paris",timing:1,clean:1,frame:0,seed,hand});
     await page.goto(url+"?"+query);
@@ -85,7 +74,9 @@ async function web(evidence) {
     assert.equal(result.state.state,play?"won":"complete",result.state.message);
     if(play) {
       assert.equal(result.state.hearts,read("run").paris.hearts);
-      assert.equal(result.state.passed,read("hazards").placements.length);
+      const {placements,temple}=read("hazards");
+      assert.equal(result.state.passed,placements.length+(journey?temple.crossings.length:0));
+      assert.equal(result.state.stage,journey?"temple":"paris");
     } else assert.equal(result.state.audio,audio?"enabled":"off");
     assert.equal(result.state.hand,hand);
     await page.waitForFunction(()=>window.holdMyHand.settled);
@@ -101,7 +92,7 @@ function windows() {
   return windowsResult(execFileSync(folder+"/holdmyhand.exe",[
     "--timing","--smoke","--scene",scene,"--stage","paris","--hand",hand,"--seed",String(seed),
     ...(play?["--quality",tier]:[])
-  ],{encoding:"utf8",timeout}),play?tier:undefined);
+  ],{encoding:"utf8",timeout}),play?tier:undefined,scene);
 }
 
 compile();
@@ -111,7 +102,8 @@ mkdirSync(evidence,{recursive:true});
 const commit = git("rev-parse","HEAD") + (git("status","--porcelain","--","src","shaders","data","assets") ? " + edits" : "");
 const machine = cpus()[0].model+" · "+Math.round(totalmem()/2**30)+" GiB";
 const { frames, ...device } = build==="web" ? await web(evidence) : windows();
-const entry = {date,commit,machine,build,hand,seed,width,height,scene,quality:tier,audio,...device,report:summarize(frames)};
+const entry = {date,commit,machine,build,hand,seed,width,height,scene,quality:tier,audio,...device,report:summarize(frames,scene)};
+if(journey) entry.sweep=crossing(frames,entry.report);
 writeFileSync(evidence+"/samples.json",JSON.stringify({...entry,frames})+"\n");
 const text = markdown(entry);
 writeFileSync(evidence+"/results.md",text);
