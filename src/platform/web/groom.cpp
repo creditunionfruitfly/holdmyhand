@@ -1,0 +1,36 @@
+#include "hair/cards.hpp"
+#include <emscripten/emscripten.h>
+#include <type_traits>
+
+using namespace hmh::hair;
+namespace {
+engine::render::Scene scene;
+std::unique_ptr<Guides> groom;
+std::unique_ptr<Cards> cards;
+Packet pose;
+std::array<glm::vec3, 2> box;
+static_assert(std::is_trivially_copyable_v<Packet> && std::is_trivially_copyable_v<engine::render::Vertex>);
+} // namespace
+
+extern "C" {
+EMSCRIPTEN_KEEPALIVE void startGroom() {
+    groom = std::make_unique<Guides>("her.hair.bin");
+    cards = std::make_unique<Cards>(scene, *groom, 0);
+}
+
+EMSCRIPTEN_KEEPALIVE Packet* packet() { return &pose; }
+EMSCRIPTEN_KEEPALIVE unsigned packetBytes() { return sizeof(pose); }
+EMSCRIPTEN_KEEPALIVE unsigned vertexBytes() { return scene.vertices.size() * sizeof(engine::render::Vertex); }
+EMSCRIPTEN_KEEPALIVE const std::byte* grid() { return cards->opacity().shadow().data(); }
+EMSCRIPTEN_KEEPALIVE unsigned gridBytes() { return cards->opacity().shadow().size(); }
+EMSCRIPTEN_KEEPALIVE const glm::vec3* limits() { return box.data(); }
+EMSCRIPTEN_KEEPALIVE unsigned boxBytes() { return sizeof(box); }
+
+EMSCRIPTEN_KEEPALIVE const engine::render::Vertex* build() {
+    groom->restore(pose.head, pose.points);
+    cards->update(scene, *groom, pose.eye, pose.sun);
+    const auto& draw = scene.draws.front();
+    box = {draw.minimum, draw.maximum};
+    return scene.vertices.data();
+}
+}

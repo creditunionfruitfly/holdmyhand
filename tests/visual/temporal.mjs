@@ -16,7 +16,7 @@ for (const [x, y, w, h] of Object.values(regions))
   assert(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= height);
 const dest = "out/temporal";
 mkdirSync(dest, { recursive: true });
-const browser = await chromium.launch({ args: process.platform === "darwin" ? ["--use-angle=metal"] : [] });
+const browser = await chromium.launch({ args: ["--mute-audio", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
 const { server, url } = await serve();
 try {
   const page = await browser.newPage({ viewport: { width, height } });
@@ -34,8 +34,8 @@ try {
       window.ready = true;
       return 0;
     };
-    window.sample = time => new Promise((resolve, reject) => raf(() => {
-      try { draw(time); resolve(); } catch (error) { reject(error); }
+    window.sample = time => new Promise((resolve, reject) => raf(async () => {
+      try { await draw(time); resolve(); } catch (error) { reject(error); }
     }));
   });
   await page.goto(url + "?scene=lookdev&stage=paris&clean=1&frame=" + preroll);

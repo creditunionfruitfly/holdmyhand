@@ -38,6 +38,8 @@ export function summarize(frames) {
   for (const [i,label] of ["light","scene","resolve"].entries())
     data[label] = series(s=>s.passes[i]);
   for (const [i,label] of cpuPasses.entries()) data[label] = series(s=>s.cpu[i]);
+  const concurrent = frames.flatMap(s => s.worker === undefined ? [] : [s.worker]);
+  if (concurrent.length) data.worker = percentiles(concurrent);
   const within = data.gpu[1] <= budget.gpu95 && data.gpu[2] < budget.gpu99 && data.submit[1] <= budget.submission95;
   return {count:frames.length, long, perMinute:long*60000/elapsed,
     fps:intervals.length*1000/elapsed, elapsed, within, data};
@@ -56,7 +58,9 @@ export function windowsResult(output) {
 
 export function markdown(entry) {
   const {date,commit,build,adapter,machine,width,height,hand,audio,report:r} = entry;
-  const overview = r.within ? "Within" : "Outside";
+  const gpu = r.data.gpu[1] <= budget.gpu95 && r.data.gpu[2] < budget.gpu99;
+  const overview = r.within ? "GPU and submission passed." : gpu ? "Only GPU passed." :
+    r.data.submit[1] <= budget.submission95 ? "Only submission passed." : "GPU and submission missed their budgets.";
   const view = build==="windows" ? "Direct3D 12, serialized" : "WebGPU, asynchronous";
   const mode = audio ? "audio clock" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
@@ -66,12 +70,13 @@ export function markdown(entry) {
     [commit,view,adapter,machine,width+"×"+height,mode].join(" · "),
     "",
     r.count+" frames at "+r.fps.toFixed(1)+" fps on average. "+
-      r.long+" long interval"+(r.long===1?"":"s")+" ("+r.perMinute.toFixed(1)+" per minute). "+overview+" the GPU and submission budgets.",
+      r.long+" long interval"+(r.long===1?"":"s")+" ("+r.perMinute.toFixed(1)+" per minute). "+overview,
     "",
     "| Elapsed time in ms | p50 | p95 | p99 |",
     "| --- | ---: | ---: | ---: |",
     ...Object.entries(r.data).map(row),
     "",
+    ...(r.data.worker ? ["The worker builds the groom in parallel. The locks row measures main-thread dispatch and final wait. The worker interval overlaps body deformation.", ""] : []),
     "The intervals measure calls to draw the moving picture. GPU passes may overlap. " +
       "Static Paris light probes load from the bake. The run has no live probe solves.",
     "",""

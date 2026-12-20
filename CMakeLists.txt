@@ -106,8 +106,16 @@ if(HMH_PLAYER)
         # A classic script reads the device from the page's global Module before startup.
         set_target_properties(holdmyhand PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${player}" SUFFIX ".js")
         target_link_options(holdmyhand PRIVATE -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web
-            -sNO_EXIT_RUNTIME=1 --no-entry -sEXPORTED_RUNTIME_METHODS=UTF8ToString,FS)
-        foreach(asset index.html boot.mjs review.mjs sound.mjs transport.mjs transport.css)
+            -sNO_EXIT_RUNTIME=1 --no-entry -sEXPORTED_RUNTIME_METHODS=UTF8ToString,FS,HEAPU8)
+        # Isolated CPU-only worker, independent linear memory, one pose per message.
+        add_executable(groom-worker src/platform/web/groom.cpp)
+        target_link_libraries(groom-worker PRIVATE review)
+        set_target_properties(groom-worker PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${player}"
+            OUTPUT_NAME "groom" SUFFIX ".mjs")
+        target_link_options(groom-worker PRIVATE -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=worker -sMODULARIZE=1
+            -sEXPORT_ES6=1 --no-entry -sEXPORTED_RUNTIME_METHODS=FS,HEAPU8)
+        add_dependencies(holdmyhand groom-worker)
+        foreach(asset prepare.mjs groom-worker.mjs index.html boot.mjs review.mjs sound.mjs transport.mjs transport.css)
             configure_file(src/platform/web/${asset} "${player}/${asset}" COPYONLY)
         endforeach()
         if(HMH_GPU_TIMING)
