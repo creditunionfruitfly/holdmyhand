@@ -490,7 +490,15 @@ saharaConfig();
   }
   header.push("};","}");
   writeFileSync(out+"/erg-config.hpp",header.join("\n")+"\n");
-  const shader=Object.entries({...size,...vectors,bias}).map(([key,value])=>{
+  const {look,join:[enter,leave]}=read("sahara");
+  const {kit,mechanism}=read("temple");
+  const {chambers,bays}=read("world");
+  const dial=chambers.at(-1)*chunk_m-chunk_m/bays/2;
+  const {_source,...air}=look;
+  const release=enter+(leave-enter)/4;
+  const aperture=Math.atan2(kit.step*3,Math.hypot(dial-release,mechanism.gearY-field.capture[1]));
+  const defs={...size,...vectors,bias,...air,enter,leave,dial,height:mechanism.gearY,release,aperture};
+  const shader=Object.entries(defs).map(([key,value])=>{
     const type=Array.isArray(value)?"float3":key in size?"uint":"float";
     return "static const "+type+" erg_"+key+" = "+type+"("+[value].flat().join(", ")+");";
   });
