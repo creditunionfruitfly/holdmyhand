@@ -209,7 +209,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (zone==3 && kind==SURFACE_sky) chamber=smoothstep(flood_enter,flood_leave,travel);
     [branch] if (zone==1 || zone==2) {
         if ((zone==2)!=(gap>=0)) discard;
-        edge=1-smoothstep(0,flood_rim,abs(gap));
+        [branch] if (abs(gap)<flood_blend) {
+            float radius=abs(gap);
+            float band=1-smoothstep(0,flood_rim,radius);
+            float halo=1-smoothstep(0,flood_lip,radius);
+            edge=band+halo*halo*flood_ripple;
+        }
     }
     a.detail.xy = 0;
     bool fibre = kind==SURFACE_groom;
@@ -383,18 +388,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (vault) {
         result = daylightSky(-v)*lerp(1,flood_shaft,chamber);
     } else if (kind==SURFACE_spill) {
-        // Phase follows the free-fall time of the sheet. Fade the
-        // streaks to their area average below a display pixel.
-        float fall=sqrt(2*max(0,flood_fallHeight-p.y)/flood_gravity);
-        float freq=sqrt(flood_gravity/flood_ripple);
-        float phase=(fall-frame.eyeTime.w)*freq;
-        float t=p.z/flood_rim;
-        float white=sin(phase+sin(t)+t)*sin(phase-t);
-        // Reuse the position slopes taken before material branching.
-        float3 footprint=abs(dx)+abs(dy);
-        float duration=sqrt(fall*fall+2*footprint.y/flood_gravity)-fall;
-        float contrast=1-saturate(max(duration*freq,footprint.z/flood_rim)/PI);
-        result=colour*(diffuse+flood_shelf*(1+contrast*white));
+        result=clockFall(p,dx,dy,diffuse,colour,frame.eyeTime.w);
     } else if (river) {
         float3 reflection = canal ? clockRadiance(reflect(-v,n),s.rough) : riverRadiance(p,reflect(-v,n),s.rough);
         float f0 = squareOf((waterIndex-1)/(waterIndex+1));
@@ -551,7 +545,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             float mist=1-exp2(-length(frame.eyeTime.xyz-i.position)/flood_horizon);
             result=lerp(result,flood_veil,chamber*mist);
         }
-        result+=edge*flood_edgeLight*flood_edgePower;
+        [branch] if (edge>0) {
+            float glow=1-smoothstep(flood_rim,flood_lip,abs(gap));
+            result+=edge*flood_edgePower*lerp(flood_shaft,flood_edgeLight,glow);
+        }
     }
     // The moving review owns scene alpha. Reserve the midpoint between
     // clear and opaque as a material tag. MSAA still controls visibility.

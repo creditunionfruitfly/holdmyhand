@@ -411,7 +411,7 @@ journeyConfig();
   const defs={...size,...vectors,bias,enter:join[0]*chunk_m,leave:join[1]*chunk_m,
     post:kit.pierX,lip:kit.pierX-read("gi").quay.settsWidth/2,lamp:mechanism.lamp,
     glass:mechanism.lampRadius,lampRise:mechanism.lampRise,lampTint:tint.map(c=>c*gain),
-    fallHeight:read('temple').garden.drop,gravity:read('gait').gravity_mps2,...grade};
+    bank:kit.canalBank,fallHeight:read('temple').garden.drop,gravity:read('gait').gravity_mps2,...grade};
   const shader=Object.entries(defs).map(([key,value])=>{
     const type=Array.isArray(value)?"float3":key in size?"uint":"float";
     return "static const "+type+" flood_"+key+" = "+type+"("+[value].flat().join(", ")+");";
