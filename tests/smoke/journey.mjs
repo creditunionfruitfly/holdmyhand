@@ -9,12 +9,14 @@ import { configure, load } from "./course.mjs";
 import { player } from "./route.mjs";
 
 const {paris}=read("run"), {chunk_m,view}=read("stages"), {join,finish}=read("world");
-const {placements,temple,sahara}=read("hazards"), strings=read("strings");
-const desert=process.argv.includes("--sahara");
-const scene=desert ? "sahara" : "journey";
-const last=read(desert?"sahara":"world");
+const {placements,temple,sahara,tokyo}=read("hazards"), strings=read("strings");
+const city=process.argv.includes("--tokyo"),desert=city || process.argv.includes("--sahara");
+const scene=city ? "tokyo" : desert ? "sahara" : "journey";
+const last=read(desert?scene:"world");
+const [canyon,street]=read("tokyo").join,entry=(canyon+street)/2;
 const [rise,fall]=read("sahara").join, dial=(rise+fall)/2;
 const afterTemple=placements.length+temple.crossings.length;
+const afterDesert=afterTemple+sahara.crossings.length;
 const [start,end]=join.map(n=>n*chunk_m);
 const middle=(start+end)/2;
 const folder=process.env.HMH_SITE;
@@ -60,17 +62,21 @@ async function race(hand,prefix) {
     assert.equal(boot.hand,hand);
     assert(boot.journey && boot.stage==="paris" && boot.state==="ready");
     assert.equal(boot.sahara,desert);
-    assert.equal(boot.count,afterTemple+(desert ? sahara.crossings.length : 0));
+    assert.equal(boot.tokyo,city);
+    assert.equal(boot.count,(desert?afterDesert:afterTemple)+(city?tokyo.crossings.length:0));
+    assert.equal(requests.filter(r=>r.includes("/tokyo") && r.endsWith(".pack")).length,city?2:0);
     assert.equal(requests.filter(r=>r.includes("/sahara") && r.endsWith(".pack")).length,desert?2:0);
     assert.equal(requests.filter(r=>r.includes("/temple") && r.endsWith(".pack")).length,2);
     const prints=requests.filter(r=>r.endsWith(".wav"));
     assert.equal(!!boot.soundReady,audible);
     assert.equal(prints.length,new Set(prints).size);
     if(audible) {
-      const stages=["paris","temple",...(desert?["sahara"]:[])];
+      const stages=["paris","temple",...(desert?["sahara"]:[]),...(city?["tokyo"]:[])];
       for(const stage of stages) assert(prints.includes("assets/audio/"+stage+"-motion.wav"));
-      assert(prints.includes("assets/audio/"+(desert?"sahara-wind":"temple-water")+".wav"));
+      assert(prints.includes("assets/audio/"+(city?"tokyo-rain":desert?"sahara-wind":"temple-water")+".wav"));
       assert.equal(prints.some(p=>p.includes("/sahara-")),desert);
+      assert.equal(prints.some(p=>p.includes("/tokyo-")),city);
+      if(city) assert(!prints.some(p=>p.endsWith("-wind.wav")));
       assert.equal(prints.filter(p=>p.includes("-run-")).length,stages.length*3);
       // Unlock output on a genuine gesture without changing the game state.
       await page.keyboard.press("Shift");
@@ -83,6 +89,9 @@ async function race(hand,prefix) {
       ["lock",end],...temple.crossings.map(([name,z],i)=>[name+"-"+i,z-chunk_m/2]),...(desert ? [
         ["reservoir",rise],["wave",(rise+dial)/2],["dial",dial],["dunes",fall],
         ...sahara.crossings.map(([name,z],i)=>[name+"-"+i,z-chunk_m/2])] : []),
+      ...(city?[
+        ["canyon",canyon],["rain",(canyon+entry)/2],["night",entry],["market",street],
+        ...tokyo.crossings.map(([name,z],i)=>[name+"-"+i,z-chunk_m/2])]:[]),
       ["finish",desert ? last.finish : finish*chunk_m]];
     for(const [name,m] of cuts) {
       const {rows,state}=await page.evaluate(async metres=>{
@@ -99,9 +108,10 @@ async function race(hand,prefix) {
       else assert.equal(state.audio,audible?"enabled":"off","Lost audio at "+name);
       if(state.state==="running" && state.metres>middle)
         assert.equal(await page.locator("#locale").textContent(),
-          (state.metres>=dial ? strings.sahara : strings.journey).route);
+          (state.metres>=entry ? strings.tokyo : state.metres>=dial ? strings.sahara : strings.journey).route);
       await capture(name);
-      if(name==="sweep" || name==="wave" || name==="silt-2" || name==="blade-"+temple.crossings.findIndex(([k])=>k==="blade")) {
+      if(name==="sweep" || name==="wave" || name==="rain" || name==="silt-2" ||
+         name.startsWith("whisker-") || name==="blade-"+temple.crossings.findIndex(([k])=>k==="blade")) {
         await step("pause");
         const paused=await settle();
         assert.equal(paused.state,"paused");
@@ -123,7 +133,11 @@ async function race(hand,prefix) {
       assert(s.metres>(trace[i-1]?.metres??0));
       assert(s.grip.every(v=>v>0 && v<1));
       assert(s.tension>=0 && s.tension<=1);
-      assert.equal(s.stage,s.metres<middle?"paris":s.metres<dial?"temple":"sahara");
+      assert.equal(s.stage,s.metres<middle?"paris":s.metres<dial?"temple":s.metres<entry?"sahara":"tokyo");
+      if(city && s.metres>=canyon && s.metres<=street) {
+        assert.equal(s.passed,afterDesert);
+        assert(!s.visible);
+      }
       if(desert && s.metres>=rise && s.metres<=fall) {
         assert.equal(s.passed,afterTemple);
         assert(!s.visible);
@@ -136,7 +150,13 @@ async function race(hand,prefix) {
     assert.equal(new Set(trace.filter(s=>s.visible).map(s=>s.passed)).size,boot.count);
     const saves=await page.evaluate(()=>JSON.parse(localStorage["holdmyhand-local"]));
     assert.equal(saves[scene+"Best"],final.score);
-    assert(!saves[desert ? "journeyBest" : "saharaBest"]);
+    for(const route of ["journey","sahara","tokyo"]) if(route!==scene) assert(!saves[route+"Best"]);
+    assert(!saves.practiceBest && !saves.canyonBest);
+    if(city) {
+      const third=new URL(await page.locator("#city-route").getAttribute("href"));
+      assert.equal(third.searchParams.get("scene"),"sahara");
+      assert.equal(third.searchParams.get("tour"),"tokyo");
+    }
     const extra=await page.locator("#more-route").getAttribute("href");
     assert.equal(new URL(extra).searchParams.get("scene"),desert ? "journey" : "sahara");
     assert(!saves.best);
@@ -155,6 +175,11 @@ async function race(hand,prefix) {
     const short=await load(page,link);
     assert.equal(short.journey,false);
     assert.equal(short.count,placements.length);
+    if(city) {
+      const fourth=new URL(await page.locator("#city-route").getAttribute("href"));
+      assert.equal(fourth.searchParams.get("scene"),"tokyo");
+      assert(!short.tokyo);
+    }
     assert.equal(await page.locator("#record").textContent(),"");
     assert.deepEqual(errors,[]);
     console.log(prefix,hand,gpu,boot.width,boot.height,final.tick,final.score,final.hearts);
@@ -169,7 +194,7 @@ async function recovery() {
   const page=await browser.newPage();
   try {
     await configure(page,read);
-    const missing="assets/stages/"+(desert?"sahara":"temple")+"-light.pack";
+    const missing="assets/stages/"+(city?"tokyo":desert?"sahara":"temple")+"-light.pack";
     await page.route(url+missing,r=>r.fulfill({status:404,body:""}));
     await page.goto(url+"?scene="+scene+"&audio=0");
     await page.waitForFunction(()=>window.holdMyHand?.state==="failed");

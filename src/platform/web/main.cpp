@@ -176,10 +176,12 @@ EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsign
     return -1;
 }
 
-EMSCRIPTEN_KEEPALIVE int showTake() try {
+EMSCRIPTEN_KEEPALIVE int showTake(unsigned screen) try {
     if (preview) {
         hmh::ui::Menu view;
-        if (player->race().now.tick) view.show(hmh::ui::Screen::running);
+        // Practice starts at a nonzero course tick, including in the foyer.
+        if(screen>unsigned(hmh::ui::Screen::lost)) throw std::invalid_argument("Invalid HUD screen");
+        view.show(hmh::ui::Screen(screen));
         hand = player->composite(*preview,view,hmh::density::modes[0].width);
     } else hand = player->present();
 #ifdef HMH_GPU_TIMING
