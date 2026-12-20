@@ -20,7 +20,7 @@ try {
     exit.then(()=>{throw Error("preview could not listen");})
   ]);
   const url=new URL(".",entry).href;
-  assert.equal(entry,url+"?scene=journey&preload=audio");
+  assert.equal(entry,url+"?scene=sahara&preload=audio");
   assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/holdmyhand\/$/);
   for(const name of ["preview.json","AGENTS.md","%2e%2e/preview.json","src/platform/web/boot.mjs","timing.mjs"])
     assert.equal((await fetch(url+name)).status,404);
@@ -56,13 +56,14 @@ try {
   console.log(version.commit,hardware(ready.capabilities),ready.quality,ready.width,ready.height);
   assert.equal(ready.state,"ready");
   assert.equal(ready.journey,true);
+  assert(ready.sahara && !ready.practice);
   assert.equal(ready.soundReady,true);
   assert.equal(ready.audio,"off");
   const files=prints.length;
   assert(files && files===new Set(prints).size);
   assert.equal(await page.evaluate(()=>playbacks),0);
   assert.equal(await page.locator("#change-route").getAttribute("href"),url+"?scene=play&preload=audio");
-  assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").journey.begin.toLowerCase()));
+  assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").sahara.begin.toLowerCase()));
   await page.screenshot({path:output+"/home.png"});
   await page.keyboard.press("m");
   await wait("holdMyHand.hand==='right' && holdMyHand.settled");
@@ -87,8 +88,22 @@ try {
   assert.equal(muted.soundReady,false);
   assert.equal(muted.audio,"off");
   assert.equal(prints.length,files);
+  await page.locator("#practice").click();
+  const entryTick=read("sahara").practice.start;
+  const clock=await wait("holdMyHand.state==='running' && holdMyHand.practice && holdMyHand.tick>"+entryTick);
+  assert.equal(clock.stage,"temple");
+  assert.equal(clock.count,read("hazards").sahara.crossings.length);
+  await wait("holdMyHand.stage==='sahara' && holdMyHand.state==='running'");
+  await page.screenshot({path:output+"/dial.png"});
+  await page.keyboard.press("Escape");
+  await wait("holdMyHand.state==='paused' && holdMyHand.settled");
+  await page.locator("#practice").click();
+  const full=await wait("holdMyHand.state==='ready' && holdMyHand.settled && !holdMyHand.practice");
+  assert.equal(full.stage,"paris");
+  assert.equal(full.tick,0);
+  assert.equal(prints.length,files);
   assert.deepEqual(errors,[]);
-  console.log("Loopback, asset boundary, game, swap, steer, pause, restart and sound opt-out passed");
+  console.log("Loopback, asset boundary, game, swap, steer, pause, restart, muted rehearsal and return to Paris passed");
 } finally {
   await browser?.close();
   app.kill();
