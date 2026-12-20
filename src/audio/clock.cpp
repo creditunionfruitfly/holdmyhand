@@ -3,12 +3,13 @@
 #include <cmath>
 
 namespace hmh::audio {
-Clock::Clock(unsigned tier,bool journey):length(journey ? journeyLength : duration) {
+Clock::Clock(unsigned tier,bool journey,bool desert)
+    : length(lengthFor(journey,desert)),available(paceCount*scoreCount(journey,desert)) {
     request(tier, 0);
 }
 
 unsigned Clock::request(unsigned tier, unsigned writable) {
-    if (tier >= paceCount*(limit()==duration ? 1u : 2u))
+    if (tier >= available)
         throw std::out_of_range("No such score tier");
     unsigned i = 0;
     while (i < count && list[i].first < writable)
