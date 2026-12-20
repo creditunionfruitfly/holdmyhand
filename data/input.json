@@ -12,10 +12,16 @@
     "start": ["Enter"],
     "_source": "README Controls. Arrows mirror WASD on the keyboard. Preserve the M hand switch from the performance study. Enter accepts and R restarts at the quay."
   },
+  "stick": {
+    "dead": 7849,
+    "range": 32767,
+    "_source": "Microsoft, Getting Started With XInput. Rescale the standard left stick X axis outside XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE. https://learn.microsoft.com/en-us/windows/win32/xinput/getting-started-with-xinput"
+  },
+  "buttons": ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "Back", "Start", "LS", "RS", "↑", "↓", "←", "→"],
   "pad": {
     "left": 14, "right": 15, "jump": 0, "slide": 1,
     "pause": 9, "photo": 8, "swap": 3, "restart": 2, "start": 0,
     "_source": "README Controls. Standard Gamepad mapping, with the two spare face buttons for swapping and restarting. https://www.w3.org/TR/gamepad/#remapping"
   },
-  "_source": "The original foundation pause binding stays available in the capsule."
+  "_source": "The original foundation pause binding stays available in the capsule. Buttons follow the standard layout through the d-pad. https://www.w3.org/TR/gamepad/#remapping"
 }

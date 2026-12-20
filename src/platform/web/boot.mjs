@@ -104,6 +104,7 @@ async function boot() {
   if (location.hostname === "creditunionfruitfly.github.io") {
     const version = await (await fetch("./version.json", { cache: "no-store" })).json();
     status.commit = version.commit;
+    status.channel = version.channel;
     report.searchParams.set("title", `[Playtest ${version.commit.slice(0, 12)}] `);
   }
   $("#report").href = report.href;
