@@ -1,0 +1,6 @@
+source: "Original street bed. Retains the first three guide loops of our own Salt Road print. Adds synthetic rain on the awnings, traffic and nonverbal crowd formants. No recordings. "
+tool: "Original Python 3.13 instrument session with NumPy 2.5.5 and SciPy 1.18.1"
+date: "2026-12-20"
+license: original
+author_role: audio
+derived_from_photos: false

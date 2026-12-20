@@ -80,3 +80,20 @@ test("Tokyo keeps the pitch-wheel handoff and a four-beat pulse within the share
     assert.throws(()=>checkRain(song.subarray(0,song.length-1),score));
   }
 });
+
+test("Electric Rain ships the two shoe banks and distinct passing, dive and wake sources",()=>{
+  const {stereo,mono}=JSON.parse(readFileSync("audio/sfx/tokyo.json"));
+  const guide=source();
+  const loop=guide.tiers.find(t=>t.id===guide.take).loopLength;
+  assert.equal(stereo.frames,6*loop);
+  const names=mono.clips.map(c=>c.name);
+  for(const name of ["rainstart","arcade0","arcade1","tins","flap","vending","umbrella",
+                   "express","cars","herald","barbel","glide","wake","runnel","links"])
+    assert(names.includes(name),"Missing "+name);
+  for(const shoe of ["drip","splash"]) {
+    const count=JSON.parse(readFileSync("audio/sfx/manifest.json")).mono.clips
+      .filter(c=>c.name.startsWith("heel")).length;
+    const expected=Array.from({length:count},(_,i)=>shoe+i);
+    assert.deepEqual(names.filter(n=>n.startsWith(shoe)),expected);
+  }
+});
