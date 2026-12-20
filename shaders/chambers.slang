@@ -5,6 +5,34 @@ float clockNoise(float3 point) {
     t+=dot(t,t.yzx+flood_reach);
     return frac((t.x+t.y)*t.z);
 }
+// Value noise across the sheet and in the time of release from the sill.
+float veilNoise(float2 st) {
+    float2 f=frac(st);
+    f=f*f*(3-2*f);
+    float3 q=float3(floor(st),0);
+    float lower=lerp(clockNoise(q),clockNoise(q+float3(1,0,0)),f.x);
+    float upper=lerp(clockNoise(q+float3(0,1,0)),clockNoise(q+float3(1,1,0)),f.x);
+    return lerp(lower,upper,f.y);
+}
+
+// Integral of 1 - smoothstep(0,1,abs(x)). The signed primitive
+// saturates at half the energy on each side of the wave.
+float crestIntegral(float x) {
+    float u=clamp(x,-1,1);
+    return u*(1-u*u*(1-.5*abs(u)));
+}
+
+// Filter the line energy under the footprint of a fragment. The
+// ownership test above it still uses the exact same gap for both sets.
+float clockCrest(float gap,float footprint) {
+    float width=footprint/flood_rim;
+    float u=gap/flood_rim;
+    // Below half a joint the curvature bound gives less than one
+    // display step of error. Avoid subtracting nearly equal values.
+    if (footprint < flood_joint*.5) return 1-smoothstep(0,1,abs(u));
+    return (crestIntegral(u+.5*width)-crestIntegral(u-.5*width))/width;
+}
+
 // The reveal starts in the centre of the view and wraps around the
 // lock. Hang onto the distant river and far bank until the nearer wall
 // can replace them. One signed field for floors, water and verticals.
@@ -22,8 +50,11 @@ float contactPlane(float3 p, float travel) {
         float b=p.z/flood_blend;
         float curl=sin(2*a.x+cos(2*a.y+b))+cos(2*a.y+sin(a.x-b));
         float ripple=sin(p.x/flood_ripple+cos(a.y-b))*cos(p.y/flood_ripple);
-        float grit=clockNoise(floor(p/flood_grain))-.5;
-        float offset=flood_lip*curl+flood_ripple*(ripple+grit);
+        // An oblique projection crosses both walls and paving. Keep the
+        // fine displacement inside half a joint on either side of a cell.
+        float2 uv=float2(p.x+p.y,p.z-p.y);
+        float grit=veilNoise(uv/flood_grain)-.5;
+        float offset=flood_lip*curl+flood_ripple*ripple+flood_joint*grit;
         gap+=offset*(1-smoothstep(flood_lip,flood_blend,abs(gap)));
     }
     return gap;
@@ -88,16 +119,6 @@ float3 clockReflection(Surface s,float3 v) {
     float3 lookup=fieldIntegral(nv,s.rough);
     float3 f=lerp(.04,s.base.rgb,s.metal);
     return clockRadiance(reflect(-v,s.n),s.rough)*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
-}
-
-// Value noise across the sheet and in the time of release from the sill.
-float veilNoise(float2 st) {
-    float2 f=frac(st);
-    f=f*f*(3-2*f);
-    float3 q=float3(floor(st),0);
-    float lower=lerp(clockNoise(q),clockNoise(q+float3(1,0,0)),f.x);
-    float upper=lerp(clockNoise(q+float3(0,1,0)),clockNoise(q+float3(1,1,0)),f.x);
-    return lerp(lower,upper,f.y);
 }
 
 float3 clockFall(float3 p,float3 dx,float3 dy,float3 diffuse,float3 colour,float seconds) {
