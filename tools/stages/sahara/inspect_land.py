@@ -22,3 +22,19 @@ def check():
                         assert abs(p.z)<solid['joint'], (p,name)
     print('Maximum loose face',steep,'at',where,flush=True)
     assert 0<steep<=solid['slip']
+
+    for i,(kind,y,x) in enumerate(course):
+        obj=bpy.data.objects['Gate-'+str(i)]
+        z={'silt':0,'squall':traps['clothLow'],'tumble':traps['stoneRadius']}[kind]
+        assert (obj.location-Vector((x,y,z))).length < solid['joint']
+        vs=[v.co for v in obj.data.vertices]
+        if kind=='tumble':
+            assert max(p.length for p in vs)<=z+solid['joint']
+            assert min(p.z for p in vs)<=-z+solid['joint']
+        else:
+            assert min(p.z for p in vs)==0
+            for s in (-1,1):
+                assert max(s*p.x for p in vs)>=width/2-solid['joint']
+                if kind=='silt':
+                    assert abs(max(s*p.y for p in vs)-traps['wetDepth']/2)<solid['joint']
+    print('Verified all ten physical crossings',flush=True)

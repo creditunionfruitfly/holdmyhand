@@ -9,10 +9,14 @@ import atelier
 atelier.init('sahara')
 import dunes
 import stone
+import grove
+import road
 import inspect_land
 
 dunes.soil()
 stone.build()
+grove.build()
+road.build()
 atelier.bpy.context.view_layer.update()
 inspect_land.check()
 atelier.save()
