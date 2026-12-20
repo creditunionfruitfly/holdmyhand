@@ -46,7 +46,18 @@ if(HMH_PLAYER)
     engine_stage_pipeline(holdmyhand)
     engine_stage_photometric(holdmyhand)
     engine_stage_hud(holdmyhand)
-    engine_stage_differential_motion(holdmyhand)
+    # Game-owned Slang pair for the raster differential-motion profile.
+    # The capsule continues to select the stock scene shaders above.
+    set(profile "${CMAKE_CURRENT_BINARY_DIR}/portrait")
+    set(transport "${CMAKE_CURRENT_SOURCE_DIR}/extern/raysynapse/engine/device/shaders/transport.slang")
+    engine_shader(camera "${profile}" physical-motion-scene-vs "${transport}" vsScene vertex
+        -DDIFFERENTIAL_MOTION=1 -DPRECISE_CAMERA=1)
+    engine_shader(surface "${profile}" physical-motion-scene-ps "${CMAKE_CURRENT_SOURCE_DIR}/shaders/beauty.slang"
+        psScene fragment -DPHOTOMETRIC=1 -DDIFFERENTIAL_MOTION=1 -I "${generated}")
+    add_custom_command(OUTPUT "${surface}" APPEND DEPENDS "${generated}/portrait.slang")
+    add_custom_target(performer-shaders DEPENDS "${surface}" "${camera}")
+    set_property(TARGET performer-shaders PROPERTY FILES "${surface};${camera}")
+    engine_stage_shaders(holdmyhand performer-shaders)
     if(EMSCRIPTEN)
         set(player "${CMAKE_BINARY_DIR}/site")
         target_sources(holdmyhand PRIVATE src/platform/web/main.cpp)
