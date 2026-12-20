@@ -499,9 +499,15 @@ saharaConfig();
   const {_source,...air}=look;
   const release=enter+(leave-enter)/4;
   const aperture=Math.atan2(kit.step*3,Math.hypot(dial-release,mechanism.gearY-field.capture[1]));
-  const defs={...size,...vectors,...scales,...air,enter,leave,dial,height:mechanism.gearY,release,aperture};
+  const {crossings,wetDepth}=read("hazards").sahara;
+  const places=kind=>crossings.filter(([k])=>k===kind).map(([,s])=>s);
+  const squalls=places("squall"), bands=places("silt");
+  if (squalls.length!==2 || bands.length!==3 || squalls[1]-squalls[0]<=air.front+kit.canalBank)
+    throw Error("Check the sail and salt layouts");
+  const [west,east]=read("sahara").kit.pools.map(p=>p.slice(1));
+  const defs={...size,...vectors,...scales,...air,squalls,bands,wetDepth,west,east,kerb:blockout.kerb,enter,leave,dial,height:mechanism.gearY,release,aperture};
   const shader=Object.entries(defs).map(([key,value])=>{
-    const type=Array.isArray(value)?"float3":key in size?"uint":"float";
+    const type=Array.isArray(value)?"float"+value.length:key in size?"uint":"float";
     return "static const "+type+" erg_"+key+" = "+type+"("+[value].flat().join(", ")+");";
   });
   writeFileSync(out+"/erg.slang",shader.join("\n")+"\n");

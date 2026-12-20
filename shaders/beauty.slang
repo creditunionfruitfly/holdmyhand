@@ -270,6 +270,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (hand) tangent.w = sign(tangent.w);
     if (kind==SURFACE_face || kind==SURFACE_eye || kind==SURFACE_iris) tangent.w = 1;
     if (kind==SURFACE_iris) tangent.xyz = cross(float3(0,1,0),i.tangent.xyz);
+    // Keep dry sand's broad faces distinct from the worn, rutted
+    // centre. Roll off the repeating relief on the distant slopes.
+    if (kind==SURFACE_sand || (zone==4 && kind==SURFACE_paving)) {
+        float d=length(frame.eyeTime.xyz-i.position);
+        float ridge=kind==SURFACE_sand ? erg_shelf : erg_veil;
+        a.surface.z*=lerp(ridge,erg_grit,smoothstep(erg_front,flood_bank,d));
+    }
     Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
     Sample o;
     o.coverage = 0xffffffffu;
@@ -327,7 +334,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool canal = kind==SURFACE_canal;
     bool spring = kind==SURFACE_spring;
     bool river = kind==SURFACE_river || canal || spring;
-    if (kind==SURFACE_mud) s.rough=erg_mud;
+    float sink=0;
+    float pitchXZ=max(length(dpdx),length(dpdy));
+    if (kind==SURFACE_mud) {
+        sink=saltRings(p.xz,pitchXZ,frame.eyeTime.w,n);
+        s.n=n;
+        s.rough=erg_mud;
+    }
     float viewPixel=length(fwidth(v));
     if (river) {
         s.n = n = waves(p.xz,frame.eyeTime.w,dpdx,dpdy,s.rough);
@@ -413,10 +426,16 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float f0 = squareOf((waterIndex-1)/(waterIndex+1));
         float3 lookup = fieldIntegral(saturate(dot(v,n)),s.rough);
         float f = f0*(lookup.x-lookup.y)+lookup.y;
-        result = lerp(colour*diffuse,reflection,f) +
+        float3 bed=colour*diffuse;
+        if (spring) bed=mineralSpring(p,pitchXZ,frame.eyeTime.w,colour,diffuse,direct);
+        result = lerp(bed,reflection,f) +
                  ((canal || spring) ? 1 : riverSun(p))*direct*specular(n,v,l,s.rough,waterIndex);
         [branch] if (canal && p.y>field_waterY)
             result=clockPool(p,dx,dy,result,diffuse,frame.eyeTime.w);
+    } else if (kind==SURFACE_sail) {
+        // The unlit side picks up the transmitted, warm key.
+        float veil=abs(dot(n,l));
+        result=colour*(diffuse+direct*veil*erg_veil/PI);
     } else if (canopy || kind==SURFACE_reed) {
         float transmission = lerp(saturate(dot(n,l)),abs(dot(n,l)),leafTransmit);
         result = colour*(diffuse + transmission*direct/PI);
@@ -526,6 +545,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if (outside && chamber<1 && !second) result+=(1-chamber)*streetReflection(s,v,river);
         [branch] if (desert>0) result+=desert*springReflection(s,v);
         [branch] if (chamber>0) result+=chamber*clockReflection(s,v);
+        if (kind==SURFACE_mud) result+=sink*erg_gold*erg_shelf;
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
         if (kind==SURFACE_mouth) result = colour*cavity*(skyIntensity*pow5(facing)+skyIntensity*skyIntensity);
@@ -581,6 +601,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             result+=edge*flood_edgePower*lerp(second ? erg_gold : flood_shaft,flood_edgeLight,glow);
         }
     }
+    [branch] if (desert>0)
+        result=lerp(result,gust(result,p,v,viewPixel,travel,frame.eyeTime.w,vault),desert);
     // The moving review owns scene alpha. Reserve the midpoint between
     // clear and opaque as a material tag. MSAA still controls visibility.
     bool filtered = (fibre || canopy) && frame.temporal.z>=0 && frame.finishBloom.w<=0;

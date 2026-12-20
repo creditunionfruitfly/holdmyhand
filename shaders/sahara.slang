@@ -98,3 +98,88 @@ float3 openSky(float3 d,float3 sun,float pixel,float travel) {
     float flare=rcp(1+squareOf(angle/(2*r)));
     return dome+erg_star*erg_gold*(disc+flare*flood_ripple);
 }
+
+// Integrate a rolling sheet of sand across the finite eye-to-surface
+// segment. The two smooth edges meet as the camera runs through it.
+// Phase is driven by the rendered course clock, including pause.
+float3 gust(float3 lit,float3 p,float3 v,float pixel,float travel,float time,bool sky) {
+    float3 eye=frame.eyeTime.xyz-float3(0,0,travel);
+    float station=(-eye.z<erg_squalls.x+erg_front ? erg_squalls.x : erg_squalls.y);
+    float nearZ=station+eye.z;
+    float farZ=sky ? erg_front : -p.z-station;
+    float reachZ=erg_squalls.y-erg_squalls.x-erg_front;
+    [branch] if (nearZ < -erg_front || nearZ>reachZ || farZ < -erg_front) return lit;
+    float fade=1-smoothstep(flood_bank,reachZ,nearZ);
+    float3 ray=-v/max(v.z,flood_grain);
+    float slice=max(erg_foam,nearZ);
+    float3 hit=eye+ray*slice;
+    float reach=length(ray)*slice;
+    float foot=hit.y-erg_shelf;
+    float width=1-smoothstep(erg_front,flood_bank,abs(hit.x));
+    [branch] if(width<=0 || foot>erg_front*2) return lit;
+    float2 drift=float2(hit.x-erg_wind*time,foot);
+    float2 uv=drift/erg_foam;
+    float sweep=veilNoise(uv*.5+time*flood_ripple);
+    float knot=veilNoise(uv*2+float2(sweep*2,uv.x*flood_ripple));
+    float crest=erg_shelf+erg_foam*(sweep+knot);
+    float twist=sin(uv.x+uv.y*2+knot*PI);
+    float h=foot+erg_shelf*twist;
+    float body=1-smoothstep(0,erg_foam,h-crest);
+    float skirt=1-smoothstep(0,erg_foam,abs(h));
+    float r=erg_foam*(1+skirt);
+    float curl=erg_foam*(sweep-knot)+erg_shelf*twist;
+    float len=smoothstep(-r,r,nearZ+curl)+smoothstep(-r,r,farZ-curl)-1;
+    float2 fd=(drift+erg_shelf*float2(sweep,knot))/flood_rim;
+    float details=1-smoothstep(flood_grain,flood_rim,pixel*reach);
+    float fine=1-smoothstep(flood_joint,flood_grain,pixel*reach);
+    float grain=veilNoise(2*fd+float2(knot,twist))-.5;
+    float grit=details*(veilNoise(fd)-.5)+fine*grain;
+    float density=saturate(sweep+skirt*erg_shelf+(knot+grit-.5)*erg_shelf);
+    float amount=erg_veil*width*body*fade*saturate(len)*density;
+    float3 sand=erg_gold*(1+erg_shelf*(knot-skirt)+erg_grit*grit);
+    return lerp(lit,sand,amount);
+}
+
+// The measured contact strip stays exactly wetDepth wide. These
+// bubbles change its normal and shine, never its collision envelope.
+float saltRings(float2 p,float pixel,float time,inout float3 normal) {
+    float3 d=p.y+erg_bands;
+    float z=abs(d.x)<abs(d.y) ? d.x : d.y;
+    if(abs(z)>abs(d.z)) z=d.z;
+    float cell=floor(p.x/erg_wetDepth);
+    float seed=clockNoise(float3(cell,p.y-z,erg_wetDepth));
+    float pace=1+erg_shelf*(seed-.5);
+    float phase=frac(pace*time*sqrt(flood_gravity/erg_wetDepth)/(2*PI)+seed);
+    float2 q=float2(frac(p.x/erg_wetDepth)-.5,z/erg_wetDepth);
+    q-=float2(seed-.5,frac(seed*PI)-.5)*flood_ripple;
+    q*=1+erg_grit*(veilNoise(p/flood_rim)-.5);
+    float r=length(q);
+    float spread=erg_wetDepth*(r-phase*flood_clear);
+    float width=flood_joint+pixel;
+    float amp=flood_joint/width;
+    float impulse=squareOf(1-phase)*smoothstep(0,erg_grit,phase);
+    float foam=exp(-squareOf(spread/width))*impulse*amp;
+    float2 tilt=q*(foam*erg_veil*spread/width/max(r,erg_grit));
+    normal=unit(normal+float3(tilt.x,0,tilt.y));
+    return foam;
+}
+
+float3 mineralSpring(float3 p,float pixel,float time,float3 base,float3 light,float3 direct) {
+    // Matching shore coordinates from the spring cuts in dunes.py.
+    float4 basin=p.x<0 ? erg_west : erg_east;
+    float2 at=float2(abs(p.x),-p.z);
+    float wake=sin(at.y/erg_front)+cos(at.x/erg_front+at.y/(2*erg_front))+sin(at.y);
+    float distance=length((at-basin.xy)/basin.zw)+wake*erg_kerb;
+    float depth=1-smoothstep(.5,1,distance);
+    float2 q=at/erg_foam;
+    float tide=time*sqrt(flood_gravity/erg_foam);
+    float drift=veilNoise(q+float2(0,tide*erg_grit));
+    float2 k=q*2*PI+float2(tide*.5,tide)-drift*PI;
+    float lacing=sin(k.x+sin(k.y))+cos(k.y+sin(k.x));
+    float clarity=1-smoothstep(flood_rim,erg_shelf,pixel);
+    float glint=exp(-squareOf(lacing/erg_shelf))*clarity;
+    float3 pigment=lerp(erg_shoal,base,depth);
+    float3 bent=direct*erg_shallow*(1+glint*erg_shelf);
+    float fringe=smoothstep(1-erg_grit,1,distance)*glint;
+    return pigment*(light+bent/PI)+erg_grit*fringe;
+}

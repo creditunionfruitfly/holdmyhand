@@ -17,6 +17,8 @@ namespace gpu = engine::gpu;
 
 namespace {
 Program program(std::string_view name) {
+    if (name == "Salt Silk" || name == "Salt Fire" || name == "Salt Trim") return Program::sail;
+    if (name == "Salt Dune") return Program::sand;
     if (name == "Salt Spring") return Program::spring;
     if (name == "Salt Mud") return Program::mud;
     if (name == "Salt Road") return Program::paving;
