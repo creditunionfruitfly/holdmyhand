@@ -24,6 +24,8 @@ The native tool reads the [Paris pack](../stages/README.md) and thresholds the o
 
 The [grid](../../data/gi.json) has sixteen equal intervals per chunk. The same probe serves both sides of a chunk boundary. Irradiance uses nine RGB coefficients per site. The street and water reflections use separate filtered panoramas, and the static sun projection covers the carriageway and sidewalks. Moving obstacles and both characters are omitted from the static bake. All measurements share the [EXR scale](../../data/daylight.json).
 
+The river probe must see open sky in the near field. Before capturing it, test the upward rays of the irradiance bundle out to one chunk. An obstructed ray fails the bake. The original survey at x = 10 m put the capture inside a barge, where the closest of 48 blocked rays hit the hull at 0.123 m. Moving out to x = 30 m cleared all 48. The game projects the reflection onto the bridge and far bank. At distance it converts the unresolved wave slopes to a wider highlight following [Bruneton, Neyret and Holzschuch, equation 4](https://anato-data.inrialpes.fr/Publications/2010/BNH10/article.pdf#page=3).
+
 The renderer borrows the standard environment binding at creation. Only the game’s review shaders interpret this particular atlas. Its layout is documented in [grids.hpp](../../src/render/gi/grids.hpp). The stock engine, capsule and studio require no changes to their materials.
 
 

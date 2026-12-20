@@ -95,19 +95,39 @@ float3 bounceLight(float3 n, float3 position, float diameter, float power, float
     return tint*(area*power*panelScale/(PI*PI*d2));
 }
 
-float3 waves(float2 p,float time,float2 dx,float2 dy) {
+float3 riverRadiance(float3 p, float3 r, float rough) {
+    // The near face of the bridge and the opposite bank bound this reach.
+    // Project the reflected direction into the capture's frame of reference.
+    float2 delta = float2(farBank-p.x,bridgeFace+p.z);
+    float2 direction = float2(r.x,-r.z);
+    float2 t = delta/max(direction,float2(1e-6));
+    float distance = min(t.x,t.y);
+    float3 lookup = p + max(0.,distance)*r - float3(field_water.xy,-field_water.z);
+    float3 d = distance>0 && any(direction>0) ? unit(lookup) : r;
+    return localRadiance(d,rough,true);
+}
+
+// Fade each normal into an isotropic distribution of subpixel slopes.
+// Bruneton, Neyret & Holzschuch, Real-time realistic ocean lighting, Eq. 4.
+float3 waves(float2 p,float time,float2 dx,float2 dy,out float rough) {
     float2 slope = 0;
-    float strength = rippleSlope;
-    float f = 2*PI*rippleScale;
-    [unroll] for (int j=0; j<int(ceil(rippleDetail)); ++j) {
-        float angle = j*goldenAngle;
-        float2 k = float2(cos(angle),sin(angle))*rippleAxes*f;
-        float pixels = max(abs(dot(k,dx)),abs(dot(k,dy)));
-        float aa = 1-smoothstep(.5*PI,PI,pixels);
-        float phase = dot(p,k)-time*sqrt(gravity*length(k));
-        slope += normalize(k)*cos(phase+angle)*strength*aa;
-        strength *= rippleFalloff;
-        f *= 2;
+    float variance = 0;
+    [ForceUnroll] for (int j=-wakeBands; j<rippleBands; ++j) {
+        float f = 2*PI*rippleScale*exp2(float(j));
+        float amplitude = rippleSlope*pow(rippleFalloff,max(float(j),0.));
+        [ForceUnroll] for (int band=0; band<2; ++band) {
+            float angle = (2*j+band)*goldenAngle+PI*0.5;
+            float2 k = float2(cos(angle),sin(angle))*rippleAxes.yx*f;
+            float footprint = length(float2(dot(k,dx),dot(k,dy)));
+            float lost = smoothstep(.5*PI,PI,footprint);
+            float phase = dot(p,k)-time*sqrt(gravity*length(k));
+            float a = amplitude*rsqrt(2.);
+            slope += normalize(k)*cos(phase+angle)*a*(1-lost);
+            float x = a*a*lost*lost;
+            variance += x/(1+sqrt(1-x));
+        }
     }
+    // Split between axes. The GGX slope parameter is roughness squared.
+    rough = sqrt(sqrt(squareOf(squareOf(waterRough))+.5*variance));
     return unit(float3(-slope.x,1,-slope.y));
 }

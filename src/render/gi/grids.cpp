@@ -86,10 +86,14 @@ void shadowRow(Environment& atlas, const Bvh& scene, vec3 sun, float maxX, unsig
 
 void reflections(Environment& atlas, const Tracer& tracer, bool river) {
     const auto capture = river ? water : centre;
+    const vec3 eye(capture.x, capture.y, -capture.z);
+    if (river)
+        for (auto direction : directions())
+            if (direction.y >= 0 && tracer.surfaces().blocked(eye, direction, riverClearance))
+                throw std::runtime_error("River reflection probe occluded by near geometry");
     unsigned index = 0;
     auto source = engine::materials::captureEnvironment(
-        {capture.x, capture.y, -capture.z},
-        [&](vec3 point, vec3 ray) { return tracer.radiance(point, ray, index++ % transport::paths); },
+        eye, [&](vec3 point, vec3 ray) { return tracer.radiance(point, ray, index++ % transport::paths); },
         atlasSize, atlasSize / 2, reflectionSize, transport::paths);
     const auto copy = [&](unsigned tile, unsigned x, unsigned y, std::size_t destination) {
         const auto src = ibl::channel(reflectionSize, tile, 1 + x, 1 + y);

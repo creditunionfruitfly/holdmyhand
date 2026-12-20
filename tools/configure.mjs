@@ -171,7 +171,7 @@ const [nx, ny, nz] = field.counts;
 const step = chunk_m / field.divisions;
 const [u0, v0] = field.coverOrigin, [du, dv] = field.coverSize;
 const sizes = { nx, ny, nz, atlasSize: field.atlasSize, reflectionSize: field.reflectionSize };
-const metric = { stepMetres: step, coefficientBias: field.coefficientBias, minimumX: field.minimumX,
+const metric = { stepMetres: step, coefficientBias: field.coefficientBias, minimumX: field.minimumX, riverClearance: field.riverClearance,
   u0, v0, du, dv };
 header = ["#pragma once", "#include <glm/vec3.hpp>", "namespace hmh::gi::grid {"];
 constants("unsigned", sizes);
@@ -179,12 +179,17 @@ constants("float", metric);
 constants("glm::vec3", { start: field.start, centre: field.centre, water: field.water });
 header.push("}");
 writeFileSync(`${out}/field.hpp`, header.join("\n") + "\n");
-const sky = Object.entries({ ...sizes, ...metric, start: field.start, skyRange: read("paris").textures.skyRange,
+const sky = Object.entries({ ...sizes, ...metric, start: field.start, water: field.water, skyRange: read("paris").textures.skyRange,
   phase: (light.sun.meridian - light.sun.azimuth) / 360 }).map(([key, value]) => {
   const type = Array.isArray(value) ? "float3" : key in sizes ? "uint" : "float";
   return `static const ${type} field_${key} = ${type}(${[value].flat().join(", ")});`;
 });
-for (const [key, val] of Object.entries({ ...light.surface, gravity: read("gait").gravity_mps2,
+const { bank, riverWidth, bridgeCentre, bridgeDeck, bargeBeam } = read("paris").set;
+const wakeBands = Math.floor(Math.log2(bargeBeam * light.surface.rippleScale));
+sky.push(`static const int wakeBands = ${wakeBands};`,
+  `static const int rippleBands = ${Math.ceil(light.surface.rippleDetail)};`);
+for (const [key, val] of Object.entries({ ...light.surface,
+    farBank: bank + riverWidth, bridgeFace: bridgeCentre - bridgeDeck/2, gravity: read("gait").gravity_mps2,
     goldenAngle: Math.PI * (3 - Math.sqrt(5)) })) {
   if (key === "_source") continue;
   const values = [val].flat();

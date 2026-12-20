@@ -95,3 +95,39 @@ test("the quay print preserves grey and keeps the exposure ramp monotone", () =>
     previous = y;
   }
 });
+
+
+test("unresolved Seine waves broaden the lobe continuously through Nyquist", () => {
+  const { surface: s } = JSON.parse(readFileSync("data/daylight.json", "utf8"));
+  const { set } = JSON.parse(readFileSync("data/paris.json", "utf8"));
+  const { quay: q } = JSON.parse(readFileSync("data/gi.json", "utf8"));
+  const { chunk_m } = JSON.parse(readFileSync("data/stages.json", "utf8"));
+  assert.equal(q.riverClearance, chunk_m);
+  assert(q.water[0] > set.bank && q.water[0] < set.bank + set.riverWidth);
+  assert(q.water[1] > set.water && q.water[2] < set.bridgeCentre - set.bridgeDeck / 2);
+  const wake = Math.floor(Math.log2(set.bargeBeam * s.rippleScale));
+  assert(wake > 0 && s.rippleDetail > 0);
+  const amplitudes = [];
+  for (let j=-wake; j<Math.ceil(s.rippleDetail); j++) {
+    const a = s.rippleSlope * s.rippleFalloff**Math.max(0,j) / Math.SQRT2;
+    amplitudes.push(a, a);
+  }
+  let previous = s.waterRough;
+  for (const a of amplitudes) assert(a > 0 && a < 1);
+  // One continuous roll-off. Sample once per angular degree of phase.
+  for (let i=0; i<=180; ++i) {
+    const u = Math.max(0, i/90-1), t = u*u*(3-2*u);
+    let v = 0;
+    for (const a of amplitudes) {
+      const x = a*a*t*t;
+      const variance = x/(1+Math.sqrt(1-x));
+      assert(Math.abs(variance - (1-Math.sqrt(1-x))) < Number.EPSILON);
+      v += variance;
+    }
+    const rough = Math.sqrt(Math.sqrt(s.waterRough**4 + v/2));
+    assert(rough >= previous && rough < 1);
+    if (i <= 90) assert.equal(rough,s.waterRough);
+    previous = rough;
+  }
+  assert(previous > s.waterRough);
+});

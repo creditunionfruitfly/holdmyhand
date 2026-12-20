@@ -32,6 +32,19 @@ int main(int argc, char** argv) try {
     g::store(temp, p, g::nx - 1, g::ny - 1, g::nz - 1);
     if (g::read(temp, g::nx - 1, g::ny - 1, g::nz - 1) != p)
         return 6;
+    // Emulate a deck over the reflection probe. Catch a regression even
+    // if the pack has not yet been regenerated after moving a barge.
+    const auto origin = vec3(g::water.x, g::water.y + g::stepMetres, -g::water.z);
+    const float r = g::riverClearance;
+    const Triangle deck{origin + vec3(-r, 0, -r), origin + vec3(0, 0, r), origin + vec3(r, 0, -r)};
+    const Tracer obstructed({deck}, {{0, 1, 0}, {}, [](vec3) { return vec3(0); }});
+    try {
+        g::reflections(temp, obstructed, true);
+        return 8;
+    } catch (const std::runtime_error& error) {
+        if (!std::string_view(error.what()).starts_with("River reflection probe"))
+            throw;
+    }
     auto bytes = engine::materials::encodeEnvironment(atlas);
     bytes.back() ^= std::byte(1);
     try {

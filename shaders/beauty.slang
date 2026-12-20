@@ -214,8 +214,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool vault = kind==SURFACE_sky;
     bool river = kind==SURFACE_river;
     if (river) {
-        s.n = n = waves(p.xz,frame.eyeTime.w,dpdx,dpdy);
-        s.rough = waterRough;
+        s.n = n = waves(p.xz,frame.eyeTime.w,dpdx,dpdy,s.rough);
         s.metal = 0;
         colour *= waterTint;
     }
@@ -254,9 +253,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (vault) {
         result = daylightSky(-v);
     } else if (river) {
-        float3 reflection = localRadiance(reflect(-v,n),s.rough,true);
+        float3 reflection = riverRadiance(p,reflect(-v,n),s.rough);
         float f0 = squareOf((waterIndex-1)/(waterIndex+1));
-        float f = lerp(f0,1,pow5(1-saturate(dot(v,n))));
+        float3 lookup = envIntegral(fieldAtlas,wrap,1./field_atlasSize,saturate(dot(v,n)),s.rough);
+        float f = f0*(lookup.x-lookup.y)+lookup.y;
         result = lerp(colour*diffuse,reflection,f) +
                  direct*specular(n,v,l,s.rough,waterIndex);
     } else if (canopy) {
