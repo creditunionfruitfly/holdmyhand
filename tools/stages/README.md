@@ -36,3 +36,14 @@ pnpm stages:check
 ```
 
 The exporter writes the original hemisphere to `out/stages/sky-native.f16`. The compiler transcodes the six stone maps and stores only the new levels in `assets/stages/paris-detail-full.pack`. This is an assembly input. It starts with `HMHMIP01`, then SHA-256 digests of the selected parent records and of the payload. The levels follow the order of the playtest images. The full stage assembled with `fullStage()` is a standard RaySynapse scene. The player loads it as `assets/stages/paris.pack` beside the existing `paris-light.pack`. Keep the playtest copy if you plan to switch back.
+
+## The Flood Clock
+
+Use [the temple dossier](../../docs/references/temple.md) and the original [surface palette](../../data/temple.json). Work in the same metre coordinates as Paris. Generate the five seamless sets locally with Python, NumPy 2.5.5 and SciPy 1.18.1. Set `BASIS_UNIVERSAL` as above.
+
+```sh
+python3 tools/stages/clock/maps.py
+node tools/stages/clock/pack.mjs --cache
+```
+
+The normal maps use positive green toward increasing V. The packed linear channels store occlusion, roughness and metalness. The colour textures use sRGB. The cache check encodes all 15 maps and verifies the BC7 mip chains. Recheck the measured diffuse returns in `out/stages/clock/means.json` against the palette before rebaking light after a surface edit. All intermediates stay under `out/stages/clock/`.
