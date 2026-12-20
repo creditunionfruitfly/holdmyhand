@@ -60,6 +60,17 @@ The [Journey cue sheet](../../audio/sfx/temple.json) holds five mono effects and
 - **Dart** is one bolt from socket to catch, with a short whistle in the middle. Place a voice on every moving projectile.
 - **Aperture** lets a copper tone pass through the lock as the stone replaces the last stretch of paving.
 
+## The west wind
+
+The [Salt Road sheet](../../audio/sfx/sahara.json) continues the stereo print through the exit. The first two 135 BPM phrases match the previous bed down to the sample. Then listen for the winding drum of the clock receding into the wind. Leaves turn on the two banks of the spring. The final stretch has the low return from the canyon walls.
+
+- **Sunwheel** carries the last copper toll into the open third of the guitar. Its pitch lies halfway between F and F♯.
+- **Tumble** is sandstone with grit between each face and the road. **Canvas** is a double snap of fabric over a low rush of air.
+- **Silt** is a stream of small bubbles escaping the cut. **Caught** needs an actual missed jump. **Loose** marks the first step that moves again.
+- **Grain** and **track** are the two shoes on sand, six takes each. **Furrow** follows a slide. Preserve the uneven spacing of the steps against the drums.
+
+All the sounds come from a separate synthetic session with the same cue boundaries and metering as the earlier banks.
+
 ## Paris movement and ambience
 
 The [second manifest](../../audio/sfx/manifest.json) indexes a mono sound bank for the moving sources. Read one clip at a time. The first and last sample of each range are zero, so seeking never plays a fragment of the adjacent effect. The stereo ambience has its own file.
