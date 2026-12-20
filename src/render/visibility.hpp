@@ -21,7 +21,8 @@ struct Visibility {
         unsigned id;
         float distance;
     };
-    std::vector<Edge> tips;
-    void nails(const rig::Performer& performer, bool her);
+    std::vector<Edge> relief;
+    void nails(const rig::Performer&, bool, std::vector<float>&);
+    void knuckles(const engine::render::Scene&, const rig::Performer&, bool, std::vector<float>&);
 };
 } // namespace hmh
