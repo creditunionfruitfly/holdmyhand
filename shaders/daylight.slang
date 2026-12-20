@@ -259,11 +259,14 @@ float3 bounceLight(float3 n, float3 position, float diameter, float power, float
 
 // The low sun is partly visible between the far roofs. This projection
 // covers the river surface, outside the bounds of the street shadow map.
-float3 riverSun(float3 p) {
+float3 riverSun(float3 p,bool four) {
     float side = 2*float(field_reflectionSize-2);
     float2 uv = (float2(p.x,-p.z)-float2(field_bank,field_start.z)) /
                 float2(field_riverWidth,field_crossing-field_start.z);
-    return fieldSample(9,side+clamp(uv*side-.5,0,side-1));
+    float2 pixel=side+clamp(uv*side-.5,0,side-1);
+    // Tokyo reuses the all-zero quadrant. Guard the full bilinear tap.
+    if(four && all(pixel>=float2(city_left,city_top)-1)) return 0;
+    return fieldSample(9,pixel);
 }
 
 // Two cumulative samples integrate one column of the bridge over the
