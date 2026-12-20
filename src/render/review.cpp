@@ -122,7 +122,12 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         2 * std::atan(gate / (2 * lens * std::min(aspect, 1.f)));
     if (clasp || view == View::face)
         fovy = 2 * std::atan(gate / (2 * lens * std::min(aspect, float(width) / height)));
-    return {transform(eye), glm::normalize(transform(aim) - transform(eye)), fovy, aspect, nearPlane,
+    // The long-lens inspection cameras can sit behind street furniture.
+    // Keep one link in front of the subject, clear of the measured
+    // envelope of the take, including the airborne groom.
+    const bool inspection = !clasp && view != View::eyes && view != View::face;
+    const auto clipDistance = paris && inspection ? studioRadius - float(config::link) : nearPlane;
+    return {transform(eye), glm::normalize(transform(aim) - transform(eye)), fovy, aspect, clipDistance,
             paris ? hmh::quay::farPlane : farClip};
 }
 } // namespace hmh

@@ -108,6 +108,6 @@
     "gripLens": 63,
     "handEye": [-0.28, 0.25, -0.46],
     "handAim": [-0.04, -0.045, 0],
-    "_source": "P3 Cycles cameras. Distances in metres, film gate and lenses in millimetres, view direction offsets per metre ahead. The hand offsets are relative to the wrist midpoint in glTF axes."
+    "_source": "P3 Cycles cameras. Distances in metres, film gate and lenses in millimetres, view direction offsets per metre ahead. The hand offsets are relative to the wrist midpoint in glTF axes. Paris full-body inspection keeps one tether length of space in front of the subject. At the 4.72 m radius, a sweep of 7,648 poses across the four full-body cameras found minimum camera-space depths of 3.77886 m on the body and 4.10889 m on the groom. The near clip at 3.42 m clears foreground benches."
   }
 }
