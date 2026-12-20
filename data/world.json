@@ -1,0 +1,52 @@
+{
+  "stages": [
+    "paris",
+    "temple"
+  ],
+  "join": [
+    8,
+    10
+  ],
+  "chambers": [
+    8,
+    12,
+    16,
+    20
+  ],
+  "bays": 2,
+  "finish": 19,
+  "field": {
+    "start": [
+      -4.5,
+      0.1,
+      70
+    ],
+    "step": 1,
+    "counts": [
+      10,
+      5,
+      126
+    ],
+    "origin": [
+      252,
+      252
+    ],
+    "tile": 8,
+    "bias": 2,
+    "_source": {
+      "start": "ADR 0006. Start a chunk before the lock, at the same kerb height as the Paris lattice, symmetric about the running line.",
+      "step": "Dossier, ten probe intervals per chunk.",
+      "counts": "Fit the unused 252-square corner of tile 8 as two columns of five 126 by 50 slices. The first nine hold the L2 coefficients, one RGB value per probe. The last contains the environment.",
+      "origin": "Two 126-pixel interior reflection squares to the right and down from the origin of tile 8. See grids.cpp and road.hpp.",
+      "tile": "Tile 8 carries the quay specular map. Tile 9 already uses this region for the river.",
+      "bias": "Same signed half encoding as the Paris field. See gi.json, quay.coefficientBias."
+    }
+  },
+  "_source": {
+    "stages": "README Stages, the first two entries in Journey.",
+    "join": "ADR 0006. Sweep over two ten-metre chunks. Start at the last whole chunk line of the 81.15 m Paris run, clear of the final piano.",
+    "chambers": "Entry and end chunk boundaries for the lock, gallery and dial in docs/references/temple.md.",
+    "bays": "Two piers per chunk, see the five-metre module in the dossier.",
+    "finish": "Stop at the last full chunk boundary before the dial, leaving a full bay pair in front of the camera."
+  }
+}

@@ -1,6 +1,7 @@
 {
   "xpbd": false,
   "paris_play": false,
+  "journey": false,
   "character_review": false,
   "strands": false,
   "probe_grids": false,

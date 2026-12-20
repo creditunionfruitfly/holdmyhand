@@ -332,6 +332,49 @@ function playConfig() {
 }
 playConfig();
 
+// The live course continues at constant distance per course frame after
+// the take's opening ramp. Keep positions in metres in the art tools.
+function journeyConfig() {
+  const { finish, chambers, join, bays, field } = read("world");
+  const { crossings, ...sizes } = read("hazards").temple;
+  const { takeSpeed, cadence, rampSteps, dodgeMetres } = performance.course;
+  const frameAt = z => run.hz * (z/takeSpeed + rampSteps/(2*cadence));
+  const start = join[0] * chunk_m, end = join[1] * chunk_m;
+  const { warnings, radius } = read("hazards").play;
+  const last = chunk_m * finish;
+  const [nx, ny, nz] = field.counts;
+  const dim = read("gi").quay.reflectionSize - 2;
+  if (!(join.length===2 && join[0]===chambers[0] && start<end && end<last &&
+        frameAt(start)>placements.at(-1)[1] && frameAt(start)<performance.frames &&
+        chambers.every((n,i)=>Number.isSafeInteger(n) && n>(chambers[i-1]??0)) &&
+        finish<chambers.at(-1) && bays>0 && field.start[2]<=start &&
+        field.start[2]+(nz-1)*field.step>=last && nz===dim && nx*ny*5<=2*dim &&
+        field.tile===8 && field.origin.every(x=>x===2*dim))) throw Error("Invalid stage span or light field");
+  header = ["#pragma once", '#include "play.hpp"', "namespace hmh::temple {",
+    "enum class Trap { boulder, blade, floor, darts };",
+    "struct Gate { Trap trap; double frame, metres, x; unsigned chunk; run::rules::Warning signal; };",
+    "inline constexpr bool enabled = " + read("flags").journey + ";",
+    "inline constexpr std::array<Gate, " + crossings.length + "> gates{{"];
+  const cues = {boulder:"left",blade:"slide",floor:"jump",darts:"slide"};
+  for (const [i,[kind,z,x]] of crossings.entries()) {
+    const roll = kind==="boulder";
+    const move = roll && x<0 ? "right" : cues[kind];
+    const lead = (run.hz/cadence)*warnings[move==="slide"?3:roll?1:2];
+    if (!Object.hasOwn(cues,kind) || !Number.isFinite(x) ||
+        !(z>(crossings[i-1]?.[1]??end) && z<last && frameAt(z)-lead>frameAt(end)) ||
+        (roll ? !(Math.abs(x)<sizes.stoneRadius+radius &&
+          Math.abs(x)+dodgeMetres>sizes.stoneRadius+radius) : x!==0)) throw Error("Invalid gate " + i);
+    header.push("    {Trap::" + kind + ", " + [frameAt(z),z,x,Math.floor(z/chunk_m)].join(", ")+
+      ", {run::rules::Cue::" + move + ", " + lead + "}},");
+  }
+  header.push("}};");
+  constants("double",{start,end,last,finishFrame:frameAt(last),bay:chunk_m/bays,...sizes});
+  header.push("}");
+  writeFileSync(out+"/temple-config.hpp",header.join("\n")+"\n");
+}
+journeyConfig();
+
+
 const light = read("daylight");
 header = ["#pragma once", "#include <glm/vec3.hpp>", "#include <string_view>", "namespace hmh::gi::day {"];
 const { direct, diffuse, horizontal, ...angles } = light.sun;
