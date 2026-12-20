@@ -29,7 +29,8 @@ int main(int argc, char** argv) try {
 #ifdef ENGINE_STUDIO_BENCHMARK
     desktop::Timings timings;
 #endif
-    bool journey=temple::enabled;
+    bool desert=sahara::enabled;
+    bool journey=temple::enabled || desert;
     bool live = run::rules::enabled || journey;
     std::optional<bool> hand;
     auto mode = density::modes[1];
@@ -59,10 +60,11 @@ int main(int argc, char** argv) try {
             }
         } else if (i + 1 < argc) {
             const std::string_view value(argv[++i]);
-            if (option=="--scene" && (value=="play" || value=="journey")) {
+            if (option=="--scene" && (value=="play" || value=="journey" || value=="sahara")) {
                 live=true;
-                journey=value=="journey";
-            } else if (option=="--scene" && value=="lookdev") { inspect=true; live=journey=false; }
+                desert=value=="sahara";
+                journey=desert || value=="journey";
+            } else if (option=="--scene" && value=="lookdev") { inspect=true; live=journey=desert=false; }
             else if (option == "--quality") {
                 constexpr std::string_view modes[]{"performance","balanced","high","cinematic","smooth"};
                 const auto it = std::ranges::find(modes,value);
@@ -108,7 +110,7 @@ int main(int argc, char** argv) try {
     Player player({.width = cfg::width, .height = cfg::height, .shaderDirectory = shaders,
                    .window = window.handle, .preferLowPower = false}, seed, inspect || live, options.paris || live, timing,
                    live,live ? mode.stride : hair::cfg::guideStride,
-                   live ? mode.samples : studio::stillSamples, live ? &panel : nullptr,journey);
+                   live ? mode.samples : studio::stillSamples, live ? &panel : nullptr,journey,desert);
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
     if (live) return desktop::paris(window.handle,player,panel,seed,hand,smoke,mode.width,
