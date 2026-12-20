@@ -21,7 +21,23 @@ class GroundLight {
         unsigned node;
         float half, radius, lift;
     };
-    std::vector<Source> rigid;
+    std::vector<Source> rigid, district;
+    const Source& source(const Scene& scene,unsigned i) const {
+        if(i<district.size() && scene.nodes[district[i].node].visible) return district[i];
+        return rigid[i];
+    }
+    void streetContact(unsigned node,tokyo::Hazard kind) {
+        using enum tokyo::Hazard;
+        constexpr auto half=float(tokyo::caseSpan/2), r=float(tokyo::caseDepth/2);
+        constexpr auto mid=float(tokyo::caseRise/2), depth=float(tokyo::bandDepth/4);
+        if(kind==arcade) {
+            // Three overlapping capsules run along the long axis as
+            // the block falls. Their centres follow its support frame.
+            for(float y:{r,mid,2*mid-r}) district.push_back({node,half,r,y});
+        } else if(kind==vend) district.push_back({node,half,r,r});
+        else if(kind==cans) district.push_back({node,float(tokyo::street/2),depth,depth});
+        else if(kind==crowd) district.push_back({node,depth,depth,depth});
+    }
     // Heel, midfoot and toe on each shoe. Group in the rest pose.
     std::array<std::vector<unsigned>, 6> soles;
 
@@ -49,7 +65,11 @@ class GroundLight {
         for (unsigned i=0;i<scene.nodes.size();++i) {
             const auto& name=scene.nodes[i].name;
             if (!name.starts_with("Gate-")) continue;
-            if (passage && passage->city(i)) continue;
+            if (passage && passage->city(i)) {
+                for(unsigned j=0;j<tokyo::gates.size();++j)
+                    if(name=="Gate-"+std::to_string(j)) streetContact(i,tokyo::gates[j].hazard);
+                continue;
+            }
             if (passage && passage->sand(i)) {
                 for(unsigned j=0;j<sahara::gates.size();++j)
                     if(sahara::gates[j].hazard==sahara::Hazard::tumble && name=="Gate-"+std::to_string(j))
@@ -60,6 +80,12 @@ class GroundLight {
                 if (temple::gates[j].trap==temple::Trap::boulder && name=="Gate-"+std::to_string(j))
                     rigid.push_back({i,float(temple::stoneRadius),float(temple::stoneRadius),0});
         }
+        // Paris and the chamber have both left the shot before Tokyo
+        // arrives. Reuse those slots, keeping the two sides of the last
+        // dissolve and both shoe contacts active at the same time.
+        for(unsigned i=0;i<district.size();++i)
+            if(i>=rigid.size() || passage->sand(rigid[i].node))
+                throw std::runtime_error("Overlapping contact volumes");
         // The per-chunk mask makes a round trip through a shader float.
         if (count() > std::numeric_limits<float>::digits)
             throw std::runtime_error("Too many moving contacts");
@@ -105,8 +131,14 @@ class GroundLight {
             m[1].y = m[2].z = radius;
             m[3] = glm::vec4(p, 1);
         };
-        for (auto r : rigid)
-            set(V(scene.nodes[r.node].local[3]) + V(0, r.lift, 0), r.half, r.radius);
+        for (unsigned k=0;k<rigid.size();++k) {
+            const auto& r=source(scene,k);
+            const auto& m=scene.nodes[r.node].local;
+            // Other bodies keep a world-up lift even while rolling.
+            const bool block=k<district.size() && r.node==district[k].node;
+            const V offset=block ? V(m[1])*r.lift : V(0,r.lift,0);
+            set(V(m[3])+offset,r.half,r.radius);
+        }
         for (const auto& part : soles) {
             V lo(std::numeric_limits<float>::max()), hi = -lo;
             for (auto id : part) {
@@ -126,7 +158,7 @@ class GroundLight {
         const float z0 = placement[3].z + draw.minimum.z, z1 = placement[3].z + draw.maximum.z;
         unsigned bits = 0;
         for (unsigned i = 0; i < count(); ++i) {
-            if(i<rigid.size() && !scene.nodes[rigid[i].node].visible) continue;
+            if(i<rigid.size() && !scene.nodes[source(scene,i).node].visible) continue;
             const auto& m = scene.nodes[scene.draws[i].node].world;
             const float reach = m[1].y + gi::grid::stepMetres;
             if (m[3].y <= reach + gi::grid::start.y && m[3].z >= z0 - reach && m[3].z <= z1 + reach)
