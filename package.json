@@ -21,6 +21,7 @@
     "smoke": "node tests/smoke/run.mjs",
     "smoke:journey": "node tests/smoke/journey.mjs",
     "smoke:sahara": "node tests/smoke/journey.mjs --sahara",
+    "smoke:canyon": "node tests/smoke/dial.mjs --tokyo",
     "smoke:dial": "node tests/smoke/dial.mjs",
     "smoke:live": "node tests/smoke/run.mjs --live"
   },

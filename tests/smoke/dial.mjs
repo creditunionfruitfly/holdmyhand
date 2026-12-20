@@ -7,10 +7,12 @@ import { read,hardware } from "../../tools/engine/metrics.mjs";
 import { configure,load } from "./course.mjs";
 import { player } from "./route.mjs";
 
-const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/sahara/practice";
+const city=process.argv.includes("--tokyo"), scene=city?"tokyo":"sahara";
+const previous=city?"sahara":"temple", approach=city?"canyon":"dial";
+const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/"+scene+"/practice";
 mkdirSync(out,{recursive:true});
-const {view}=read("stages"),{practice,join,finish}=read("sahara");
-const {sahara}=read("hazards"),{paris,hz}=read("run");
+const {view}=read("stages"),{practice,join,finish}=read(scene);
+const {sahara,tokyo}=read("hazards"),{paris,hz}=read("run");
 const hold=Math.round(hz*sahara.holdSteps/read("performance").course.cadence);
 const browser=await chromium.launch({args:["--enable-gpu","--mute-audio"]});
 
@@ -36,29 +38,35 @@ async function visit(hand,miss) {
   try {
     await configure(page,read);
     await player(page,read,true);
-    const state=await load(page,url+"?scene=sahara&hand="+hand+(miss?"&practice=dial&audio=0":"&preload=audio&audio=1"));
+    const audible=!miss && !city;
+    const state=await load(page,url+"?scene="+scene+"&hand="+hand+
+      (miss?"&practice="+approach:"")+(audible?"&preload=audio&audio=1":"&audio=0"));
     assert.equal(state.practice,miss);
-    assert.equal(state.stage,miss?"temple":"paris");
+    assert.equal(state.stage,miss?previous:"paris");
     assert.equal(state.hand,hand);
     assert.equal(state.state,"ready");
-    if(!miss) assert(state.soundReady);
+    if(audible) assert(state.soundReady);
+    if(city) {
+      assert(state.tokyo && state.sahara);
+      assert.equal(new URL(await page.locator("#city-route").getAttribute("href")).searchParams.get("scene"),"sahara");
+    }
     const n=files.length;
     await image("menu");
     await page.locator(miss?"#go":"#practice").click();
     await page.mouse.move(0,0);
     const start=await frame();
-    assert(start.practice && start.state==="running" && start.stage==="temple");
+    assert(start.practice && start.state==="running" && start.stage===previous);
     assert.equal(start.tick,practice.start);
     assert.equal(start.score,0);
     assert.equal(start.passed,0);
-    assert.equal(start.count,sahara.crossings.length);
+    assert.equal(start.count,(city?tokyo:sahara).crossings.length);
     assert(start.metres<join[0]);
-    await image("temple");
-    const play=async until=>page.evaluate(async({until,miss,hearts})=>{
+    await image(previous);
+    const play=async until=>page.evaluate(async({until,miss,hearts,city,whisker})=>{
       const rows=[];
       while(holdMyHand.state==="running" && holdMyHand.metres<until) {
         const s=holdMyHand;
-        const neglect=miss && s.hearts===hearts && s.visible && s.cue===2;
+        const neglect=miss && s.hearts===hearts && s.visible && (city?s.passed===whisker:s.cue===2);
         const r=await (neglect?window.frame():journeyStep()).catch(e=>{
           throw Error(`${e.message} after tick ${s.tick}, crossing ${s.passed}, course ${s.course}`);
         });
@@ -66,12 +74,12 @@ async function visit(hand,miss) {
         if(neglect && r.hearts<hearts) break;
       }
       return {rows,s:holdMyHand};
-    },{until,miss,hearts:paris.hearts});
+    },{until,miss,hearts:paris.hearts,city,whisker:tokyo.crossings.findIndex(([id])=>id==="whisker")});
     const trace=[];
     const dial=await play((join[0]+join[1])/2);
     trace.push(...dial.rows);
-    assert.equal(dial.s.audio,miss?"off":"enabled");
-    await image("dial");
+    assert.equal(dial.s.audio,audible?"enabled":"off");
+    await image(approach);
     await frame("pause");
     const paused=await settle();
     assert.equal(paused.tick,dial.s.tick);
@@ -83,9 +91,13 @@ async function visit(hand,miss) {
       assert.equal(wet.s.hearts,paris.hearts-1);
       assert.equal(wet.s.state,"running");
       await image("caught");
+      if(city) {
+        assert.equal(wet.s.stage,"tokyo");
+        assert.equal(wet.s.passed,tokyo.crossings.length-1);
+      }
       // The hold exceeds one hair worker packet. A pause inside it must
       // freeze simulation without dropping a pose or replaying the impact.
-      for(let i=0;i<Math.floor(hold/2);++i) {
+      for(let i=0;i<Math.floor(hold/2) && !city;++i) {
         const r=await frame();
         assert.equal(r.course,wet.s.course);
         trace.push([r.tick,r.metres,r.passed,r.hearts,r.score,r.course]);
@@ -108,15 +120,16 @@ async function visit(hand,miss) {
       assert.equal(result.tick,practice.start+practice.ticks);
     }
     const held=trace.filter((row,i)=>i>0 && row[5]===trace[i-1][5]).length;
-    assert.equal(held,miss?hold:0);
+    assert.equal(held,miss&&!city?hold:0);
     const saved=await page.evaluate(()=>JSON.parse(localStorage["holdmyhand-local"]));
-    assert.equal(saved.practiceBest,result.score);
+    assert.equal(saved[city?"canyonBest":"practiceBest"],result.score);
+    assert(!saved.tokyoBest && !saved[city?"practiceBest":"canyonBest"]);
     assert(!saved.saharaBest && !saved.journeyBest && !saved.best);
     await image("finish");
     const retry=await frame("restart");
     assert.equal(retry.tick,start.tick);
     assert.equal(retry.score,0);
-    assert.equal(retry.stage,"temple");
+    assert.equal(retry.stage,previous);
     await frame("pause");
     await settle();
     await page.locator("#practice").click();
