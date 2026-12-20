@@ -1,0 +1,6 @@
+source: art/character/hair/groom.blend
+tool: Blender 5.3.1 with tools/hair/export_groom.py
+date: "2026-12-19"
+license: original
+author_role: character
+derived_from_photos: false

@@ -8,7 +8,7 @@
   "scripts": {
     "check": "node tools/check.mjs && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
     "character:check": "node tools/character/check.mjs",
-    "hair:check": "node tools/stub.mjs",
+    "hair:check": "node tools/hair/check.mjs",
     "stages:check": "node tools/stub.mjs",
     "bake": "node tools/stub.mjs",
     "audio:check": "node tools/stub.mjs",
