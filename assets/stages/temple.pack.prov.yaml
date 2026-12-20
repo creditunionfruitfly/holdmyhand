@@ -1,0 +1,11 @@
+source: >-
+  The Flood Clock, an invented karst lock and regulator built with the
+  original scripts in tools/stages/clock and the surveyed route and
+  swatches in data/world.json, data/hazards.json and data/temple.json.
+  The five map sets are generated offline from seeded fields. All stone
+  profiles, metalwork, foliage, water and moving mechanisms are original.
+tool: Blender 5.3.1, NumPy 2.5.5, SciPy 1.18.1, Basis Universal 1.60 and RaySynapse 059f0b5
+date: "2026-12-20"
+license: original
+author_role: environment
+derived_from_photos: false
