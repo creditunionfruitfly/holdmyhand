@@ -25,20 +25,35 @@ materials = {}
 meshes = {}
 
 
-def init():
+asset = 'temple'
+
+def init(key='temple'):
+    global asset, finish, traps, course, palette, solid, out
+    title, prefix, folder = {
+        'temple': ('The Flood Clock', 'Clock ', 'clock'),
+        'sahara': ('The Salt Road', 'Salt ', 'sahara')
+    }[key]
+    asset = key
+    finish, traps = read(key), read('hazards')[key]
+    course, palette, solid = traps['crossings'], finish['palette'], finish['kit']
+    out = Path('out/stages',folder)
+    materials.clear()
+    meshes.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.context.scene.name = 'The Flood Clock'
+    bpy.context.scene.name = title
     random.seed(seed)
     for name,spec in palette.items():
         if name=='_source':
             continue
         square, colour, emit, roughness, double = spec
-        mat = bpy.data.materials.new('Clock '+name)
+        mat = bpy.data.materials.new(prefix+name)
         mat.use_backface_culling = not double
         mat.use_nodes = True
         bs = mat.node_tree.nodes.get('Principled BSDF')
         bs.inputs['Base Color'].default_value = (*colour,1)
         bs.inputs['Roughness'].default_value = roughness
+        if name=='Metal':
+            bs.inputs['Metallic'].default_value = 1
         if emit:
             bs.inputs['Emission Color'].default_value = (*colour,1)
             bs.inputs['Emission Strength'].default_value = emit
@@ -51,6 +66,7 @@ class Form:
     def __init__(self):
         self.verts = []
         self.sides = []
+        self.tint = {}
         self.labels = []
         self.transform = Matrix.Identity(4)
 
@@ -58,6 +74,8 @@ class Form:
         base = len(self.verts)
         self.verts.extend(self.transform @ Vector(v) for v in verts)
         rgb = (tint,)*3 if isinstance(tint,(int,float)) else tint
+        if callable(tint):
+            self.tint.update((base+i, tint(i)) for i in range(len(verts)))
         for f in faces:
             self.sides.append(tuple(base+i for i in f))
             self.labels.append((material,rgb,smooth))
@@ -148,7 +166,7 @@ class Form:
             for j in face.loop_indices:
                 p = self.verts[mesh.loops[j].vertex_index]
                 layer.data[j].uv = p[a]/period,p[b]/period
-                colours.data[j].color = (*tint,1)
+                colours.data[j].color = (*self.tint.get(mesh.loops[j].vertex_index, tint),1)
         mesh.color_attributes.active_color_index=0
         meshes[name]=mesh
         return name
@@ -169,8 +187,8 @@ def save():
     bpy.context.view_layer.update()
     for obj in bpy.context.scene.objects:
         assert obj.matrix_world.determinant()>0 and obj.parent is None
-    bpy.ops.wm.save_as_mainfile(filepath=str(out/'temple.blend'),compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/(asset+'.blend')),compress=True)
     bpy.ops.export_scene.gltf(
-        filepath=str(out/'temple.glb'),export_format='GLB',export_yup=True,
+        filepath=str(out/(asset+'.glb')),export_format='GLB',export_yup=True,
         export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,
         export_texcoords=True,export_extras=True,export_animations=False)

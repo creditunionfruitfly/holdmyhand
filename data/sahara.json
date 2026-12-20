@@ -11,5 +11,61 @@
     "join": "The Salt Road dossier. Begin at the first whole five-metre bay after the final rolling contact at 184.3666 m, measured with both grips. Two chunks match the Paris crossing. The midpoint clears the leading face of the clock at 197.5 m.",
     "sections": "The Salt Road dossier. Global metre lines at the veil, the two cuts between the dune, palm and canyon sets, and the end of the run-out.",
     "finish": "The Salt Road dossier. Ten more ten-metre chunks from the final dial. Reserve one clear chunk after the finish."
+  },
+  "squares": {
+    "Ripple": [1024, 2.5, "a15629", "e59b56", "ffe4a1", 0.86, 0],
+    "Scarp": [1024, 2.5, "3d2533", "9d4931", "febc6d", 0.79, 0],
+    "Pan": [512, 1.25, "67463a", "dab68b", "fff2d6", 0.75, 0],
+    "Reed": [512, 1.25, "163c33", "6c9155", "ffe483", 0.68, 0],
+    "Loom": [512, 1.25, "482a27", "c4a272", "fff5c5", 0.91, 0],
+    "_source": "Original Salt Road swatches from the dossier. Sides and repeats follow the Flood Clock half-bay surface pitch. Each tuple has resolution, period in metres, three sRGB stops, roughness, metalness. No metal flake in the mineral or plant surfaces."
+  },
+  "recipe": {
+    "cells": [3, 8, 16, 32, 72, 160, 384],
+    "mix": [0.36, 0.22, 0.17, 0.12, 0.07, 0.04, 0.02],
+    "height": [0.004, 0.00625, 0.0025, 0.00125, 0.0005],
+    "ridges": [3, 13],
+    "strata": [11, 43],
+    "salt": [9, 13],
+    "weave": [96, 112],
+    "strands": 24,
+    "cavity": 0.32,
+    "warp": 0.015625,
+    "_source": {
+      "cells": "Authoring octaves in temple.json. Keep the same frequency limits to avoid a shimmer across the dissolve.",
+      "mix": "Flood Clock coarse to fine weights for a common surface grain.",
+      "height": "Original relief drawing in metres. One part in 25 of the kerb height on the sand, a sixteenth on the broken rock, then one, half and a fifth texel on the smaller sets.",
+      "ridges": "Sand tile sketch. Three ridges across thirteen windward crests per half bay, with rounded peaks over a longer, gentler trough.",
+      "strata": "Rock study. Eleven outcrops with four bedding layers per outcrop less one to stagger the streaks at the repeat.",
+      "salt": "Dried spring study, two rectangles of nine by thirteen cells per quarter bay. Reverse the axes in the underpainting.",
+      "weave": "Crossed loom threads on the 512 square. Use multiples of the 16-cell field underneath, with one extra group along the warp.",
+      "strands": "Date leaflet swatch. Three ribs for each of eight subdivisions on the small tile.",
+      "cavity": "Match the Flood Clock occlusion contrast per unit of relief.",
+      "warp": "One part in 64 of the tile, half a cell at the fourth octave."
+    }
+  },
+  "palette": {
+    "Road": ["Ripple", [1, 0.96, 0.9], 0, 1, false],
+    "Dune": ["Ripple", [1, 0.91, 0.77], 0, 1, false],
+    "Ridge": ["Scarp", [1, 0.94, 0.97], 0, 1, false],
+    "Stone": ["Scarp", [0.6, 0.54, 0.6], 0, 1, false],
+    "Salt": ["Pan", [1, 1, 1], 0, 1, false],
+    "Mud": ["Pan", [0.16, 0.16, 0.19], 0, 1, false],
+    "Spring": ["", [0.014, 0.29, 0.28], 0, 0.14, false],
+    "Date": ["Reed", [0.86, 1, 0.76], 0, 1, true],
+    "Cane": ["Loom", [0.51, 0.31, 0.18], 0, 1, false],
+    "Silk": ["Loom", [0.14, 0.32, 0.72], 0, 1, true],
+    "Fire": ["Loom", [1, 0.22, 0.054], 0, 1, true],
+    "Trim": ["Loom", [1, 0.98, 0.94], 0, 1, true],
+    "Metal": ["", [0.92, 0.46, 0.16], 0, 0.37, false],
+    "_source": "Salt Road original art study. Linear texture multiplier, emissive gain, untextured roughness, two-sided flag after the swatch. Transfer the temple water polish to the teal spring. Copper gleam halfway between the two borrowed surface finishes from the Flood Clock. Keep the indigo lane markers distinct from orange warnings."
+  },
+  "mean": {
+    "Ripple": [0.6711036, 0.2815169, 0.0845773],
+    "Scarp": [0.25512, 0.0765507, 0.0413606],
+    "Pan": [0.6176209, 0.4576309, 0.3017742],
+    "Reed": [0.173759, 0.2426337, 0.0839961],
+    "Loom": [0.5221384, 0.3669539, 0.1878679],
+    "_source": "Linear sRGB diffuse return times occlusion and one minus metalness. Spatial means measured by tools/stages/sahara/maps.py on the uncompressed source, NumPy 2.5.5 with SciPy 1.18.1."
   }
 }
