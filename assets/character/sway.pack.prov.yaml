@@ -1,6 +1,6 @@
 source: >-
   Native CPU guide solver for her.hair.bin and both original performance
-  clips in her.rig, using fitted capsules and data/hair.json.
+  clips in her.rig, using data/hair.json with the fitted thigh capsules.
 tool: tools/bake/groom.cpp
 date: "2026-12-20"
 license: original

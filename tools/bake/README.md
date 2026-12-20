@@ -53,9 +53,15 @@ The review stores displacements from the animated scalp, at 60 Hz for both hands
 
 ```sh
 cmake --preset cpu
-cmake --build --preset cpu --target bake-groom record-tests
+cmake --build --preset cpu --target bake-groom record-tests drape-tests
 out/cpu/bake-groom assets/character assets/character/sway.pack
 out/cpu/tests/record-tests assets/character --full
+out/cpu/tests/drape-tests assets/character --full
+pnpm assets --tier full --record
 ```
+
+Measure cloth clearance against the animated triangles. On the original two takes at `81fae73`, the 2,048 guides crossed the trousers on 1,243 segments. The left hand take accounted for 23 during the leap and slide, the right for 1,220 during the slide. Two hip-to-knee capsules follow the thigh joints. Their radius covers the most distant intersection, 104.38 mm from the bone axis.
+
+The quick CTest checks both hands on the airborne marker and the step into the slide using the 512 recorded guides. The full command checks both the playback and the 2,048-guide solver on every frame. This measures centreline contact with the trousers. The individual fibres have width and secondary motion of their own.
 
 The little-endian HMHW recording contains the format version, frame count per hand, guide count, row width, metres per quantization unit, byte offsets and sparse residuals. Four-point interpolation predicts odd samples from the even ones along time and strand length. Sampling reconstructs just the required neighbourhood, then reprojects each segment to its measured length. The recording only applies to this take. Unscripted motion uses the solver.
