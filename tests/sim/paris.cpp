@@ -132,5 +132,40 @@ int main() {
     }
     expect(std::ranges::all_of(seen, [](bool t) { return t; }));
     expect(close.now.hearts == rules::hearts && close.now.multiplier() == rules::tiers);
+    // Each fixed tick in the anticipation interval must start a real
+    // plant and reach the authored clearance interval in time. Exercise
+    // the entire moving chain at its earned speed on both layouts.
+    unsigned covered{};
+    for (auto layout : {config::seed,seed}) {
+        for (auto kind : {Action::jump,Action::slide}) {
+            const bool jump = kind == Action::jump;
+            const auto& clip = jump ? rules::leap : rules::duck;
+            const double preparation = clip.peak - clip.first;
+            const auto cue = jump ? Cue::jump : Cue::slide;
+            for (unsigned early = 0; early <= rules::assist; ++early) {
+                Race attempt(layout);
+                bool pressed = false;
+                while (attempt.now.finish == Finish::live) {
+                    auto input = journey::clean(attempt,!jump,jump);
+                    const auto next = attempt.now.next;
+                    if (!pressed && next < rules::signals.size() && attempt.cue(next) == cue &&
+                        attempt.eta(next) <= preparation+early) {
+                        input.press = kind;
+                        pressed = true;
+                    }
+                    attempt.step(input);
+                    if (input.press == kind) {
+                        const auto& move = attempt.now.move;
+                        expect(move.kind == kind && move.frame > clip.first);
+                        expect(Pose(attempt,1).action.weight>0);
+                        ++covered;
+                    }
+                }
+                expect(pressed && attempt.now.hearts == rules::hearts &&
+                       attempt.now.finish == Finish::won);
+            }
+        }
+    }
+    std::cout << "Immediate plants and successful completions " << covered << '\n';
     expect(first == PARIS_GOLDEN);
 }
