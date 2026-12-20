@@ -549,6 +549,9 @@ cmake --build --preset windows
 ctest --preset windows
 out/windows/holdmyhand.exe                              # the Direct3D 12 player
 out/windows/holdmyhand.exe --scene journey              # Paris into the Cursed Temple
+out/windows/holdmyhand.exe --scene sahara               # three stages
+out/windows/holdmyhand.exe --scene tokyo                # four stages
+out/windows/holdmyhand.exe --scene tokyo --practice     # start at the canyon
 
 # Browser: Emscripten 7.0.5 active (emsdk_env), with slangc on PATH
 cmake --preset web
@@ -577,10 +580,21 @@ pnpm smoke:live             # the same smoke test against the live site
 pnpm smoke --build windows  # on the owner's GPU machine: the Windows player's autoplay
 pnpm perf --stage 1 --build web   # on a reference GPU machine only: frame-time percentiles
 pnpm smoke:journey                 # physical WebGPU, both grips and return to Paris
-pnpm perf --stage 2 --scene journey --build web  # time the live route and transition
+pnpm smoke:sahara                  # all three stages
+pnpm smoke:dial                    # Practice Sahara, including a quicksand miss
+pnpm smoke:tokyo                   # all four stages under both base paths
+pnpm smoke:canyon                  # Practice Tokyo, including a whisker miss
+pnpm smoke --build windows --scene tokyo        # Direct3D 12, both grips
+pnpm perf --stage 2 --scene journey --build web # time the first transition
+pnpm perf --stage 4 --scene tokyo --build web   # time the three transitions and Tokyo
+pnpm bake --stage 4                # rebuild the street lighting after a Tokyo set change
 ```
 
-Open [Journey](http://localhost:8080/holdmyhand/?scene=journey) with the local server or launch **HoldMyHand.app**. Keep its Runtime folder alongside the app. Choose **Run Journey** for both stages or **Paris only** for the shorter route. They keep separate best scores. Use A/D or the arrows to steer, Space to jump, S to slide, M to swap hands, Escape to pause and R to start over.
+On macOS, open **HoldMyHand.app** with its **Runtime** folder alongside it. The app starts a local WebGPU player. In a browser with the local server running, open [the four-stage route](http://localhost:8080/holdmyhand/?scene=tokyo&preload=audio). Choose **Run all four** for Paris, the Cursed Temple, the Sahara and Tokyo. The shorter tickets stop in Paris, at the Temple or in the Sahara. Each route has a separate best score.
+
+For just the last change of scenery, choose **Practice Tokyo**. To rehearse the Temple exit, choose **End in Sahara** and then **Practice Sahara**. Both practice modes keep separate scores and let you pause and return to the start. The [Tokyo dossier](docs/references/tokyo.md) describes the crossing and the Rain Bell.
+
+Steer with A/D or the left and right arrows. Use Space to jump, S to slide, M on the menu to switch hands, Escape to pause and R to restart.
 
 The `web` preset points `CMAKE_TOOLCHAIN_FILE` at Emscripten's from `EMSDK`. The `cpu` preset builds what RaySynapse supports on Linux and macOS (its CPU libraries and tests) plus the game's simulation, the probe tracer and the bake tool.
 
