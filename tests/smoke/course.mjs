@@ -15,12 +15,12 @@ export function install({hz,paris,pad,buttons}) {
     stick.connected=key!=="disconnect";
     stick.axes[0]=axis;
     stick.buttons.forEach((b,i)=>{ b.pressed=i===pad[key]; });
-    const old=holdMyHand.tick;
+    const old=holdMyHand.tick, lap=holdMyHand.lap;
     const running=holdMyHand.state==="running";
     await window.paint(time++*1000/hz);
     const s=window.holdMyHand;
     if(s.message) throw Error(s.message);
-    if(running && s.state==="running" && key!=="restart" && s.tick!==old+1)
+    if(running && s.state==="running" && key!=="restart" && s.lap===lap && s.tick!==old+1)
       throw Error("Expected one new simulation tick");
     return {...s};
   };

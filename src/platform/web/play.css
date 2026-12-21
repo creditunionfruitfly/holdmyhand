@@ -213,3 +213,22 @@
   #quay #go,#quay #practice,#quay #side,#quay #video,#quay .bill .tick {padding-block:4px}
   #quay .shortcuts {display:none}
 }
+
+/* Leave the linked hands visible beside the victory ticket. */
+#quay.victory #foyer {background:linear-gradient(90deg,#0b1015ed,#19191dbe 28%,transparent 61%)}
+#quay.victory :is(.shortcuts,.setup,.checks,#video,#record,#practice) {display:none}
+#quay.victory .bill {margin-block:auto}
+#quay.victory #headline {font-size:clamp(35px,min(5.2vw,9vh),64px);margin-block:.32em;color:var(--cream)}
+#quay.victory #totals {gap:clamp(18px,4vw,50px);margin-block:18px}
+#quay.victory #totals b {font:normal clamp(30px,4.2vh,48px)/1.2 Georgia,serif;letter-spacing:-.045em}
+#quay.victory #totals div:last-child {color:var(--brass)}
+#quay #waiver {border:1px solid #ffda8e96;border-radius:10px;padding:16px;gap:13px;
+    font-size:clamp(16px,1.4vw,21px);font-weight:650;line-height:1.25;background:#151b22de}
+#quay #waiver:hover,#quay #waiver:focus-within {background:#3c3024;border-color:var(--brass)}
+#quay #waiver input {margin:0;width:23px;height:23px;accent-color:var(--brass)}
+#quay #settings form>.tick {margin-top:20px;font-weight:650}
+@media (max-height:540px) {
+  #quay.victory #totals {margin-block:7px}
+  #quay.victory #waiver {padding-block:7px}
+  #quay.victory #headline {margin-block:.15em}
+}
