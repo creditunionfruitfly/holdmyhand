@@ -553,6 +553,20 @@ function australiaConfig() {
   constants("double",{ready:hop.ready});
   constants("unsigned",{period:hop.ticks,plant:hop.planted,landing:stops[0][0],
     hold:hop.hold,members:stops[0].length});
+  // Keep an acoustic mark at each toe plant. Convert the two groups to
+  // their common local coordinates before mirroring in the player.
+  const stride=hop.speed*hop.ticks/run.hz;
+  header.push("struct Touch { unsigned group, tick, coat; double across, ahead; };",
+    "inline constexpr Touch contacts[]{");
+  for(const [group,cast] of hop.mobs.entries()) {
+    for(const [,coat,,y,z,first,count] of cast) for(let j=1;j<=count;++j) {
+      const foot=y-stride*(count-j);
+      header.push("    {"+[group,first+j*hop.ticks,coat,foot,z].join(", ")+"},");
+    }
+  }
+  header.push("};","struct Hub { double x,y,metres; };","inline constexpr Hub pumps[]{");
+  for(const hub of station.hubs) header.push("    {"+hub.join(", ")+"},");
+  header.push("};");
   header.push("}");
   writeFileSync(out+"/australia-config.hpp",header.join("\n")+"\n");
 }

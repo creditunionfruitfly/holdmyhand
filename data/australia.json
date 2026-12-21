@@ -199,11 +199,13 @@
       "wire": "Three links to either line of posts. Keep the road and both shoulders clear.",
       "building": "Ember Creek stockyard drawing. Three bays along the pens, a bay and a half across, eave at half the span, ridge rise at one quarter. All in metres.",
       "engine": "Footprints for the belt engines at the pens and the ridge in the Ember Creek station drawing. Keep the flywheels on the road side of each bed.",
-      "boards": "Station plan. Roadside identification, creek and animal warning and crest letters. Each sign faces approaching runners. Side, station and original lettering."
+      "boards": "Station plan. Roadside identification, creek and animal warning and crest letters. Each sign faces approaching runners. Side, station and original lettering.",
+      "hubs": "Measured Pump roots in australia.pack, in metres right, up and along the track. Use the blade shaft for spatial sound, including its setback from the tower centre."
     },
     "building": [15, 7.5, 3.75, 1.875],
     "engine": [[-4.875, 611, 1], [5.125, 604, -1], [-6.5, 658, 1]],
-    "boards": [[1, 542, "EMBER CREEK"], [-1, 573, "FLOODWAY"], [1, 622, "CROSSING"], [-1, 654, "RIDGE"]]
+    "boards": [[1, 542, "EMBER CREEK"], [-1, 573, "FLOODWAY"], [1, 622, "CROSSING"], [-1, 654, "RIDGE"]],
+    "hubs": [[6.933884, 9.875, 553.09906], [-6.879648, 8.625, 617.21167], [10.238119, 11.125, 676.986389]]
   },
   "flora": {
     "trees": [
