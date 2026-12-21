@@ -258,6 +258,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool canopy = kind==SURFACE_canopy;
     if (fibre || canopy) a.surface.w = 0;
     float4 tint = i.coveredTint;
+    // Static shop meshes carry the hue of their own light and its
+    // strength. Restore opaque alpha before any coverage calculation.
+    bool windowLight=zone==5 && !motionPacked(i.id) && tint.a<1-.5/255;
+    float counterLight=tint.a*city_windowRange;
+    if(windowLight) tint.a=1;
     // G packs a constant phase and strip type over a five-bit escape
     // fraction. B stores the reciprocal depth of the sunward column.
     uint flags = uint(round(tint.g*255));
@@ -477,6 +482,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 spill=card*((flesh || fibre) ? city_fillLevel : actor ? 1 : city_windowGain);
         diffuse=lerp(diffuse,diffuse*level+spill,city);
         direct*=lerp(1,level,city);
+        if(windowLight) {
+            float measured=city_shopFloor+city_shopExposure*counterLight;
+            diffuse=lerp(measured.xxx,diffuse,city_shopPrior);
+            direct*=city_shopPrior;
+        }
     }
     [branch] if(beach>0 && zone==3 && !vault) {
         direct*=lerp(1,tide_fill,beach);

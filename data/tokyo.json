@@ -611,5 +611,23 @@
       "stand": "West platform. Actor, waiting point along the tracks in metres, setback in metres and yaw toward a companion in degrees. Group in pairs around the five turnstiles. Keep above 11.5 m from the centreline so both moving lines remain clear.",
       "other": "East platform. Alternate arrival intervals, yaw and coat colours. Hold the walking lanes clear in front of each group and leave sightlines through to the ticket machines."
     }
+  },
+  "interior": {
+    "rounds": 2,
+    "rolloff": 1,
+    "roofGain": 4,
+    "floorGain": 0.24,
+    "surfaceGain": 4.5,
+    "limit": 4,
+    "prior": 0.2,
+    "_source": {
+      "rounds": "Trace two interreflections at a shop vertex, one below the three-bounce street solve in gi.json. Start in the cosine hemisphere of the final surface normal. The global sky, sun and shop emission all participate.",
+      "rolloff": "One-ring diffusion across indexed triangles. Keep disconnected glazing, UV seams, different materials and distinct bevel normals separate.",
+      "roofGain": "Street lamp test. Let the combined power of four soffit bars stand behind each hidden reflector. Multiply their cosine-weighted return in enclosed counters, retaining the same printed sign values.",
+      "floorGain": "Reuse look.lampHalo as the minimum neutral fill from the cloudy sky under the awning. See the oblique counter review in docs/references/tokyo.md.",
+      "surfaceGain": "First night exposure study. A threefold coloured shop return under the 1.5 illuminated sign exposure in look.backlight. Check the white counter tiles from 332 m.",
+      "limit": "Vertex-light encoding headroom. Round the strongest 3.5 tube in palette up to a whole step. Reserve zero for unlit vertices and 255 for undisturbed alpha.",
+      "prior": "Mix one fifth of the wide street solution from the five-metre shop grid into the local solve. Retain normal-map and directional shadow response at close range."
+    }
   }
 }

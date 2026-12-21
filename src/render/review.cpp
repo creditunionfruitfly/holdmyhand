@@ -31,9 +31,11 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             gi::erg::load(review.field,stages/"sahara-light.pack");
         }
         if (review.city) {
+            const auto before=track.scene.vertices.size();
             review.passage.prepareCity(track.scene,stages/"tokyo.pack");
             Walkers::removeProxies(track.scene,review.passage);
-            auto road=gi::neon::load(review.field,stages/"tokyo-light.pack");
+            auto district=std::span(track.scene.vertices).subspan(before);
+            auto road=gi::neon::load(review.field,stages/"tokyo-light.pack",district);
             gi::neon::attach(road,stages/"scramble-light.pack");
             gi::neon::bind(track.scene,std::move(road));
         }
