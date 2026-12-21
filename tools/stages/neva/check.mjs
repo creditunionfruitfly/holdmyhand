@@ -120,6 +120,13 @@ export function checkNeva(bytes,gates=g.crossings) {
     near(n.x,x); near(n.z,z); near(n.y,kit.water);
     assert(Math.hypot(x-strike.x,z-strike.y)>surge.collar*2+harbour.motor[0]*scale/2);
   }
+  // Keep the flight axis over open water. The launched tail follows
+  // the rock, and its tip is allowed past the bridge only above it.
+  const [lateral,forward,height]=strike.drift;
+  assert(lateral<0 && height>strike.radius && forward>0);
+  const delta=bridge.centre+Math.tan(bridge.skew*Math.PI/180)*(strike.x+lateral+bridge.length/2)-
+              bridge.width/(2*Math.cos(bridge.skew*Math.PI/180));
+  assert(strike.y+forward+strike.radius<delta,"flight crosses Palace Bridge");
   for(const tag of ["Asteroid","Tail","Wash","Jet","Burst"]) {
     const obj=ids.get(tag+"-0");
     near(obj.x,strike.x); near(obj.z,strike.y);

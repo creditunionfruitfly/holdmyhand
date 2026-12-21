@@ -48,12 +48,14 @@ def turret(layer):
         lip=rng.uniform(.26,.81)
         q.taper('Foam',[(*rows[-2][i],lip),(*end,lip*.68),
                 (*(end+a*length*.69),lip*.36),(*(end+a*length),lip*.17)],white,n=6)
-        q.oval('Foam',end,(lip*1.47,lip*1.38,lip*1.32),white,n=8)
-        for _ in range(3):
+        q.oval('Foam',end,(lip*.82,lip*.79,lip*.67),white,n=8)
+        for _ in range(wave['strands']):
             v=Vector((rng.uniform(-1,1),rng.uniform(-1,1),rng.uniform(0,1)))
             centre_drop=end+a*length*rng.uniform(.38,1.72)+lip*v
-            size=lip*rng.uniform(.21,.91)
-            q.oval('Wake',centre_drop,(size,size,size*1.33),white,n=6)
+            size=lip*rng.uniform(.21,.91)*wave['beadScale']
+            q.taper('Wake',[(*(centre_drop-a*size*2),size*.15),
+                    (*centre_drop,size),(*(centre_drop+a*size),size*.61),
+                    (*(centre_drop+a*size*1.32),size*.14)],white,n=6)
     install(q,'Burst-'+str(layer),centre)
 
 
@@ -67,7 +69,7 @@ def jets(layer):
         base=Vector((walk*cos(a),walk*sin(a),z))
         length=rng.uniform(.12,.76)
         axis=Vector((cos(a),sin(a),z/walk)).normalized()
-        width=rng.uniform(.048,.215)
+        width=rng.uniform(.048,.215)*wave['beadScale']
         q.taper('Wake',[(*(base-length*axis),width/7),(*base,width),
                 (*(base+axis*length*.64),width*.66),(*(base+axis*length*.89),width*.24)],
                 c('white',rng.uniform(.81,1)),n=4)
