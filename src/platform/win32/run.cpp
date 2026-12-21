@@ -53,6 +53,12 @@ struct Host {
 
     void act(Intent what) {
         if (what==Intent::exit) exit=true;
+        if (what==Intent::lap || (what==Intent::play && menu.victory())) {
+            player.nextLap();
+            save();
+            show(Screen::running);
+            return;
+        }
         if (what==Intent::home || (menu.screen==Screen::won && menu.practice &&
             (what==Intent::play || what==Intent::restart || what==Intent::swap))) {
             menu.practice=false;
@@ -155,14 +161,16 @@ struct Host {
 int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
           std::optional<bool> hand,bool smoke,unsigned ceiling,const std::filesystem::path& audioFolder,
           [[maybe_unused]] bool timing,bool practice) {
-    constexpr bool review=!hmh::polar::enabled;
+    constexpr bool review=!hmh::flight::enabled;
     Host host{player,smoke ? std::filesystem::path{} : profile(review)};
     auto& menu=host.menu;
     if (!host.data.empty()) {
         std::ifstream file(host.data);
         menu.prefs.read(file);
     }
-    menu.last=1+unsigned(player.ice() ? run::Route::polar : player.river() ? run::Route::neva :
+    menu.finale=player.finale();
+    menu.last=1+unsigned(player.finale() ? run::Route::returnDive :
+        player.ice() ? run::Route::polar : player.river() ? run::Route::neva :
         player.inland() ? run::Route::australia : player.coast() ? run::Route::miami :
         player.city() ? run::Route::tokyo : player.desert() ? run::Route::sahara :
         player.journey() ? run::Route::temple : run::Route::paris);
@@ -224,7 +232,9 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
             host.changed=true;
             if (menu.prefs.journal.reached!=reached) host.save();
         }
-        if (menu.active() && s.finish!=run::Finish::live) {
+        const bool carry=menu.active() && !smoke && menu.finale && !menu.practice &&
+            s.finish==run::Finish::won && menu.prefs.journal.skip;
+        if (menu.active() && !carry && s.finish!=run::Finish::live) {
             host.show(s.finish==run::Finish::won ? Screen::won : Screen::lost);
             host.save();
         }
@@ -235,6 +245,7 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
             catch (const std::exception& e) { host.mute(e); }
         }
         player.composite(panel,menu,ceiling);
+        if (carry) host.act(Intent::lap);
 #ifdef ENGINE_STUDIO_BENCHMARK
         // Read after the composite so the scaled scene and full-window
         // HUD contribute to the same sample. Keep console IO off the run.
@@ -247,11 +258,11 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
         if (smoke && s.finish!=run::Finish::live) {
 #ifdef ENGINE_STUDIO_BENCHMARK
             if (timing) {
-                std::cout << (race.ice ? "Antarctica" : race.river ? "St. Petersburg" : race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " window=" << w << 'x' << h << '\n';
+                std::cout << (race.finale() ? "Home" : race.ice ? "Antarctica" : race.river ? "St. Petersburg" : race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " window=" << w << 'x' << h << '\n';
                 readings.print();
             }
 #endif
-            std::cout << (race.ice ? "Antarctica" : race.river ? "St. Petersburg" : race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " complete ticks=" << s.tick << " passed=" << s.next-race.firstGate() << " hearts=" << s.hearts
+            std::cout << (race.finale() ? "Home" : race.ice ? "Antarctica" : race.river ? "St. Petersburg" : race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " complete ticks=" << s.tick << " passed=" << s.next-race.firstGate() << " hearts=" << s.hearts
                       << " score=" << s.score << " hand=" << (menu.prefs.right?"right":"left") << std::endl;
             return int(s.finish!=run::Finish::won || s.hearts!=run::rules::hearts || player.tracing());
         }

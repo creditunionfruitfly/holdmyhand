@@ -44,6 +44,7 @@ function mount() {
         <h2 id="headline" aria-live="polite"></h2>
         <p id="copy"></p>
         <div id="totals"></div>
+        <label class="tick" id="waiver" hidden><input id="skip" type="checkbox">${tour.skip}</label>
         <div class="choices">${button(tour.journey,"go","↵")} ${button(t.again,"restart","R")}
           <button type="button" id="choose">${tour.chapter} <span aria-hidden="true">›</span></button>
           <button type="button" id="home">${tour.toMenu}</button>
@@ -77,8 +78,14 @@ function mount() {
 function itinerary(root,prefs,status,runtime,query,begin) {
   const el=id=>root.querySelector("#"+id);
   const ids=["paris","temple","sahara","tokyo","miami","australia","neva","polar"];
-  const last=ids.findLastIndex((id,i)=>i===0 || status[i===1?"journey":id])+1;
+  const ground=ids.length;
+  const last=status.finale ? ground+3 : ids.findLastIndex((id,i)=>i===0 || status[i===1?"journey":id])+1;
   const places=[t.place,strings.journey.route,...ids.slice(2).map(id=>strings[id].route)].slice(0,last);
+  if (status.finale) {
+    ids.push("sky","station","return");
+    places.push(tour.flight,tour.orbit,tour.return);
+  }
+  const stops=status.finale ? last-1 : last;
   const open=!game.finale && ["127.0.0.1","localhost","[::1]"].includes(location.hostname) &&
     query.get("progress")!=="earned";
   const key=open ? "reviewJourney" : "journey";
@@ -87,10 +94,10 @@ function itinerary(root,prefs,status,runtime,query,begin) {
   let current=runtime.journal;
   const picker=el("stops"), list=el("destinations");
   const approach=i=>i===1 ? tour.opening : tour.from+" "+places[i-2];
-  const accessible=i=>i>0 && i<=last && (open || i<=current.reached);
+  const accessible=i=>i>0 && i<=stops && (open || i<=current.reached);
   function select(i,practice=false) {
-    if(!accessible(i) || !runtime._selectEntry(i,+practice)) return false;
-    Object.assign(status,{origin:i,practice,startAt:ids[i-1]});
+    if((!practice && !accessible(i)) || !runtime._selectEntry(i,+practice)) return false;
+    Object.assign(status,{origin:i,practice,startAt:ids[i-1],personalBest:current.records[i-1]});
     const url=new URL(location.href);
     for(const name of ["practice","start","tour"]) url.searchParams.delete(name);
     if(practice || i>1) url.searchParams.set(practice?"practice":"start",ids[i-1]);
@@ -103,16 +110,26 @@ function itinerary(root,prefs,status,runtime,query,begin) {
     Object.assign(status,{reached:current.reached,failedStage:current.failed,personalBest:current.records[status.origin-1]});
     prefs.save();
   }
-  function focus(step) {
+  function focus(step,vertical=false) {
     const zone=picker.open ? list : el("foyer");
     const buttons=[...zone.querySelectorAll("button:not(:disabled),input")].filter(b=>b.getClientRects().length);
     const origin=buttons.indexOf(document.activeElement);
-    buttons[(Math.max(0,origin)+buttons.length+step)%buttons.length]?.focus();
+    if (!buttons.length) return;
+    const columns=vertical && picker.open ? getComputedStyle(list).gridTemplateColumns.split(" ").length : 1;
+    if (columns>1 && origin>=0) {
+      const col=origin%columns;
+      const lane=buttons.filter((_,i)=>i%columns===col);
+      if(lane.length>1) {
+        lane[(lane.indexOf(buttons[origin])+lane.length+step)%lane.length].focus();
+        return;
+      }
+    }
+    buttons[(Math.max(0,origin)+buttons.length+step)%buttons.length].focus();
   }
   function pick() {
     list.replaceChildren();
-    el("access").textContent=open?tour.review:current.reached<last ? tour.earn : tour.travel;
-    places.forEach((name,index)=>{
+    el("access").textContent=open?tour.review:current.reached<stops ? tour.earn : tour.travel;
+    places.slice(0,stops).forEach((name,index)=>{
       const i=index+1;
       const b=document.createElement("button");
       b.type="button";
@@ -132,7 +149,7 @@ function itinerary(root,prefs,status,runtime,query,begin) {
       list.append(b);
     });
     picker.showModal();
-    list.querySelector('[aria-current="true"]:enabled')?.focus();
+    (list.querySelector('[aria-current="true"]:enabled') ?? list.querySelector('button:enabled'))?.focus();
   }
   const retry=query.has("practice");
   if(!select(ids.indexOf(query.get(retry?"practice":"start"))+1,retry)) select(1);
@@ -142,23 +159,25 @@ function itinerary(root,prefs,status,runtime,query,begin) {
     const {origin,practice}=status;
     const paused=phase==="paused", ready=phase==="ready", won=phase==="won";
     const retry=el("practice");
-    retry.hidden=paused || practice || !accessible(current.failed);
+    retry.hidden=paused || practice || !current.failed || current.failed>last;
     if(!retry.hidden) {
       retry.firstElementChild.textContent=tour.practice+" · "+places[current.failed-1];
       retry.lastElementChild.textContent=tour.only;
     }
-    el("choose").hidden=paused || last===1;
+    const victory=won && status.finale && !practice;
+    el("choose").hidden=paused || last===1 || victory;
     el("home").hidden=ready && !practice && origin===1 || won && practice;
     const mode=practice ? tour.practice : origin===1 ? tour.journey : tour.chapter;
     const title=places[origin-1];
-    root.querySelector(".ticket").textContent=practice || origin>1 ?
-      mode+"  /  "+title : t.place+"   —   "+places.at(-1);
-    el("copy").textContent=ready ? practice ? tour.only : origin>1 ? approach(origin)+". "+tour.separate+"." :
+    root.querySelector(".ticket").textContent=victory ? tour.home+"  /  "+tour.lap+" "+status.lap :
+      practice || origin>1 ?
+      mode+"  /  "+title : status.finale ? tour.journey+"   /   "+tour.home : t.place+"   —   "+places.at(-1);
+    el("copy").textContent=victory ? tour.carry : ready ? practice ? tour.only : origin>1 ? approach(origin)+". "+tour.separate+"." :
       last===1 ? t.intro : open ? tour.review+". "+tour.travel : tour.introduction : paused ? t.tip : "";
-    el("go").firstChild.textContent=paused?t.resume:won && practice?tour.toMenu:
+    el("go").firstChild.textContent=victory ? tour.again : paused?t.resume:won && practice?tour.toMenu:
       !ready ? tour.replay : practice || origin>1 ? mode+" · "+title : tour.journey;
     const best=current.records[origin-1];
-    el("record").textContent=!practice && best ? t.best+" · "+best.toLocaleString("en") : "";
+    el("record").textContent=!victory && !practice && best ? t.best+" · "+best.toLocaleString("en") : "";
     Object.assign(status,{reached:current.reached,failedStage:current.failed,personalBest:best,reviewStarts:open});
   }
   return {show,select,picker,focus,places,save};
@@ -190,6 +209,27 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   });
   const feel = feedback(root,prefs,query,runtime,status);
   const playing = () => phase === "running";
+  let lapPending=false;
+  const winner=()=>status.finale && !status.practice && phase==="won";
+  if (status.finale) {
+    const celebrate=document.createElement("label");
+    celebrate.className="tick";
+    celebrate.innerHTML='<input id="celebrate" type="checkbox">'+tour.celebrate;
+    panel.querySelector("form").append(celebrate);
+    const update=skip=>{
+      el("skip").checked=skip;
+      el("celebrate").checked=!skip;
+      status.skipVictory=skip;
+    };
+    const change=skip=>{
+      runtime._skipVictory(+skip);
+      update(skip);
+      trip.save();
+    };
+    el("celebrate").onchange=e=>change(!e.target.checked);
+    el("skip").onchange=e=>change(e.target.checked);
+    update(runtime.journal.skip);
+  }
   Object.assign(status,{scene:"play",seed,state:"loading"});
   function menu(next) {
     phase = next;
@@ -209,11 +249,15 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     el("headline").innerHTML = ready ? "Hold My<br><em>Hand</em>" :
       paused ? t.paused : phase === "won" ? (practice ? tour.cleared : tour.won) : t.lose;
     el("restart").hidden = !paused;
-    el("side").hidden = paused;
+    el("side").hidden = paused || winner();
+    root.classList.toggle("victory",winner());
+    el("waiver").hidden=!winner();
+    if (winner()) el("go").focus({preventScroll:true});
     el("side").firstChild.textContent = t.grip + " · " + t.hands[+right];
     el("totals").innerHTML = !board || ready || playing() ? "" :
-      [[t.score,board.score],[t.streak,board.best],[t.near,board.nearMisses]]
-        .map(([name,n])=>`<div><b>${n}</b><small>${name}</small></div>`).join("");
+      (winner() ? [[t.score,board.score],[t.best,status.personalBest]] :
+        [[t.score,board.score],[t.streak,board.best],[t.near,board.nearMisses]])
+        .map(([name,n])=>`<div><b>${n.toLocaleString("en")}</b><small>${name}</small></div>`).join("");
     if (board) status.state = reset ? "loading" : phase;
     status.settled = false;
     dirty = true;
@@ -225,8 +269,9 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     el("go").focus();
   }
   function start(fresh = false) {
-    if (phase==="won" && status.practice) return home();
-    if (phase !== "paused" || fresh) reset = true;
+    if (winner() && !fresh) lapPending=true;
+    else if (phase==="won" && status.practice) return home();
+    else if (phase !== "paused" || fresh) reset = true;
     menu("running");
     document.activeElement?.blur();
   }
@@ -236,7 +281,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   el("home").onclick=home;
   el("break").onclick = pause;
   function swap() {
-    if (playing() || phase === "paused") return;
+    if (playing() || phase === "paused" || winner()) return;
     if (phase==="won" && status.practice) trip.select(1);
     prefs.values.right = right = !right;
     prefs.save();
@@ -263,7 +308,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (e.target.matches?.("select")) return;
     if (!playing() && ["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key)) {
       e.preventDefault();
-      trip.focus(e.key==="ArrowDown" || e.key==="ArrowRight" ? 1 : -1);
+      trip.focus(e.key==="ArrowDown" || e.key==="ArrowRight" ? 1 : -1,e.key==="ArrowDown" || e.key==="ArrowUp");
       return;
     }
     if (trip.picker.open) return;
@@ -283,7 +328,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     for (const [i,h] of [...el("lives").children].entries()) h.classList.toggle("empty",i>=s.hearts);
     el("points").textContent = s.score.toLocaleString("en");
     el("multiple").textContent = "×"+s.multiplier;
-    el("locale").textContent = trip.places[s.stageIndex-1];
+    const place=s.homecoming ? t.place : trip.places[s.stageIndex-1];
+    el("locale").textContent=s.lap>1 ? tour.lap+" "+s.lap+" · "+place : place;
     el("progress").textContent = s.passed+" / "+s.count;
     root.style.setProperty("--chaos",percent(s.chaos));
     const beads = el("beads");
@@ -297,8 +343,9 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       const trick = s.cue === 2 || s.cue === 4;
       call.dataset.state = s.positioned ? "safe" : s.ready ? "now" : "";
       el("obstacle").textContent = t.props[s.prop];
+      const command=s.inFlight && trick ? (s.cue===2 ? tour.flare : tour.dive) : t.commands[s.cue];
       el("move").textContent = s.cue === 5 ? t.pass : s.positioned ?
-        t.steady : trick && !s.ready ? t.early+" · "+t.commands[s.cue] : t.commands[s.cue];
+        t.steady : trick && !s.ready ? t.early+" · "+command : command;
       call.querySelector(".rail").hidden = trick || s.cue === 5;
       for (const name of ["low","high","line"]) call.style.setProperty("--"+name,percent((s[name]+1)/2));
       call.style.setProperty("--time",percent(s.approach));
@@ -323,8 +370,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       for (const i of binding.pressed) if (!old.has(i)) listen(i);
     } else if (!playing() && pad) {
       const press=i=>binding.pressed.has(i) && !old.has(i);
-      if (press(12)||press(14)) trip.focus(-1);
-      else if (press(13)||press(15)) trip.focus(1);
+      if (press(12)||press(14)) trip.focus(-1,press(12));
+      else if (press(13)||press(15)) trip.focus(1,press(13));
       else if (trip.picker.open && press(1)) trip.picker.close();
       else if (actions.includes("start") && root.contains(document.activeElement) &&
                document.activeElement.matches("button,input")) document.activeElement.click();
@@ -348,6 +395,11 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
           +c.chromatic_aberration,+c.motion_blur));
         status.comfort = {...c};
         adjusted = false;
+      }
+      if (lapPending) {
+        check(runtime._continueJourney());
+        lapPending=false;
+        el("beads").replaceChildren();
       }
       if (reset) {
         check(runtime._parisStart(seed,+right,+!!runtime.capture,+status.practice));
@@ -376,7 +428,11 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
         root.hidden = hidden;
         Object.assign(status,board,{hand:right?"right":"left",state:phase,
           grip:[runtime._gripX(),runtime._gripY()],settled:!playing() && remaining===1});
-        if (playing() && board.outcome) menu(board.outcome===2?"won":"lost");
+        if (playing() && board.outcome===2 && status.finale && !status.practice && runtime.journal.skip) {
+          // Advance between presentations. Leave the camera and controls live.
+          lapPending=true;
+          feel.start();
+        } else if (playing() && board.outcome) menu(board.outcome===2?"won":"lost");
         else if (playing()) paint(board);
         --remaining;
       }

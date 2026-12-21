@@ -9,6 +9,7 @@ import { configure,load } from "./course.mjs";
 const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/entries";
 const scene=process.env.HMH_SCENE ?? "polar";
 const stops=["paris","temple","sahara","tokyo","miami","australia","neva","polar"];
+if(scene==="finale") stops.push("sky","station");
 const {width,height}=read("stages").view;
 const {server,url}=await serve({folder:process.env.HMH_SITE,prefix:"/holdmyhand/base-check/"});
 const entry=url+"?scene="+scene+"&audio=0&quality=performance";
@@ -45,6 +46,10 @@ try {
   await click("choose");
   assert.equal(await slots.count(),stops.length);
   await snap("start-at");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.start),stops[2]);
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.start),stops[1]);
   for(const [w,h] of [[1440,900],[1280,720],[1024,640],[844,390],[390,844],[320,568]]) {
     await page.setViewportSize({width:w,height:h});
     await snap("map-"+w);
@@ -74,10 +79,10 @@ try {
   });
   assert(s.state==="lost" && s.reached===1 && s.failedStage===stops.length);
   await settle();await snap("lost");
-  assert((await page.locator("#practice").innerText()).includes(read("strings").polar.route));
+  assert((await page.locator("#practice").innerText()).includes(scene==="finale" ? read("strings").tour.orbit : read("strings").polar.route));
   await click("practice");
   s=await step();
-  assert(s.practice && s.origin===stops.length && s.stage==="neva" && !s.score);
+  assert(s.practice && s.origin===stops.length && s.stage===stops.at(-2) && !s.score);
   await reset();
   // Release rules ignore both an unearned start and a fabricated Practice link.
   s=await load(page,entry+"&progress=earned&start=polar");

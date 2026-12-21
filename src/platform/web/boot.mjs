@@ -62,7 +62,8 @@ async function boot() {
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);
-  const polar = query.has("scene") ? query.get("scene")==="polar" : game.polar;
+  const finale = game.finale || query.get("scene")==="finale";
+  const polar = finale || (query.has("scene") ? query.get("scene")==="polar" : game.polar);
   const neva = polar || (query.has("scene") ? query.get("scene")==="neva" : game.neva);
   const australia = neva || (query.has("scene") ? query.get("scene")==="australia" : game.australia);
   const miami = australia || (query.has("scene") ? query.get("scene")==="miami" : game.miami);
@@ -70,7 +71,7 @@ async function boot() {
   const sahara = tokyo || (query.has("scene") ? query.get("scene")==="sahara" : game.sahara);
   const journey = sahara || (query.has("scene") ? query.get("scene")==="journey" : game.journey);
   const play = journey || (query.has("scene") ? query.get("scene")==="play" : game.enabled);
-  if (play) Object.assign(status,{journey,sahara,tokyo,miami,australia,neva,polar});
+  if (play) Object.assign(status,{journey,sahara,tokyo,miami,australia,neva,polar,finale});
   // A loopback preview can decode local prints while opening the stage.
   // The regular site still waits for a gesture before fetching any audio.
   const bank=play && location.hostname==="127.0.0.1" && query.get("preload")==="audio"
@@ -89,7 +90,7 @@ async function boot() {
     files.push("assets/ui/lettering.pack");
   }
   if (lookdev) {
-    $("p").textContent = polar ? strings.polar.loading : neva ? strings.neva.loading : australia ? strings.australia.loading : miami ? strings.miami.loading : tokyo ? strings.tokyo.loading : sahara ? strings.sahara.loading : journey ? strings.journey.loading : paris ? "Loading the riverside and performance…" : "Loading the performance…";
+    $("p").textContent = finale ? strings.tour.loading : polar ? strings.polar.loading : neva ? strings.neva.loading : australia ? strings.australia.loading : miami ? strings.miami.loading : tokyo ? strings.tokyo.loading : sahara ? strings.sahara.loading : journey ? strings.journey.loading : paris ? "Loading the riverside and performance…" : "Loading the performance…";
     runtime.FS.mkdirTree("/assets/character");
     if (paris) {
       runtime.FS.mkdirTree("/assets/stages");
@@ -137,7 +138,7 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
-  if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples, polar ? 7 : neva ? 6 : australia ? 5 : miami ? 4 : tokyo ? 3 : sahara ? 2 : +journey) < 0)
+  if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples, finale ? 10 : polar ? 7 : neva ? 6 : australia ? 5 : miami ? 4 : tokyo ? 3 : sahara ? 2 : +journey) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
     tracing: Boolean(runtime._gpuTracing()), vendor, architecture, isFallbackAdapter,

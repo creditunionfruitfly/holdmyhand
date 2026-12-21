@@ -29,7 +29,8 @@ int main(int argc, char** argv) try {
 #ifdef ENGINE_STUDIO_BENCHMARK
     desktop::Timings timings;
 #endif
-    bool ice=polar::enabled;
+    bool finale=flight::enabled;
+    bool ice=finale || polar::enabled;
     bool river=ice || neva::enabled;
     bool inland=river || australia::enabled;
     bool coast=inland || miami::enabled;
@@ -66,16 +67,17 @@ int main(int argc, char** argv) try {
             }
         } else if (i + 1 < argc) {
             const std::string_view value(argv[++i]);
-            if (option=="--scene" && (value=="play" || value=="journey" || value=="sahara" || value=="tokyo" || value=="miami" || value=="australia" || value=="neva" || value=="polar")) {
+            if (option=="--scene" && (value=="play" || value=="journey" || value=="sahara" || value=="tokyo" || value=="miami" || value=="australia" || value=="neva" || value=="polar" || value=="finale")) {
                 live=true;
-                ice=value=="polar";
+                finale=value=="finale";
+                ice=finale || value=="polar";
                 river=ice || value=="neva";
                 inland=river || value=="australia";
                 coast=inland || value=="miami";
                 city=coast || value=="tokyo";
                 desert=city || value=="sahara";
                 journey=desert || value=="journey";
-            } else if (option=="--scene" && value=="lookdev") { inspect=true; live=journey=desert=city=coast=inland=river=ice=false; }
+            } else if (option=="--scene" && value=="lookdev") { inspect=true; live=journey=desert=city=coast=inland=river=ice=finale=false; }
             else if (option == "--quality") {
                 constexpr std::string_view modes[]{"performance","balanced","high","cinematic","smooth"};
                 const auto it = std::ranges::find(modes,value);
@@ -122,7 +124,7 @@ int main(int argc, char** argv) try {
     Player player({.width = cfg::width, .height = cfg::height, .shaderDirectory = shaders,
                    .window = window.handle, .preferLowPower = false}, seed, inspect || live, options.paris || live, timing,
                    live,live ? mode.stride : hair::cfg::guideStride,
-                   live ? mode.samples : studio::stillSamples, live ? &panel : nullptr,journey,desert,city,coast,inland,river,ice);
+                   live ? mode.samples : studio::stillSamples, live ? &panel : nullptr,journey,desert,city,coast,inland,river,ice,finale);
     std::cout << "D3D12 adapter=" << player.adapter() << " tracing=" << std::boolalpha
               << player.tracing() << std::endl;
     if (live) return desktop::paris(window.handle,player,panel,seed,hand,smoke,mode.width,
