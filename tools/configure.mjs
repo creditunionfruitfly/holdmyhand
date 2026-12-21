@@ -719,6 +719,19 @@ function flightConfig() {
 }
 flightConfig();
 
+{
+  const {volume}=read("atmosphere");
+  const {side,height,workers,layers,cells,...medium}=volume;
+  if (height*16!==side || cells*2**(layers+1)!==side ||
+      (side&(side-1)) || layers<8 || workers<1 || medium.passes!==3 || medium.forward+medium.ambient!==1)
+    throw Error("Misaligned flight volume");
+  header=["#pragma once","namespace hmh::skyfall {"];
+  constants("unsigned",{side,height,workers,layers,cells});
+  constants("float",medium);
+  header.push("}");
+  writeFileSync(out+"/skyfall.hpp",header.join("\n")+"\n");
+}
+
 // A guarded region of zero river visibility holds a 3 by 3 array of
 // coefficient strips. Keep the virtual eyes in the street's material.
 {
