@@ -10,7 +10,7 @@ Race::Race(std::uint32_t value, Route destination)
     : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0),
       journey(destination>=Route::temple), desert(destination>=Route::sahara),
       city(destination>=Route::tokyo), coast(destination>=Route::miami),
-      inland(destination>=Route::australia), river(destination>=Route::neva) {
+      inland(destination>=Route::australia), river(destination>=Route::neva), ice(destination>=Route::polar) {
     if (!journey) return;
     // Derive each chunk independently. Skipping a draw or reordering a
     // load can never consume the next chamber's random value.
@@ -20,7 +20,8 @@ Race::Race(std::uint32_t value, Route destination)
                            j<streets ? sahara::gates[j-dunes].chunk :
                            j<shore ? tokyo::gates[j-streets].chunk :
                            j<creek ? miami::gates[j-shore].chunk :
-                           j<pier ? australia::gates[j-creek].chunk : neva::gates[j-pier].chunk;
+                           j<pier ? australia::gates[j-creek].chunk :
+                           j<shelf ? neva::gates[j-pier].chunk : polar::gates[j-shelf].chunk;
         flipped[i] = ((Sfc32(value^chunk).next() ^ Sfc32(seed^chunk).next()) & 1) != 0;
     }
 }
@@ -31,11 +32,13 @@ double Race::lateral(unsigned i) const {
                       i<streets ? sahara::gates.at(i-dunes).x :
                       i<shore ? tokyo::gates.at(i-streets).x :
                       i<creek ? miami::gates.at(i-shore).x :
-                      i<pier ? australia::gates.at(i-creek).x : neva::gates.at(i-pier).x;
+                      i<pier ? australia::gates.at(i-creek).x :
+                      i<shelf ? neva::gates.at(i-pier).x : polar::gates.at(i-shelf).x;
     return lane * (flipped.at(i-boundary) ? -1 : 1);
 }
 
 double Race::warning(unsigned i) const {
+    if (i>=shelf) return polar::gates.at(i-shelf).signal.frames;
     if (i>=pier) return neva::gates.at(i-pier).signal.frames;
     if (i>=creek) return australia::gates.at(i-creek).signal.frames;
     if (i>=shore) return miami::gates.at(i-shore).signal.frames;
@@ -50,7 +53,8 @@ Cue Race::cue(unsigned i) const {
                        sahara::gates.at(i-dunes).signal.cue : i<shore ?
                        tokyo::gates.at(i-streets).signal.cue : i<creek ?
                        miami::gates.at(i-shore).signal.cue : i<pier ?
-                       australia::gates.at(i-creek).signal.cue : neva::gates.at(i-pier).signal.cue;
+                       australia::gates.at(i-creek).signal.cue : i<shelf ?
+                       neva::gates.at(i-pier).signal.cue : polar::gates.at(i-shelf).signal.cue;
     if (!(i<boundary ? mirrored : flipped.at(i-boundary))) return value;
     return value == Cue::left ? Cue::right : value == Cue::right ? Cue::left : value;
 }
@@ -115,7 +119,7 @@ void Race::resolve(Result result) {
         if (precision) pending = Reaction::exhilaration;
         else if (complete && pending == Reaction::forward) pending = Reaction::amusement;
         // The little splash earns a look of its own, even after a chain.
-        if (i>=pier && neva::gates.at(i-pier).hazard==neva::Hazard::ball) {
+        if (i>=pier && i<shelf && neva::gates.at(i-pier).hazard==neva::Hazard::ball) {
             pending=Reaction::amusement;
             previous=Reaction::forward;
         }
@@ -133,7 +137,8 @@ void Race::mechanism(unsigned i) {
                        urban ? false : outside ? sahara::gates[i-dunes].hazard==sahara::Hazard::tumble :
                                  temple::gates[i-boundary].trap==temple::Trap::boulder;
     const bool jumps = cue(i)==Cue::jump;
-    const auto span = i>=pier ? neva::gates[i-pier].halfWidth :
+    const auto span = i>=shelf ? polar::gates[i-shelf].halfWidth :
+                      i>=pier ? neva::gates[i-pier].halfWidth :
                       i>=creek ? australia::gates[i-creek].halfWidth :
                       i>=shore ? miami::gates[i-shore].halfWidth : urban ? tokyo::gates[i-streets].halfWidth :
                       outside ? sahara::stoneRadius : temple::stoneRadius;
@@ -145,7 +150,8 @@ void Race::mechanism(unsigned i) {
     // and hinges on the falling blocks stay fixed in their cross sections.
     const auto band = outside ? sahara::wetDepth : temple::breakDepth;
     // Use the swept depth of the landed prop or the rolling diameter.
-    const auto depth = i>=pier ? neva::gates[i-pier].halfDepth :
+    const auto depth = i>=shelf ? polar::gates[i-shelf].halfDepth :
+                       i>=pier ? neva::gates[i-pier].halfDepth :
                        i>=creek ? australia::gates[i-creek].halfDepth :
                        i>=shore ? miami::gates[i-shore].halfDepth : urban ? tokyo::gates[i-streets].halfDepth :
                        rolls ? span : jumps ? band/2 : beamWidth/2;
@@ -221,7 +227,8 @@ void Race::react() {
     // Preserve the last reaction on shorter routes until their original finish.
     const bool coda = (s.next==shore && s.course<=tokyo::finishFrame) ||
                       (s.next==creek && s.course<=miami::finishFrame) ||
-                      (s.next==pier && s.course<=australia::finishFrame);
+                      (s.next==pier && s.course<=australia::finishFrame) ||
+                      (s.next==shelf && s.course<=neva::finishFrame);
     if (dodge && lastLook != s.next+1 && t.tension >= lookPull) {
         turn = {hard ? Reaction::panic : Reaction::shock, s.course};
     } else if (pending == Reaction::amusement && previous == pending && s.next < count() && !coda) {

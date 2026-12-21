@@ -9,6 +9,7 @@
 #include "miami-config.hpp"
 #include "australia-config.hpp"
 #include "neva-config.hpp"
+#include "polar-config.hpp"
 #include <algorithm>
 
 namespace hmh::run {
@@ -20,7 +21,7 @@ struct Turn {
     Reaction kind{Reaction::forward};
     double start{};
 };
-enum class Route { paris, temple, sahara, tokyo, miami, australia, neva };
+enum class Route { paris, temple, sahara, tokyo, miami, australia, neva, polar };
 enum class Finish { live, lost, won };
 
 struct Input {
@@ -50,6 +51,7 @@ struct State {
     std::array<Mark, miami::gates.size()> beachMarks{};
     std::array<Mark, australia::gates.size()> creekMarks{};
     std::array<Mark, neva::gates.size()> pierMarks{};
+    std::array<Mark, polar::gates.size()> shelfMarks{};
     unsigned stuck{};
     const Mark& mark(unsigned i) const {
         if (i < marks.size()) return marks[i];
@@ -63,7 +65,9 @@ struct State {
         if (i < beachMarks.size()) return beachMarks[i];
         i -= unsigned(beachMarks.size());
         if (i < creekMarks.size()) return creekMarks[i];
-        return pierMarks.at(i - creekMarks.size());
+        i -= unsigned(creekMarks.size());
+        if (i < pierMarks.size()) return pierMarks[i];
+        return shelfMarks.at(i - pierMarks.size());
     }
     Motion move;
     Turn glance;
@@ -95,8 +99,9 @@ class Race {
     Action queued{};
     double latched{};
     std::array<bool,temple::gates.size()+sahara::gates.size()+tokyo::gates.size()+miami::gates.size()+
-                    australia::gates.size()+neva::gates.size()> flipped{};
+                    australia::gates.size()+neva::gates.size()+polar::gates.size()> flipped{};
     Mark& current() {
+        if (now.next>=shelf) return now.shelfMarks.at(now.next-shelf);
         if (now.next>=pier) return now.pierMarks.at(now.next-pier);
         if (now.next>=creek) return now.creekMarks.at(now.next-creek);
         if (now.next>=shore) return now.beachMarks.at(now.next-shore);
@@ -115,7 +120,7 @@ class Race {
 public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
-    const bool mirrored, journey, desert, city, coast, inland, river;
+    const bool mirrored, journey, desert, city, coast, inland, river, ice;
     bool practice{};
     explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false, bool toTokyo = false)
         : Race(seed,toTokyo ? Route::tokyo : toSahara ? Route::sahara : through ? Route::temple : Route::paris) {}
@@ -126,13 +131,15 @@ public:
     static constexpr unsigned shore = streets + unsigned(tokyo::gates.size());
     static constexpr unsigned creek = shore + unsigned(miami::gates.size());
     static constexpr unsigned pier = creek + unsigned(australia::gates.size());
-    unsigned count() const { return river ? pier+unsigned(neva::gates.size()) : inland ? pier :
+    static constexpr unsigned shelf = pier + unsigned(neva::gates.size());
+    unsigned count() const { return ice ? shelf+unsigned(polar::gates.size()) : river ? shelf : inland ? pier :
                                     coast ? creek : city ? shore :
                                     desert ? streets : journey ? dunes : boundary; }
-    unsigned practiceGate() const { return river ? pier : inland ? creek : coast ? shore : city ? streets : dunes; }
+    unsigned practiceGate() const { return ice ? shelf : river ? pier : inland ? creek : coast ? shore : city ? streets : dunes; }
     unsigned firstGate() const { return practice ? practiceGate() : 0; }
-    double finish() const { return river ? neva::finishFrame : inland ? australia::finishFrame : coast ? miami::finishFrame : city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
+    double finish() const { return ice ? polar::finishFrame : river ? neva::finishFrame : inland ? australia::finishFrame : coast ? miami::finishFrame : city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
     double at(unsigned i) const {
+        if (i>=shelf) return polar::gates.at(i-shelf).frame;
         if (i>=pier) return neva::gates.at(i-pier).frame;
         if (i>=creek) return australia::gates.at(i-creek).frame;
         if (i>=shore) return miami::gates.at(i-shore).frame;
