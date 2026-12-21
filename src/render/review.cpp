@@ -3,7 +3,7 @@
 #include "lookdev.hpp"
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
-#include "gi/blue.hpp"
+#include "gi/coastal.hpp"
 #include <engine/render/mesh.hpp>
 #include <engine/render/primitives.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -33,6 +33,10 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             review.passage.prepareCity(track.scene,stages/"tokyo.pack");
             gi::neon::bind(track.scene,gi::neon::load(review.field,stages/"tokyo-light.pack"));
         }
+        if (review.coast) {
+            review.passage.prepareBeach(track.scene,stages/"miami.pack");
+            review.solar=gi::tide::bind(track.scene,gi::tide::load(review.field,stages/"miami-light.pack"));
+        }
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;
     }
@@ -59,11 +63,12 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo)
-    : stage(track), paris(bridge), journey(through || toSahara || toTokyo), desert(toSahara || toTokyo), city(toTokyo),
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach)
+    : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach),
+      desert(toSahara || toTokyo || toBeach), city(toTokyo || toBeach), coast(toBeach),
       take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
-      contact(track.scene, take.her), pupil(field,journey,desert,city), details(track.scene, take.her),
+      contact(track.scene, take.her), pupil(field,journey,desert,city,coast), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
       contours(track.scene),
       guides(folder / "her.hair.bin",live ? stride : hair::cfg::guideStride),
@@ -124,6 +129,11 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     timings.lap(FrameTimes::stage);
     const auto centre = hold.centre;
     grip = transform(centre);
+    if(coast) {
+        const auto& sun=scene.textures.at(solar).bytes;
+        faceShade=gi::tide::shade(sun,transform(take.her.eyes()),metres);
+        gripShade=gi::tide::shade(sun,grip,metres);
+    }
     const auto view = options.view;
     const bool clasp = view == View::grip || view == View::palm;
     scene.nodes[take.runner.actor.node].visible = view == View::eyes || clasp;
@@ -156,7 +166,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
             vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
         eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
     }
-    const auto key = city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
+    const auto key = coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
     // Joint transforms and the camera are known before either mesh is built.
     const auto source = glm::normalize(glm::transpose(glm::mat3(world)) * key);
