@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include "render/gi/erg.hpp"
 #include "render/gi/coastal.hpp"
+#include "render/gi/squall.hpp"
 #include <engine/assets/pack.hpp>
 #include <iostream>
 
@@ -12,6 +13,18 @@ void check(bool ok) {
 int main(int argc,char** argv) {
     check(argc==2);
     const auto root=std::filesystem::path(argv[1]);
+    {
+        tide::Plane sky(squall::size);
+        check(sky.size()==squall::width*squall::rows*4);
+        auto h=squall::header(sky);
+        check(h[1]==squall::width && h[2]==squall::rows);
+        sky.back()=255;
+        check(h!=squall::header(sky));
+        bool rejected=false;
+        try {squall::load(root/"miami-light.pack");}
+        catch(const std::runtime_error&){rejected=true;}
+        check(rejected);
+    }
     auto field=grid::load(root/"paris-light.pack");
     flood::load(field,root/"temple-light.pack");
     erg::load(field,root/"sahara-light.pack");
