@@ -31,19 +31,24 @@ inline run::Input demo(const run::Race& race, bool vault=true, bool under=true) 
 // Prepare the previous exit before binding an output host. Run the real course
 // so the speed, dodge, look, grip and wall clock of the score line up. No
 // automatic actions run once the player receives control.
-inline void approach(run::Race& race) {
+inline void approach(run::Race& race,run::Route entry,bool practice) {
     using run::Race;
-    if (!race.desert || race.now.tick) throw std::logic_error("Practice needs a fresh run");
-    const auto first=race.practiceGate();
+    if (race.now.tick || entry>race.destination)
+        throw std::logic_error("Invalid Journey start");
+    const auto first=Race::boundaries.at(unsigned(entry));
     while (race.now.next<first && race.now.finish==run::Finish::live)
         race.step(demo(race));
     if (race.now.next!=first || race.now.hearts!=run::rules::hearts ||
         race.now.course>=race.at(first))
-        throw std::logic_error("Could not reach the practice start");
-    race.practice=true;
+        throw std::logic_error("Could not reach the selected transition");
+    race.origin=entry;
+    race.practice=practice;
     for (auto* pose:{&race.before,&race.now}) {
         pose->streak=pose->best=pose->chain=pose->chains=pose->score=pose->narrow=0;
     }
     race.release();
+}
+inline void approach(run::Race& race) {
+    approach(race,race.destination,true);
 }
 } // namespace hmh::input

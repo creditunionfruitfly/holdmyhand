@@ -4,7 +4,7 @@
 
 namespace hmh::ui {
 struct Board {
-    unsigned passed{}, count{}, cue{}, prop{};
+    unsigned stage{1}, passed{}, count{}, cue{}, prop{};
     double countdown{}, timing{}, line{}, safeLow{}, safeHigh{}, approach{};
     bool visible{}, ready{}, positioned{}, inTemple{}, inSahara{}, inTokyo{}, inMiami{}, inAustralia{}, inNeva{}, inPolar{};
     run::Result award{};
@@ -20,6 +20,9 @@ struct Board {
         else if (race.city && metres>=(tokyo::start+tokyo::end)/2) inTokyo=true;
         else if (race.desert && metres>=(sahara::start+sahara::end)/2) inSahara=true;
         else if (race.journey && metres>=(hmh::temple::start+hmh::temple::end)/2) inTemple=true;
+        stage = 1+unsigned(inPolar ? Route::polar : inNeva ? Route::neva : inAustralia ? Route::australia :
+                  inMiami ? Route::miami : inTokyo ? Route::tokyo : inSahara ? Route::sahara :
+                  inTemple ? Route::temple : Route::paris);
         passed = s.next-race.firstGate();
         count = race.count()-race.firstGate();
         if (passed) {

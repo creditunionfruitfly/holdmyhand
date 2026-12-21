@@ -121,6 +121,8 @@ public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
     const bool mirrored, journey, desert, city, coast, inland, river, ice;
+    const Route destination;
+    Route origin{Route::paris};
     bool practice{};
     explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false, bool toTokyo = false)
         : Race(seed,toTokyo ? Route::tokyo : toSahara ? Route::sahara : through ? Route::temple : Route::paris) {}
@@ -132,12 +134,16 @@ public:
     static constexpr unsigned creek = shore + unsigned(miami::gates.size());
     static constexpr unsigned pier = creek + unsigned(australia::gates.size());
     static constexpr unsigned shelf = pier + unsigned(neva::gates.size());
-    unsigned count() const { return ice ? shelf+unsigned(polar::gates.size()) : river ? shelf : inland ? pier :
-                                    coast ? creek : city ? shore :
-                                    desert ? streets : journey ? dunes : boundary; }
-    unsigned practiceGate() const { return ice ? shelf : river ? pier : inland ? creek : coast ? shore : city ? streets : dunes; }
-    unsigned firstGate() const { return practice ? practiceGate() : 0; }
-    double finish() const { return ice ? polar::finishFrame : river ? neva::finishFrame : inland ? australia::finishFrame : coast ? miami::finishFrame : city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
+    static constexpr std::array boundaries{0u,boundary,dunes,streets,shore,creek,pier,shelf,
+                                            shelf+unsigned(polar::gates.size())};
+    static constexpr std::array<double,boundaries.size()-1> finishes{
+        config::lastFrame,temple::finishFrame,sahara::finishFrame,tokyo::finishFrame,miami::finishFrame,
+        australia::finishFrame,neva::finishFrame,polar::finishFrame};
+    static constexpr unsigned stages = unsigned(finishes.size());
+    Route end() const { return practice ? origin : destination; }
+    unsigned count() const { return boundaries.at(unsigned(end())+1); }
+    unsigned firstGate() const { return boundaries.at(unsigned(origin)); }
+    double finish() const { return finishes.at(unsigned(end())); }
     double at(unsigned i) const {
         if (i>=shelf) return polar::gates.at(i-shelf).frame;
         if (i>=pier) return neva::gates.at(i-pier).frame;
