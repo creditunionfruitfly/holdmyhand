@@ -23,6 +23,17 @@ All distances are metres from the Paris start. Follow the [stage grid](../../dat
 | 370–390 | Two opposing flows of umbrellas on the diagonal crossings. Take the opening in each crowd. The people make room on a miss. |
 | 390–410 | The Rain Bell sounds. Duck the trailing whisker and jump the luminous wave. Run under its climbing tail into clear air. |
 
+## After closing time
+
+Follow the left bank of lamps from the first blue drinks cases into the flower stall, a coffee counter and the games room. Follow the right bank past the capsule machines and the first hanging curtain. Let the colours swap sides at the rail. Alternate the deep counters with narrow bright objects turned toward a runner coming up the street. The road remains clear between the two guide rails.
+
+- In the [Akihabara shop walk](https://ameblo.jp/zgauge100606/entry-12872616960.html), the repeated round machines are visible under striped shades before you can see into the shop. Place the crank handles and the capsules just under the valance. Pull the floor sign out to the end of the shade.
+- The [evening lane in Akihabara](https://weekly.ascii.jp/elem/000/001/660/1660969/) has concentrated pools of cold white light above the vending shelves. Keep the retrieval wells dark and let the buttons, bottle labels and coin returns take the light.
+- The [Higashi Koji street study](https://4travel.jp/dm_shisetsu/11851052) shows a partly open shop, a short curtain and a row of unoccupied stools. A [food counter in a narrow alley](https://unsplash.com/photos/people-eating-at-a-small-restaurant-in-a-narrow-alley--BJuc0QmH9g) shows the depth between the pendant lights, the ordering board and the kitchen. Place the warmest lamps along this line.
+- The [night street photographs](https://www.missuswanderlust.com/asia/tokyo-japan-2) show how the long upright signs sit in front of an office grid. Give the roof signs their own support rails, spotlights and visible power lines. Leave the gap between them open for the express.
+
+Use only these observations. Draw new glyphs, price marks, shop fittings, products and machines. All photographs stay out of the project.
+
 ## The scramble
 
 Give the two opposing lines six adults apiece. Use the original cast in [the stage sheet](../../data/tokyo.json). The first group follows a red dome, the second a striped gold umbrella. Keep the people closest to the gap legible in profile, with separate collars, lids, brows, cheek planes, hairlines and shoe welts. Alternate folding handles with hands carrying bags, a camera and backpack straps. Let the fabric wrinkle around the moving elbow. On the approach the legs should separate clearly on the wet paint.
