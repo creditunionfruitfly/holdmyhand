@@ -41,7 +41,7 @@ class Adaptation {
     std::vector<float> byFrame;
 
   public:
-    explicit Adaptation(const gi::grid::Environment& field,bool journey=false,bool desert=false,bool city=false);
+    explicit Adaptation(const gi::grid::Environment& field,bool journey=false,bool desert=false,bool city=false,bool coast=false);
     float at(double tick) const;
 };
 

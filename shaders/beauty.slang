@@ -248,7 +248,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     a.detail.xy = 0;
     float shade=0;
     if(fourth && zone==3) {
-        shade=a.detail.z;
+        uint codeword=uint(a.detail.z);
+        float3 blocked=float3(codeword&255u,(codeword>>8)&255u,codeword>>16)/255;
+        float y=saturate(p.y/tide_capture.y)*2;
+        shade=y<1 ? lerp(blocked.x,blocked.y,y) : lerp(blocked.y,blocked.z,y-1);
         a.detail.z=0;
     }
     bool fibre = kind==SURFACE_groom;

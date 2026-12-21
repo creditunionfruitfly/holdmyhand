@@ -585,6 +585,12 @@ miamiConfig();
       throw Error("Invalid beach material mean");
     header.push('    {"'+key+'-colour", {'+value.map(v=>v.toFixed(7)+'f').join(', ')+'}},');
   }
+  header.push("};","struct Finish { const char* name; float rough,metal; };",
+              "inline constexpr Finish tiles[]{");
+  for(const [key,row] of Object.entries(squares)) if(key!=="_source") {
+    if(!Object.hasOwn(mean,key) || !row.slice(5).every(v=>v>=0 && v<=1)) throw Error("Beach finish");
+    header.push('    {"'+key+'-arm", '+row[5].toFixed(5)+'f, '+row[6].toFixed(5)+'f},');
+  }
   header.push("};","}");
   writeFileSync(out+"/tide-config.hpp",header.join("\n")+"\n");
   const {_source,...air}=look;
