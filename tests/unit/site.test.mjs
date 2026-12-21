@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
 import { inventory, windowsPlayer } from "../../tools/assets.mjs";
 import { inflateSync } from "node:zlib";
-import { newest, restore, packSite } from "../../.github/scripts/assemble-site.mjs";
+import { newest, restore, restoreEntries, packSite } from "../../.github/scripts/assemble-site.mjs";
 
 test("all external actions are pinned by commit and annotated with a version", () => {
   for (const path of globSync([".github/workflows/*.yml", ".github/actions/*/action.yml"])) {
@@ -113,17 +113,19 @@ test("Pages compresses approved bytes only and restores frozen compressed builds
   writeFileSync(join(dest,"archive.mjs"),readFileSync("src/platform/web/archive.mjs"));
   const sizes=packSite(src,dest,expected);
   assert.deepEqual(sizes,{[file]:raw.length});
-  const archive=join(cwd,"m0.zip");
-  execFileSync("zip",["-qr",archive,"."],{cwd:dest});
-  restore(archive,"m0","v0.0.0",hash,cwd);
+  // Use the actual packed files on every platform, including runners without Info-ZIP.
+  const entries=globSync("**/*",{cwd:dest}).filter(p=>lstatSync(join(dest,p)).isFile())
+    .map(p=>p.replaceAll("\\","/"));
+  const read=entry=>readFileSync(join(dest,entry));
+  restoreEntries(entries,read,"m0","v0.0.0",hash,cwd);
   const output=join(cwd,"m0");
-  assert.deepEqual(globSync("assets/stages/*",{cwd:output}),[file+".dfl"]);
+  assert.deepEqual(globSync("assets/stages/*",{cwd:output}).map(p=>p.replaceAll("\\","/")),[file+".dfl"]);
   const code=readFileSync(join(output,"archive.mjs"),"utf8");
   assert(code.includes(JSON.stringify(sizes)));
   assert.deepEqual(inflateSync(readFileSync(join(output,file+".dfl"))),raw);
   writeFileSync(join(src,file),"tampered");
   assert.throws(()=>packSite(src,cwd,expected), /stale/);
-  writeFileSync(join(dest,file),"duplicate");
-  execFileSync("zip",["-qr",archive,"."],{cwd:dest});
-  assert.throws(()=>restore(archive,"m0","v0.0.0",hash,join(cwd,"reject")),/Duplicate/);
+  const reject=more=>restoreEntries([...entries,more],read,"m0","v0.0.0",hash,join(cwd,"reject"));
+  assert.throws(()=>reject(file),/Duplicate/);
+  assert.throws(()=>restoreEntries(["../secret"],read,"m0","v0.0.0",hash,cwd),/Unexpected archive entry/);
 });
