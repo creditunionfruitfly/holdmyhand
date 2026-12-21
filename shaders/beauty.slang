@@ -706,9 +706,19 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if(kind==SURFACE_neon) {
         float3 phosphor=colour*lerp(1,colour,city_lampHalo);
         result=result*city_lampHalo+a.emissive.rgb*phosphor*city_backlight;
-    } else if(kind==SURFACE_wick) {
-        result=colour*a.emissive.rgb;
     } else result+=a.emissive.rgb;
+    [branch] if (bush>0 && zone==3 && !vault) {
+        // Keep the flicker off the skin. Wrap the two orange rims around
+        // the sleeve, hair and fingers using only distance and facing.
+        float rim=squareOf(1-saturate(dot(v,geometric)));
+        float tint=fibre ? 1 : woven ? ember_fill : ember_veil;
+        result+=bush*emberReturn(i.position,geometric)*rim*cavity*tint;
+    }
+    [branch] if (kind==SURFACE_fur) {
+        // Pale guard hairs pick up the side light across the jaw and ears.
+        float rim=squareOf(1-saturate(dot(geometric,v)));
+        result+=ember_nap*(rim*ember_dust+sqrt(max(0,colour))*diffuse);
+    }
     [branch] if(city>0 && !vault) {
         if((zone==3 && (fibre || hand || woven || kind==SURFACE_face)) || (zone==5 && motionPacked(i.id)))
             result+=city*shopEdge(p,geometric,v,colour,fibre)*cavity*
@@ -756,6 +766,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     [branch] if (desert>0)
         result=lerp(result,gust(result,p,v,viewPixel,travel,frame.eyeTime.w,vault),desert);
+    [branch] if(bush>0) result=lerp(result,crossFires(result,i.position,-v,viewPixel,travel),bush);
     // The moving review owns scene alpha. Reserve the midpoint between
     // clear and opaque as a material tag. MSAA still controls visibility.
     bool filtered = (fibre || canopy) && frame.temporal.z>=0 && frame.finishBloom.w<=0;

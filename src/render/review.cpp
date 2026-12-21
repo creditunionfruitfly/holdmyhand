@@ -47,6 +47,11 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
         }
         if (review.inland) {
             review.passage.prepareCreek(track.scene,stages/"australia.pack");
+            // Keep the stems and both moving roots. Only the bake and
+            // the modelling turntable need the opaque flame proxies.
+            std::erase_if(track.scene.draws,[&](const auto& draw) {
+                return track.scene.materials[draw.material].name=="Ember Wick";
+            });
             gi::smoke::bind(track.scene,gi::smoke::load(stages/"australia-sky.pack"));
             review.dry=gi::ember::bind(track.scene,gi::ember::load(review.field,stages/"australia-light.pack"));
         }

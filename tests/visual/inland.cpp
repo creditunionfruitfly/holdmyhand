@@ -27,6 +27,14 @@ int main(int argc,char** argv) {
     };
     const auto boat=find("Boat-0"),pump=find("Pump-0");
     const std::array bodies{find("Bound 0"),find("Bound 1")};
+    unsigned beds=0;
+    for(const auto& draw:scene.draws) {
+        const auto& name=scene.nodes.at(draw.node).name;
+        const auto& material=scene.materials.at(draw.material).name;
+        check(material!="Ember Wick");
+        if(name.starts_with("Fire-") && material=="Ember Timber") ++beds;
+    }
+    check(beds==4);
     const auto* draws=scene.draws.data();
     const auto* vertices=scene.vertices.data();
     constexpr float aspect=float(config::width)/config::height;
@@ -68,7 +76,11 @@ int main(int argc,char** argv) {
             near(wind.x,-crosswind);
             if(gate.hazard==Hazard::fire) {
                 near(wind.y,updraft);
-                const auto p=scene.nodes[draws[front++].node].world[3];
+                const auto& contact=scene.nodes[draws[front++].node].world;
+                near(contact[0].x,flameSpan/2);
+                near(contact[1].y,bandDepth/4);
+                near(std::abs(x),flameSpan/2);
+                const auto p=contact[3];
                 near(p.z,d-gate.metres);
                 near(p.x,x);
             } else near(wind.y,0);
