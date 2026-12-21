@@ -94,9 +94,9 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach, bool toCreek, bool toNeva, bool toIce)
-    : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach || toCreek || toNeva || toIce),
-      desert(toSahara || toTokyo || toBeach || toCreek || toNeva || toIce), city(toTokyo || toBeach || toCreek || toNeva || toIce), coast(toBeach || toCreek || toNeva || toIce), inland(toCreek || toNeva || toIce), river(toNeva || toIce), ice(toIce),
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach, bool toCreek, bool toNeva, bool toIce, bool toSpace)
+    : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach || toCreek || toNeva || toIce || toSpace),
+      desert(toSahara || toTokyo || toBeach || toCreek || toNeva || toIce || toSpace), city(toTokyo || toBeach || toCreek || toNeva || toIce || toSpace), coast(toBeach || toCreek || toNeva || toIce || toSpace), inland(toCreek || toNeva || toIce || toSpace), river(toNeva || toIce || toSpace), ice(toIce || toSpace), finale(toSpace),
       take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
       contact(track.scene, take.her), pupil(field,journey,desert,city,coast,inland,river,ice), details(track.scene, take.her),

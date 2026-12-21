@@ -144,10 +144,10 @@ struct Style : engine::render::ScenePolicy {
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
                [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
-               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast, bool inland, bool river, bool ice)
+               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast, bool inland, bool river, bool ice, bool finale)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast, inland, river, ice) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast, inland, river, ice, finale) : nullptr),
       pipeline(panel ? panel->install(track.scene,device.shaderDirectory.parent_path() / "assets/ui/lettering.pack")
                      : track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? coverage : samples,
@@ -166,6 +166,11 @@ void Player::restart(std::uint32_t seed, bool right, bool separate,bool practice
     flashes.enabled = false;
     review->restart(seed,right,separate,practice,entry);
     lastSample = -1;
+}
+
+void Player::nextLap() {
+    if (!review || pending) throw std::logic_error("Unexpected lap");
+    review->nextLap();
 }
 
 void Player::play(double seconds, hmh::run::Input input, unsigned w, unsigned h, hmh::View view,

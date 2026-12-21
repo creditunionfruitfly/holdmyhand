@@ -7,7 +7,8 @@
 namespace hmh {
 void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice,std::optional<run::Route> entry) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
-    auto& attempt = ice ? race.emplace(seed,run::Route::polar) :
+    auto& attempt = finale ? race.emplace(seed,run::Route::returnDive) :
+                    ice ? race.emplace(seed,run::Route::polar) :
                     river ? race.emplace(seed,run::Route::neva) :
                     inland ? race.emplace(seed,run::Route::australia) :
                     coast ? race.emplace(seed,run::Route::miami) : race.emplace(seed,journey,desert,city);
@@ -30,6 +31,14 @@ void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice
         guides.step(take.her, b.tether.her.x - a.tether.her.x, metres - rig::course(a.course).metres,
                     journey ? hair::draft(metres,*race) : glm::vec3{});
     });
+}
+
+void Review::nextLap() {
+    if (!race || !race->nextLap()) throw std::logic_error("Complete the return to Paris first");
+    // Preserve the last groom sample, hand choice and camera history.
+    race->advance(1. / (2 * config::hz), {});
+    const auto grip=rig::follow(take,run::Pose(*race,0),hand);
+    sound.emplace().advance(*race,take,grip);
 }
 
 double Review::advance(double seconds, run::Input input) {
