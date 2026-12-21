@@ -57,7 +57,7 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
     const float x = style::left+indent, rightEdge = style::left+w-indent;
     box(style::left,top,w,height-2*top,dark);
     box(style::left,top,w,meter,gold);
-    const auto practice=race.inland ? copy::creek : race.coast ? copy::breaker : race.city ? copy::canyon : copy::practice;
+    const auto practice=race.river ? copy::pier : race.inland ? copy::creek : race.coast ? copy::breaker : race.city ? copy::canyon : copy::practice;
     const string divide=race.coast ? " / " : "    /    ";
     string ticket=copy::place;
     ticket+=divide+(race.journey ? copy::destination : copy::route);
@@ -65,13 +65,14 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
     if(race.city) ticket+=divide+copy::rain;
     if(race.coast) ticket+=divide+copy::shore;
     if(race.inland) ticket+=divide+copy::inland;
+    if(race.river) ticket+=divide+copy::neva;
     const auto ticketText=race.practice ? string(practice) : ticket;
     float widthUsed=0;
     for(unsigned char glyph:ticketText) widthUsed+=advances[glyph];
     text(ticketText,x,top+line,std::min(float(small),em*(rightEdge-x)/std::max(1.f,widthUsed)),gold);
     const auto titleText = !home ? (buttons ? copy::controls : copy::settings) :
         m.screen==Screen::ready ? copy::brand : m.screen==Screen::paused ? copy::paused :
-        m.screen==Screen::won ? (race.inland ? copy::ridge : race.coast ? copy::landed : race.city ? copy::cleared : race.desert ? copy::oasis : race.journey ? copy::arrived : copy::win) : copy::lose;
+        m.screen==Screen::won ? (race.river ? copy::night : race.inland ? copy::ridge : race.coast ? copy::landed : race.city ? copy::cleared : race.desert ? copy::oasis : race.journey ? copy::arrived : copy::win) : copy::lose;
     float advance=0;
     for(unsigned char glyph:std::string_view(titleText)) advance+=advances[glyph];
     const float fit=std::min(float(title),em*(rightEdge-x)/std::max(1.f,advance));
@@ -98,6 +99,7 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
                 if (m.screen==Screen::paused) label=copy::resume;
                 else if (m.screen!=Screen::ready) label=copy::again;
                 else if (race.practice) label=practice;
+                else if (race.river) label=copy::seven;
                 else if (race.inland) label=copy::six;
                 else if (race.coast) label=copy::coast;
                 else if (race.city) label=copy::tour;
@@ -169,15 +171,17 @@ void PanelArt::action(const run::Race& race) {
     const auto count=b.count;
     const float route=(bullet+meter)*run::Race::boundary;
     const float segment=route/count;
+    // Leave two parts of colour to one of air on a crowded strip.
+    const float gap=std::min(float(meter),segment/3);
     box(left,top,route,line+line/2,dark);
     text(string(copy::lives)+"    "+to_string(s.hearts),left+indent,y,normal,danger);
     text(string(copy::chaos)+"   x"+to_string(s.multiplier()),left+route-indent,y,normal,gold,1);
     box(left,top+line+meter,route,meter,quiet);
     box(left,top+line+meter,route*float(s.meter()),meter,gold);
     box((width-route)/2-indent,top,route+2*indent,line+line/2,dark);
-    text(string(b.inAustralia ? copy::inland : b.inMiami ? copy::shore : b.inTokyo ? copy::rain : b.inSahara ? copy::desert : b.inTemple ? copy::destination : copy::place)+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
+    text(string(b.inNeva ? copy::neva : b.inAustralia ? copy::inland : b.inMiami ? copy::shore : b.inTokyo ? copy::rain : b.inSahara ? copy::desert : b.inTemple ? copy::destination : copy::place)+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
     for (unsigned i=0;i<count;++i)
-        box((width-route+meter)/2+i*segment,top+line+meter,segment-meter,meter,
+        box((width-route+gap)/2+i*segment,top+line+meter,segment-gap,meter,
             s.mark(race.firstGate()+i).result==run::Result::hit ? danger : i<b.passed ? gold : quiet);
     box(end-route,top,route,line+line/2,dark);
     text(copy::score,end-route+indent,y,small,gold);
