@@ -54,6 +54,7 @@ glm::mat4 pose(Crossing event, double frame, double distance) {
 void Paris::load(r::Scene& scene, const std::filesystem::path& file) {
     scene = engine::assets::loadScene(file, {.validateSurface = true});
     authoredZ.clear();
+    authoredY.clear();
     props.clear();
     std::array<bool, crossings.size()> found{}, lines{};
     for (unsigned i = 0; i < scene.nodes.size(); ++i) {
@@ -61,6 +62,7 @@ void Paris::load(r::Scene& scene, const std::filesystem::path& file) {
         if (node.parent >= 0)
             throw std::runtime_error("Expected stage-space transforms");
         authoredZ.push_back(node.local[3].z);
+        authoredY.push_back(node.local[3].y);
         const bool line = node.name.starts_with("Line-");
         if (!line && !node.name.starts_with("Pass-"))
             continue;
@@ -89,11 +91,18 @@ void Paris::load(r::Scene& scene, const std::filesystem::path& file) {
     scene.instanceRuns = true;
 }
 
-void Paris::place(r::Scene& scene, double frame) const {
+void Paris::place(r::Scene& scene, double frame, glm::vec2 below) const {
     const double distance = rig::course(frame).metres;
-    for (unsigned i = 0; i < authoredZ.size(); ++i)
-        scene.nodes[i].local[3].z = authoredZ[i] + float(distance);
-    for (const auto [node, crossing] : props)
-        scene.nodes[node].local = pose(crossings[crossing], frame, distance);
+    for (unsigned i = 0; i < authoredZ.size(); ++i) {
+        auto& root = scene.nodes[i].local[3];
+        root.y = authoredY[i] - below.x;
+        root.z = authoredZ[i] + float(distance) - below.y;
+    }
+    for (const auto [node, crossing] : props) {
+        auto& local = scene.nodes[node].local;
+        local = pose(crossings[crossing], frame, distance);
+        local[3].y -= below.x;
+        local[3].z -= below.y;
+    }
 }
 } // namespace hmh::quay

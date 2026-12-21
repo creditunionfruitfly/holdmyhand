@@ -221,7 +221,7 @@ void IceShelf::place(r::Scene& scene,const run::Race& race,double frame) const {
     const auto eye=ShelfFrame(m).view();
     for(unsigned i=0;i<mounts.size();++i) {
         auto& n=scene.nodes[first+i];
-        n.visible=m>=start;
+        n.visible=m>=start && (!race.finale() || m<flight::end);
         if(!n.visible) continue;
         const auto& a=mounts[i];
         glm::dmat4 local(a.basis);

@@ -9,11 +9,11 @@ struct Paris {
     struct Attachment {
         unsigned node, crossing;
     };
-    std::vector<float> authoredZ;
+    std::vector<float> authoredZ,authoredY;
     std::vector<Attachment> props;
     int sky = -1;
     void load(engine::render::Scene& scene, const std::filesystem::path& file);
-    void place(engine::render::Scene& scene, double frame) const;
+    void place(engine::render::Scene& scene, double frame, glm::vec2 below = {}) const;
 };
 glm::mat4 pose(Crossing event, double frame, double distance);
 } // namespace hmh::quay
