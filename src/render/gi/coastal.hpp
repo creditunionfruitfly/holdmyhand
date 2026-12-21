@@ -54,16 +54,17 @@ inline unsigned bind(engine::render::Scene& scene,Layers layers) {
 // visibility along the height of each actor in a single 24-bit integer.
 // A tent integrates the sparse leaves over a moving patch the width of
 // the sample kernel. Height bins crossfade continuously in the shader.
-inline float blocked(const Plane& plane,vec3 p) {
-    constexpr auto pitch=sx/across;
+template<unsigned taps,unsigned width,unsigned depth>
+inline float occlusion(const Plane& plane,vec3 p,vec3 sun,float sx,float left,float back,float height) {
+    const auto pitch=sx/width;
     const auto base=p-p.y*(sun/sun.y);
     const auto x=(base.x-left)/pitch-.5f;
     const auto y=(-base.z-back)/pitch-.5f;
-    constexpr int radius=int(samples)/2;
-    if(x<radius || y<radius || x>=across-radius || y>=along-radius) return 0;
+    constexpr int radius=int(taps)/2;
+    if(x<radius || y<radius || x>=width-radius || y>=depth-radius) return 0;
     float sum=0;
     for(int j=int(y)+1-radius;j<=int(y)+radius;j++) {
-        const auto row=4*unsigned(j)*across;
+        const auto row=4*unsigned(j)*width;
         const auto wy=radius-std::abs(float(j)-y);
         for(int i=int(x)+1-radius;i<=int(x)+radius;i++) {
             const auto at=row+4*unsigned(i);
@@ -74,6 +75,9 @@ inline float blocked(const Plane& plane,vec3 p) {
         }
     }
     return std::clamp(sum/(radius*radius*radius*radius),0.f,1.f);
+}
+inline float blocked(const Plane& plane,vec3 p) {
+    return occlusion<samples,across,along>(plane,p,sun,sx,left,back,height);
 }
 inline float shade(const Plane& plane,vec3 at,double metres) {
     if(metres<miami::start) return 0;
