@@ -236,7 +236,9 @@
       "terrace": [[-2.72, 432.1, 1.51], [-6.2, 438.1, 1.39], 26],
       "bank": [[0.4, 428.8, 1.65], [7.54, 435.45, 1.38], 24],
       "shade": [[4.75, 438.83, 1.24], [7.05, 441.65, 1.3], 22],
-      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms."
+      "bow": [[5.32, 461.16, 1.35], [9.25, 467.32, 0.81], 33],
+      "stern": [[4.98, 524, 2.1], [9.25, 520.23, 0.77], 26],
+      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms. Bow and stern cameras clear the last sand spit and the second wake landing. Check spray at hull, visible chrome edging and outboards."
     },
     "_source": {
       "directions": "Light study. A rising sun over the Atlantic to the right and behind the camera. Set the elevation near the diagonal of a five by five metre bay. X, Y, Z in Blender.",
@@ -468,5 +470,15 @@
     "strip": 0.39,
     "emblem": ["surf", "punch", "peacock", "indigo", "coral"],
     "_source": "Measured against the horizontal railing in the tower study. Wind nine turns of rope around the six-slot ventilated box. The rescue float spans 82 percent of the metre rail and its grip is two board spacings, rounded down to the nearest centimetre. Choose an enamel band per post so the repeated roof styles retain unique station numbers."
+  },
+  "craft": {
+    "number": ["07", "24"],
+    "ports": 3,
+    "bars": 7,
+    "beacon": 0.1725,
+    "bolts": 8,
+    "mist": 210,
+    "chine": 0.14,
+    "_source": "Riptide Radio boat study at 515 m. Paint the last two year digits of each fictional racing hull as fleet marks. Fit three elliptical ports between the railing and engine. Seven bars over the intake. The radar dome radius is one eighth of the measured 1.38 m width of the deck antenna. Match the eight bolt holes to the eight sectors of the canopy. Per side, model ten spray filaments per station, each with four separating droplets, after the three entry stations. Bring the bow sheet forward to fourteen percent along the keel, aligned with the graphic."
   }
 }
