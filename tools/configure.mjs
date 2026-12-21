@@ -597,7 +597,7 @@ function nevaConfig() {
     throw Error("White Night needs a clear run from the lion to a single impact");
   constants("double",{steps,landing,straight,drop:kit.landing,bend:kit.bend,water:kit.water,
     joint:kit.joint,road:kit.road,scenery:kit.reach,...action,
-    raft:pier.raft,rail:kit.rail,bridge:bridge.centre,span:bridge.opening,leaf:bridge.openingAngle,
+    raft:pier.raft,rail:kit.rail,bridge:bridge.centre,span:bridge.opening,skew:bridge.skew,leaf:bridge.openingAngle,
     lift:bridge.sweep,ball:lion.ball,seat:lion.seat,wind:lion.wind,paw:lion.lift,
     ledge:lion.plinth+lion.stand,toss:lion.toss,skip:lion.skip});
   header.push("}");
