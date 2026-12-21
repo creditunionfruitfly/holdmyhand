@@ -552,6 +552,10 @@ out/windows/holdmyhand.exe --scene journey              # Paris into the Cursed 
 out/windows/holdmyhand.exe --scene sahara               # three stages
 out/windows/holdmyhand.exe --scene tokyo                # four stages
 out/windows/holdmyhand.exe --scene tokyo --practice     # start at the canyon
+out/windows/holdmyhand.exe --scene miami                # five stages
+out/windows/holdmyhand.exe --scene australia            # six stages
+out/windows/holdmyhand.exe --scene neva                 # seven stages
+out/windows/holdmyhand.exe --scene neva --practice      # start in Australia
 
 # Browser: Emscripten 7.0.5 active (emsdk_env), with slangc on PATH
 cmake --preset web
@@ -586,20 +590,30 @@ pnpm smoke:tokyo                   # all four stages under both base paths
 pnpm smoke:canyon                  # Practice Tokyo, including a whisker miss
 pnpm smoke:miami                   # all five stages, both grips and both base paths
 pnpm smoke:breaker                 # Practice Miami, including a missed jump
+pnpm smoke:australia               # six stages through Ember Creek
+pnpm smoke:creek                   # Practice Australia, including a mob hit
+pnpm smoke:neva                    # seven stages through White Night, both grips
+pnpm smoke:pier                    # Practice White Night, including a missed ball jump
 pnpm smoke --build windows --scene tokyo        # Direct3D 12, both grips
 pnpm smoke --build windows --scene miami        # five stages on a Windows GPU
+pnpm smoke --build windows --scene australia    # six stages on a Windows GPU
+pnpm smoke --build windows --scene neva         # seven stages on a Windows GPU
 pnpm perf --stage 2 --scene journey --build web # time the first transition
 pnpm perf --stage 4 --scene tokyo --build web   # time the three transitions and Tokyo
 pnpm perf --stage 5 --scene miami --build web   # all four transitions and the beach
+pnpm perf --stage 6 --scene australia --build web # through Ember Creek
+pnpm perf --stage 7 --scene neva --build web    # include the Neva and the Asteroid
 pnpm bake --stage 4                # rebuild street lighting and crossing reflections
 pnpm bake --stage 5                # rebuild promenade and water lighting
+pnpm bake --stage 6                # rebuild inland lighting
+pnpm bake --stage 7                # rebuild quay lighting and river reflections
 ```
 
-On macOS, open **HoldMyHand.app** with its **Runtime** folder alongside it. The app starts a local WebGPU player. With `pnpm serve` running you can also [open the five-stage route](http://localhost:8080/holdmyhand/?scene=miami&preload=audio). **Run all five** starts in Paris, crosses the Cursed Temple, the Sahara and Tokyo, and finishes on Miami Beach. Each ticket keeps a separate best score.
+On macOS, open **HoldMyHand.app** with its **Runtime** folder alongside it. The app starts a local WebGPU player. With `pnpm serve` running you can also [open the seven-stage route](http://localhost:8080/holdmyhand/?scene=neva). **Run all seven** starts in Paris and crosses the Cursed Temple, Sahara, Tokyo, Miami Beach and Australia before the finish in St. Petersburg.
 
-**Practice Miami** starts just before the street turns into a sunny promenade. Watch for the speedboats and jump their wakes. For the Tokyo crossing, choose **End in Tokyo**, then **Practice Tokyo**. For the Temple exit, choose **End in Sahara**, then **Practice Sahara**. Each practice has its own score. Pause to return to the start.
+**Practice White Night** starts at the last fire line in Australia. Follow the lamps down the quay, watch the lion’s paw and jump the hinge when the wave reaches the landing. To try the previous transition, choose **End in Australia** and then **Practice Australia**. Each shorter ticket and each Practice route has its own best score.
 
-See the [Tokyo](docs/references/tokyo.md) and [Miami Beach](docs/references/miami.md) dossiers for the Blender studies and the [phase review](docs/sprints/P4-Miami.md) for verification.
+See the [Tokyo](docs/references/tokyo.md), [Miami Beach](docs/references/miami.md), [Ember Creek](docs/references/australia.md) and [White Night](docs/references/neva.md) dossiers for the studies. The [Phase 4 review](docs/sprints/P4-White-Night.md) describes the final ten obstacles, the Blender file and the checks on both players.
 
 Steer with A/D or the left and right arrows. Use Space to jump, S to slide, M on the menu to switch hands, Escape to pause and R to restart.
 
