@@ -20,7 +20,7 @@ def bitts(q):
         q.oval('Lamp',(x,0,.923),(.097,.097,.028),c('gold'))
     # Eye splice worked in a figure of eight.
     for z in (.338,.486):
-        q.taper('Oak',[(u*.88*sin(t),v*.62*sin(2*t),z+.047*sin(t),cord*.78)
+        q.taper('Oak',[(u*.85*sin(t),v*.62*sin(2*t),z+.047*sin(t),cord*.78)
                 for t in samples(0,tau,rim)],c('sand'),n=tube//2,cap=False)
     q.bar('Metal',(-u*.786,0,.722),(u*.786,0,.722),.055,chrome)
 
@@ -86,8 +86,8 @@ def fenders(q):
         for z in (.262,.69):
             q.lathe('Metal',(x,.073,z),[(0,.197),(.072,.197)],c('navy'))
         q.arch('Metal',(x,.073,.884),.123,.059,.086,0,pi,tube,c('navy'))
-    q.spline('Canvas',[(-wide,.074,.91),(-.3,.15,.784),(.26,-.08,.988),
-              (wide,.073,.916)],.029,core)
+    q.spline('Canvas',[(j-wide,.074,.91),(-.3,.15,.784),(.26,-.08,.988),
+              (wide-j,.073,.916)],.029,core)
     with q.at((0,-.199,.584),yaw=.128,roll=.262):
         for i in range(8):
             start=i*pi/4

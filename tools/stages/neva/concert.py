@@ -64,7 +64,7 @@ def flight_case(q):
         for y in (-v+.031,v-.031):
             q.box('Metal',(x,y,(d+top)/2),(.049,.049,top-d),j,chrome)
             for z in (d+.054,top-.054):
-                q.box('Metal',(x*.952,y*.939,z),(.108,.102,.119),.022,c('edge'))
+                q.box('Metal',(x*.952,y*.931,z),(.108,.102,.108),.022,c('edge'))
     for z in (d+.033,top-.197,top-.033):
         for y in (-v+.026,v-.026):
             q.box('Metal',(0,y,z),(2*u-.054,.042,.051),j/2,chrome)
@@ -73,14 +73,14 @@ def flight_case(q):
         for x in (-u+.026,u-.026):
             q.box('Metal',(x,0,z),(.042,2*v-.054,.051),j/2,chrome)
     for side in (-1,1):
-        with q.at((0,-side*(v-.019),top-.194),yaw=0 if side==1 else pi):
+        with q.at((0,-side*(v-.022),top-.194),yaw=0 if side==1 else pi):
             for x in (-u*.63,u*.63):
                 q.box('Metal',(x,0,0),(.146,.026,.196),j,c('wire'))
                 q.box('Metal',(x,-.012,0),(.131,.015,.175),j,chrome)
-                q.box('Gilt',(x,-.021,0),(.046,.024,.119),j)
+                q.box('Gilt',(x,-.017,0),(.046,.009,.119),j)
             q.box('Metal',(0,-.006,-.237),(.292,.021,.182),.014,coal)
-            q.spline('Metal',[(-.083,-.01,-.196),(-.136,-.076,-.329),(.142,-.076,-.324),
-                      (.083,-.01,-.196)],.018,chrome,n=8)
+            q.spline('Metal',[(-.083,-.003,-.196),(-.136,-.011,-.329),(.142,-.011,-.324),
+                      (.083,-.003,-.196)],.012,chrome,n=8)
             q.box('Pane',(.267,-.003,-.438),(.167,.013,.108),0,c('cream'))
             q.box('Metal',(.264,-.013,-.422),(.128,.005,.013),0,coal)
 
