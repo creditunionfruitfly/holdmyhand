@@ -156,7 +156,7 @@ def build():
     q=Kit()
     # Reach both dry shores and continue behind the bridge.
     width=bridge['length']
-    q.poly([(x,y,0) for x,y in [(-3*width,-width),(face,-width),
-                                 (face,width*4),(-3*width,width*4)]],
+    q.poly([(x,y,0) for x,y in [(-5*width,-width),(face,-width),
+                                 (face,width*4),(-5*width,width*4)]],
            [(0,1,2,3)],'River')
     install(q,'Water-0',(0,dock,water))
