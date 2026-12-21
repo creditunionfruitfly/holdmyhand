@@ -3,7 +3,8 @@
 #include "lookdev.hpp"
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
-#include "gi/coastal.hpp"
+#include "gi/inland.hpp"
+#include "gi/smoke.hpp"
 #include "gi/squall.hpp"
 #include <engine/render/mesh.hpp>
 #include <engine/render/primitives.hpp>
@@ -44,6 +45,11 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             gi::squall::bind(track.scene,gi::squall::load(stages/"miami-sky.pack"));
             review.solar=gi::tide::bind(track.scene,gi::tide::load(review.field,stages/"miami-light.pack"));
         }
+        if (review.inland) {
+            review.passage.prepareCreek(track.scene,stages/"australia.pack");
+            gi::smoke::bind(track.scene,gi::smoke::load(stages/"australia-sky.pack"));
+            review.dry=gi::ember::bind(track.scene,gi::ember::load(review.field,stages/"australia-light.pack"));
+        }
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;
     }
@@ -70,17 +76,18 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach)
-    : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach),
-      desert(toSahara || toTokyo || toBeach), city(toTokyo || toBeach), coast(toBeach),
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach, bool toCreek)
+    : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach || toCreek),
+      desert(toSahara || toTokyo || toBeach || toCreek), city(toTokyo || toBeach || toCreek), coast(toBeach || toCreek), inland(toCreek),
       take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
-      contact(track.scene, take.her), pupil(field,journey,desert,city,coast), details(track.scene, take.her),
+      contact(track.scene, take.her), pupil(field,journey,desert,city,coast,inland), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
       contours(track.scene),
       guides(folder / "her.hair.bin",live ? stride : hair::cfg::guideStride),
       cards(track.scene, guides, take.her.actor.node) {
     if (city) walkers.load(track.scene,folder.parent_path() / "stages",ground.firstCrossing());
+    if (inland) mobs.load(track.scene,folder.parent_path()/"stages");
     if (paris) ground.bind(track.scene, take.her.actor);
     if (!live) guides.load(folder / "sway.pack");
     place(0, {}, float(width) / height);
@@ -143,7 +150,12 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     timings.lap(FrameTimes::stage);
     const auto centre = hold.centre;
     grip = transform(centre);
-    if(coast) {
+    if(inland) {
+        const auto& a=scene.textures.at(solar).bytes;
+        const auto& b=scene.textures.at(dry).bytes;
+        faceShade=gi::ember::shade(a,b,transform(take.her.eyes()),metres);
+        gripShade=gi::ember::shade(a,b,grip,metres);
+    } else if(coast) {
         const auto& sun=scene.textures.at(solar).bytes;
         faceShade=gi::tide::shade(sun,transform(take.her.eyes()),metres);
         gripShade=gi::tide::shade(sun,grip,metres);
@@ -180,7 +192,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
             vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
         eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
     }
-    const auto key = coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
+    const auto key = inland ? gi::ember::key(metres) : coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
     // Joint transforms and the camera are known before either mesh is built.
     const auto source = glm::normalize(glm::transpose(glm::mat3(world)) * key);
@@ -190,9 +202,10 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     }
     take.publish(scene, world, true);
     if (city && race) walkers.place(scene,*race,frame);
+    if (inland && race) mobs.place(scene,*race,frame);
     if (race) scene.nodes[take.runner.actor.node].local = glm::translate(world,hold.runner);
     timings.lap(FrameTimes::skin);
-    if (paris) ground.update(scene, world);
+    if (paris) ground.update(scene,world,inland ? &mobs : nullptr);
     timings.lap(FrameTimes::ground);
     visibility.apply(scene, lightFrame, options.right);
     details.update(scene, take.her, eye, pupil.at(frame));
