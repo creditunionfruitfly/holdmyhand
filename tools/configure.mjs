@@ -226,7 +226,7 @@ header.push("};");
 constants("int",{dead:input.stick.dead,range:input.stick.range});
 header.push("}");
 writeFileSync(`${out}/commands.hpp`,header.join("\n")+"\n");
-const controls = { keys, pad, neva:read("flags").neva, australia:read("flags").australia, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
+const controls = { keys, pad, polar:read("flags").polar, neva:read("flags").neva, australia:read("flags").australia, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
 const { _source: standardNotes, ...normal } = standard;
 const { _source: stillNotes, ...reduced } = comfort.reduced_motion;
 controls.comfort = {standard:normal,reduced,fov:fovStops};
@@ -614,6 +614,30 @@ function nevaConfig() {
   writeFileSync(out+"/neva-config.hpp",header.join("\n")+"\n");
 }
 nevaConfig();
+
+function polarConfig() {
+  const {polar:p,neva:n}=read("hazards");
+  const {join,kit,sections}=read("polar");
+  const clear=n.crossings.at(-1)[1]+n.bandDepth/2+tether.link_m;
+  const ice=[p.bladeSpan,p.bladeDepth];
+  const {crossings,last}=crossingConfig("polar",clear,{
+    slot:"jump",blade:ice,arch:"slide",column:ice,powder:[p.fanSpan,p.fanDepth],fracture:"jump"
+  });
+  const [,entry,deep,climb,exit,breakAt,impact]=sections;
+  const [,blade,low,,gap,high,first,,second,crack]=crossings;
+  if (join[0]!==read("neva").finish || kit.ground+chunk_m!==join[0] || kit.reach!==last+view.farClip ||
+      kit.road!==blockout.trackWidth || !(kit.water<kit.drop && kit.drop<0) ||
+      !(blade[1]<entry && entry<low[1] && low[1]<deep && deep<gap[1] && gap[1]<climb &&
+        climb<high[1] && high[1]<exit && exit<first[1] && second[1]<breakAt && impact<crack[1]) ||
+      low[0]!=="arch" || high[0]!=="arch" || first[0]!=="powder" || second[0]!=="powder" ||
+      first[2]!==-second[2] || crack[0]!=="fracture")
+    throw Error("Blue Passage needs two low arches, two avalanches and one calving");
+  constants("double",{entry,deep,climb,mouth:exit,breakAt,impact,crack:crack[1],drop:kit.drop,
+    water:kit.water,joint:kit.joint,road:kit.road,shoulder:kit.edge,scenery:kit.reach});
+  header.push("}");
+  writeFileSync(out+"/polar-config.hpp",header.join("\n")+"\n");
+}
+polarConfig();
 
 // A guarded region of zero river visibility holds a 3 by 3 array of
 // coefficient strips. Keep the virtual eyes in the street's material.
