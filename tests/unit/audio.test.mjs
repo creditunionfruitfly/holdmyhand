@@ -161,3 +161,12 @@ test("The Second Splash alternates two and three on the same bar clock",()=>{
     assert.throws(()=>checkNeva(song.subarray(0,song.length-1),score));
   }
 });
+
+test("the copper skip, splash, streak, impact, crest and hinge can each be spotted separately",()=>{
+  const bank=JSON.parse(readFileSync("audio/sfx/neva.json"));
+  const shoes=["slab","sole","jetty","deck"].flatMap(id=>Array.from({length:6},(_,i)=>id+i));
+  const props=["riverside","lens0","lens1","caster","silk","paw","bronze","plop","cleat","tent",
+    "line","buoy","streak","asteroid","whitewater","hinge","cadence"];
+  assert.deepEqual(bank.mono.clips.map(c=>c.name),[...props,...shoes]);
+  assert.equal(checkSounds(bank,"neva").clips,props.length+shoes.length);
+});

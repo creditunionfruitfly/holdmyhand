@@ -1,0 +1,302 @@
+{
+  "stereo": {
+    "file": "neva-night.wav",
+    "sha256": "9c39e29962c8e7839f31c1cc46ac39c024dc74a2c6f121e4511f037ae739a856",
+    "frames": 8448000,
+    "lufs": -32.32
+  },
+  "mono": {
+    "file": "neva-river.wav",
+    "sha256": "f40b22474dc7efe368d7de399328d40df0a1cdf90da9643d7c6abee82f0d58a8",
+    "clips": [
+      {
+        "name": "riverside",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 193008,
+        "lufs": -21.12
+      },
+      {
+        "name": "lens0",
+        "bus": "effects",
+        "offset": 193008,
+        "frames": 80640,
+        "lufs": -21.26
+      },
+      {
+        "name": "lens1",
+        "bus": "effects",
+        "offset": 273648,
+        "frames": 80640,
+        "lufs": -21.24
+      },
+      {
+        "name": "caster",
+        "bus": "effects",
+        "offset": 354288,
+        "frames": 97680,
+        "lufs": -21.33
+      },
+      {
+        "name": "silk",
+        "bus": "effects",
+        "offset": 451968,
+        "frames": 112320,
+        "lufs": -21.39
+      },
+      {
+        "name": "paw",
+        "bus": "effects",
+        "offset": 564288,
+        "frames": 68688,
+        "lufs": -20.87
+      },
+      {
+        "name": "bronze",
+        "bus": "effects",
+        "offset": 632976,
+        "frames": 45120,
+        "lufs": -20.12
+      },
+      {
+        "name": "plop",
+        "bus": "effects",
+        "offset": 678096,
+        "frames": 87552,
+        "lufs": -20.29
+      },
+      {
+        "name": "cleat",
+        "bus": "effects",
+        "offset": 765648,
+        "frames": 103296,
+        "lufs": -21.39
+      },
+      {
+        "name": "tent",
+        "bus": "effects",
+        "offset": 868944,
+        "frames": 112320,
+        "lufs": -21.57
+      },
+      {
+        "name": "line",
+        "bus": "effects",
+        "offset": 981264,
+        "frames": 103296,
+        "lufs": -21.29
+      },
+      {
+        "name": "buoy",
+        "bus": "effects",
+        "offset": 1084560,
+        "frames": 98832,
+        "lufs": -21.62
+      },
+      {
+        "name": "streak",
+        "bus": "effects",
+        "offset": 1183392,
+        "frames": 164496,
+        "lufs": -19.96
+      },
+      {
+        "name": "asteroid",
+        "bus": "effects",
+        "offset": 1347888,
+        "frames": 280128,
+        "lufs": -18.47
+      },
+      {
+        "name": "whitewater",
+        "bus": "effects",
+        "offset": 1628016,
+        "frames": 212736,
+        "lufs": -19.99
+      },
+      {
+        "name": "hinge",
+        "bus": "effects",
+        "offset": 1840752,
+        "frames": 119328,
+        "lufs": -20.63
+      },
+      {
+        "name": "cadence",
+        "bus": "effects",
+        "offset": 1960080,
+        "frames": 173712,
+        "lufs": -20.86
+      },
+      {
+        "name": "slab0",
+        "bus": "effects",
+        "offset": 2133792,
+        "frames": 15216,
+        "lufs": -21.89
+      },
+      {
+        "name": "slab1",
+        "bus": "effects",
+        "offset": 2149008,
+        "frames": 15216,
+        "lufs": -21.81
+      },
+      {
+        "name": "slab2",
+        "bus": "effects",
+        "offset": 2164224,
+        "frames": 15216,
+        "lufs": -21.75
+      },
+      {
+        "name": "slab3",
+        "bus": "effects",
+        "offset": 2179440,
+        "frames": 15216,
+        "lufs": -21.73
+      },
+      {
+        "name": "slab4",
+        "bus": "effects",
+        "offset": 2194656,
+        "frames": 15216,
+        "lufs": -21.83
+      },
+      {
+        "name": "slab5",
+        "bus": "effects",
+        "offset": 2209872,
+        "frames": 15216,
+        "lufs": -21.87
+      },
+      {
+        "name": "sole0",
+        "bus": "effects",
+        "offset": 2225088,
+        "frames": 15216,
+        "lufs": -21.27
+      },
+      {
+        "name": "sole1",
+        "bus": "effects",
+        "offset": 2240304,
+        "frames": 15216,
+        "lufs": -21.12
+      },
+      {
+        "name": "sole2",
+        "bus": "effects",
+        "offset": 2255520,
+        "frames": 15216,
+        "lufs": -21.4
+      },
+      {
+        "name": "sole3",
+        "bus": "effects",
+        "offset": 2270736,
+        "frames": 15216,
+        "lufs": -21.21
+      },
+      {
+        "name": "sole4",
+        "bus": "effects",
+        "offset": 2285952,
+        "frames": 15216,
+        "lufs": -21.16
+      },
+      {
+        "name": "sole5",
+        "bus": "effects",
+        "offset": 2301168,
+        "frames": 15216,
+        "lufs": -21.14
+      },
+      {
+        "name": "jetty0",
+        "bus": "effects",
+        "offset": 2316384,
+        "frames": 18528,
+        "lufs": -21.71
+      },
+      {
+        "name": "jetty1",
+        "bus": "effects",
+        "offset": 2334912,
+        "frames": 18528,
+        "lufs": -21.82
+      },
+      {
+        "name": "jetty2",
+        "bus": "effects",
+        "offset": 2353440,
+        "frames": 18528,
+        "lufs": -21.77
+      },
+      {
+        "name": "jetty3",
+        "bus": "effects",
+        "offset": 2371968,
+        "frames": 18528,
+        "lufs": -21.71
+      },
+      {
+        "name": "jetty4",
+        "bus": "effects",
+        "offset": 2390496,
+        "frames": 18528,
+        "lufs": -21.78
+      },
+      {
+        "name": "jetty5",
+        "bus": "effects",
+        "offset": 2409024,
+        "frames": 18528,
+        "lufs": -21.85
+      },
+      {
+        "name": "deck0",
+        "bus": "effects",
+        "offset": 2427552,
+        "frames": 18528,
+        "lufs": -21.09
+      },
+      {
+        "name": "deck1",
+        "bus": "effects",
+        "offset": 2446080,
+        "frames": 18528,
+        "lufs": -21.26
+      },
+      {
+        "name": "deck2",
+        "bus": "effects",
+        "offset": 2464608,
+        "frames": 18528,
+        "lufs": -21.06
+      },
+      {
+        "name": "deck3",
+        "bus": "effects",
+        "offset": 2483136,
+        "frames": 18528,
+        "lufs": -21.1
+      },
+      {
+        "name": "deck4",
+        "bus": "effects",
+        "offset": 2501664,
+        "frames": 18528,
+        "lufs": -21.05
+      },
+      {
+        "name": "deck5",
+        "bus": "effects",
+        "offset": 2520192,
+        "frames": 18528,
+        "lufs": -21.09
+      }
+    ]
+  },
+  "_source": "The Second Splash. Eleven 135 BPM loops, retaining the Australia print sample for sample up to the late start in data/neva.json. Equal power transition over the two approach sections. Offsets and durations in PCM frames, file digests and integrated loudness in BS.1770-5 LUFS measured from the 48 kHz prints."
+}
