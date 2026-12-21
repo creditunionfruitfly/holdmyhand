@@ -8,8 +8,8 @@ namespace hmh::world {
 // All requested stages are decoded before the Pipeline receives the scene.
 // No scene topology or asset IO changes between finish lines.
 class Passage {
-    enum class Part { stone, mechanism, regulator, orbit, streamer, train, person, shoe, animal, crown, flag, launch, trail, sail };
-    enum class Set { clock, canyon, district, strand };
+    enum class Part { stone, mechanism, regulator, orbit, streamer, train, person, shoe, animal, crown, flag, launch, trail, sail, gum, pump };
+    enum class Set { clock, canyon, district, strand, inland };
     struct Attachment {
         unsigned node;
         Part part;
@@ -24,7 +24,7 @@ class Passage {
     std::vector<Chunk> chunks;
     std::vector<unsigned> outgoing;
     unsigned begin{}, end{};
-    unsigned far{}, limit{}, horizon{};
+    unsigned far{}, limit{}, horizon{}, ridge{};
     bool arrived{};
     void stage(engine::render::Scene&,engine::render::Scene&,Set);
 public:
@@ -32,6 +32,7 @@ public:
     void prepareSand(engine::render::Scene&, const std::filesystem::path& file);
     void prepareCity(engine::render::Scene&, const std::filesystem::path& file);
     void prepareBeach(engine::render::Scene&, const std::filesystem::path& file);
+    void prepareCreek(engine::render::Scene&, const std::filesystem::path& file);
     void place(engine::render::Scene&,const run::Race&,double frame);
     bool resident() const { return end>begin; }
     bool incoming(unsigned node) const { return node>=begin && node<end; }
@@ -41,6 +42,9 @@ public:
     bool city(unsigned node) const { return node>=far && node<limit; }
     bool five() const { return horizon>limit; }
     bool beach(unsigned node) const { return node>=limit && node<horizon; }
+    bool six() const { return ridge>horizon; }
+    bool bush(unsigned node) const { return node>=horizon && node<ridge; }
+    static glm::mat4 creek(const run::Race&,unsigned gate,double frame);
     static glm::mat4 gust(const run::Race&,unsigned gate,double frame);
     static glm::mat4 launch(unsigned number,double frame,bool foam=false);
     static glm::mat4 street(const run::Race&,unsigned gate,double frame);
