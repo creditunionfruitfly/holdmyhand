@@ -35,7 +35,8 @@ const regions = {
   tokyo: {...read("tokyo"),stage:"tokyo",route:"Tokyo"},
   miami: {...read("miami"),stage:"miami",route:"Miami Beach"},
   australia: {...read("australia"),stage:"australia",route:"Australia"},
-  neva: {...read("neva"),stage:"neva",route:"St. Petersburg"}
+  neva: {...read("neva"),stage:"neva",route:"St. Petersburg"},
+  polar: {...read("polar"),stage:"polar",route:"Antarctica"}
 };
 const order=Object.keys(regions);
 
@@ -45,7 +46,7 @@ export function routeInfo(scene) {
   const hazards=read("hazards");
   const crossings=stages.slice(1).reduce((sum,key)=>sum+hazards[regions[key].stage].crossings.length,
     hazards.placements.length);
-  return {neva:stages.includes("neva"),australia:stages.includes("australia"),miami:stages.includes("miami"),tokyo:stages.includes("tokyo"),
+  return {polar:stages.includes("polar"),neva:stages.includes("neva"),australia:stages.includes("australia"),miami:stages.includes("miami"),tokyo:stages.includes("tokyo"),
     desert:stages.includes("sahara"),journey:stages.includes("journey"),
     stage,route,smoke,crossings,number:stages.length};
 }
@@ -73,9 +74,15 @@ export function district(frames,scene="tokyo",through=false) {
   return section(frames,scene,region.join[1],through?next.join[0]:region.finish,through);
 }
 
-export function finale(frames) {
+export function finale(frames,through=false) {
   const {action,finish}=regions.neva;
-  return section(frames,"neva",action.streak,finish,false);
+  return section(frames,"neva",action.streak,finish,through);
+}
+
+export function passage(frames) {
+  const {sections,finish}=regions.polar;
+  return {cave:section(frames,"polar",sections[1],sections[4],true),
+          calving:section(frames,"polar",sections[5],finish,false)};
 }
 
 function section(frames,scene,start,end,through) {
@@ -147,7 +154,7 @@ export function markdown(entry) {
   const mode = audio ? "sound enabled" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
   return [
-    "## "+(entry.quay?"St. Petersburg":entry.squall?"Australia":entry.breaker?"Miami Beach":entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
+    "## "+(entry.freeze?"Antarctica":entry.quay?"St. Petersburg":entry.squall?"Australia":entry.breaker?"Miami Beach":entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
     "",
     [commit,view,adapter,machine,width+"×"+height,scene,entry.quality??"cinematic",mode].join(" · "),
     "",
@@ -158,7 +165,7 @@ export function markdown(entry) {
     "| --- | ---: | ---: | ---: |",
     ...Object.entries(r.data).map(row),
     "",
-    ...[entry.sweep,entry.dial,entry.canyon,entry.breaker,entry.squall,entry.quay].filter(Boolean).flatMap(sweep=>[
+    ...[entry.sweep,entry.dial,entry.canyon,entry.breaker,entry.squall,entry.quay,entry.freeze].filter(Boolean).flatMap(sweep=>[
       "From "+sweep.start+" to "+sweep.end+" m the transition ran at "+sweep.fps.toFixed(1)+
       " fps. The worst interval was "+sweep.worst.toFixed(2)+" ms. "+
       sweep.long+" exceeded twice the full run median ("+sweep.limit.toFixed(2)+" ms).",
@@ -170,7 +177,8 @@ export function markdown(entry) {
     ]),
     ...[["Electric Rain","Tokyo",entry.district],["Riptide Radio","Miami Beach",entry.beach],
         ["Ember Creek","Australia",entry.creek],["White Night","St. Petersburg",entry.pier],
-        ["Asteroid and hinge","Neva finale",entry.impact]]
+        ["Asteroid and hinge","Neva finale",entry.impact],["Blue Passage","Antarctica",entry.shelf],
+      ["Skylights","Ice cave",entry.cave],["Calving","Last fracture",entry.calving]]
       .flatMap(([name,place,area])=>area ? [
         name+" from "+area.start+" to "+area.end+" m averaged "+
           area.fps.toFixed(1)+" fps with "+area.long+" long intervals.",

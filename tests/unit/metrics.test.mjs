@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { routeInfo, hardware, percentiles, summarize, crossing, district, finale, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
+import { routeInfo, hardware, percentiles, summarize, crossing, district, finale, passage, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
 const budget = read("performance-budget");
 
 test("timing refuses unverified or fallback adapters", () => {
@@ -246,4 +246,37 @@ test("White Night times the dissolve, the full quay and the closing wave indepen
   const doc=markdown({scene,report,creek,quay,pier,impact});
   assert(doc.includes("## St. Petersburg") && doc.includes("White Night") && doc.includes("Neva finale"));
   assert.throws(()=>finale(frames.slice(0,-impact.count)),/Incomplete city/);
+});
+
+test("Blue Passage separates the frost line, cave and calving from the Neva finale",()=>{
+  const scene="polar";
+  const {number,smoke,crossings,route,stage}=routeInfo(scene);
+  const {join,finish,sections}=read(scene), {hz,paris}=read("run");
+  const {takeSpeed,rampSteps,cadence}=read("performance").course;
+  assert.equal(number,routeInfo("neva").number+1);
+  assert.equal(crossings,routeInfo("neva").crossings+read("hazards").polar.crossings.length);
+  const at=m=>hz*(m/takeSpeed+rampSteps/(2*cadence));
+  const step=at(finish)/smoke.ticks;
+  let ms=0;
+  const rows=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=step*(i+1);
+    const slow=[...join,sections[2],sections[3],sections[6]].some(m=>i*step<at(m) && tick>=at(m));
+    ms+=1000/hz*(slow?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const header="D3D12 adapter=Test device tracing=false\nAntarctica window=1280x720\n";
+  const log=header+rows.join("\n")+"\n"+route+" complete ticks="+smoke.ticks+" passed="+crossings+
+    " hearts="+paris.hearts+" score="+smoke.score+" hand=left";
+  const {frames}=windowsResult(log,"balanced",stage);
+  assert.throws(()=>windowsResult(log.replace("Antarctica","Neva"),"balanced",stage));
+  const report=summarize(frames,stage),freeze=crossing(frames,report,stage);
+  const pier=district(frames,"neva",true),shelf=district(frames,stage),impact=finale(frames,true);
+  const {cave,calving}=passage(frames);
+  assert.deepEqual([pier.end,shelf.start,cave.start,cave.end,calving.start,calving.end],
+    [...join,sections[1],sections[4],sections[5],finish]);
+  assert.equal(impact.end,join[0]);
+  assert.deepEqual([impact.long,pier.long,freeze.long,shelf.long,cave.long,calving.long],[0,0,2,3,2,1]);
+  const doc=markdown({scene,report,pier,impact,freeze,shelf,cave,calving});
+  assert(doc.includes("## Antarctica") && doc.includes("Blue Passage") && doc.includes("Calving"));
+  assert.throws(()=>passage(frames.slice(0,-calving.count)),/Incomplete city/);
 });
