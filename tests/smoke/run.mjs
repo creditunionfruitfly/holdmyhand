@@ -10,7 +10,7 @@ import { serve } from "../../tools/serve.mjs";
 
 const { values } = parseArgs({ options: { live: { type: "boolean" }, build: { type: "string", default: "web" },
   stage: { type: "string" }, scene: { type: "string", default: "run" } } });
-const courses = ["play", "journey", "sahara", "tokyo", "miami", "australia", "neva"];
+const courses = ["play", "journey", "sahara", "tokyo", "miami", "australia", "neva", "polar"];
 const course = courses.indexOf(values.scene);
 const play = course >= 0;
 assert(["run", "lookdev"].includes(values.scene) || play, "unknown scene");
@@ -41,8 +41,8 @@ function windows(hand) {
   assert.match(result.stdout, /D3D12 adapter=.+ tracing=false/);
   if (play) {
     const {ticks,score}=course === 0 ? run.paris.smoke : data(course === 1 ? "world" : values.scene).smoke;
-    const {placements,temple,sahara,tokyo,miami,australia,neva}=data("hazards");
-    const n=[temple,sahara,tokyo,miami,australia,neva].slice(0,course).reduce((sum,stage)=>sum+stage.crossings.length,placements.length);
+    const {placements,temple,sahara,tokyo,miami,australia,neva,polar}=data("hazards");
+    const n=[temple,sahara,tokyo,miami,australia,neva,polar].slice(0,course).reduce((sum,stage)=>sum+stage.crossings.length,placements.length);
     const name=["Paris","Journey","Sahara","Tokyo","Miami Beach","Australia","St. Petersburg"][course];
     assert(result.stdout.includes(`${name} complete ticks=${ticks} passed=${n} hearts=${run.paris.hearts} score=${score} hand=${hand}`));
   } else if (hand) assert(result.stdout.includes(`Performance complete hand=${hand} frames=${data("performance").frames}`));

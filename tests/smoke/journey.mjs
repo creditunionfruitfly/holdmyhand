@@ -9,14 +9,17 @@ import { configure, load } from "./course.mjs";
 import { player } from "./route.mjs";
 
 const {paris}=read("run"), {chunk_m,view}=read("stages"), {join,finish}=read("world");
-const {placements,temple,sahara,tokyo,miami,australia,neva}=read("hazards"), strings=read("strings");
-const river=process.argv.includes("--neva");
+const {placements,temple,sahara,tokyo,miami,australia,neva,polar}=read("hazards"), strings=read("strings");
+const ice=process.argv.includes("--polar");
+const river=ice || process.argv.includes("--neva");
 const inland=river || process.argv.includes("--australia");
 const coast=inland || process.argv.includes("--miami");
 const city=coast || process.argv.includes("--tokyo"),desert=city || process.argv.includes("--sahara");
-const scene=river ? "neva" : inland ? "australia" : coast ? "miami" : city ? "tokyo" : desert ? "sahara" : "journey";
+const scene=ice ? "polar" : river ? "neva" : inland ? "australia" : coast ? "miami" : city ? "tokyo" : desert ? "sahara" : "journey";
 const last=read(desert?scene:"world");
-const [fire,quay]=read("neva").join,blue=(fire+quay)/2;
+const night=read("neva");
+const [frost,cove]=read("polar").join,white=(frost+cove)/2;
+const [fire,quay]=night.join,blue=(fire+quay)/2;
 const [approach,creek]=read("australia").join,front=(approach+creek)/2;
 const [surge,beach]=read("miami").join,shore=(surge+beach)/2;
 const [canyon,street]=read("tokyo").join,entry=(canyon+street)/2;
@@ -26,6 +29,7 @@ const afterDesert=afterTemple+sahara.crossings.length;
 const afterTokyo=afterDesert+tokyo.crossings.length;
 const afterMiami=afterTokyo+miami.crossings.length;
 const afterAustralia=afterMiami+australia.crossings.length;
+const afterNeva=afterAustralia+neva.crossings.length;
 const [start,end]=join.map(n=>n*chunk_m);
 const middle=(start+end)/2;
 const folder=process.env.HMH_SITE;
@@ -78,7 +82,9 @@ async function race(hand,prefix) {
     assert.equal(requests.filter(r=>r.includes("/mob-") && r.endsWith(".rig")).length,inland?2:0);
     assert.equal(boot.neva,river);
     assert.equal(requests.filter(r=>r.includes("/neva") && r.endsWith(".pack")).length,river?3:0);
-    assert.equal(boot.count,river?afterAustralia+neva.crossings.length:inland?afterAustralia:coast?afterMiami:city?afterTokyo:desert?afterDesert:afterTemple);
+    assert.equal(boot.polar,ice);
+    assert.equal(requests.filter(r=>r.includes("/polar") && r.endsWith(".pack")).length,ice?3:0);
+    assert.equal(boot.count,ice?afterNeva+polar.crossings.length:river?afterNeva:inland?afterAustralia:coast?afterMiami:city?afterTokyo:desert?afterDesert:afterTemple);
     assert.equal(requests.filter(r=>r.includes("/miami") && r.endsWith(".pack")).length,coast?3:0);
     assert.equal(requests.filter(r=>r.includes("/tokyo") && r.endsWith(".pack")).length,city?2:0);
     assert.equal(requests.filter(r=>r.includes("/sahara") && r.endsWith(".pack")).length,desert?2:0);
@@ -90,15 +96,18 @@ async function race(hand,prefix) {
       const stages=["paris","temple",...(desert?["sahara"]:[]),...(city?["tokyo"]:[]),...(coast?["miami"]:[])];
       if(inland) stages.push("australia");
       if(river) stages.push("neva");
+      if(ice) stages.push("polar");
       for(const stage of stages) {
-        const part=stage==="neva"?"river":stage==="australia"?"crossings":"motion";
+        const part=stage==="polar"?"floes":stage==="neva"?"river":stage==="australia"?"crossings":"motion";
         assert(prints.includes("assets/audio/"+stage+"-"+part+".wav"));
       }
       assert.equal(prints.some(p=>p.includes("/australia-")),inland);
       if(inland) assert(!prints.some(p=>p.endsWith("-coast.wav")));
       assert.equal(prints.some(p=>p.includes("/neva-")),river);
       if(river) assert(!prints.some(p=>p.endsWith("-air.wav")));
-      assert(prints.includes("assets/audio/"+(river?"neva-night":inland?"australia-air":coast?"miami-coast":city?"tokyo-rain":desert?"sahara-wind":"temple-water")+".wav"));
+      assert.equal(prints.some(p=>p.includes("/polar-")),ice);
+      if(ice) assert(!prints.some(p=>p.endsWith("-night.wav")));
+      assert(prints.includes("assets/audio/"+(ice?"polar-shelf":river?"neva-night":inland?"australia-air":coast?"miami-coast":city?"tokyo-rain":desert?"sahara-wind":"temple-water")+".wav"));
       assert.equal(prints.some(p=>p.includes("/sahara-")),desert);
       assert.equal(prints.some(p=>p.includes("/tokyo-")),city);
       assert.equal(prints.some(p=>p.includes("/miami-")),coast);
@@ -135,10 +144,22 @@ async function race(hand,prefix) {
         ...neva.crossings.flatMap(([name,z],i)=>{
           const key="pier-"+name+"-"+i;
           const cuts=[[key,z-chunk_m/2]];
-          if(name==="ball") cuts.push(["skip",z-last.lion.toss],["lion",z+last.lion.toss]);
-          if(name==="fenders") cuts.push(["streak",z],["asteroid",last.action.impact],
-                                        ["plume",last.action.impact+last.surge.rise]);
+          if(name==="ball") cuts.push(["skip",z-night.lion.toss],["lion",z+night.lion.toss]);
+          if(name==="fenders") cuts.push(["streak",z],["asteroid",night.action.impact],
+                                        ["plume",night.action.impact+night.surge.rise]);
           if(name==="hinge") cuts.push(["crest",z]);
+          return cuts;
+        })]:[]),
+      ...(ice?[
+        ["jetty",frost],["freeze",(frost+white)/2],["shelf",white],["cove",cove],
+        ...polar.crossings.flatMap(([name,z],i)=>{
+          const key="ice-"+name+"-"+i;
+          const cuts=[[key,z-chunk_m/2]];
+          if(!i) cuts.push(["gentoo",z-read("tether").link_m]);
+          if(name==="column") cuts.push(["skylight",last.sections[2]],["mirror",z-last.kit.edge]);
+          if(name==="powder") cuts.push([key+"-close",z-read("tether").link_m]);
+          if(name==="fracture") cuts.unshift(["split",last.sections[5]],["impact",last.sections[6]]);
+          if(name==="fracture") cuts.push(["spray",last.sections[6]+last.calve.rise],["last-jump",z]);
           return cuts;
         })]:[]),
       ["finish",desert ? last.finish : finish*chunk_m]];
@@ -157,9 +178,9 @@ async function race(hand,prefix) {
       else assert.equal(state.audio,audible?"enabled":"off","Lost audio at "+name);
       if(state.state==="running" && state.metres>middle)
         assert.equal(await page.locator("#locale").textContent(),
-          (river && state.metres>=blue ? strings.neva : inland && state.metres>=front ? strings.australia : state.metres>=shore ? strings.miami : state.metres>=entry ? strings.tokyo : state.metres>=dial ? strings.sahara : strings.journey).route);
+          (ice && state.metres>=white ? strings.polar : river && state.metres>=blue ? strings.neva : inland && state.metres>=front ? strings.australia : state.metres>=shore ? strings.miami : state.metres>=entry ? strings.tokyo : state.metres>=dial ? strings.sahara : strings.journey).route);
       await capture(name);
-      if(name==="lamps" || name==="skip" || name==="asteroid" || name==="plume" || name==="crest" ||
+      if(["freeze","skylight","split","impact"].includes(name) || name==="lamps" || name==="skip" || name==="asteroid" || name==="plume" || name==="crest" ||
          name==="dust" || name.startsWith("creek-mob-") || name.startsWith("creek-fire-") ||
          name==="sweep" || name==="wave" || name==="rain" || name==="sunrise" || name.startsWith("breaker-") || name==="silt-2" ||
          name.startsWith("whisker-") || name==="blade-"+temple.crossings.findIndex(([k])=>k==="blade")) {
@@ -192,7 +213,11 @@ async function race(hand,prefix) {
       assert(s.metres>(trace[i-1]?.metres??0));
       assert(s.grip.every(v=>v>0 && v<1));
       assert(s.tension>=0 && s.tension<=1);
-      assert.equal(s.stage,s.metres<middle?"paris":s.metres<dial?"temple":s.metres<entry?"sahara":s.metres<shore?"tokyo":river && s.metres>=blue?"neva":inland && s.metres>=front?"australia":"miami");
+      assert.equal(s.stage,s.metres<middle?"paris":s.metres<dial?"temple":s.metres<entry?"sahara":s.metres<shore?"tokyo":ice && s.metres>=white?"polar":river && s.metres>=blue?"neva":inland && s.metres>=front?"australia":"miami");
+      if(ice && s.metres>=frost && s.metres<=cove) {
+        assert.equal(s.passed,afterNeva);
+        assert(!s.visible);
+      }
       if(river && s.metres>=fire && s.metres<=quay) {
         assert.equal(s.passed,afterAustralia);
         assert(!s.visible);
@@ -221,8 +246,8 @@ async function race(hand,prefix) {
     assert.equal(new Set(trace.filter(s=>s.visible).map(s=>s.passed)).size,boot.count);
     const saves=await page.evaluate(()=>JSON.parse(localStorage["holdmyhand-local"]));
     assert.equal(saves[scene+"Best"],final.score);
-    for(const route of ["journey","sahara","tokyo","miami","australia","neva"]) if(route!==scene) assert(!saves[route+"Best"]);
-    assert(!saves.practiceBest && !saves.canyonBest && !saves.breakerBest && !saves.creekBest && !saves.pierBest);
+    for(const route of ["journey","sahara","tokyo","miami","australia","neva","polar"]) if(route!==scene) assert(!saves[route+"Best"]);
+    assert(!saves.practiceBest && !saves.canyonBest && !saves.breakerBest && !saves.creekBest && !saves.pierBest && !saves.shelfBest);
     if(city) {
       const third=new URL(await page.locator("#city-route").getAttribute("href"));
       assert.equal(third.searchParams.get("scene"),"sahara");
@@ -241,6 +266,11 @@ async function race(hand,prefix) {
     if(river) {
       const link=new URL(await page.locator("#pier-route").getAttribute("href"));
       assert.equal(link.searchParams.get("scene"),"australia");
+      assert.equal(link.searchParams.get("tour"),scene);
+    }
+    if(ice) {
+      const link=new URL(await page.locator("#shelf-route").getAttribute("href"));
+      assert.equal(link.searchParams.get("scene"),"neva");
       assert.equal(link.searchParams.get("tour"),scene);
     }
     const extra=await page.locator("#more-route").getAttribute("href");
@@ -278,8 +308,13 @@ async function race(hand,prefix) {
     }
     if(river) {
       const back=new URL(await page.locator("#pier-route").getAttribute("href"));
-      assert.equal(back.searchParams.get("scene"),scene);
+      assert.equal(back.searchParams.get("scene"),"neva");
       assert(!short.neva);
+    }
+    if(ice) {
+      const back=new URL(await page.locator("#shelf-route").getAttribute("href"));
+      assert.equal(back.searchParams.get("scene"),scene);
+      assert(!short.polar);
     }
     assert.equal(await page.locator("#record").textContent(),"");
     assert.deepEqual(errors,[]);
@@ -296,7 +331,7 @@ async function recovery() {
   try {
     await configure(page,read);
     const missing="assets/stages/"+(desert?scene:"temple")+"-light.pack";
-    await page.route(url+missing,r=>r.fulfill({status:404,body:""}));
+    await page.route(url+missing+"*",r=>r.fulfill({status:404,body:""}));
     await page.goto(url+"?scene="+scene+"&audio=0");
     await page.waitForFunction(()=>window.holdMyHand?.state==="failed");
     assert((await page.evaluate(()=>holdMyHand.message)).includes(missing));
