@@ -217,7 +217,7 @@
     "directions": [1, -0.625, 1],
     "power": 4,
     "sunRadius": 0.72,
-    "sky": 0.065,
+    "sky": 1,
     "passes": 48,
     "bounces": 5,
     "ratio": 1.5,
@@ -244,7 +244,7 @@
       "directions": "Light study. A rising sun over the Atlantic to the right and behind the camera. Set the elevation near the diagonal of a five by five metre bay. X, Y, Z in Blender.",
       "power": "Cycles colour test. Reduce the first five-unit study by a fifth to protect the sunlit plaster highlights.",
       "sunRadius": "Cycles front study. Reduce the angular radius from 1.6 degrees to 0.72 to bring back the shadows of the eyebrows.",
-      "sky": "Cycles fill study. First Cycles study at 0.24 washed out the offset window frames and reduced the separation of the pink and white awnings.",
+      "sky": "One-to-one radiance with the Atlantic hemispherical map after its linear gain. Use the same sky as the path-traced probes. This replaces the earlier 0.065 multiplier on the Blender daylight environment.",
       "passes": "Use as many samples as porthole divisions in the review print. Denoise in linear light.",
       "bounces": "Trace one diffuse segment for each of the five stages in this review, including the shell tiles, wall and underside of the eyebrows.",
       "ratio": "At full quality use three halves of the 1280 by 720 review canvas, yielding 1920 by 1080."

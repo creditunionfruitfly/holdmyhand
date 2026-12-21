@@ -2,7 +2,10 @@
 from pathlib import Path
 import json
 import sys
-from math import atan2, asin, radians
+from math import pi, radians
+import struct
+import zlib
+import numpy as np
 import bpy
 from mathutils import Vector
 
@@ -12,6 +15,36 @@ guide=cfg['studio']
 root=Path('out/stages/miami').resolve()
 bpy.ops.wm.open_mainfile(filepath=str(root/'miami.blend'),load_ui=False,use_scripts=False)
 s=bpy.context.scene
+
+# Repeat the renderer's material response on the same meshes in the
+# path tracer. Procedural normal detail uses world metres and fixed time.
+def salt(bs,new,link,water):
+    geo=new('ShaderNodeNewGeometry')
+    tex=new('ShaderNodeTexNoise')
+    link(geo.outputs['Position'],tex.inputs['Vector'])
+    tex.inputs['Scale'].default_value=1/cfg['kit']['kerb']
+    tex.inputs['Detail'].default_value=guide['bounces']
+    tex.inputs['Roughness'].default_value=cfg['look']['storm']
+    bump=new('ShaderNodeBump')
+    bump.inputs['Distance'].default_value=cfg['kit']['joint']
+    link(tex.outputs['Fac'],bump.inputs['Height'])
+    if water:
+        link(bs.inputs['Normal'].links[0].from_socket,bump.inputs['Normal'])
+        bump.inputs['Strength'].default_value=cfg['look']['storm']/2
+        bs.inputs['IOR'].default_value=read('daylight')['surface']['waterIndex']
+        bs.inputs['Coat IOR'].default_value=bs.inputs['IOR'].default_value
+        bs.inputs['Coat Roughness'].default_value=cfg['squares']['Ripples'][-2]
+        link(bump.outputs['Normal'],bs.inputs['Coat Normal'])
+    else:
+        # A ragged, translucent edge where aerated water breaks up.
+        density=new('ShaderNodeMapRange')
+        link(tex.outputs['Fac'],density.inputs['Value'])
+        density.inputs['From Min'].default_value=(1-cfg['look']['storm'])/2
+        density.inputs['From Max'].default_value=cfg['look']['storm']
+        link(density.outputs['Result'],bs.inputs['Alpha'])
+        bs.inputs['Transmission Weight'].default_value=cfg['look']['storm']
+        bs.inputs['IOR'].default_value=read('daylight')['surface']['waterIndex']
+    link(bump.outputs['Normal'],bs.inputs['Normal'])
 
 # Use the full-resolution export images, including tangent normals. Split
 # the ambient/roughness/metal texture before using the green and blue lanes.
@@ -53,17 +86,52 @@ for mat in bpy.data.materials:
     if name in ['Glass','Sea','Enamel']:
         bs.inputs['Coat Weight'].default_value=1-roughness if not square else 1
 
+    if name in ['Sea','Foam']:
+        salt(bs,new,link,name=='Sea')
+
 sun=Vector(guide['directions']).normalized()
 s.world=bpy.data.worlds.new('Atlantic morning')
-s.world.use_nodes=True
-t=s.world.node_tree
-sky=t.nodes.new('ShaderNodeTexSky')
-sky.sun_disc=False
-sky.sun_elevation=asin(sun.z)
-sky.sun_rotation=atan2(sun.x,sun.y)
-background=t.nodes.get('Background')
-t.links.new(sky.outputs[0],background.inputs[0])
-background.inputs[1].default_value=guide['sky']
+if not s.world.node_tree:
+    s.world.use_nodes=True
+# Match the radiance used in the stage solve. Positive Y points along
+# the promenade in Blender. In the renderer that same direction is -Z.
+def atmosphere(world):
+    cloud=cfg['cloud']
+    source=Path('assets/stages/miami-sky.pack').read_bytes()
+    mark,width,rows,checksum=struct.unpack_from('<4sIII',source)
+    assert mark==b'SQL1' and width==cloud['width'] and rows*4==width
+    assert zlib.crc32(source[16:])==checksum
+    # SQL1 stores a linear upper hemisphere, from the horizon up.
+    # Fill the missing lower hemisphere with the same wet return as GI.
+    sky=bpy.data.images.new('Atlantic radiance',width,2*rows,float_buffer=True)
+    sky.colorspace_settings.name='Non-Color'
+    rgba=np.empty((rows*2,width,4),dtype=np.float32)
+    rgba[:rows,:,:3]=cloud['wet']
+    rgba[rows:]=np.frombuffer(source,dtype=np.uint8,offset=16).reshape(rows,width,4)*(cloud['gain']/255)
+    # Extend the marine horizon down to the edge of the finite set.
+    # The number of rows follows the steepest sight line beyond the
+    # water geometry. Leave the return underneath at the GI level.
+    maxeye=max(v[0][2] for k,v in guide['guides'].items() if k!='_source')
+    span=int(rows*2/pi*maxeye/cfg['kit']['deep'])+1
+    t=np.linspace(0,1,span,dtype=np.float32)[:,None,None]
+    rim=np.array(cfg['look']['skyline'],np.float32)
+    rgba[rows-span:rows,:,:3]=np.array(cloud['wet'])*(1-t)+t*(rim*(1-t)+rgba[rows,:,:3]*t)
+    rgba[:,:,3]=1
+    sky.pixels.foreach_set(rgba.ravel())
+    sky.update()
+    graph=world.node_tree
+    env=graph.nodes.new('ShaderNodeTexEnvironment')
+    env.image=sky
+    orient=graph.nodes.new('ShaderNodeMapping')
+    orient.inputs['Rotation'].default_value[2]=-pi/2
+    tex=graph.nodes.new('ShaderNodeTexCoord')
+    graph.links.new(tex.outputs['Generated'],orient.inputs['Vector'])
+    graph.links.new(orient.outputs['Vector'],env.inputs['Vector'])
+    background=graph.nodes.get('Background')
+    graph.links.new(env.outputs['Color'],background.inputs[0])
+    background.inputs[1].default_value=guide['sky']
+
+atmosphere(s.world)
 def aim(o,direction):
     o.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
 
