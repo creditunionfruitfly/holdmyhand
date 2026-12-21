@@ -13,7 +13,7 @@ try {
   const page=await browser.newPage({viewport:{width,height}});
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error") errors.push(m.text());});
-  page.on("request",r=>{if(r.url().endsWith(".wav"))files.add(r.url());});
+  page.on("request",r=>{if(/\.wav(?:\.dfl)?$/.test(r.url()))files.add(r.url());});
   await page.addInitScript(()=>{
     const log=window.check={motors:[],stops:0,sources:0,meters:[]};
     const pad={index:0,axes:[0,0],connected:true,mapping:"standard",buttons:[],
