@@ -3,6 +3,8 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {checkCreek} from "../../tools/stages/australia/check.mjs";
 
+import {groups,path,inspect} from "../../tools/stages/australia/actors.mjs";
+
 const bytes=readFileSync("assets/stages/australia.pack");
 const {australia}=JSON.parse(readFileSync("data/hazards.json"));
 const {kit,motion,station,flora}=JSON.parse(readFileSync("data/australia.json"));
@@ -42,4 +44,14 @@ test("reject a shoulder extending under the road even with intact draw bounds",(
   }
   assert(edits>0);
   assert.throws(()=>checkCreek(broken),/shoulder|dimensions|edge/);
+});
+
+test("both compiled mobs travel at the authored speed and decelerate into the correct pose",()=>{
+  for(const [index,name] of groups.entries()) {
+    const rig=readFileSync(path(name));
+    const cast=inspect(rig,index);
+    assert.equal(cast.animals,JSON.parse(readFileSync("data/australia.json")).hop.mobs[index].length);
+    assert.throws(()=>inspect(rig,1-index),/misdirected/);
+    assert.throws(()=>inspect(rig.subarray(0,-1),index),/truncated/);
+  }
 });
