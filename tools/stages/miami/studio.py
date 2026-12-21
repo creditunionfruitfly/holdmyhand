@@ -140,8 +140,6 @@ light=bpy.context.object
 light.data.energy=guide['power']
 light.data.angle=radians(guide['sunRadius']*2)
 aim(light,-sun)
-bpy.ops.object.camera_add()
-s.camera=bpy.context.object
 s.render.engine='CYCLES'
 s.view_settings.view_transform='AgX'
 s.view_settings.look='AgX - Medium High Contrast'
@@ -152,16 +150,59 @@ s.render.resolution_percentage=100
 
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 proof='--proof' in args
-keys=[k for k in args if k!='--proof'] or [k for k in guide['guides'] if k!='_source']
+save='--save' in args
+keys=[k for k in args if k not in ('--proof','--save')] or [k for k in guide['guides'] if k!='_source']
 s.cycles.samples=guide['passes']//8 if proof else guide['passes']
 ratio=guide['ratio']/(2 if proof else 1)
 view=read('stages')['view']
 s.render.resolution_x=round(view['width']*ratio)
 s.render.resolution_y=round(view['height']*ratio)
-for key in keys:
+# Use named cameras as reproducible inspection stations. In the saved
+# study the timeline markers switch cameras, without changing the run.
+def station(key):
     eye,point,lens=guide['guides'][key]
-    s.camera.location=eye
-    s.camera.data.lens=lens
-    aim(s.camera,Vector(point)-Vector(eye))
+    model=bpy.data.cameras.new(key)
+    model.lens=lens
+    camera=bpy.data.objects.new('Study '+key,model)
+    s.collection.objects.link(camera)
+    camera.location=eye
+    aim(camera,Vector(point)-Vector(eye))
+    return camera
+
+
+def portable(target):
+    # The checked stage export stays independent of these Cycles nodes.
+    # Pack the full-resolution maps and the radiance used by the world.
+    for tex in bpy.data.images:
+        if tex.name in ('Render Result','Viewer Node') or not tex.users:
+            continue
+        if tex.name=='Atlantic radiance':
+            tex.file_format='OPEN_EXR'
+            tex.filepath_raw='//Atlantic-radiance.exr'
+        tex.pack()
+        assert tex.packed_file,tex.name
+        tex.filepath_raw='//'+Path(tex.filepath_raw).name
+        tex.packed_files[0].filepath=tex.filepath_raw
+    s.render.filepath='//review/'
+    s.frame_end=len(keys)
+    s.frame_set(keys.index('eye')+1 if 'eye' in keys else s.frame_start)
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type=='VIEW_3D':
+                space=area.spaces.active
+                space.region_3d.view_perspective='CAMERA'
+                space.overlay.show_overlays=False
+                space.shading.color_type='VERTEX'
+    bpy.ops.wm.save_as_mainfile(filepath=str(target),compress=True,relative_remap=False)
+
+
+for index,key in enumerate(keys,1):
+    s.camera=station(key)
+    if save:
+        s.timeline_markers.new(key,frame=index).camera=s.camera
+        continue
     s.render.filepath=str(root/(key+('-proof' if proof else '')+'.png'))
     bpy.ops.render.render(write_still=True)
+
+if save:
+    portable(root/'Riptide-Radio.blend')
