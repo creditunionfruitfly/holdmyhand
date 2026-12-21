@@ -6,7 +6,7 @@
 #include "programs.hpp"
 #include "daylight.hpp"
 #include "gi/day.hpp"
-#include "gi/inland.hpp"
+#include "gi/white.hpp"
 #include <string_view>
 #include <numbers>
 #include <cmath>
@@ -17,6 +17,15 @@ namespace gpu = engine::gpu;
 
 namespace {
 Program program(std::string_view name) {
+    if (name.starts_with("Neva ")) {
+        if(name=="Neva River") return Program::channel;
+        if(name=="Neva Flags" || name=="Neva Oak") return Program::quay;
+        if(gi::night::receiver(name)) return Program::bank;
+        if(name=="Neva Core") return Program::magma;
+        if(name=="Neva Tail") return Program::comet;
+        if(name=="Neva Foam" || name=="Neva Wake") return Program::froth;
+        return Program::lamp;
+    }
     if (gi::ember::receiver(name)) return Program::inland;
     if (name=="Ember Wick") return Program::wick;
     if (name=="Mob Fur") return Program::fur;
@@ -87,12 +96,13 @@ struct Style : engine::render::ScenePolicy {
                                  kind==Program::chambray ? gripShade : faceShade;
             }
             if(passage->six()) set=passage->bush(node) || roo ? 32u : 32u+set;
+            if(passage->seven()) set=passage->onNeva(node) ? 64u : 64u+set;
         }
         out.detail.x = float(kind)/256 + float(single) + 2*set;
         out.detail.y = travel;
         // Positive W means unlit. On a lit receiver its negative range
         // selects the nearby contact volumes for this chunk.
-        if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud ||
+        if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud || kind==Program::quay ||
                                            (kind==Program::seafront && mat.name=="Tide Pavers") ||
                                            (kind==Program::inland && mat.name=="Ember Clay") ||
                                            kind==Program::wet || kind==Program::stripe))
@@ -109,6 +119,7 @@ struct Style : engine::render::ScenePolicy {
             out.castsShadow = name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-") ||
                               name.starts_with("Streamer-") || name.starts_with("March-") ||
                               name.starts_with("Boat-") || name.starts_with("Flag-") || name.starts_with("Pump-") ||
+                              name.starts_with("Camera-") || name.starts_with("Paw-") ||
                               name.starts_with("Foot-") || name.starts_with("Bell-") ||
                               name.starts_with("Spine-") || name.starts_with("Fin-") || name.starts_with("Fluke-");
         }
@@ -118,10 +129,10 @@ struct Style : engine::render::ScenePolicy {
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
                [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
-               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast, bool inland)
+               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast, bool inland, bool river)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast, inland) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast, inland, river) : nullptr),
       pipeline(panel ? panel->install(track.scene,device.shaderDirectory.parent_path() / "assets/ui/lettering.pack")
                      : track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? coverage : samples,
@@ -275,6 +286,10 @@ glm::vec2 Player::present() {
     if(review->inland && travel>=australia::start) {
         sun.direction=gi::ember::key(travel);
         sun.radiance=glm::mix(sun.radiance,gi::ember::direct,gi::ember::phase(travel));
+    }
+    if(review->river && travel>=neva::start) {
+        sun.direction=gi::night::key(travel);
+        sun.radiance=glm::mix(sun.radiance,gi::night::direct,gi::night::phase(travel));
     }
     const auto style = Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr,
                              review->journey ? &review->passage : nullptr,review->faceShade,review->gripShade};
