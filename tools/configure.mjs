@@ -971,7 +971,8 @@ polarConfig();
     curve,tangent,bend,water,joint,edge,road,drop,wet:cloud.wet,balance:cloud.gain,inv:4/cloud.width,
     begin:vault.span[0],end:vault.span[1],depth:vault.crown,edgeX:calve.contact[0],edgeZ:calve.contact[1],
     crest:read("hazards").polar.crossings.at(-1)[1],drain:calve.drain,rise:calve.rise,
-    fan:fall.fan,hang:calve.hang,ring:calve.ring,...colour};
+    snow:read("polar").ink.white,mint:read("polar").ink.mint,dry:squares.Firn[5],slick:squares.Glaze[5],
+    speed:performance.course.takeSpeed,fan:fall.fan,hang:calve.hang,ring:calve.ring,...colour};
   const shader=Object.entries(defs).map(([key,v])=>{
     const type=Object.hasOwn(ints,key)?"uint":Array.isArray(v)?"float3":"float";
     return "static const "+type+" ice_"+key+" = "+type+"("+[v].flat().join(", ")+");";
