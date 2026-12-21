@@ -41,7 +41,9 @@ engine::render::Perspective Follower::view(vec3 eyes, const rig::Hold& hold, con
     const auto eye = glm::mix(steady+vec3(hold.runner.x,hold.pivot.y,hold.pivot.z),tracking,weight);
     const auto change = float(pose.chaos * run::rules::speedup);
     const auto tangent = std::tan(glm::radians(c.fov)*.5f) * (1 + c.kick*change);
-    const auto fov = std::min(glm::radians(lens::maximum),2*std::atan(tangent));
+    const auto limit = glm::radians(lens::maximum);
+    const auto fov = glm::mix(std::min(limit,2*std::atan(tangent)),limit,
+                              c.kick*flight::acting::wide*float(pose.flight.air));
     // The rigid stop supplies a physical bound on angular deflection.
     // Pull toward Her in the local frame. The bank follows the lateral
     // component only, so a straight jump never tilts the horizon.
