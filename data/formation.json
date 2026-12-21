@@ -1,0 +1,97 @@
+{
+  "studio": {
+    "shots": [
+      ["case","Lift-0",[-2.45,-5.55,1.19],[0,0,1.53],26],
+      ["solo","Lift-2",[1.22,-2.12,0.51],[0,0,0.095],35],
+      ["formation","Compass-0",[0.8,-7.4,0.43],[0,0,0],30],
+      ["gate","Lift-3",[0,-4.55,-0.26],[0,0,0.15],22]
+    ],
+    "bleed": 0.45,
+    "sourceSize": 1.15,
+    "rimSize": 2.7,
+    "diffuser": [0.78,0.868,1.0],
+    "fill": [2.2,-2.4,3.4],
+    "watts": 130,
+    "skyline": [0.27,0.468,0.702],
+    "star": 0.017,
+    "mask": [0.83,0.698,0.39],
+    "_source": "Cycles staging contact sheet. Camera and target are metric offsets from each named root, lens in mm. The first framing proof cropped the upper cells and the gloves. Retain the complete silhouette in frame at 16 by 9. Carry frame dimensions and the five-bounce budget from data/polar.json studio. Use a cool reflector on the key side of fabric and helmets, 130 W over 2.7 m across at just under 5 m. Use a soft direct arc just wider than a degree. Keep the gold reflection under a dark faceplate. Air and space ambient fills follow the Daybreak study."
+  },
+  "load": {
+    "level": 1.42,
+    "case": [1.18, 0.66, 0.91],
+    "saddle": 0.33,
+    "mesh": 6,
+    "stay": 0.193,
+    "height": 3.15,
+    "chord": 1.44,
+    "width": 3.94,
+    "cells": 11,
+    "bow": 0.835,
+    "foil": 0.235,
+    "sweep": 0.36,
+    "chute": 0.56,
+    "_source": "Airfreight storyboard in docs/references/sky.md. Centre the load just below mid-eye. Leave 6 cm inside the 1.3 by 0.78 m swept box on each face for the skids and harness, with six battens and a 33 cm bridle. Set the outer strap about 19 cm in from the skids. Eleven inflated cells span a little over three links. Front to back is a link plus two corner shoes. Round the leading edge over the first quarter metre and sweep it back by one quarter chord. Leave 3.15 m from the box centre to the crown and draw its tips down by about a quarter. The more distant shuttles have a smaller profile."
+  },
+  "marker": {
+    "span": 5.2,
+    "stripes": 18,
+    "lowDepth": 0.19,
+    "highDepth": 0.48,
+    "warp": 0.11,
+    "waves": 3,
+    "diameter": 0.39,
+    "pennant": 0.31,
+    "knots": 4,
+    "_source": "Flaring tow and diving silk storyboards. Four 1.3 m links cover the full lane pair. Set eighteen stripes across three slow fabric waves. The lower striped web is one quarter of a load deep. The upper ripstop gate fills half a metre above the dive envelope. The crests clear the 11 cm flex. Hold each side with four tie-offs and a half-carton-diameter pod. Each little telltale is four corner shoes long."
+  },
+  "suit": {
+    "belt": 1.375,
+    "chest": [0, -0.102, 0.261],
+    "head": [0, -0.208, 0.491],
+    "shoulder": [0.211,-0.115,0.359],
+    "elbow": [0.298, 0.038, -0.078],
+    "wrist": [-0.042,-0.174, 0.193],
+    "hip": [0.089,0.017,-0.054],
+    "knee": [0.202,0.113,-0.362],
+    "ankle": [0.071,0.153,0.363],
+    "boot": [0.062,0.115,0.067],
+    "calf": 0.069,
+    "thigh": 0.102,
+    "jacket": [0.215,0.126,0.183],
+    "helmet": [0.13,0.139,0.154],
+    "mask": [0.118,0.092,0.095],
+    "cuff": 0.043,
+    "glove": 0.073,
+    "finger": 0.012,
+    "peak": 0.072,
+    "harness": 0.054,
+    "bag": [0.285,0.142,0.351],
+    "roll": 21,
+    "spread": 17,
+    "people": 5,
+    "wingspan": 2.6,
+    "_source": "Original masked flyers in the arch from the formation references in docs/references/sky.md. Socket offsets in metres in the Blender frame. Centre the belt below eye height with room for the back pack. Upper limbs reach about 32 cm to the elbow and 26 cm to the wrist. Flex the knee behind the chest, lift the boots and separate the gloves. Helmet, visor, straps, finger thickness, joint profiles, sleeve clearances and backpack are measured in the same neutral blocking pose. Use a bank a little over half Her neutral bank. Keep five background jumpers on a two-link pitch circle. The first four-link blocking proof put the fingertips too far apart. These are fictional performers with opaque visors."
+  },
+  "outbound": {
+    "chutes": [
+      [-8.4,1102,1.1,12,1.6], [9.6,1114,-2.4,-21,2.2], [5.8,1127,4.1,8,1.15],
+      [-6.8,1145,-0.34,-8,1.4], [17,1150,-4.8,-17,2.4], [6.84,1158,3.8,-20,1.2],
+      [-12.8,1179,-3.4,18,2.4], [7.6,1186,1,-16,1.35], [-7.5,1206,4.4,27,1.1],
+      [9.4,1221,-5.2,-21,2.2], [-16.7,1232,-1,7,2.6]
+    ],
+    "groups": [[-9,1126,6.4,0.83], [9,1164,-2.3,0.71], [-8.6,1204,3.4,0.88], [13,1243,6.6,0.94]],
+    "_source": "Original layout in course metres. Canopy centre X, station, altitude, bank in degrees, scale. Five-person groups use a similar centre and scale. Alternate shoulders and leave one side of every active signal free."
+  },
+  "encore": {
+    "chutes": [
+      [8.3,1446,-2.6,18,1.7], [-12.2,1454,3.1,-14,2.3], [6.3,1460,2.2,-21,0.96],
+      [18,1469,-8.7,16,2.8], [-7.1,1476,1.9,-19,1.38], [8.7,1489,0,13,1.54],
+      [-14,1494,-4.5,8,1.8], [-6.5,1506,0.58,16,1.12], [11.4,1516,2,-27,1.5],
+      [-10.3,1522,0.8,25,1.65], [6.6,1531,4.2,-11,1.24], [7.2,1543,-0.15,18,1.3],
+      [-6.6,1551,0,-6,1.34], [11.2,1561,2.4,-23,1.4], [-15.2,1577,-3,19,2.3]
+    ],
+    "groups": [[11.5,1464,2.3,1], [-9,1489,-3.5,0.84], [7.8,1519,-2.2,0.68], [-12.3,1540,4.6,0.94], [9.5,1585,5,0.91]],
+    "_source": "Reprise of the first jump. Bring the outside groups closer and add four extra wings and one extra formation. Let the last bank reveal the city below without a side wing obscuring the river."
+  }
+}
