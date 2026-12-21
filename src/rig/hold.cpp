@@ -3,6 +3,7 @@
 #include "grasp.hpp"
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <stdexcept>
 
 namespace hmh::rig {
@@ -27,10 +28,10 @@ struct Bone {
         rest = glm::inverse(b->inverseBind);
     }
     vec3 position() const { return who.player.joints()[id][3]; }
-    void orient(quat deformation) const {
+    void orient(quat deformation,float weight=1) const {
         const auto world = glm::quat_cast(who.player.joints()[id]);
         const auto target = deformation * glm::quat_cast(rest);
-        check(who.player.rotate(id,glm::normalize(glm::inverse(world) * target)));
+        check(who.player.rotate(id,glm::normalize(glm::inverse(world) * target),weight));
     }
 };
 
@@ -78,6 +79,86 @@ struct Arm {
     }
 };
 
+// Absolute targets in the A-pose frame. The three small bends of the
+// spine share the arch, leaving the shoulders free to counter the bank.
+quat rx(float degrees) { return glm::angleAxis(glm::radians(degrees),vec3(1,0,0)); }
+quat ry(float degrees) { return glm::angleAxis(glm::radians(degrees),vec3(0,1,0)); }
+quat rz(float degrees) { return glm::angleAxis(glm::radians(degrees),vec3(0,0,1)); }
+
+float pulse(const run::Pose& pose,float beats) {
+    return float(std::sin(2*std::numbers::pi*pose.course/(beats*run::rules::beat)));
+}
+
+void plant(Performer& her,float sink) {
+    using namespace flight::acting;
+    for (bool left : {true,false}) {
+        Bone thigh(her,left?"thigh_l":"thigh_r"), shin(her,left?"calf_l":"calf_r"), shoe(her,left?"foot_l":"foot_r");
+        const auto target=shoe.position()+vec3(0,spring*sink,0);
+        const auto fixed=her.player.joints()[shoe.id]*glm::inverse(shoe.rest);
+        check(her.player.reach(thigh.id,shin.id,shoe.id,target,shin.position()));
+        shoe.orient(glm::quat_cast(fixed));
+    }
+    const Bone chest(her,"spine_01");
+    const auto bend=glm::quat_cast(her.player.joints()[chest.id]*glm::inverse(chest.rest));
+    chest.orient(rx(lean*sink)*bend);
+}
+
+void fly(Performer& her,const run::Pose& pose,float sign) {
+    using namespace flight::acting;
+    const auto& f=pose.flight;
+    const auto key=[&](float Key::*member) {
+        float v=glm::mix(spread.*member,coast.*member,float(f.orbit));
+        v=glm::mix(v,cup.*member,float(f.flare));
+        v=glm::mix(v,spear.*member,float(f.dive));
+        return glm::mix(v,open.*member,float(f.brake));
+    };
+    const float w=float(f.air);
+    const float gusting=pulse(pose,cycle);
+    const float rudder=pulse(pose,counter);
+    const float steer=float(pose.her/config::dodgeMetres)*(1-float(f.brake));
+    const float roll=sign*(key(&Key::roll)+gust*gusting)+bank*steer;
+    const float turn=sign*look*float(pose.face.weight);
+    const float curve=key(&Key::arch);
+    const auto pelvis=ry(sign*key(&Key::yaw))*rz(roll);
+    auto set=[&](const char* name,quat q){ Bone(her,name).orient(q,w); };
+    set("pelvis",pelvis);
+    // Bend the legs out of phase. The feet trail behind the arch in a
+    // broad V in free fall, closing as the pressure pod takes the load.
+    for (float side : {-1.f,1.f}) {
+        const float split=side*sign;
+        const auto leg=pelvis*rz(side*key(&Key::spread))*rx(gust*split*gusting);
+        const auto lower=leg*rx(key(&Key::shin)+fins*split*rudder);
+        set(side>0?"thigh_l":"thigh_r",leg);
+        set(side>0?"calf_l":"calf_r",lower);
+        set(side>0?"foot_l":"foot_r",lower*rx(-key(&Key::toe)));
+    }
+    const auto spine=[&](float k){return pelvis*rx(k*curve)*ry(-turn*k);};
+    set("spine_01",spine(1.f/3));
+    set("spine_02",spine(2.f/3));
+    const auto chest=spine(1);
+    set("spine_03",chest);
+    const auto neck=chest*rx(key(&Key::neck)+gust*rudder);
+    // The recorded expression is a local neck and face layer. Preserve
+    // that aim during the turn and lift the chin on the return.
+    if (pose.face.weight<1) Bone(her,"neck_01").orient(neck,w*float(1-pose.face.weight));
+
+    // Aim the free elbow and the palm separately. The linked elbow is
+    // solved later against the same contact as the trailing hand.
+    const bool left=sign>0;
+    const Bone upper(her,left?"upperarm_l":"upperarm_r"), lower(her,left?"lowerarm_l":"lowerarm_r"),
+               palm(her,left?"hand_l":"hand_r");
+    const auto direction=[&](const Bone& a,const Bone& b,float elevation,float aft) {
+        const auto from=glm::normalize(vec3(b.rest[3]-a.rest[3]));
+        const auto to=rz(sign*elevation)*ry(sign*aft)*vec3(sign,0,0);
+        return chest*quat(from,to);
+    };
+    const auto arm=direction(upper,lower,key(&Key::elbow)+gust*gusting,key(&Key::sweep));
+    const auto wrist=direction(lower,palm,key(&Key::wrist)+fins*rudder,float(f.dive)*sweep);
+    upper.orient(arm,w);
+    lower.orient(wrist,w);
+    palm.orient(wrist*rz(sign*gust*gusting),w);
+}
+
 void glance(Performer& her, vec3 viewer) {
     for (const auto name : {"eye_L","eye_R"}) {
         Bone eye(her,name);
@@ -93,7 +174,9 @@ void glance(Performer& her, vec3 viewer) {
 
 Hold follow(Performance& take, const run::Pose& pose, bool right) {
     const float sign = right ? -1.f : 1.f;
-    take.sample(pose.gait.frame,right);
+    const auto& f=pose.flight;
+    const bool still=f.still==1;
+    take.sample(still?0:pose.gait.frame,right);
     float swing = character::wristSwing(pose.gait.frame);
     for (auto l : {pose.wrap,pose.face,pose.action}) {
         if (l.weight > 0)
@@ -105,13 +188,19 @@ Hold follow(Performance& take, const run::Pose& pose, bool right) {
                 check(actor->player.layer(actor->player.clip(),source.frame/hz,float(source.weight),
                       false,root ? actor->actor.rig.bone(root) : -1));
         };
+        if (still) {
+            if (f.air>0) layer({pose.face.frame,pose.face.weight*f.air},"neck_01");
+            continue;
+        }
         layer(pose.wrap);
         layer(pose.face,"spine_01");
         layer(pose.action);
         // A live jump need not follow the scripted fear expression.
         if (pose.move == run::Action::jump && pose.action.frame < run::rules::leap.clear)
             layer({double(run::rules::leap.clear),pose.action.weight},"neck_01");
+        if (f.still>0) layer({0,f.still});
     }
+    if (f.still>0) swing=glm::mix(swing,flight::acting::trim*float(f.air)*pulse(pose,flight::acting::cycle),float(f.still));
     const character::Clasp grip(right,float(pose.gap),swing);
     const Arm lead(take.her,right,grip.her), his(take.runner,!right,grip.his);
     Hold out;
@@ -120,6 +209,18 @@ Hold follow(Performance& take, const run::Pose& pose, bool right) {
     // Lift the live clasp by half a hand breadth. Both shoulders then
     // solve to the same higher contact, independent of the chosen lens.
     out.centre.y += config::handWidth * .5f;
+    if (f.air>0 || f.settle>0) {
+        using namespace flight::acting;
+        const auto pivot=lead.upper.position();
+        if (f.air>0) fly(take.her,pose,sign);
+        else plant(take.her,float(f.settle));
+        const auto displacement=lead.upper.position()-pivot;
+        out.pivot=displacement;
+        out.runner+=displacement;
+        out.centre+=displacement;
+        out.root.y=float(f.air*(rise*f.flare-duck*f.dive)-spring*f.settle);
+        if (f.air>0) out.root-=displacement;
+    }
     // Solve the shared depth, then the follower's eye position. No bone
     // scales and no post-skin separation of the two fitted hands.
     out.centre.z = lead.upper.position().z - lead.extension(out.centre + grip.her.wrist,grip.extension)

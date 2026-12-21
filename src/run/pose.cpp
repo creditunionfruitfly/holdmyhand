@@ -1,4 +1,5 @@
 #include "pose.hpp"
+#include "core/course.hpp"
 #include <cmath>
 
 namespace hmh::run {
@@ -51,6 +52,24 @@ Pose::Pose(const Race& race, double alpha) : mirrored(race.mirrored) {
         const auto start = a.move.kind == move ? a.move.frame : double(clip.first);
         const auto frame = mix(start, b.move.frame);
         action = {frame, fade(frame, clip.first, clip.last)};
+    }
+    if (race.destination<Route::sky) return;
+    using namespace hmh::flight;
+    const double z=distanceAt(course);
+    if (z<=start) return;
+    // Indices stay in course time. Neither the renderer nor the camera
+    // contributes to steering, transitions or the score.
+    const auto pass=[z](double a,double b){ return ease((z-a)/(b-a)); };
+    flight.still=pass(start,end);
+    flight.air=flight.still*(1-pass(acting::brake,acting::upright));
+    flight.orbit=pass(dock,orbit)-pass(entry,clouds);
+    flight.brake=pass(flare,acting::brake);
+    flight.settle=pass(acting::plant,acting::compression)-pass(acting::compression,acting::settle);
+    if (move!=Action::stride) {
+        const auto& clip=b.move.clip();
+        const auto strength=ease(std::min((action.frame-clip.first)/(clip.clear-double(clip.first)),
+                                    (clip.last-action.frame)/(clip.last-double(clip.lastClear))));
+        (move==Action::jump ? flight.flare : flight.dive)=strength*(1-flight.brake);
     }
 }
 
