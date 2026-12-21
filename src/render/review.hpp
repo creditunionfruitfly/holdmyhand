@@ -58,7 +58,8 @@ struct Review {
     Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false,
            unsigned stride = hair::cfg::guideStride, bool through = false, bool toSahara = false, bool toTokyo = false,
            bool toBeach = false, bool toCreek = false, bool toNeva = false, bool toIce = false);
-    void restart(std::uint32_t seed, bool right, bool separate = false,bool practice = false);
+    void restart(std::uint32_t seed, bool right, bool separate = false,bool practice = false,
+                 std::optional<run::Route> entry = {});
     void crossings(double frame);
     double advance(double seconds, run::Input input);
     void stationary();

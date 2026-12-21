@@ -5,14 +5,13 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace hmh {
-void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice) {
+void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice,std::optional<run::Route> entry) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
-    if(practice && !desert) throw std::logic_error("The dial needs the Salt Road");
     auto& attempt = ice ? race.emplace(seed,run::Route::polar) :
                     river ? race.emplace(seed,run::Route::neva) :
                     inland ? race.emplace(seed,run::Route::australia) :
                     coast ? race.emplace(seed,run::Route::miami) : race.emplace(seed,journey,desert,city);
-    if(practice) input::approach(attempt);
+    if (practice || entry) input::approach(attempt,entry.value_or(attempt.destination),practice);
     // Sample a display period at its centre. At exactly the step rate,
     // rounded presentation timestamps then have half a tick of tolerance
     // on both sides. Do this once per attempt, never on resume.
