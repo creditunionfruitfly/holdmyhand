@@ -223,7 +223,7 @@ Each stage keeps the pitch's hazards, anchored to how the place and the physics 
 | 5 | Miami Beach | Art Deco frontage and lifeguard towers; debris travels with the hurricane wind | Speedboats, flying umbrellas, wind-borne debris | [Detailed review, P4](docs/references/miami.md) |
 | 6 | Australia | Red kangaroos gather in mobs and pass 56 km/h ([NSW National Parks](https://nationalparks.nsw.gov.au/plants-and-animals/red-kangaroo)); Australians say bushfire | A crossing mob, boulders, a bushfire wall | Lit blockout, P4 |
 | 7 | St. Petersburg, White Night | During June’s White Nights, Palace Bridge can rise over open water at its [scheduled 01:10 opening](https://mostotrest-spb.ru/news/utverzhden-grafik-razvodki-mostov-na-2026-god-1670). The copper lions at Palace Pier guard the descent from Admiralty Embankment. | Unfolding tripods, a concert case and banner, a lion’s rolling ball, mooring gear, a dropping canopy and one Asteroid that sends a swell through a floating landing | [White Night, P4](docs/references/neva.md) |
-| 8 | Antarctica | Glacier ice is blue because it absorbs red light ([USGS](https://www.usgs.gov/faqs/why-glacier-ice-blue)) | Ice caves, avalanches, crevasses, calving icebergs | Lit blockout, P4 |
+| 8 | Antarctica, Blue Passage | Low summer light in a fictional inlet inspired by Skontorp Cove. Thick glacier ice preferentially absorbs red light ([USGS](https://www.usgs.gov/faqs/why-glacier-ice-blue)). | Crevasses, low arches, two avalanches and a calving front | [Detailed review, P4](docs/references/polar.md) |
 | 9 | Skydiving | Belly-to-earth terminal velocity is about 200 km/h ([Wikipedia](https://en.wikipedia.org/wiki/Speed_skydiving)) | Cloud banks, lightning within the flash limit, cargo crates under canopies, other skydivers | Lit blockout, P4 |
 | 10 | Space station finale | The ISS averages about 420 km up at 17,500 mph ([NASA](https://www.nasa.gov/wp-content/uploads/2023/06/lg-2023-05-010-jsc-iss-litho-updates.pdf)); vacuum carries no sound | Hull breaches, a debris field, re-entry plasma around a heat-shielded capsule, then the jump home | Lit blockout, P4 |
 
@@ -556,6 +556,8 @@ out/windows/holdmyhand.exe --scene miami                # five stages
 out/windows/holdmyhand.exe --scene australia            # six stages
 out/windows/holdmyhand.exe --scene neva                 # seven stages
 out/windows/holdmyhand.exe --scene neva --practice      # start in Australia
+out/windows/holdmyhand.exe --scene polar                # eight stages
+out/windows/holdmyhand.exe --scene polar --practice     # start on the Neva
 
 # Browser: Emscripten 7.0.5 active (emsdk_env), with slangc on PATH
 cmake --preset web
@@ -594,26 +596,31 @@ pnpm smoke:australia               # six stages through Ember Creek
 pnpm smoke:creek                   # Practice Australia, including a mob hit
 pnpm smoke:neva                    # seven stages through White Night, both grips
 pnpm smoke:pier                    # Practice White Night, including a missed ball jump
+pnpm smoke:polar                   # eight stages with either hand
+pnpm smoke:shelf                   # Practice Antarctica, including a missed jump
 pnpm smoke --build windows --scene tokyo        # Direct3D 12, both grips
 pnpm smoke --build windows --scene miami        # five stages on a Windows GPU
 pnpm smoke --build windows --scene australia    # six stages on a Windows GPU
 pnpm smoke --build windows --scene neva         # seven stages on a Windows GPU
+pnpm smoke --build windows --scene polar        # eight stages on a Windows GPU
 pnpm perf --stage 2 --scene journey --build web # time the first transition
 pnpm perf --stage 4 --scene tokyo --build web   # time the three transitions and Tokyo
 pnpm perf --stage 5 --scene miami --build web   # all four transitions and the beach
 pnpm perf --stage 6 --scene australia --build web # through Ember Creek
 pnpm perf --stage 7 --scene neva --build web    # include the Neva and the Asteroid
+pnpm perf --stage 8 --scene polar --build web   # include the frost, cave and calving
 pnpm bake --stage 4                # rebuild street lighting and crossing reflections
 pnpm bake --stage 5                # rebuild promenade and water lighting
 pnpm bake --stage 6                # rebuild inland lighting
 pnpm bake --stage 7                # rebuild quay lighting and river reflections
+pnpm bake --stage 8                # rebuild ice lighting, cave and inlet reflections
 ```
 
-On macOS, open **HoldMyHand.app** with its **Runtime** folder alongside it. The app starts a local WebGPU player. With `pnpm serve` running you can also [open the seven-stage route](http://localhost:8080/holdmyhand/?scene=neva). **Run all seven** starts in Paris and crosses the Cursed Temple, Sahara, Tokyo, Miami Beach and Australia before the finish in St. Petersburg.
+On macOS, keep **HoldMyHand.app** beside **Runtime**. Open the app or run `pnpm serve` and [open Blue Passage](http://localhost:8080/holdmyhand/?scene=polar&preload=audio). **Run all eight** takes you from Paris through the Cursed Temple, Sahara, Tokyo, Miami Beach, Australia and St. Petersburg into Antarctica.
 
-**Practice White Night** starts at the last fire line in Australia. Follow the lamps down the quay, watch the lion’s paw and jump the hinge when the wave reaches the landing. To try the previous transition, choose **End in Australia** and then **Practice Australia**. Each shorter ticket and each Practice route has its own best score.
+Choose **Practice Antarctica** to start on the Neva just after the Asteroid. Follow the red flags, jump the first blue crack and slide under the low ice. On the far side of the inlet, listen for the ice breaking and watch the cue for the last jump. Choose **End in St. Petersburg** and **Practice White Night** to revisit the previous crossing. Each ticket and Practice route has its own best score.
 
-See the [Tokyo](docs/references/tokyo.md), [Miami Beach](docs/references/miami.md), [Ember Creek](docs/references/australia.md) and [White Night](docs/references/neva.md) dossiers for the studies. The [Phase 4 review](docs/sprints/P4-White-Night.md) describes the final ten obstacles, the Blender file and the checks on both players.
+Read the [Tokyo](docs/references/tokyo.md), [Miami Beach](docs/references/miami.md), [Ember Creek](docs/references/australia.md), [White Night](docs/references/neva.md) and [Blue Passage](docs/references/polar.md) dossiers for the studies. The [Phase 4 review](docs/sprints/P4-Blue-Passage.md) covers the ten new obstacles, studio sources and player checks.
 
 Steer with A/D or the left and right arrows. Use Space to jump, S to slide, M on the menu to switch hands, Escape to pause and R to restart.
 
