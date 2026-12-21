@@ -143,3 +143,21 @@ export function checkNeva(song,score) {
   }
   assert.deepEqual(tracks.get("Hinge").notes,pattern,"bridge accents");
 }
+
+// The thin lead blooms from a flat initial contact. The stick inverts
+// its 5+4+3 grouping on the following bar, at all three tempos.
+export function checkPolar(song,score) {
+  const {tracks,division}=readParts(song,score);
+  const voices=["Glass","Felt","Vibes","Choir","Violin","Cello","Marimba","Deep","Drum","Rim","Flake"];
+  assert.equal(tracks.size,voices.length+1);
+  for(const name of voices) assert(tracks.get(name)?.notes.length,"missing "+name);
+  const {sounded,controllers,wheel}=tracks.get("Glass");
+  assert.deepEqual(controllers.slice(0,4),[[101,0],[100,0],[6,2],[38,0]]);
+  assert(sounded.has(-512) && Math.max(...sounded)>0 && wheel.at(-1)===0,"missing glass inflection");
+  const pattern=[];
+  for(let b=0;b<score.bars;++b) {
+    const sixteenths=b%2 ? [0,3,7] : [0,5,9];
+    for(const pos of sixteenths) pattern.push([division*(b*score.beatsPerBar+pos/4),75]);
+  }
+  assert.deepEqual(tracks.get("Rim").notes,pattern,"inverted stick rhythm");
+}
