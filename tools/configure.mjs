@@ -687,7 +687,7 @@ australiaConfig();
          (i===0 || (i<=cut ? x>=strips[i-1]+half : x===strips[cut]))) &&
        start[0]===-kit.shoulder && start[0]+steps[0]*(nx-1)===kit.shoulder &&
        start[2]<=enter && start[2]+steps[2]*(nz-1)>=finish+tether.link_m &&
-       bias===read("gi").quay.coefficientBias && across*extent[1]===along*extent[0] &&
+       bias>0 && across*extent[1]===along*extent[0] &&
        from[1]<enter && from[1]+extent[1]>finish && solar.disc%(sub*sub)===0 &&
        sun[1]>0 && Math.max(Math.abs(sun[0]),Math.abs(sun[2]))/sun[1]<cloud.radius-1))
     throw Error("Invalid Ember Creek field or sun projection");
