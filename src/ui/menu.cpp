@@ -45,7 +45,7 @@ Intent Menu::navigate(Nav key) {
     }
     if (key==up || key==down) {
         const unsigned size = panel==Panel::settings ? unsigned(Setting::count) :
-                              panel==Panel::bindings ? input::actions : panel==Panel::map ? last : unsigned(Row::count);
+                              panel==Panel::bindings ? input::actions : panel==Panel::map ? stops() : unsigned(Row::count);
         const bool last = panel==Panel::bindings && pad();
         do { row=(row+(key==up ? size-1 : 1))%size; }
         while (panel==Panel::home && !available(Row(row)));
@@ -53,7 +53,7 @@ Intent Menu::navigate(Nav key) {
         return {};
     }
     if (panel==Panel::map) {
-        if (key!=accept || !prefs.journal.open(row+1,last,review)) return {};
+        if (key!=accept || !prefs.journal.open(row+1,stops(),review)) return {};
         entry=row+1;
         practice=false;
         return Intent::restart;
@@ -74,7 +74,7 @@ Intent Menu::navigate(Nav key) {
         if (victory()) return Intent::lap;
         if (screen==Screen::won && practice) return Intent::home;
         return Intent::play;
-    case Row::map: panel=Panel::map; row=entry-1; break;
+    case Row::map: panel=Panel::map; row=std::min(entry,stops())-1; break;
     case Row::practice:
         if (available(Row::practice)) {
             entry=prefs.journal.failed;

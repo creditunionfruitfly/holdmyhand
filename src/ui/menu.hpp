@@ -15,6 +15,7 @@ struct Menu {
     bool binding{}, clean{}, connected{}, muted{};
     unsigned entry{1}, last{1};
     bool review{}, practice{}, finale{};
+    unsigned stops() const { return std::min(last,run::Race::places); }
     bool victory() const { return finale && screen==Screen::won && !practice; }
     bool active() const { return screen == Screen::running; }
     void show(Screen next);
