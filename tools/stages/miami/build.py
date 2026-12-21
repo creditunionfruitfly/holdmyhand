@@ -10,9 +10,11 @@ atelier.init('miami')
 import walk
 import hotels
 import garden
+import towers
 walk.courseway()
 hotels.row()
 garden.garden()
+towers.row()
 
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:
