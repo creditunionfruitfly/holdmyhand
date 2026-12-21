@@ -11,6 +11,8 @@ A fictional orbital observatory, seen from inside a transparent transfer pod. A 
 - [Orbital sunrise, ESA](https://www.esa.int/ESA_Multimedia/Images/2006/08/Orbital_sunrise_seen_from_the_International_Space_Station) puts a very thin saturated rim between a blue-white cloud deck and space. [Sun through the blankets, ESA](https://www.esa.int/ESA_Multimedia/Images/2012/01/Sunrise_from_the_ISS2) shows a warm translucent backing with very dark cooler cells under direct light. Keep both values. Let reflected blue light lift Her shadow side without lighting the void.
 - [The view out of Orion during re-entry, NASA](https://www.nasa.gov/image-article/orion-re-entry/) puts light along flowing, curling paths near the window. Give the brightest edge a long attack and release. Keep the middle clear of streaks so the joined fingers remain visible. Re-entry happens inside the shield.
 
+The limb uses a ray intersection with a sphere of mean radius 6,371 km ([NASA Earth Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html)). Treat the [thin blue atmospheric edge](https://science.nasa.gov/mission/webb/science-overview/science-explainers/what-would-earths-atmosphere-look-like-from-the-james-webb-space-telescope/) as a layer of light. The art direction can move the sun and amplify the colour at grazing incidence. The coastline and weather are fictional.
+
 ## The drop
 
 | Course | What happens |

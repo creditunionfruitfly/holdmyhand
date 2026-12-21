@@ -732,6 +732,32 @@ flightConfig();
   writeFileSync(out+"/skyfall.hpp",header.join("\n")+"\n");
 }
 
+{
+  const {maps:{sun,sky,shadow},volume:{side}}=read("atmosphere");
+  const {join,collar,shield,home,acting}=read("flight");
+  const {track,day,limb,city,corona}=read("daybreak");
+  const omit=({_source,...record})=>record;
+  const settings={...omit(track),...omit(day),...omit(limb),...omit(city),...omit(corona),
+    beamColour:sun,skyColour:sky,shadowColour:shadow,pitch:1/side,enter:join[0],leave:join[1],
+    dock:collar[0],orbit:collar[1],entry:shield[0],clouds:shield[1],home:home[0],end:home[1],
+    plant:acting.plant,upright:acting.upright,brake:acting.brake};
+  if(2*Math.hypot(limb.altitude,Math.sqrt(2*limb.altitude*limb.radius))>=limb.earthWidth ||
+     track.fall*3>collar[0]-join[0] || track.landing<=0 || acting.upright>=acting.plant ||
+     corona.core>=corona.fringe) throw Error("Invalid approach or orbital view");
+  header=["#pragma once","#include <glm/vec3.hpp>","namespace hmh::gi::arc {"];
+  constants("float",{landing:track.landing,runIn:track.runIn,wake:corona.wake,wakeEnd:corona.wakeEnd});
+  constants("glm::vec3",{sun:day.sun,direct:day.direct,key:limb.key,beam:limb.beam,
+                         fire:corona.flame,ember:corona.ember});
+  header.push("}");
+  writeFileSync(out+"/daybreak.hpp",header.join("\n")+"\n");
+  const shader=Object.entries(settings).map(([key,v])=>{
+    if(![v].flat().every(Number.isFinite)) throw Error("Bad flight colour "+key);
+    const type=Array.isArray(v)?"float3":"float";
+    return "static const "+type+" arc_"+key+" = "+type+"("+[v].flat().join(", ")+");";
+  });
+  writeFileSync(out+"/daybreak.slang",shader.join("\n")+"\n");
+}
+
 // A guarded region of zero river visibility holds a 3 by 3 array of
 // coefficient strips. Keep the virtual eyes in the street's material.
 {
