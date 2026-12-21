@@ -20,7 +20,7 @@ try {
     exit.then(()=>{throw Error("preview could not listen");})
   ]);
   const url=new URL(".",entry).href;
-  assert.equal(entry,url+"?scene=tokyo&preload=audio");
+  assert.equal(entry,url+"?scene=miami&preload=audio");
   assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/holdmyhand\/$/);
   for(const name of ["preview.json","AGENTS.md","%2e%2e/preview.json","src/platform/web/boot.mjs","timing.mjs"])
     assert.equal((await fetch(url+name)).status,404);
@@ -56,22 +56,26 @@ try {
   console.log(version.commit,hardware(ready.capabilities),ready.quality,ready.width,ready.height);
   assert.equal(ready.state,"ready");
   assert.equal(ready.journey,true);
-  assert(ready.sahara && ready.tokyo && !ready.practice);
-  const {placements,temple,sahara,tokyo}=read("hazards");
-  assert.equal(ready.count,[temple,sahara,tokyo].reduce((sum,s)=>sum+s.crossings.length,placements.length));
+  assert(ready.sahara && ready.tokyo && ready.miami && !ready.practice);
+  const {placements,temple,sahara,tokyo,miami}=read("hazards");
+  assert.equal(ready.count,[temple,sahara,tokyo,miami].reduce((sum,s)=>sum+s.crossings.length,placements.length));
   assert.equal(ready.soundReady,true);
   assert.equal(ready.audio,"off");
   const files=prints.length;
   assert(files && files===new Set(prints).size);
   assert.equal(await page.evaluate(()=>playbacks),0);
-  for(const [id,scene] of [["change","play"],["more","journey"],["city","sahara"]]) {
+  for(const [id,scene] of [["change","play"],["more","journey"],["city","sahara"],["coast","tokyo"]]) {
     const link=page.locator("#"+id+"-route");
     assert(await link.isVisible());
-    assert.equal(await link.getAttribute("href"),url+"?scene="+scene+"&preload=audio&tour=tokyo");
+    assert.equal(await link.getAttribute("href"),url+"?scene="+scene+"&preload=audio&tour=miami");
   }
-  assert(prints.some(x=>x.endsWith("/tokyo-motion.wav")));
-  assert(prints.some(x=>x.endsWith("/tokyo-rain.wav")));
-  assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").tokyo.begin.toLowerCase()));
+  // The selected route carries a single continuous ambient bed.
+  for (const stage of ["paris","temple","sahara","tokyo","miami"])
+    assert(prints.includes(url+"assets/audio/"+stage+"-motion.wav"));
+  assert(prints.includes(url+"assets/audio/miami-coast.wav"));
+  for (const shorter of ["paris-quay","temple-water","sahara-wind","tokyo-rain"])
+    assert(!prints.includes(url+"assets/audio/"+shorter+".wav"));
+  assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").miami.begin.toLowerCase()));
   await page.screenshot({path:output+"/home.png"});
   await page.keyboard.press("m");
   await wait("holdMyHand.hand==='right' && holdMyHand.settled");
@@ -97,28 +101,44 @@ try {
   assert.equal(muted.audio,"off");
   assert.equal(prints.length,files);
   await page.locator("#practice").click();
-  const entryTick=read("tokyo").practice.start;
+  const entryTick=read("miami").practice.start;
   const clock=await wait("holdMyHand.state==='running' && holdMyHand.practice && holdMyHand.tick>"+entryTick);
-  assert.equal(clock.stage,"sahara");
-  assert.equal(clock.count,tokyo.crossings.length);
-  await wait("holdMyHand.stage==='tokyo' && holdMyHand.state==='running'");
-  await page.screenshot({path:output+"/canyon.png"});
+  assert.equal(clock.stage,"tokyo");
+  assert.equal(clock.count,miami.crossings.length);
+  await wait("holdMyHand.stage==='miami' && holdMyHand.state==='running'");
+  await page.screenshot({path:output+"/breaker.png"});
   await page.keyboard.press("Escape");
   await wait("holdMyHand.state==='paused' && holdMyHand.settled");
   await page.locator("#practice").click();
   const full=await wait("holdMyHand.state==='ready' && holdMyHand.settled && !holdMyHand.practice");
   assert.equal(full.stage,"paris");
   assert.equal(full.tick,0);
-  // Follow the three-stage ticket all the way back to the four-stage menu.
+  // Enter Tokyo Practice from a shorter route, then return to the full run via Sahara.
+  await page.locator("#coast-route").click();
+  const fourth=await wait("holdMyHand.state==='ready' && holdMyHand.settled && holdMyHand.tokyo && !holdMyHand.miami");
+  assert.equal(fourth.count,ready.count-miami.crossings.length);
+  assert((await page.locator("#practice").innerText()).toLowerCase().includes(read("strings").tokyo.practice.toLowerCase()));
+  await page.locator("#practice").click();
+  const canyon=await wait("holdMyHand.practice && holdMyHand.state==='running' && holdMyHand.tick>"+read("tokyo").practice.start);
+  assert.equal(canyon.stage,"sahara");
+  assert.equal(canyon.count,tokyo.crossings.length);
+  await wait("holdMyHand.stage==='tokyo' && holdMyHand.state==='running'");
+  await page.screenshot({path:output+"/canyon.png"});
+  await page.keyboard.press("Escape");
+  await wait("holdMyHand.state==='paused' && holdMyHand.settled");
+  await page.locator("#practice").click();
+  await wait("holdMyHand.state==='ready' && holdMyHand.settled && !holdMyHand.practice");
   await page.locator("#city-route").click();
   const third=await wait("holdMyHand.state==='ready' && holdMyHand.settled && holdMyHand.sahara && !holdMyHand.tokyo");
-  assert.equal(third.count,ready.count-tokyo.crossings.length);
+  assert.equal(third.count,fourth.count-tokyo.crossings.length);
   assert((await page.locator("#practice").innerText()).toLowerCase().includes(read("strings").sahara.practice.toLowerCase()));
-  await page.locator("#city-route").click();
-  await wait("holdMyHand.state==='ready' && holdMyHand.settled && holdMyHand.tokyo && !holdMyHand.practice");
+  await page.locator("#coast-route").click();
+  const back=await wait("holdMyHand.state==='ready' && holdMyHand.settled && holdMyHand.miami && !holdMyHand.practice");
+  assert.equal(back.count,ready.count);
+  assert.equal(back.stage,"paris");
   assert.equal(prints.length,files);
   assert.deepEqual(errors,[]);
-  console.log("Loopback, asset boundary, game, swap, steer, pause, restart, Practice Tokyo, return to Paris and shorter route passed");
+  console.log("Loopback, asset boundary, game, swap, steer, pause, restart, Practice Miami and Tokyo, shorter tickets and return to Paris passed");
 } finally {
   await browser?.close();
   app.kill();
