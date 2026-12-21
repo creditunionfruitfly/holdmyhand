@@ -6,11 +6,12 @@ using namespace config;
 using namespace quay;
 using namespace rules;
 
-Race::Race(std::uint32_t value, Route destination)
+Race::Race(std::uint32_t value, Route last)
     : mirrored(((Sfc32(value).next() ^ Sfc32(seed).next()) & 1) != 0),
-      journey(destination>=Route::temple), desert(destination>=Route::sahara),
-      city(destination>=Route::tokyo), coast(destination>=Route::miami),
-      inland(destination>=Route::australia), river(destination>=Route::neva), ice(destination>=Route::polar) {
+      journey(last>=Route::temple), desert(last>=Route::sahara),
+      city(last>=Route::tokyo), coast(last>=Route::miami),
+      inland(last>=Route::australia), river(last>=Route::neva), ice(last>=Route::polar),
+      destination(last) {
     if (!journey) return;
     // Derive each chunk independently. Skipping a draw or reordering a
     // load can never consume the next chamber's random value.

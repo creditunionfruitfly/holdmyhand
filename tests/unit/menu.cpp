@@ -1,4 +1,5 @@
 #include "ui/menu.hpp"
+#include "../sim/starts.hpp"
 #include "audio-plan.hpp"
 #include <sstream>
 #include <stdexcept>
@@ -8,6 +9,7 @@ void check(bool ok) {
     if (!ok) throw std::runtime_error("Unexpected menu state");
 }
 int main() {
+    hmh::starts::verify();
     using enum Nav;
     Menu m;
     auto& p = m.prefs;
