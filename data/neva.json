@@ -452,5 +452,117 @@
       "twigs": "Eight distinct fans per crown in the foliage kit.",
       "leaves": "Forty-two sprays per branch, enough for separated flecks of sky and a solid interior."
     }
+  },
+  "harbour": {
+    "motor": [20, 4.4, 2.3],
+    "panes": 9,
+    "waterline": 0.78,
+    "rails": 8,
+    "skiffs": [
+      [-39, 729, 20, 0.86],
+      [-45, 698, 67, 0.73],
+      [-55, 771, -36, 1],
+      [-143, 808, -76, 0.97],
+      [-169, 824, 48, 0.77],
+      [-154, 784, 69, 0.93],
+      [-3, 814, 9, 0.82],
+      [-4, 858, -4, 1],
+      [-21, 874, 36, 0.81],
+      [-61, 941, 67, 0.74]
+    ],
+    "motion": [0.058, 1.19, 0.017],
+    "_source": {
+      "motor": "Original two-cabin river launch from Kora27’s White Night study. Four half-bays long with the beam and cabin kept below a full lane and one pavilion window, metres.",
+      "panes": "Nine tall windows within a three-bay cabin. Alternate bright and empty compartments.",
+      "waterline": "Stern freeboard, about the height of the landing above water. Set the spray band one deck joint lower.",
+      "rails": "Divide each half of the rail into the same number of panels as a moving truss.",
+      "skiffs": "X, Y, heading in degrees and scale relative to the motor launch. Outside the landing and clear of the strike and the moving spans.",
+      "motion": "Bob in metres, phase radians per second and heel in radians. Compare a half-tread motion against the gangway posts over one lamp spacing. Art direction only."
+    }
+  },
+  "audience": {
+    "cast": [
+      ["teal", "edge", "brown", "warm", 1.04],
+      ["wine", "navy", "shoe", "sable", 1.11],
+      ["navy", "sky", "oak", "peach", 1.08],
+      ["ochre", "wire", "black", "warm", 0.97],
+      ["sand", "scarlet", "brown", "peach", 1.01],
+      ["black", "teal", "shoe", "warm", 1.13],
+      ["sky", "cream", "oak", "sable", 1.05],
+      ["green", "gold", "navy", "peach", 1.09]
+    ],
+    "swatches": {
+      "_source": "Linear pigment palette for the original synthetic spectator ensemble.",
+      "warm": [0.63, 0.326, 0.204],
+      "peach": [0.775, 0.429, 0.29],
+      "sable": [0.335, 0.13, 0.074]
+    },
+    "poses": [
+      [0, -2.29, 666, -128],
+      [5, -2.28, 666.86, -137],
+      [2, -2.23, 674, -151],
+      [1, -2.33, 675, -118],
+      [6, -2.3, 679, -139],
+      [3, -2.21, 685, -107],
+      [7, -2.24, 686, -99],
+      [4, -2.26, 691, -130],
+      [0, -2.22, 692, -129],
+      [1, -2.27, 699, -116],
+      [7, -2.31, 700, -114],
+      [5, -2.3, 701.05, -138],
+      [6, -2.24, 708, -133],
+      [3, -2.29, 709, -105],
+      [2, -2.3, 713.56, -119],
+      [4, -2.24, 719.65, -91],
+      [1, -2.22, 720.7, -134],
+      [0, -2.27, 722, -106],
+      [2, 3.82, 668, -80],
+      [6, 3.72, 669, -57],
+      [7, 3.24, 687, -110],
+      [3, 4.11, 694, -96],
+      [4, 4.2, 694.78, -134],
+      [0, 3.76, 711, -97],
+      [5, 3.74, 712, -94],
+      [1, 3.89, 719, -119],
+      [3, 6.98, 754, -92],
+      [2, 7, 755, -91],
+      [6, 7.21, 756, -94],
+      [5, 6.51, 785, -107],
+      [0, 6.5, 786, -125],
+      [7, 6.61, 803, -83],
+      [2, 6.5, 804, -90],
+      [3, 6.41, 805, -72]
+    ],
+    "turn": 0.147,
+    "raise": 0.24,
+    "_source": {
+      "cast": "Original spectator sketches. Outerwear, contrasting piping, hair, complexion and height ratio to tether.standIn. The two halves of each pose share the shoulder pivot.",
+      "swatches": "Linear pigment palette for the synthetic ensemble in the White Night colour study.",
+      "poses": "Per person costume, X, station and yaw in degrees from downriver. Blocking sheet at the parapet, street lamps and far landing. Check the head and phone volumes outside both runners.",
+      "turn": "A small glance to follow a moving leaf, radians. Keep the phone in the same quadrant as the two eyes.",
+      "raise": "Phone or binocular lift in radians at the shoulder over the approach. Keep both grips in sight."
+    }
+  },
+  "props": {
+    "eye": 1.445,
+    "opening": 7.8,
+    "cover": 2.35,
+    "caseTop": 1.09,
+    "drape": 1.18,
+    "tabs": 15,
+    "cord": 0.0875,
+    "sole": 0.32,
+    "release": 3.9,
+    "_source": {
+      "eye": "Tripod mounting plate at tether.standIn.nearShoulder, in metres.",
+      "opening": "Settle the legs at one link of clearance. Start the opening six links from the photograph.",
+      "cover": "Upper shade crossbar at one Neva water depth above the landing, metres.",
+      "caseTop": "Close the brass corners and latches at the same elevation as the underside of a slide gate.",
+      "drape": "Concert poster drop chosen for contrast above the slide line in the banner study, metres.",
+      "tabs": "Fifteen alternating folds and scallops across the striped canopy.",
+      "cord": "Hawser radius, seven assembly joints to keep the triple winding in silhouette.",
+      "sole": "Hinge centre above the deck at full rise, below the top of the ball jump envelope.",
+      "release": "Relax the hinge over the three link lengths following the crest."
+    }
   }
 }
