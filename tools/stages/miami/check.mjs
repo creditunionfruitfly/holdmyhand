@@ -92,7 +92,38 @@ export function checkMiami(bytes,gates=miami.crossings) {
     assert(station.high[1]>kit.towerDeck && ids.get("Flag-"+k).y>kit.towerDeck);
   }
   near(ids.get("SunGate").z,kit.arch);
+  const {pier,sailing,look}=config;
+  assert.equal(count("Landing"),pier.bays);
+  const bay=chunk_m/2;
+  for(let i=0;i<pier.bays;++i){
+    const landing=ids.get("Landing-"+i);
+    near(landing.z,pier.approach+(i+.5)*bay);
+    assert(landing.z>kit.arch && landing.x+landing.low[0]>=kit.reef-kit.joint);
+    assert(landing.parts.has("Timber") && landing.high[1]>=pier.rail);
+  }
+  assert.equal(count("Lookout"),pier.sunshades.length);
+  for(const [i] of pier.sunshades.entries()){
+    const shade=ids.get("Lookout-"+i);
+    assert(shade.parts.has("Canvas") && shade.parts.has("Timber") && shade.high[1]>kit.canopy);
+    for (const [bank,z] of pier.palms)
+      if(bank) assert(Math.abs(z-shade.z)>=bay,"palm inside a shade sail");
+  }
+  assert.equal(count("Vista"),pier.stacks.length);
+  const bridge=ids.get("SkyBridge");
+  assert(bridge?.low[1]>kit.towerDeck && bridge.parts.has("Glass"),"missing elevated crossing");
+  assert.equal(count("Reef"),sailing.anchorage.length,"incomplete sailing fleet");
+  for(const [i,[x,z]] of sailing.anchorage.entries()){
+    const boat=ids.get("Reef-"+i);
+    near(boat.x,x);
+    near(boat.z,z);
+    near(boat.y,look.waterLine);
+    near(boat.high[1],sailing.mast);
+    assert(boat.low[1]<0 && x>kit.ocean+config.boat.length);
+    assert(boat.parts.has("Canvas") && boat.parts.has("Metal") && boat.parts.has("Glass"));
+    for(const [x1,z1] of sailing.anchorage.slice(i+1))
+      assert(Math.hypot(x1-x,z1-z)>config.boat.length,"overlapping keels");
+  }
   assert.equal(count("Beachwalk"),Math.ceil((kit.reach-kit.ground)/chunk_m));
-  return {...stats,boats,counters:count("Counter"),canopies:count("Cabana"),towers:count("Rescue"),crossings:gates.length};
+  return {...stats,boats,sails:count("Reef"),lookouts:count("Lookout"),counters:count("Counter"),canopies:count("Cabana"),towers:count("Rescue"),crossings:gates.length};
 }
 if(import.meta.main) console.log("Riptide Radio",checkMiami(readFileSync("assets/stages/miami.pack")));

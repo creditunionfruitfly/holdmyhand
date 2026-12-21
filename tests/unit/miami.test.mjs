@@ -6,7 +6,10 @@ import {checkMiami} from "../../tools/stages/miami/check.mjs";
 const stage=readFileSync("assets/stages/miami.pack");
 const {miami}=JSON.parse(readFileSync("data/hazards.json"));
 test("Riptide Radio reads back both boats, the lifeguard decks and ten gates",()=>{
-  const {crossings,towers,boats}=checkMiami(stage);
+  const {crossings,towers,boats,sails,lookouts}=checkMiami(stage);
+  const {pier,sailing}=JSON.parse(readFileSync("data/miami.json"));
+  assert.equal(lookouts,pier.sunshades.length);
+  assert.equal(sails,sailing.anchorage.length);
   assert.equal(crossings,miami.crossings.length);
   assert.equal(boats,miami.crossings.filter(([k])=>k==="breaker").length);
   assert(towers>boats);
@@ -28,7 +31,8 @@ test("read back the lobby counters, shade pairs and distinct lookout plates",()=
   const {counters,canopies}=checkMiami(stage);
   assert.equal(counters,4*kit.hotels.length);
   assert.equal(canopies,cabana.stations.length);
-  for(const [name,problem] of [["Counter-0--1",/display/],["Cabana-1",/furniture|Expected/],["Post-2",/number/]]) {
+  for(const [name,problem] of [["Counter-0--1",/display/],["Cabana-1",/furniture|Expected/],["Post-2",/number/],
+    ["SkyBridge",/elevated/],["Reef-4",/sailing/]]) {
     const copy=Buffer.from(stage);
     // A suffix alone also matches LinePost-2. Locate the full node name.
     const key=Buffer.alloc(4+name.length);

@@ -238,11 +238,13 @@
       "shade": [[4.75, 438.83, 1.24], [7.05, 441.65, 1.3], 22],
       "bow": [[5.32, 461.16, 1.35], [9.25, 467.32, 0.81], 33],
       "stern": [[4.98, 524, 2.1], [9.25, 520.23, 0.77], 26],
-      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms. Bow and stern cameras clear the last sand spit and the second wake landing. Check spray at hull, visible chrome edging and outboards. The garden camera looks down from railing height at the first flowering bed. Arrival, pier and skyline check the end of the promenade through the gate, at the first timber deck and across the bay from the gate height.",
+      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms. Bow and stern cameras clear the last sand spit and the second wake landing. Check spray at hull, visible chrome edging and outboards. The garden camera looks down from railing height at the first flowering bed. Arrival, pier and skyline check the end of the promenade through the gate, at the first timber deck and across the bay from the gate height. The two sailing views approach the nearest reefed boat off the pier. Use the close angle to inspect the hull, spar joints and the camber of the cloth.",
       "garden": [[-1.78, 427, 0.91], [-3.98, 428, 0.54], 38],
       "arrival": [[0, 532, 1.65], [0, 559, 2.55], 24],
       "pier": [[2.25, 549.5, 1.53], [5.8, 561, 1.71], 30],
-      "skyline": [[-0.5, 552, 4.5], [0.45, 595, 8.5], 23]
+      "skyline": [[-0.5, 552, 4.5], [0.45, 595, 8.5], 23],
+      "boats": [[12.45, 536.9, 2.52], [31, 559.63, 3.25], 44],
+      "sails": [[22, 550.35, 2.68], [28, 563, 4.52], 22]
     },
     "_source": {
       "directions": "Light study. A rising sun over the Atlantic to the right and behind the camera. Set the elevation near the diagonal of a five by five metre bay. X, Y, Z in Blender.",
@@ -554,5 +556,40 @@
       "footbridge": "Skyline camera study. Span the two tall casements at the second balcony, leaving an uninterrupted strip of blue sky over the sun gate and an open passage below."
     },
     "footbridge": 2
+  },
+  "sailing": {
+    "mast": 10,
+    "boom": 3.75,
+    "freeboard": 0.5,
+    "cloth": 6,
+    "belly": 0.32,
+    "reef": 0.25,
+    "headers": ["lemon", "coral", "lagoon", "surf"],
+    "anchorage": [
+      [32, 449, -70, 0],
+      [55, 459, -66, 2],
+      [26, 469, -74, 1],
+      [69, 476, -73, 0],
+      [52, 495, 72, 3],
+      [37, 505, 65, 2],
+      [46, 512, 80, 1],
+      [61, 506, 67, 0],
+      [36, 540, -74, 2],
+      [56, 552, -81, 1],
+      [28, 563, -69, 3],
+      [38, 581, -77, 0],
+      [54, 574, -71, 3],
+      [29, 592, -66, 2]
+    ],
+    "_source": {
+      "mast": "Biscayne Bay study in the Miami dossier. Use a rig four launch beams high over the existing three-beam keel, so the white triangle carries at distance.",
+      "boom": "Use half the seven and a half metre launch waterline. Leave the foretriangle shorter to clear the bow.",
+      "freeboard": "Lower the sheer of the sailing boats to one launch draft above the water.",
+      "cloth": "Give the sail half the radial sections of a pier column in each direction and a coloured head. Keep the two sails visibly separate as in the photograph.",
+      "belly": "Shelter the fleet on the far side of the storm. Set the camber at one shelf width from the Tokyo kit in the middle of the full panel.",
+      "reef": "Reduce the taller sail by one of four horizontal bands, so the sailing craft stay below the storm cloud in the approach shot.",
+      "headers": "Repeat the four bright stripes from the beach against white sailcloth. Keep the hulls neutral.",
+      "anchorage": "Framing study. Each original boat has X, distance along the course, yaw in degrees and one index into the colour chart. Keep three loose groups in the distance, between the horizon and the path of the two launches, and leave the last ten metres before a wake free of distracting foreground shapes. At the two closest approaches leave extra room where the second launch turns out to sea and passes the first island of sails."
+    }
   }
 }
