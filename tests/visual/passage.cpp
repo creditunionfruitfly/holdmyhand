@@ -24,6 +24,18 @@ int main(int argc,char** argv) {
     engine::render::Scene scene;
     quay::Paris paris;
     paris.load(scene,root/"paris.pack");
+    const auto homes=scene.nodes.size();
+    paris.place(scene,0);
+    std::vector<glm::mat4> entry;
+    for(const auto& n:scene.nodes) entry.push_back(n.local);
+    const glm::vec2 drop(config::chunkMetres,config::link);
+    paris.place(scene,0,drop);
+    for(std::size_t i=0;i<homes;++i) {
+        near(scene.nodes[i].local[3].y,entry[i][3].y-drop.x);
+        near(scene.nodes[i].local[3].z,entry[i][3].z-drop.y);
+    }
+    paris.place(scene,0);
+    for(std::size_t i=0;i<homes;++i) require(scene.nodes[i].local==entry[i]);
     world::Passage path;
     const auto first=unsigned(scene.nodes.size());
     const auto maps=scene.textures.size();
