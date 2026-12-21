@@ -2,6 +2,7 @@
 #include "render/gi/erg.hpp"
 #include "render/gi/coastal.hpp"
 #include "render/gi/squall.hpp"
+#include "render/gi/smoke.hpp"
 #include <engine/assets/pack.hpp>
 #include <iostream>
 #include <source_location>
@@ -76,6 +77,27 @@ int main(int argc,char** argv) {
         for(unsigned k=0;k<3;k++) check(field.rgba16f[centre+k]>0);
     }
     const auto sheet=squall::load(root/"miami-sky.pack");
+    {
+        // Both hemispheres must be bound and independently addressable
+        // on a single dome during the handoff.
+        bool rejected=false;
+        try { smoke::load(root/"miami-sky.pack"); }
+        catch(const std::runtime_error&) { rejected=true; }
+        check(rejected);
+        engine::render::Scene sky;
+        sky.materials.push_back({.name="Heavens"});
+        sky.materials.push_back({.name="Tide Sea"});
+        squall::bind(sky,sheet);
+        auto smokeSheet=sheet;
+        std::ranges::fill(smokeSheet.bytes,128);
+        const auto decoded=smoke::sample(smokeSheet,vec3(0,0,-1));
+        const auto half=128.f/255;
+        check(decoded==vec3(half*half*smoke::gain));
+        check(smoke::sample(smokeSheet,vec3(0,-1,0))==smoke::wet);
+        smoke::bind(sky,std::move(smokeSheet));
+        check(sky.materials[0].orm==0 && sky.materials[0].normal==1 &&
+              sky.materials[1].orm==0 && sky.materials[1].normal<0);
+    }
     const auto highNoon=squall::sample(sheet,vec3(0,1,0));
     check(highNoon.z>highNoon.y && highNoon.y>highNoon.x);
     check(squall::sample(sheet,vec3(0,-1,0))==squall::wet);

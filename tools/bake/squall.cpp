@@ -1,6 +1,11 @@
 // Offline double light sweep and front-to-back volume integration. All
 // roughness is in the density field, independent of the viewing ray.
+#ifdef HMH_SMOKE
+#include "render/gi/smoke.hpp"
+#include "ember-config.hpp"
+#else
 #include "render/gi/squall.hpp"
+#endif
 #include "core/simulation.hpp"
 #include <atomic>
 #include <iostream>
@@ -8,8 +13,13 @@
 #include <thread>
 
 namespace {
+#ifdef HMH_SMOKE
+using namespace hmh::gi::smoke;
+using hmh::gi::ember::sun;
+#else
 using namespace hmh::gi::squall;
 using hmh::gi::tide::sun;
+#endif
 using glm::vec2;
 using glm::vec3;
 using glm::mix;
@@ -43,6 +53,19 @@ struct Volume {
         return mix(slab(b.z),slab(b.z+1),u.z);
     }
     float coverage(vec3 p) const {
+#ifdef HMH_SMOKE
+        // Wind shears the tops into long filaments. Pull the bases
+        // down to the horizon. Turbulence follows the rolling eddies.
+        const auto height=p.y;
+        const auto eddy=noise(p/wavelength);
+        const auto curl=noise(p/(wavelength*radius)+vec3(eddy));
+        const auto pull=glm::smoothstep(float(origin),float(top),height);
+        p.x-=scatter*height+curl*wavelength;
+        p.z+=eddy*wavelength*scatter;
+        p.y=height+(1-pull)*(float(origin)+soft*wavelength)
+            +wavelength*soft*(curl+eddy);
+        p.x+=p.y*std::sin(p.z/depth)*pull;
+#endif
         float closest=std::numeric_limits<float>::max();
         for(const auto& m:banks) {
             const auto q=(p-m.centre)/m.radii;
@@ -60,7 +83,14 @@ struct Volume {
         const float edge=origin+(1+variation)*wavelength*soft;
         float base=glm::smoothstep(edge,edge+wavelength*soft,p.y);
         float cap=1-glm::smoothstep(float(top)-wavelength*soft,float(top),p.y);
+#ifdef HMH_SMOKE
+        base=glm::smoothstep(float(origin),origin+soft*wavelength,height);
+        const auto wisps=std::clamp(1-height/top,soft,1.f);
+        return glm::smoothstep(-soft,soft,1-std::sqrt(closest)+density*turbulence)
+               *base*cap*wisps*wisps;
+#else
         return glm::smoothstep(-soft,soft,1-std::sqrt(closest)+density*turbulence)*base*cap;
+#endif
     }
     void slice(unsigned y) {
         for(unsigned z=0;z<depth;z++) for(unsigned x=0;x<depth;x++) {
@@ -81,8 +111,10 @@ struct Volume {
         // The direct column follows the same oblique light ray as the
         // trees. Sweep straight up separately for the diffuse sky.
         const auto step=sun/sun.y;
+        const auto guard=unsigned(std::ceil(std::max(std::abs(step.x),std::abs(step.z))));
+        if(guard>=radius) throw std::logic_error("Sun ray outside the volume guard");
         for(unsigned y=top;y-->origin;) {
-            for(unsigned z=1;z<depth-2;z++) for(unsigned x=1;x<depth-2;x++) {
+            for(unsigned z=guard;z<depth-1-guard;z++) for(unsigned x=guard;x<depth-1-guard;x++) {
                 auto& cell=fluid[index(x,y,z)];
                 auto path=sample(x+step.x,y+1,z+step.z,[](const Cell& v){return v.direct;});
                 cell.direct=path+cell.mass*glm::length(step);
@@ -99,8 +131,14 @@ struct Volume {
     glm::vec4 colour(vec3 ray) const {
         const auto edge=1-glm::smoothstep(0.f,span.x,ray.y);
         const auto haze=std::exp(-ray.y/span.y);
+#ifdef HMH_SMOKE
+        const float facing=glm::dot(ray,glm::normalize(sun));
+        const auto aureole=std::exp((facing-1)*wavelength);
+        const auto sky=mix(clear,rim,haze)+foam*(aureole+std::exp((facing-1)*depth));
+#else
         const auto sky=mix(clear,rim,haze);
-        // Distant spray above the sea line.
+#endif
+        // Pale spray on the Atlantic, ochre light below the smoke.
         vec3 scatterLight=glm::mix(sky,foam,edge*soft);
         const auto stop=(float(depth/2)-radius)/std::hypot(ray.x,ray.z);
         const auto last=std::min(stop,float(top)/ray.y);
@@ -117,7 +155,14 @@ struct Volume {
             const auto skyIn=mix(wet,anvil,media.z);
             const auto beam=media.y;
             const auto salt=glm::smoothstep(0.f,float(depth),step);
+#ifdef HMH_SMOKE
+            // The sun picks out the hot side of each fold. Darker
+            // underbellies separate the smoke from the low dust.
+            const auto direct=foam*beam*(soft+scatter*aureole+media.z*media.z);
+            const auto incoming=mix(diffuse*skyIn*(media.z+soft)+direct,sky,salt*soft);
+#else
             const auto incoming=mix(diffuse*skyIn+foam*beam,sky,salt*scatter);
+#endif
             const auto visibility=std::exp(-extinction*d);
             total+=access*(1-visibility)*incoming;
             access*=visibility;
@@ -125,7 +170,11 @@ struct Volume {
         }
         const auto tint=mix(sky,scatterLight,span.z);
         const auto rgb=total+access*tint;
+#ifdef HMH_SMOKE
+        return glm::vec4(glm::sqrt(rgb/gain),1-access);
+#else
         return glm::vec4(rgb/gain,1-access);
+#endif
     }
 };
 
