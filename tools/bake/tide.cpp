@@ -1,4 +1,5 @@
 #include "mirrors.hpp"
+#include "solar.hpp"
 #include "render/gi/tide.hpp"
 #include "render/gi/squall.hpp"
 #include "miami-config.hpp"
@@ -10,60 +11,7 @@
 
 using namespace hmh::gi;
 
-namespace {
-using namespace tide;
-
-// The ground keeps area sunlight and cosine-weighted local access. For
-// raised receivers store the topmost blocker on the oblique light ray.
-// These values are independent of camera, pose, seed and frame duration.
-struct Solar {
-    vec3 l=glm::normalize(sun);
-    vec3 top=l*(height/l.y);
-    std::array<vec3,samples> disc;
-    std::array<vec3,contact> ambient;
-    Solar() {
-        const vec3 t=glm::normalize(glm::cross(l,vec3(0,1,0)));
-        const vec3 v=glm::cross(l,t);
-        auto spiral=[](unsigned i) {
-            return float(i)*std::numbers::pi_v<float>*(3-std::sqrt(5.f));
-        };
-        for(unsigned i=0;i<samples;i++) {
-            const float angle=spiral(i);
-            const float radius=std::sqrt((i+.5f)/samples)*spread;
-            disc[i]=glm::normalize(l+radius*(t*std::cos(angle)+v*std::sin(angle)));
-        }
-        for(unsigned i=0;i<contact;i++) {
-            const float angle=spiral(i);
-            const float r=std::sqrt((i+.5f)/contact);
-            ambient[i]=vec3(r*std::cos(angle),std::sqrt(1-r*r),r*std::sin(angle));
-        }
-    }
-    void row(Plane& plane,const Bvh& scene,unsigned j) const {
-        const float cell=sx/across;
-        for(unsigned i=0;i<across;i++) {
-            const vec3 base(left+(i+.5f)*cell,0,-back-(j+.5f)*cell);
-            const float pavement=base.x < -bank ? float(hmh::miami::kerb) : 0.f;
-            auto out=plane.data()+4*(j*across+i);
-            const auto hit=scene.intersect(base+top,-l,height/l.y);
-            const float z=hit ? std::clamp(1-hit.t*l.y/height,0.f,1.f) : 0.f;
-            const auto word=unsigned(std::round(65535*z));
-            out[2]=std::uint8_t(word>>8);
-            out[3]=std::uint8_t(word);
-            // The terrace is one kerb higher than the navigable strip.
-            const vec3 eye=base+vec3(0,pavement+transport::offset,0);
-            unsigned directCount=0,skyCount=0;
-            for(unsigned k=0;k<samples;k++) {
-                const float x=((k%sub+.5f)/sub-.5f)*cell;
-                const float y=((k/sub%sub+.5f)/sub-.5f)*cell;
-                directCount+=!scene.blocked(eye+vec3(x,0,y),disc[k]);
-            }
-            for(const auto& d:ambient) skyCount+=!scene.blocked(eye,d,reach);
-            out[0]=std::uint8_t((255*directCount+samples/2)/samples);
-            out[1]=std::uint8_t((255*skyCount+contact/2)/contact);
-        }
-    }
-};
-} // namespace
+using namespace hmh::gi::tide;
 
 int main(int argc,char** argv) try {
     if(argc!=6) throw std::invalid_argument("Expected beach, daylight, output, jobs, sky");
@@ -86,7 +34,7 @@ int main(int argc,char** argv) try {
     stage={};
     auto field=grid::load(argv[2]);
     auto block=allocate();
-    const Solar rays;
+    const bake::Solar<samples,contact,across,sub> rays(sun,height,spread,sx,left,back,reach);
 
     std::cout<<tracer.surfaces().triangles().size()<<" static triangles, "
              <<band*transport::paths<<" probe paths, "<<area*(samples+contact+1)<<" ground rays"<<std::endl;
@@ -105,7 +53,8 @@ int main(int argc,char** argv) try {
                     }
                 }
             }
-            for(unsigned j=worker;j<along;j+=workers) rays.row(layers.solar,tracer.surfaces(),j);
+            for(unsigned j=worker;j<along;j+=workers) rays.row(layers.solar,tracer.surfaces(),j,
+                [](float x){return x < -bank ? float(hmh::miami::kerb) : 0.f;});
         }));
     for(auto& t:tasks) t.get();
     bake::specular(tracer,capture,[&](unsigned k,unsigned x,unsigned y,const auto* p){

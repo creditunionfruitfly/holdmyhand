@@ -331,6 +331,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME neon-layout COMMAND neon-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(ember-tests gi/ember.cpp)
+target_link_libraries(ember-tests PRIVATE transport promenade)
+if(EMSCRIPTEN)
+    target_link_options(ember-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME ember-layout COMMAND ember-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(tide-tests gi/tide.cpp)
 target_link_libraries(tide-tests PRIVATE transport promenade)
 if(EMSCRIPTEN)
