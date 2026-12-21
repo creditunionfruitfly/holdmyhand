@@ -49,3 +49,19 @@ The first appearance is a question over the skyline. Answer it with a close dive
 ## Audio and rehearsal
 
 Carry the desert guitar bend into a portamento lead. Change the backing on a bar to a synthwave bass, electric keys, drum machine and a wide pad. Pan the express on its elevated path, then let a low bell and water announce the two final cues. Use the existing motion controls. Give practice its own score and start immediately after the last rolling stone with the full approach speed.
+
+## Inspect the moving district
+
+Use Blender 5.3, Python with NumPy and SciPy and a configured CPU build. Run from the project root. The camera rig and print lights are separate from the glTF sent to the player.
+
+```sh
+python3 tools/stages/tokyo/surfaces.py
+blender -b --factory-startup --python-exit-code 1 -P tools/stages/tokyo/people.py
+blender -b --factory-startup --python-exit-code 1 -P tools/stages/tokyo/build.py
+cmake --build out/cpu --target tokyo-timeline
+out/cpu/tokyo-timeline out/stages/tokyo/cues.txt
+blender -b --factory-startup --python-exit-code 1 -P tools/stages/tokyo/studio.py -- --save
+blender -b --factory-startup --python-exit-code 1 -P tools/stages/tokyo/studio.py -- --proof crossing street supper
+```
+
+Open `out/stages/tokyo/Electric-Rain.blend` and scrub the crossing. Both takes remain editable as NLA strips. Each camera has a marker at its intended frame. The markers leave the active camera alone so you can inspect a whole action from one angle. Select **Study street** in the Outliner and make it the active camera for a moving view that clears the ten obstacles. It is a location study. Check the grip and cues in the player. Remove `--proof` for the 1080p Cycles print and omit the names to render every angle.
