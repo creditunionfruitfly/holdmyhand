@@ -183,3 +183,12 @@ test("the glass pickup and reversing pressure rhythm stay on the shared loop",()
     assert.throws(()=>checkPolar(song.subarray(0,song.length-1),score));
   }
 });
+
+test("the two birds, both avalanches and three stages of calving are separate sources",()=>{
+  const bank=JSON.parse(readFileSync("audio/sfx/polar.json"));
+  const shoes=["firn","snow","mirror","steel"].flatMap(id=>Array.from({length:6},(_,i)=>id+i));
+  const props=["glacier","gentoo0","gentoo1","melt","spine","vault","slide",
+    "powder0","powder1","cleave","plunge","runup","summit"];
+  assert.deepEqual(bank.mono.clips.map(c=>c.name),[...props,...shoes]);
+  assert.equal(checkSounds(bank,"polar").clips,props.length+shoes.length);
+});

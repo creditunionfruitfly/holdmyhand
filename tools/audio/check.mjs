@@ -65,7 +65,7 @@ export function checkScore(score = manifest) {
 }
 
 export function checkSounds({ mono, stereo } = JSON.parse(readFileSync("audio/sfx/manifest.json")), stage="paris") {
-  assert(["paris","temple","sahara","tokyo","miami","australia","neva"].includes(stage));
+  assert(["paris","temple","sahara","tokyo","miami","australia","neva","polar"].includes(stage));
   const load = (record, channels) => {
     assert(record.file.startsWith(stage+"-") && /^[a-z]+-[a-z]+\.wav$/.test(record.file));
     const bytes = readFileSync(asset + record.file);
@@ -151,4 +151,11 @@ if (import.meta.main) {
   assert.equal(river.stereo.frames,11*intro/2);
   assert(prefix(bush.stereo,fire).equals(prefix(river.stereo,fire)),
     "audible change before the last fire opening");
+  const floes=JSON.parse(readFileSync("audio/sfx/polar.json"));
+  console.log(checkSounds(floes,"polar"));
+  const polar=JSON.parse(readFileSync("data/polar.json"));
+  const frozen=polar.practice.start*audio.rate/hz;
+  assert.equal(floes.stereo.frames,7*intro);
+  assert(prefix(river.stereo,frozen).equals(prefix(floes.stereo,frozen)),
+    "audible change before the last Neva wake");
 }
