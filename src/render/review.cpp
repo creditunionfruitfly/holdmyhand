@@ -205,9 +205,12 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         cards.dispatch(send, scene, guides, eye, source);
         timings.lap(FrameTimes::locks);
     }
-    take.publish(scene, world, true);
     if (city && race) walkers.place(scene,*race,frame);
     if (inland && race) mobs.place(scene,*race,frame);
+    // With the hair worker, finish() extends the last publication to
+    // cover the foreground. Publish the runner last so a moving mob
+    // cannot pull the intervening Tokyo meshes into that update.
+    take.publish(scene, world, true);
     if (race) scene.nodes[take.runner.actor.node].local = glm::translate(world,hold.runner);
     timings.lap(FrameTimes::skin);
     if (paris) ground.update(scene,world,inland ? &mobs : nullptr);
