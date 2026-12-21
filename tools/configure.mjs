@@ -646,7 +646,8 @@ function polarConfig() {
     throw Error("Invalid ice animation range");
   header.push("namespace pose {");
   constants("double",{wind:apron.wind,flutter:apron.flutter,bob:t.bob,tilt:t.tilt,freq:t.freq,
-    cross,rest,step:r.stride,lift:r.lift,roll:r.roll,beat:r.beat,look:r.turn,
+    ledgeX:r.ledge[0],ledgeZ:r.ledge[1],ledgeHeight:r.ledge[2]+r.height,
+    splitX:c.contact[0],splitZ:c.contact[1],cross,rest,step:r.stride,lift:r.lift,roll:r.roll,beat:r.beat,look:r.turn,
     across,forward,height,lead:f.lead,settle:f.rest,lip:f.height,width:f.width,
     fan:f.fan,drift:f.drift,trail:f.trail,tumble:f.tumble,
     keel:c.foot,rotation:c.rotation,slump:c.slump,split:c.split,crumble:c.crumble,
