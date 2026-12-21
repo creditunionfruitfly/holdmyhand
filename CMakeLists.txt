@@ -47,7 +47,7 @@ add_library(transport STATIC src/render/gi/bvh.cpp src/render/gi/trace.cpp src/r
     src/render/gi/day.cpp src/render/gi/grids.cpp)
 target_include_directories(transport PUBLIC src "${generated}")
 target_link_libraries(transport PUBLIC engine::render PRIVATE simulation)
-add_library(promenade STATIC src/world/paris.cpp src/world/streaming.cpp src/world/river.cpp)
+add_library(promenade STATIC src/world/paris.cpp src/world/streaming.cpp src/world/river.cpp src/world/shelf.cpp)
 target_link_libraries(promenade PUBLIC performance simulation)
 add_library(sound STATIC src/audio/take.cpp src/audio/spatial.cpp src/audio/clock.cpp src/audio/print.cpp
     src/audio/live.cpp src/audio/haptics.cpp)
