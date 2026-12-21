@@ -127,8 +127,8 @@ class StageSound final : private IXAudio2EngineCallback {
     }
 
 public:
-    explicit StageSound(const std::filesystem::path& folder,bool journey,bool desert,bool city)
-        :session(folder,journey,desert,city),music(lengthFor(journey,desert,city)),clock(journey,desert,city) {
+    explicit StageSound(const std::filesystem::path& folder,bool journey,bool desert,bool city,bool coast)
+        :session(folder,journey,desert,city,coast),music(lengthFor(journey,desert,city,coast)),clock(journey,desert,city,coast) {
         win::check(XAudio2Create(device.GetAddressOf()));
         IXAudio2MasteringVoice* voice=nullptr;
         win::check(device->CreateMasteringVoice(&voice,2,rate));
