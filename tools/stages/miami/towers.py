@@ -1,5 +1,8 @@
 """Three rescue station silhouettes. The paint and emblems are our own."""
 from deco import *
+import market
+
+signal=finish['station']
 
 H=solid['hut']
 post=H/2
@@ -59,8 +62,6 @@ def basement(m,k):
             m.rail(bay-rail/2,rail,cap)
         with m.at((0,hand*(bay-rail/2)/2,deck)):
             m.rail(rise,rail,cap)
-    m.box('Enamel',(0,-bay*.45-lip,deck-lip),(H/2,lip,lip*4),tint=c(railway))
-    m.sign('0'+str(k+1),(0,-bay*.45-lip*2,deck-lip),H/12,'snow' if k!=1 else 'coral')
     # Emergency call box and hinged shutter to the right of the life ring.
     m.box('Enamel',(rail,-bay*.45,deck+rail*.52),(rail*.55,plank,rail*.7),j*2,c('snow'))
     m.box('Enamel',(rail,-bay*.45-lip,deck+rail*.52),(rail*.4,2*j,rail*.49),tint=c('peacock'))
@@ -107,6 +108,75 @@ def roof(m,k,z):
     return z+rail*1.5
 
 
+def badge(i,x,y,turn):
+    # Each lookout gets a unique plate, held out on standoffs ahead of
+    # the deck. A raised contrasting surround survives grazing daylight.
+    m=Deco()
+    w,h=H/2,plank*2
+    colour=signal['emblem'][i]
+    z=deck-lip
+    f=-bay*.45-lip
+    m.box('Enamel',(0,f,z),(w,lip*2,h+lip),2*j,c(colour))
+    m.box('Enamel',(0,f-lip-j,z),(w-lip,3*j,h),j,c('indigo',.62))
+    m.sign(f'{i+1:02d}',(0,f-lip*1.62,z),h*.74,'shell')
+    for a in (-1,1):
+        for b in [-1,1]:
+            m.bar('Metal',(a*w*.39,f,z+b*h*.31),(a*w*.39,f-lip*1.62,z+b*h*.31),
+                  j*1.5,c('trim'),sides=6)
+        for t in range(3):
+            m.quad('Enamel',(a*w*.29,f-lip*1.55,z+lip*(t-1)),lip*1.47,j*3,c('snow'))
+    drop(m,'Post-'+str(i),(x,y,0),turn)
+
+
+def lifesaving(m,k,lo,hi):
+    body,cap,railway,trim=schemes[k]
+    # The deck wraps around the observation room. The sleeve and rescue
+    # board are strapped to separate rails behind the public walk.
+    with m.at((-rise/2,0,deck),-pi/2):
+        market.board(m,-rail,-lip,0,cap,trim,True)
+        for h in [rail/3,rail*.83]:
+            m.box('Canvas',(-rail-lip,-lip*2,h),(rail*.9,lip,lip),tint=c(trim))
+        # Storage bin with six louvre blades, two cleats and a piano hinge.
+        x=rail
+        m.box('Enamel',(x,-lip,rail/2),(rail*.95,plank,rail*.85),lip,c(body))
+        for i in range(signal['gill']):
+            z=rail*.25+i*lip
+            m.box('Metal',(x,-lip*2,z),(rail*.68,lip,3*j),tint=c('trim'))
+        for hand in [-1,1]:
+            m.box('Enamel',(x+hand*rail*.34,-lip*2,rail*.8),(lip,3*j,lip),tint=c('shell'))
+        m.bar('Metal',(x-rail/2,-lip,rail),(x+rail/2,-lip,rail),j*2,c('smoke'))
+    # Hanked throwing line and small hard-shell rescue float at the bow.
+    r=signal['range']
+    w=signal['strip']
+    x=-post
+    f=-bay*.45-2*lip
+    for i in range(signal['turns']):
+        radius=w*(.46-j*(i%3))
+        with m.at((x+i*j*1.3,f-j*(i%2),deck+rail*.68),pitch=pi/24,roll=pi/12):
+            m.arch('Canvas',(0,0,0),radius,radius-2*j,2*j,steps=14,tint=c('shell' if i%3 else 'lemon'))
+    m.pipe('Timber',[(x,f,deck+rail*.84),(x,f,deck+rail+j),(x,f+lip*3,deck+rail+j)],2*j,c('rust'),n=6)
+    with m.at((post,f,deck+rail/2)):
+        m.oval('Enamel',(0,0,0),(lip,lip,r/2),c('coral'),n=10,m=8)
+        for hand in (-1,1):
+            m.pipe('Canvas',[(0,0,hand*w/2),(hand*lip*1.54,0,hand*w/2),(hand*lip*1.54,0,-hand*w/2),
+                            (0,0,-hand*w/2)],2*j,c('lemon'),n=6)
+            m.bar('Canvas',(0,0,hand*w/2),(0,0,hand*(w/2+lip/2)),lip,c('shell'),sides=12)
+        m.pipe('Metal',[(0,0,-w/2),(0,lip*2,-w/2),(0,lip*2,w/2),(0,0,w/2)],j,c('trim'),n=4)
+    # Eyebrows over the smoked glazing and a weatherproof horn.
+    for t in range(4):
+        with m.at((0,0,hi),yaw=t*pi/2):
+            m.box('Enamel',(0,-post-lip*2,0),(rise,rail*.66,lip),2*j,c(cap))
+            for hand in [-1,1]:
+                m.bar('Metal',(post*hand,-post*1.06,-lip*4),
+                      (post*hand,-post-lip*4,0),j*2,c('smoke'),sides=5)
+            m.quad('Inlay',(0,-post-lip*1.17,-lip*1.7),H,lip,c(trim))
+    with m.at((-post*.83,-post-lip*2,hi-lip*2),pitch=-pi/12):
+        m.bar('Metal',(0,0,lip*2),(0,0,0),2*j,c('trim'))
+        m.bar('Enamel',(0,0,0),(0,-w,0),lip,c('shell'),lip*1.93)
+        m.bar('Metal',(0,-w,0),(0,-w-j,0),lip*1.75,c('smoke'))
+        m.bar('Metal',(0,-w,0),(0,-w-4*j,0),lip*.66,c('shell'))
+
+
 def rescue(k):
     body,cap,railway,trim=schemes[k]
     m=Deco()
@@ -128,6 +198,7 @@ def rescue(k):
             m.box('Timber',(0,-post-lip,top),(H+rail/2,lip*3,plank),tint=c(body))
     with m.at((0,0,0),-pi/2):
         m.dial(0,-post,deck+rail/2,rail*.32,trim)
+    lifesaving(m,k,base,top)
     height=roof(m,k,top)
     m.bar('Metal',(post,-post,deck),(post,-post,height+lip),3*j,c('trim'))
     m.oval('Enamel',(post,-post,height+lip),(lip,)*3,c('lemon'))
@@ -155,5 +226,6 @@ def row():
         # Keep braces and ladder behind the walk even at high tide.
         yaw=-pi/12 if x>=bay else 0
         place(key,'Rescue-'+str(i),(x,y,0),yaw)
+        badge(i,x,y,yaw)
         point=Vector((x,y,h))+Matrix.Rotation(yaw,3,'Z')@Vector((post,-post,0))
         place(cloth,'Flag-'+str(i),point)

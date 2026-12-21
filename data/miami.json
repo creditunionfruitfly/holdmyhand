@@ -460,5 +460,13 @@
     "hem": 0.15,
     "tufts": 9,
     "_source": "South Beach blocking from the first promenade and two tower studies. Rows give X and north station in metres, shade style and heading in degrees. Keep paired seats and umbrellas out of each ladder and between the nearest trunks under the wind from the sea. Length is three widths, one café seat plus its arms. Set the pole twenty percent higher than the bed length, and the canopy radius to three quarters of the bed rounded up to the next centimetre. Cloth sags six joints, the valance twice that. Nine grass sprays along the repeating sand strip break up the edge. The swatches select shade, towel, and edging."
+  },
+  "station": {
+    "turns": 9,
+    "gill": 6,
+    "range": 0.82,
+    "strip": 0.39,
+    "emblem": ["surf", "punch", "peacock", "indigo", "coral"],
+    "_source": "Measured against the horizontal railing in the tower study. Wind nine turns of rope around the six-slot ventilated box. The rescue float spans 82 percent of the metre rail and its grip is two board spacings, rounded down to the nearest centimetre. Choose an enamel band per post so the repeated roof styles retain unique station numbers."
   }
 }
