@@ -106,7 +106,7 @@ if(HMH_PLAYER)
         "${generated}/flood.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/chambers.slang"
         "${generated}/erg.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/sahara.slang"
         "${generated}/neon.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/tokyo.slang"
-        "${generated}/tide.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/miami.slang")
+        "${generated}/squall.slang" "${generated}/tide.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/miami.slang")
     # Keep the stock resolve for the capsule via the non-motion branch.
     # Compile each texture type separately, including the temporal presets.
     engine_shader(temporal "${profile}" physical-resolve-ps

@@ -1,5 +1,6 @@
 #include "set.hpp"
 #include "render/gi/tide.hpp"
+#include "render/gi/squall.hpp"
 #include "miami-config.hpp"
 #include <engine/assets/pack.hpp>
 #include <future>
@@ -65,7 +66,7 @@ struct Solar {
 } // namespace
 
 int main(int argc,char** argv) try {
-    if(argc!=5) throw std::invalid_argument("Expected beach, daylight, output, jobs");
+    if(argc!=6) throw std::invalid_argument("Expected beach, daylight, output, jobs, sky");
     const auto workers=unsigned(std::stoul(argv[4]));
     if(!workers || workers>std::max(1u,std::thread::hardware_concurrency()))
         throw std::invalid_argument("Invalid worker count");
@@ -75,7 +76,9 @@ int main(int argc,char** argv) try {
         const auto& id=stage.nodes[d.node].name;
         return id.starts_with("Boat-") || id.starts_with("Spray-") || id.starts_with("Flag-");
     });
-    const Tracer tracer(bake::geometry(stage,paint,true),Lighting{sun,direct,sky});
+    const auto clouds=squall::load(argv[5]);
+    auto atlantic=[&](vec3 ray){return squall::sample(clouds,ray);};
+    const Tracer tracer(bake::geometry(stage,paint,true),Lighting{sun,direct,atlantic});
     stage={};
     auto field=grid::load(argv[2]);
     auto block=allocate();

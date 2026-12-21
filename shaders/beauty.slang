@@ -484,13 +484,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result = daylightSky(-v)*lerp(1,flood_shaft,chamber);
         [branch] if(third) {
             result=citySky(-v);
-            [branch] if(beach>0) result=lerp(result,beachSky(-v),beach);
+            [branch] if(beach>0) result=lerp(result,atlantic(-v,travel),beach);
             [branch] if(desert>0) result=lerp(result,openSky(-v,sunArc(travel),viewPixel,travel),desert);
         } else if (desert>0) result=lerp(result,openSky(-v,sunArc(travel),viewPixel,travel),desert);
         if (second && abs(gap)<flood_lip)
             result+=clockCrest(gap,footprint)*flood_edgePower*(fourth ? tide_edge : third ? city_edge : erg_gold);
     } else if(ocean) {
-        result=beachWater(p,v,n,l,colour,direct,frame.eyeTime.w,pitchXZ,s.rough);
+        result=beachWater(p,v,n,l,colour,direct,frame.eyeTime.w,pitchXZ,s.rough,travel);
     } else if (kind==SURFACE_spill) {
         result=clockFall(p,dx,dy,diffuse,colour,frame.eyeTime.w);
     } else if (river) {

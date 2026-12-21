@@ -4,10 +4,11 @@
 #include "render/gi/squall.hpp"
 #include <engine/assets/pack.hpp>
 #include <iostream>
+#include <source_location>
 
 using namespace hmh::gi;
-void check(bool ok) {
-    if(!ok) throw std::runtime_error("Riptide Radio atlas collision");
+void check(bool ok, const std::source_location& where=std::source_location::current()) {
+    if(!ok) throw std::runtime_error("Riptide Radio light check at line "+std::to_string(where.line()));
 }
 
 int main(int argc,char** argv) {
@@ -69,6 +70,11 @@ int main(int argc,char** argv) {
         const auto centre=tide::address(0,z,tide::nx+tide::nx/2);
         for(unsigned k=0;k<3;k++) check(field.rgba16f[centre+k]>0);
     }
+    const auto sheet=squall::load(root/"miami-sky.pack");
+    const auto highNoon=squall::sample(sheet,vec3(0,1,0));
+    check(highNoon.z>highNoon.y && highNoon.y>highNoon.x);
+    check(squall::sample(sheet,vec3(0,-1,0))==squall::wet);
+    check(squall::sample(sheet,vec3(0.f,0,1))==squall::sample(sheet,vec3(-0.f,0,1)));
     auto kit=engine::assets::loadScene(root/"miami.pack",{.validateSurface=true});
     const auto slot=tide::bind(kit,std::move(plane));
     const auto& map=kit.textures.at(slot);
