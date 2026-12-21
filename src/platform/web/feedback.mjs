@@ -56,7 +56,7 @@ export function feedback(root,prefs,query,runtime,status) {
     status.audio = "loading";
     // The start gesture unlocks the context. Never hold up a frame
     // waiting for audio or re-open a stopped run when decoding finishes.
-    opening ??= openSound(runtime,status.journey,status.sahara,status.tokyo,status.miami,status.australia,status.neva);
+    opening ??= openSound(runtime,status.journey,status.sahara,status.tokyo,status.miami,status.australia,status.neva,status.polar);
     opening.then(value=>{
       concert = value;
       if (!active) return;
