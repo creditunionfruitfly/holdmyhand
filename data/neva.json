@@ -140,7 +140,7 @@
   "mean": {
     "Flags": [0.4052159, 0.2822827, 0.2420531],
     "Rose": [0.3864528, 0.1907082, 0.1530023],
-    "Copper": [0.0501768, 0.0761744, 0.0590059],
+    "Copper": [0.0583515, 0.1096041, 0.0901392],
     "Enamel": [0.0854234, 0.1260706, 0.1223924],
     "Oak": [0.3109775, 0.1327649, 0.0657598],
     "Canvas": [0.7881822, 0.7366841, 0.621984],
@@ -334,8 +334,8 @@
       [-0.141, 0, -0.095, 0.101, 0.139, 0.092],
       [-0.211, 0, -0.201, 0.136, 0.095, 0.047]
     ],
-    "curl": [0.096, 0.102, 0.086],
-    "spread": [0.288, 0.35, 0.345],
+    "curl": [0.066, 0.085, 0.074],
+    "spread": [0.267, 0.314, 0.326],
     "_source": {
       "smooth": "Sculpt polish. Use five Laplacian passes after the Union remesh to soften ridges while preserving the silhouette.",
       "target": "White Night detail budget. Retain up to 12,500 triangles of the continuous muscle surface before adding relief.",
