@@ -617,7 +617,7 @@ nevaConfig();
 
 function polarConfig() {
   const {polar:p,neva:n}=read("hazards");
-  const {join,kit,sections}=read("polar");
+  const {join,kit,sections,arc}=read("polar");
   const clear=n.crossings.at(-1)[1]+n.bandDepth/2+tether.link_m;
   const ice=[p.bladeSpan,p.bladeDepth];
   const {crossings,last}=crossingConfig("polar",clear,{
@@ -630,9 +630,12 @@ function polarConfig() {
       !(blade[1]<entry && entry<low[1] && low[1]<deep && deep<gap[1] && gap[1]<climb &&
         climb<high[1] && high[1]<exit && exit<first[1] && second[1]<breakAt && impact<crack[1]) ||
       low[0]!=="arch" || high[0]!=="arch" || first[0]!=="powder" || second[0]!=="powder" ||
+      !(first[1]<arc.begin && arc.begin<second[1] && second[1]<arc.end && arc.end<impact &&
+        arc.degrees>0 && arc.degrees<view.fov) ||
       first[2]!==-second[2] || crack[0]!=="fracture")
     throw Error("Blue Passage needs two low arches, two avalanches and one calving");
   constants("double",{entry,deep,climb,mouth:exit,breakAt,impact,crack:crack[1],drop:kit.drop,
+    turn:arc.begin,straight:arc.end,bend:arc.degrees,
     water:kit.water,joint:kit.joint,road:kit.road,shoulder:kit.edge,scenery:kit.reach});
   header.push("}");
   writeFileSync(out+"/polar-config.hpp",header.join("\n")+"\n");
