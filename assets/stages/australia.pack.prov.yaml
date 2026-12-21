@@ -1,0 +1,13 @@
+source: >-
+  Ember Creek, an original fictional stock route. A red gravel floodway, ironstone
+  ledges, mesas, river gums, tussocks, saltbush, pea flowers, wire fences, pumps,
+  tanks, shearing sheds, oil engines, enamel signs and ten contact marks. The
+  animal crossings have separate animated skins. All mesh and texture data comes
+  from tools/stages/australia and the shared tools/stages/clock primitives, using
+  data/australia.json. Observation sources are in docs/references/australia.md.
+  No photographs, scans or external models are present.
+tool: Blender 5.3.1, NumPy 2.5.5, SciPy 1.18.1, Basis Universal 1.60 and RaySynapse 059f0b5
+date: "2026-12-21"
+license: original
+author_role: environment
+derived_from_photos: false
