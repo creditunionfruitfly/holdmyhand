@@ -71,6 +71,21 @@
     "back": "Return to Paris",
     "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
   },
+  "polar": {
+    "route": "Antarctica",
+    "begin": "Run all eight",
+    "practice": "Practice Antarctica",
+    "crossing": "Start on the Neva",
+    "full": "Back to full run",
+    "training": "Practice",
+    "practiceIntro": "Pick up the run in the wake of the asteroid. Jump the first crack and follow the red flags into the ice.",
+    "win": "Blue Passage cleared",
+    "intro": "Run from Paris to Antarctica. Clear 80 obstacles and outrun a collapsing wall of ice.",
+    "long": "Continue to Antarctica",
+    "short": "End in St. Petersburg",
+    "loading": "Loading the route from Paris to Antarctica…",
+    "_source": "Blue Passage route card in docs/references/polar.md. Eight sets of ten decisions. Practice starts in the last wake on the Neva."
+  },
   "neva": {
     "route": "St. Petersburg",
     "begin": "Run all seven",
