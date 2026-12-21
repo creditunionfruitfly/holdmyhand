@@ -507,10 +507,10 @@ function miamiConfig() {
   if (crossings.filter(([kind])=>kind==="breaker").length!==2 ||
       read("miami").join[0]>read("tokyo").finish)
     throw Error("Bad approach to Miami Beach");
-  const {kit,boat,weather,look}=read("miami");
+  const {kit,boat,weather,look,squares}=read("miami");
   const {length,beam,abscissa,ratio,runup,brace,travel}=boat;
   constants("double",{...weather,length,beam,abscissa,ratio,runup,brace,travel,scenery:kit.reach,
-                      water:look.waterLine,kerb:kit.kerb});
+                      water:look.waterLine,kerb:kit.kerb,swell:squares.Ripples[1]});
   header.push("}");
   writeFileSync(out+"/miami-config.hpp",header.join("\n")+"\n");
 }

@@ -164,6 +164,8 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
                std::abs(part.local[3].x-miami::abscissa)>temple::joint)
                 throw std::runtime_error("Misplaced launch");
             fleet[part.number]|=flag;
+        } else if (shore && label.starts_with("Reef-")) {
+            part.part=Part::sail;
         } else if (shore && label.starts_with("Crown-")) {
             part.part=Part::crown;
         } else if (shore && label.starts_with("Flag-")) {
@@ -510,6 +512,19 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
             }
             node.local=part.local;
             node.local[3].z+=z;
+            if (part.part==Part::sail) {
+                // Follow the broad swell in beachWater. Ignore the
+                // short capillary ripples under these longer keels.
+                constexpr double wave=2*std::numbers::pi/miami::swell;
+                const auto x=node.local[3].x;
+                const double along=double(node.local[3].z)-metres;
+                const auto phase=wave*(x+miami::kerb*along)+
+                                 frame/config::hz*std::sqrt(quay::gravity*wave);
+                const auto slope=std::cos(phase)*glm::radians(miami::sway);
+                node.local[3].y+=float(miami::kerb*std::sin(phase));
+                node.local=glm::rotate(node.local,float(slope*node.local[0].x),glm::vec3(0,0,1));
+                node.local=glm::rotate(node.local,float(-slope*node.local[2].x),glm::vec3(1,0,0));
+            }
             if (part.part==Part::crown || part.part==Part::flag) {
                 // The same front reaches the trees, pennants and moving
                 // debris. Stay in course coordinates through a pause.

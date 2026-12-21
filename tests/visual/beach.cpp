@@ -47,6 +47,36 @@ int main(int argc,char** argv) {
             require(scene.nodes[start].visible==(d>=miami::start));
             require(scene.nodes.data()==nodes && scene.draws.data()==draws);
         }
+        // The yachts are scenery. Check wave motion, a
+        // deterministic rewind and clearance from the turning launches.
+        const auto& yacht=lookup("Reef-0");
+        const auto entry=std::ceil(frameAt(miami::start));
+        path.place(scene,race,entry);
+        const auto startPose=yacht.local;
+        path.place(scene,race,entry+config::hz/2.);
+        require(startPose[1]!=yacht.local[1]);
+        path.place(scene,race,entry);
+        require(yacht.local==startPose);
+        for(double f=entry;f<=miami::finishFrame;++f) {
+            path.place(scene,race,f);
+            const std::array hulls{path.launch(0,f),path.launch(1,f)};
+            for(const auto& node:scene.nodes) if(node.name.starts_with("Reef-")) {
+                near(glm::determinant(node.local),1);
+                const auto p=node.local[3];
+                require(std::abs(p.y-miami::water)<=miami::kerb+temple::joint);
+                for(const auto& hull:hulls) {
+                    // Use a disc enclosing the yacht against the launch's
+                    // keel extended over the motors. Leave a half-beam
+                    // of water clear of the near gunwale through the turn.
+                    const auto axis=glm::normalize(glm::dvec2(hull[2].x,hull[2].z));
+                    const auto offset=p-hull[3];
+                    const glm::dvec2 d{offset.x,offset.z};
+                    constexpr double bow=miami::length/2, stern=-bow-miami::beam/2;
+                    const auto closest=axis*std::clamp(glm::dot(axis,d),stern,bow);
+                    require(glm::length(d-closest)>miami::beam+std::hypot(bow,miami::beam/2));
+                }
+            }
+        }
         unsigned fleet=0;
         for(unsigned i=0;i<miami::gates.size();++i) {
             const auto& gate=miami::gates[i];
