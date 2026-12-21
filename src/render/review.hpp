@@ -30,8 +30,8 @@ struct ReviewOptions {
 struct Review {
     FrameTimes timings;
     Track& stage;
-    bool paris, journey, desert, city, coast;
-    unsigned solar{};
+    bool paris, journey, desert, city, coast, inland;
+    unsigned solar{}, dry{};
     float faceShade{}, gripShade{};
     quay::Paris quay;
     world::Passage passage;
@@ -48,6 +48,7 @@ struct Review {
     hair::Guides guides;
     hair::Cards cards;
     Walkers walkers;
+    Mobs mobs;
     glm::vec3 grip{};
     std::optional<run::Race> race;
     std::optional<audio::Live> sound;
@@ -56,7 +57,7 @@ struct Review {
     Follower follower;
     Review(Track& track, const std::filesystem::path& folder, bool paris, bool live = false,
            unsigned stride = hair::cfg::guideStride, bool through = false, bool toSahara = false, bool toTokyo = false,
-           bool toBeach = false);
+           bool toBeach = false, bool toCreek = false);
     void restart(std::uint32_t seed, bool right, bool separate = false,bool practice = false);
     void crossings(double frame);
     double advance(double seconds, run::Input input);

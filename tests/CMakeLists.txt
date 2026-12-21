@@ -250,6 +250,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME kangaroo-takes COMMAND mob-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(inland-tests visual/inland.cpp)
+target_link_libraries(inland-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(inland-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME inland-shot COMMAND inland-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(beach-tests visual/beach.cpp)
 target_link_libraries(beach-tests PRIVATE promenade)
 if(EMSCRIPTEN)

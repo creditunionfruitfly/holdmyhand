@@ -1,5 +1,6 @@
 #pragma once
 #include "gi/grids.hpp"
+#include "mobs.hpp"
 #include "gi/tide.hpp"
 #include "gi/neon.hpp"
 #include "world/paris.hpp"
@@ -23,7 +24,26 @@ class GroundLight {
         unsigned node;
         float half, radius, lift;
     };
-    std::vector<Source> rigid, district, coast;
+    std::vector<Source> rigid, district, coast, inland;
+    void bushContacts(const Scene& scene,const world::Passage& passage) {
+        using namespace australia;
+        // The first two give the shader the actual seeded fire openings.
+        // The last wake is clear before any of these slots are reused.
+        for(const auto type:{Hazard::fire,Hazard::stone,Hazard::log}) {
+            for(unsigned k=0;k<gates.size();++k) {
+                const auto& g=gates[k];
+                if(g.hazard!=type) continue;
+                const auto label="Gate-"+std::to_string(k);
+                unsigned i=0;
+                while(i<scene.nodes.size() && (!passage.bush(i) || scene.nodes[i].name!=label)) ++i;
+                if(i==scene.nodes.size()) throw std::runtime_error("Missing creek contact");
+                const bool round=type==Hazard::stone;
+                const auto r=float(round ? stoneRadius : g.halfDepth/2);
+                inland.push_back({i,float(g.halfWidth),r,round ? 0.f : r});
+            }
+        }
+        if(inland.size()+members>rigid.size()) throw std::runtime_error("No room for feet");
+    }
     // The wet film reads the Tokyo poses after the contact volumes.
     // A second set follows for the sea. Neither uses bits in the mask.
     // Keep the actual world objects free to use any material or LOD.
@@ -50,6 +70,7 @@ class GroundLight {
     const Source& source(const Scene& scene,unsigned i) const {
         // During the dissolve only the nearer source in a shared
         // slot can touch the runner. The previous set has passed.
+        if(i<inland.size() && scene.nodes[inland[i].node].visible) return inland[i];
         if(i<coast.size() && scene.nodes[coast[i].node].visible) {
             const auto& next=coast[i];
             if(i>=district.size() || !scene.nodes[district[i].node].visible ||
@@ -101,6 +122,7 @@ class GroundLight {
         for (unsigned i=0;i<scene.nodes.size();++i) {
             const auto& name=scene.nodes[i].name;
             if (!name.starts_with("Gate-")) continue;
+            if (passage && passage->bush(i)) continue;
             if (passage && passage->beach(i)) {
                 for(unsigned j=0;j<miami::gates.size();++j) {
                     if(name!="Gate-"+std::to_string(j)) continue;
@@ -136,6 +158,7 @@ class GroundLight {
         if (coast.size()>rigid.size() || count() > std::numeric_limits<float>::digits)
             throw std::runtime_error("Too many moving contacts");
         if(passage && passage->four()) streetLights(scene,*passage);
+        if(passage && passage->six()) bushContacts(scene,*passage);
         Draw slot = scene.draws.at(0);
         const auto slots=count()+lights();
         scene.draws.insert(scene.draws.begin(),slots,slot);
@@ -171,7 +194,7 @@ class GroundLight {
                 throw std::runtime_error("Incomplete sole");
     }
 
-    void update(Scene& scene, const glm::mat4& world) const {
+    void update(Scene& scene, const glm::mat4& world,const Mobs* mobs=nullptr) const {
         unsigned i = 0;
         auto set = [&](V p, float half, float radius) {
             auto& m = scene.nodes[scene.draws[i++].node].local;
@@ -180,6 +203,20 @@ class GroundLight {
             m[3] = glm::vec4(p, 1);
         };
         for (unsigned k=0;k<rigid.size();++k) {
+            if(mobs && k>=inland.size() && k<inland.size()+australia::members) {
+                V feet;
+                float half,radius;
+                if(mobs->contact(scene,k-unsigned(inland.size()),feet,half,radius)) {
+                    set(feet,half,radius);
+                    continue;
+                }
+                if(!inland.empty() && scene.nodes[inland.front().node].visible) {
+                    // No mob remains at the last bough. Empty contacts
+                    // must not inherit a hidden rock from an earlier set.
+                    set(V(0),0,0);
+                    continue;
+                }
+            }
             const auto& r=source(scene,k);
             const auto& m=scene.nodes[r.node].local;
             // Other bodies keep a world-up lift even while rolling.
@@ -211,8 +248,11 @@ class GroundLight {
         const float z0 = placement[3].z + draw.minimum.z, z1 = placement[3].z + draw.maximum.z;
         unsigned bits = 0;
         for (unsigned i = 0; i < count(); ++i) {
-            if(i<rigid.size() && !scene.nodes[source(scene,i).node].visible) continue;
+            const bool feet=!inland.empty() && scene.nodes[inland.front().node].visible &&
+                            i>=inland.size() && i<inland.size()+australia::members;
+            if(!feet && i<rigid.size() && !scene.nodes[source(scene,i).node].visible) continue;
             const auto& m = scene.nodes[scene.draws[i].node].world;
+            if(m[1].y<=0) continue;
             const float reach = m[1].y + gi::grid::stepMetres;
             if (m[3].y <= reach + gi::grid::start.y && m[3].z >= z0 - reach && m[3].z <= z1 + reach)
                 bits |= 1u << i;

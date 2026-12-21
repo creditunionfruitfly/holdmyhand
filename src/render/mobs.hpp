@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <limits>
 #include <stdexcept>
 
 namespace hmh {
@@ -18,6 +19,24 @@ class Mobs {
         engine::animation::Actor actor;
         engine::animation::Player player;
         unsigned gate{};
+        std::array<std::vector<unsigned>,australia::members> soles;
+        void paws() {
+            const auto& rig=actor.rig;
+            unsigned k=0;
+            for(const auto& bone:rig.bones) {
+                if(!bone.name.ends_with(".FootL")) continue;
+                auto& part=soles.at(k++);
+                const auto stem=bone.name.substr(0,bone.name.size()-1);
+                for(unsigned i=0;i<rig.influences.size();++i) {
+                    const auto& weights=rig.influences[i];
+                    auto j=std::ranges::max_element(weights.weights)-weights.weights.begin();
+                    const auto id=rig.bindings[weights.bindings[j]].bone;
+                    if(rig.bones[id].name.starts_with(stem)) part.push_back(actor.firstVertex+i);
+                }
+                if(part.empty()) throw std::runtime_error("No toes in bound");
+            }
+            if(k!=soles.size()) throw std::runtime_error("Incomplete mob feet");
+        }
         int lead=-1;
         double push{}, last=-1, prior=-1;
         bool dirty{};
@@ -103,6 +122,7 @@ public:
             if(rig.clips.size()!=1 || rig.clip("Bound "+std::to_string(i))!=0 ||
                std::abs(rig.clips.front().duration*config::hz-landing-hold)>joint)
                 throw std::runtime_error("Unexpected mob take");
+            group.paws();
             group.escape();
             if(!group.player.bind(rig) || !group.player.play(0,false)) throw std::runtime_error("Unbound mob");
             auto& node=scene.nodes[actor.node];
@@ -145,6 +165,26 @@ public:
             if(x*gate.x<0) m[0]=-m[0];
             node.local=m;
         }
+    }
+    // One contact volume per pair of synchronised rear feet. Use the
+    // nearer active crossing. The group behind has left the local pass.
+    bool contact(const Scene& scene,unsigned member,glm::vec3& p,float& half,float& radius) const {
+        for(const auto& group:groups) {
+            const auto& node=scene.nodes[group.actor.node];
+            if(!node.visible) continue;
+            glm::vec3 lo(std::numeric_limits<float>::max()),hi=-lo;
+            for(auto i:group.soles.at(member)) {
+                const glm::vec3 point=node.local*glm::vec4(scene.vertices[i].position,1);
+                lo=glm::min(lo,point);
+                hi=glm::max(hi,point);
+            }
+            radius=(hi.z-lo.z)/2;
+            half=std::max(radius,(hi.x-lo.x)/2);
+            p=(lo+hi)*.5f;
+            p.y=lo.y+radius;
+            return true;
+        }
+        return false;
     }
     bool contains(unsigned node) const {
         return std::ranges::any_of(groups,[&](auto& g){return node==g.actor.node;});
