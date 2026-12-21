@@ -28,6 +28,16 @@ def reach(s,x):
     return tuple(v*(1-.04*cool-.06*scuff) for v in t)
 
 
+def lip(x,side,s):
+    # Interpolate the same broken edge on both tessellations. Inset
+    # the fracture into the swept safety band, never widen that band.
+    u=(max(-half,min(half,x))+half)*n/(2*half)
+    k=floor(u)
+    def cut(i):
+        return apron['scar']*(.45+.14*sin(i*7+s)+.21*cos(i*3+side)+.10*sin(i))
+    return side*(band-((1+k-u)*cut(k)+(u-k)*cut(k+1)))
+
+
 def strip(a,b):
     anchor=station((a+b)/2)
     along=samples(a,b,round(apron['rows']*(b-a)/chunk))
@@ -40,9 +50,14 @@ def strip(a,b):
         s,x=along[k//len(across)],across[k%len(across)]
         cold=ramp(deep-link,deep,s)*ramp(climb+link,climb,s)
         return reach(s,x) if inside else mix(reach(s,x),rgb('blue'),cold)
-    m.patch('Glaze' if inside else 'Firn',[[station(s,x)-anchor for x in across] for s in along],tint)
+    def sample(s,x,z=0):
+        for _,gap in gaps:
+            if abs(gap-s)<band+j:
+                s=gap+lip(x,copysign(1,s-gap),gap)
+        return station(s,x,z)-anchor
+    m.patch('Glaze' if inside else 'Firn',[[sample(s,x) for x in across] for s in along],tint)
     for side in (-1,1):
-        rows=[[station(s,x*side,z)-anchor for x,z in shoulder(s,side)] for s in along]
+        rows=[[sample(s,x*side,z) for x,z in shoulder(s,side)] for s in along]
         m.patch('Firn',[row[:4] for row in rows],inverse=side<0)
         m.patch('Rime',[row[3:] for row in rows],
                 lambda k:mix(rgb('white'),rgb('teal'),(k%3)/2),inverse=side<0)
@@ -57,11 +72,11 @@ def crevasse(i,s):
     for side in (-1,1):
         at=s+side*band
         rim=shoulder(at,side)[:4]
-        line=[(-x,z) for x,z in list(reversed(rim))[0:3]]+[(x,0) for x in samples(-half,half,ribs)]+rim[1:]
+        line=[(-x,z) for x,z in list(reversed(rim))[0:3]]+[(x,0) for x in sorted(set(samples(-half,half,ribs)+samples(-half,half,n)))]+rim[1:]
         rows=[]
         for z in (0,-3*j,-band,-link,-apron['depth']):
             u=min(1,-z/band)
-            rows.append([station(at,x,h+z)-p+Vector((0,-side*u*apron['scar']*(.22+.31*sin(6*x+z)
+            rows.append([station(s+lip(x,side,s),x,h+z)-p+Vector((0,-side*u*apron['scar']*(.22+.31*sin(6*x+z)
                          +.18*cos(3*x+side)+.13*cos(11*x-z)),0)) for x,h in line])
         q.patch('Blue',rows,lambda k:mix(rgb('mint'),rgb('indigo'),k//len(line)/(len(rows)-1)),inverse=side>0)
         # Flakes caught in the shadow, always below the sole.
@@ -73,7 +88,9 @@ def crevasse(i,s):
     if i==gaps[-1][0]:
         # The plug falls away as the calving reaches the crossing.
         t=Ice()
-        t.box('Glaze',(0,0,-band/2),(2*half,2*band-j,band),j,rgb('white'))
+        for side in (-1,1):
+            face=[(x,lip(x,side,s),0) for x in samples(-half,half,n)]
+            t.patch('Glaze',[[(x,0,0) for x,_,_ in face],face],inverse=side<0)
         install(t,'Gate-'+str(i),p)
 
 
