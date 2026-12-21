@@ -69,7 +69,10 @@ def jumpup(number,layout,horizon):
         for i,t in enumerate(angular):
             radius=r*lobes[i]*(1+rng.uniform(-j,j))
             layer=z*(1+sin(t*2)/28+cos(t*5)/35+rng.uniform(-j/4,j/4))
-            row.append((w*cos(t)*radius,d*sin(t)*radius,h*layer))
+            # The connected lower rim must pass below even the deepest
+            # hollow between plain samples, including the low outer cap.
+            base=-rail/8-rail*2
+            row.append((w*cos(t)*radius,d*sin(t)*radius,h*layer if k else base))
             value=(.64 if cap else 1.1)*rng.uniform(.68,1.05)
             colours.append((value,value*(.85+z/5),value*(.79+z/4)))
         rings.append(row)
