@@ -4,6 +4,7 @@
 #include "temple-config.hpp"
 #include "sahara-config.hpp"
 #include "tokyo-config.hpp"
+#include "miami-config.hpp"
 #include <glm/common.hpp>
 #include <algorithm>
 #include <cmath>
@@ -29,7 +30,7 @@ inline glm::vec3 spill(double metres) {
 // The airborne pigment blows to screen right. Take a lateral sample
 // at Her station and carry the existing fall through the dissolve.
 // The film and the secondary motion share the same two sail centres.
-inline glm::vec3 draft(double metres,bool desert=false,bool city=false) {
+inline glm::vec3 draft(double metres,bool desert=false,bool city=false,bool coast=false) {
     const double z=metres+config::link;
     if(!desert || z<=sahara::start) return spill(metres);
     float peak=0;
@@ -44,6 +45,16 @@ inline glm::vec3 draft(double metres,bool desert=false,bool city=false) {
         // A pressure pulse follows the passing nose along the right wall.
         const auto gust=1-glm::smoothstep(0.,tokyo::pitch,std::abs(z-tokyo::lead)*(1+tokyo::ratio));
         const glm::vec3 street(tokyo::rainWind*(1+float(gust)),0,0);
+        if(coast && z>=miami::start) {
+            // Onshore in model coordinates. The wake arriving at the
+            // runner briefly doubles the pressure, as at the express.
+            double crest=0;
+            for(const auto& g:miami::gates)
+                if(g.hazard==miami::Hazard::breaker)
+                    crest=std::max(crest,1-glm::smoothstep(0.,miami::runup,std::abs(z-g.metres)));
+            const glm::vec3 breeze(float(miami::crosswind*(1+crest)),0,0);
+            return glm::mix(street,breeze,float(glm::smoothstep(miami::start,miami::end,z)));
+        }
         return glm::mix(stream,street,float(glm::smoothstep(tokyo::start,tokyo::end,z)));
     }
     if(z>=sahara::end) return stream;

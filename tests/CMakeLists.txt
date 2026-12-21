@@ -205,6 +205,7 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME continuous-shot COMMAND chamber-tests "${CMAKE_SOURCE_DIR}/assets/character")
 add_test(NAME blue-hour-shot COMMAND chamber-tests "${CMAKE_SOURCE_DIR}/assets/character" --tokyo)
+add_test(NAME riptide-shot COMMAND chamber-tests "${CMAKE_SOURCE_DIR}/assets/character" --miami)
 add_test(NAME salt-road-shot COMMAND chamber-tests "${CMAKE_SOURCE_DIR}/assets/character" --sahara)
 
 add_executable(passage-tests visual/passage.cpp)

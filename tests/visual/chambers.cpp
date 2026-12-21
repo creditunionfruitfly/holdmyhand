@@ -2,17 +2,19 @@
 #include "core/course.hpp"
 #include "render/review.hpp"
 #include "render/gi/erg.hpp"
+#include "hair/air.hpp"
 #include "density.hpp"
 #include "display.hpp"
 #include <iostream>
 
 using namespace hmh;
 int main(int argc,char** argv) {
-    const bool city=argc==3 && std::string_view(argv[2])=="--tokyo";
+    const bool coast=argc==3 && std::string_view(argv[2])=="--miami";
+    const bool city=coast || (argc==3 && std::string_view(argv[2])=="--tokyo");
     const bool sand=city || (argc==3 && std::string_view(argv[2])=="--sahara");
     if (argc!=2 && !sand) return 1;
     Track track(false);
-    Review review(track,argv[1],true,true,density::performance,true,sand,city);
+    Review review(track,argv[1],true,true,density::performance,true,sand,city,coast);
     auto& scene=track.scene;
     const auto* draws=scene.draws.data();
     const auto prop=review.quay.props.front().node;
@@ -22,6 +24,8 @@ int main(int argc,char** argv) {
     if(sand!=(palm!=scene.nodes.end())) return 8;
     const auto bell=std::ranges::find(scene.nodes,"Bell-0",&engine::render::Node::name);
     if(city!=(bell!=scene.nodes.end())) return 13;
+    const auto boat=std::ranges::find(scene.nodes,"Boat-0",&engine::render::Node::name);
+    if(coast!=(boat!=scene.nodes.end())) return 22;
     const std::string lights[]{"Train-0","Bell-0",
         "Gate-"+std::to_string(tokyo::gates.size()-2),"Gate-"+std::to_string(tokyo::gates.size()-1)};
     if(review.ground.lights()!=(city ? std::size(lights) : 0)) return 20;
@@ -29,28 +33,29 @@ int main(int argc,char** argv) {
     {
         using namespace studio::pupil;
         const auto& pupil=review.pupil;
-        const auto finish=city?tokyo::finishFrame:sand?sahara::finishFrame:temple::finishFrame;
+        const auto finish=coast?miami::finishFrame:city?tokyo::finishFrame:sand?sahara::finishFrame:temple::finishFrame;
         float low=dark,high=bright;
         for(unsigned t=config::lastFrame+1;t<=finish;++t) {
             const auto now=pupil.at(t);
             if(!(now>=bright && now<=dark &&
                  now-pupil.at(t-1)<=(dark-bright)/(recovery*config::hz)+config::floorLimit)) return 6;
-            if(distanceAt(t)<(city?tokyo::end:sand?sahara::end:temple::end)) continue;
+            if(distanceAt(t)<(coast?miami::end:city?tokyo::end:sand?sahara::end:temple::end)) continue;
             low=std::min(low,now);
             high=std::max(high,now);
         }
         if(high-low<=config::floorLimit || !std::isfinite(pupil.at(finish))) return 7;
-        std::cout<<(city ? "Tokyo" : sand ? "Sahara" : "Chamber")<<" pupil diameter in metres "<<low<<".."<<high<<'\n';
+        std::cout<<(coast ? "Miami Beach" : city ? "Tokyo" : sand ? "Sahara" : "Chamber")<<" pupil diameter in metres "<<low<<".."<<high<<'\n';
     }
     review.restart(config::seed,false);
     const auto& race=*review.race;
     double next=temple::start;
-    unsigned crossed=0;
+    unsigned crossed=0, landings=0;
     while (race.now.finish==run::Finish::live) {
         const auto frame=review.advance(1./config::hz,input::demo(race));
         auto [lane,d]=rig::course(frame);
         bool sample=city && crossed<tokyo::gates.size() && d>=tokyo::gates[crossed].metres;
-        if (d<next && !sample && race.now.finish==run::Finish::live) continue;
+        bool beach=coast && landings<miami::gates.size() && d>=miami::gates[landings].metres;
+        if (d<next && !beach && !sample && race.now.finish==run::Finish::live) continue;
         const auto camera=review.place(frame,{},aspect);
         if (sand && d>=sahara::end && d<sahara::end+config::chunkMetres/2) {
             const auto ray=gi::erg::key(d);
@@ -64,7 +69,28 @@ int main(int argc,char** argv) {
             draws!=scene.draws.data() || scene.nodes[prop].visible!=(d<temple::end) ||
             node->visible!=(d>=temple::start && (!sand || d<sahara::end)) ||
             (sand && palm->visible!=(d>=sahara::start && (!city || d<tokyo::end))) ||
-            (city && bell->visible!=(d>=tokyo::start))) return 3;
+            (city && bell->visible!=(d>=tokyo::start && (!coast || d<miami::end))) ||
+            (coast && boat->visible!=(d>=miami::start))) return 3;
+        if(beach) {
+            const auto& g=miami::gates[landings++];
+            const auto wind=hair::draft(g.metres-config::link,true,true,true);
+            const bool wake=g.hazard==miami::Hazard::breaker;
+            if(std::abs(wind.x-miami::crosswind*(wake?2:1))>config::floorLimit) return 23;
+            if(!wake && g.hazard!=miami::Hazard::banner) {
+                scene.updateWorld();
+                unsigned mask=0;
+                for(unsigned i=review.ground.count();i<scene.deform.firstDraw;++i) {
+                    const auto& draw=scene.draws[i];
+                    if(scene.materials[draw.material].name=="Tide Pavers") mask|=review.ground.mask(scene,draw);
+                }
+                bool found=false;
+                for(unsigned i=0;i<review.ground.count();++i) if(mask&(1u<<i)) {
+                    const auto& m=scene.nodes[scene.draws[i].node].world;
+                    if(std::abs(m[3].z+g.metres-d)<config::floorLimit && m[0].x==float(g.halfWidth)) found=true;
+                }
+                if(!found) return 24;
+            }
+        }
         if(sample) {
             // The fallen case rests on its back, the remaining base
             // shadows end exactly at the surface of the wet street.
@@ -99,7 +125,24 @@ int main(int argc,char** argv) {
         if(d>=next) next+=config::chunkMetres/2.;
     }
     if (race.now.finish!=run::Finish::won || race.now.next!=race.count()) return 4;
-    if(city) {
+    if(coast) {
+        if(landings!=miami::gates.size() || crossed!=tokyo::gates.size()) return 25;
+        for(bool hand:{true,false}) {
+            review.restart(config::seed,hand,false,true);
+            auto& lead=*review.race;
+            if(!lead.practice || lead.now.next!=run::Race::shore || lead.now.score) return 26;
+            bool overlap=false,shade=false;
+            while(lead.now.finish==run::Finish::live) {
+                const auto frame=review.advance(1./config::hz,input::demo(lead));
+                if(lead.now.tick%(config::hz/2) && lead.now.finish==run::Finish::live) continue;
+                review.place(frame,{.right=hand},aspect);
+                overlap|=bell->visible && boat->visible;
+                shade|=review.faceShade>0 && review.gripShade>0;
+                if(draws!=scene.draws.data() || !std::isfinite(glm::length(review.grip))) return 27;
+            }
+            if(!overlap || !shade || bell->visible || !boat->visible || lead.now.finish!=run::Finish::won) return 28;
+        }
+    } else if(city) {
         if(crossed!=tokyo::gates.size()) return 19;
         for(bool hand:{false,true}) {
             review.restart(config::seed,hand,false,true);
@@ -153,6 +196,6 @@ int main(int argc,char** argv) {
     }
     review.restart(config::seed,true);
     review.place(0,{.right=true},aspect);
-    if (!scene.nodes[prop].visible || node->visible || (sand && palm->visible) || (city && bell->visible) || draws!=scene.draws.data()) return 5;
+    if (!scene.nodes[prop].visible || node->visible || (sand && palm->visible) || (city && bell->visible) || (coast && boat->visible) || draws!=scene.draws.data()) return 5;
     std::cout<<"Full live pose and first-person camera across all chambers and restart.\n";
 }
