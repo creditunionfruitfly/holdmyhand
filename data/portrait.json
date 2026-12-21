@@ -1,5 +1,5 @@
 {
-  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue", "poplin", "chambray", "indigo", "canal", "spill", "reed", "spring", "mud", "sail", "sand", "wet", "stripe", "neon", "fluke", "seafront", "ocean", "spindrift", "inland", "wick", "fur", "bank", "quay", "channel", "froth", "magma", "comet", "lamp"],
+  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue", "poplin", "chambray", "indigo", "canal", "spill", "reed", "spring", "mud", "sail", "sand", "wet", "stripe", "neon", "fluke", "seafront", "ocean", "spindrift", "inland", "wick", "fur", "bank", "quay", "channel", "froth", "magma", "comet", "lamp", "firn", "glaze", "blue", "rime", "fjord", "spume", "plume", "needle", "polar"],
   "weave": {
     "yarns": 128,
     "texels": 4,
@@ -254,5 +254,5 @@
       "eyeWatts": "Sixth P3 test. 1.46 times the 1.8 W Cycles source, sampled after normal footprint filtering in the face view."
     }
   },
-  "_source": "Material classification in the P3 rigs. Program order defines the shared Slang and C++ draw codes."
+  "_source": "Material classification in the P3 rigs. Program order defines the shared Slang and C++ draw codes. The ice variants map to data/polar.json palette entries."
 }
