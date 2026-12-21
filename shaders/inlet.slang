@@ -46,7 +46,7 @@ float3 inletHit() {
     return iceCentre(ice_edgeZ)+iceAxis(float3(ice_edgeX,ice_water,0),ice_edgeZ);
 }
 float3 inlet(float3 pos,float3 v,float travel,float pitch) {
-    float t=(travel-ice_enter)*ice_crosswind/ice_road;
+    float t=(travel-ice_enter)*ice_crosswind/ice_speed;
     float2 st=pos.xz;
     float2 wave=nevaChop(st,pitch,t*ice_streak,ice_road,float2(ice_scatter,1));
     wave+=nevaChop(st,pitch,-t*ice_slip,ice_period,float2(1,ice_slip));

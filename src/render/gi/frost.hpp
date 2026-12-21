@@ -10,7 +10,7 @@ using Words=std::vector<std::uint16_t>;
 constexpr unsigned station=nx*ny,band=nz*station;
 constexpr unsigned lanes=3*flood::bands+1,levels=std::size(flood::levels);
 constexpr unsigned words=lanes*band+2*levels*face*face*3;
-constexpr unsigned accessBytes=4*across*along,imageBytes=4*columns*lines*views;
+constexpr unsigned accessBytes=4*across*(along+lining),imageBytes=4*columns*lines*views;
 constexpr unsigned width=2*grid::integralSide;
 static_assert(flood::bands==9 && levels==4 && nz==grid::integralSide);
 static_assert(lanes/2*station+2*face<=width && levels*3/2*face<=nz);
@@ -65,7 +65,7 @@ struct Layers { Plane access,mirror,surface; };
 using Header=std::array<std::uint32_t,12>;
 inline Header header(const Words& block,const Layers& v) {
     const auto crc=[](const auto& data){return flood::ibl::checksum(std::as_bytes(std::span(data)));};
-    return {0x31454349,words,across,along,columns,lines,views,unsigned(v.surface.size()/4), // ICE1
+    return {0x32454349,words,across,along+lining,columns,lines,views,unsigned(v.surface.size()/4), // ICE2
             crc(block),crc(v.access),crc(v.mirror),crc(v.surface)};
 }
 inline void save(const Words& block,const Layers& v,const std::filesystem::path& path) {

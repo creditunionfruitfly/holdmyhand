@@ -107,11 +107,16 @@ float3 iceReflection(Surface s,float3 v,float travel,float cover) {
 float2 iceUV(float x,float s) {
     return float2(.5+x/ice_span,(s-ice_from)*ice_across/(ice_span*ice_along));
 }
+float4 iceContact(float2 uv) {
+    float2 edge=.5/float2(ice_across,ice_along);
+    uv=clamp(uv,edge,1-edge);
+    uv.y*=float(ice_along)/(ice_along+ice_lining);
+    return orm.SampleLevel(wrap,uv,0);
+}
 float2 iceAccess(float3 grid,float3 n) {
     float2 uv=iceUV(grid.x,grid.z);
     if(any(uv<=0) || any(uv>=1)) return 1;
-    float2 edge=.5/float2(ice_across,ice_along);
-    float4 c=orm.SampleLevel(wrap,clamp(uv,edge,1-edge),0);
+    float4 c=iceContact(uv);
     float h=2*saturate(grid.y/ice_height);
     float access=h<1 ? lerp(c.x,c.z,h) : lerp(c.z,c.w,h-1);
     float ground=(1-smoothstep(ice_joint,ice_vein,abs(grid.y)))*saturate(n.y);
@@ -134,7 +139,7 @@ float3 iceShafts(float3 p,float3 v,float limit,float travel) {
         float h=iceGrade(travel)+q.y-iceGrade(s);
         h=iceGrade(travel)+q.y-iceGrade(s+sun.z*h);
         float2 uv=iceUV(q.x-h*sun.x,s+h*sun.z);
-        float lit=orm.SampleLevel(wrap,saturate(uv),0).r;
+        float lit=iceContact(uv).r;
         beam+=lit*saturate(1-abs(q.x)/ice_edge)*(1-smoothstep(ice_depth,ice_road*2,h));
     }
     return ice_cap*(beam/6)*cave*ice_veil*extent/ice_period;
@@ -143,7 +148,7 @@ float3 iceShafts(float3 p,float3 v,float limit,float travel) {
 // A shallow film follows the low reach. Accumulated rime covers both
 // sides of the material join in the same survey coordinates. Fade the
 // print of the substrate to zero right over the join, normals included.
-void polarSurface(inout Surface s,float3 p,float3 axis,float pitch) {
+float polarSurface(inout Surface s,float3 p,float3 axis,float pitch) {
     float2 u=p.xz;
     float loose=veilNoise(u/ice_period);
     float2 gust=float2(u.x-ice_slip*u.y,u.y+ice_slip*u.x);
@@ -160,12 +165,74 @@ void polarSurface(inout Surface s,float3 p,float3 axis,float pitch) {
     float3 packed=lerp(ice_snow,ice_cap,1-loose)*(1-ice_scatter*scour);
     float3 clear=ice_mint*(ice_scatter+ice_slip*loose);
     float3 mixColour=lerp(packed,clear,glass);
-    float keep=seam*(1-ice_scatter*glass);
+    float snow=smoothstep(0,ice_edge-ice_road*.5,-side);
+    float bank=max(snow,smoothstep(ice_joint,ice_vein,abs(p.y)));
+    float keep=lerp(seam*(1-ice_scatter*glass),1,bank);
     s.base.rgb=lerp(mixColour,s.base.rgb,keep);
-    s.base.rgb*=1-squareOf(scour)*ice_scatter;
+    s.base.rgb*=1-squareOf(scour)*ice_scatter*(1-bank);
     s.rough=lerp(lerp(ice_dry,ice_slick,glass),s.rough,keep);
     s.n=unit(lerp(axis,s.n,keep));
+    return glass*(1-bank);
 }
+
+// The lower strip is an unwrapped half cylinder in local metres. Sample
+// the first intersection, then correct for the depth of that patch of ice.
+// Clamp to texel centres so the ceiling cannot bleed into the contact test.
+float2 roofUV(float3 hit) {
+    float arc=.5+atan2(hit.x,max(ice_joint,hit.y))/PI;
+    float station=(hit.z-ice_ceilingStart)/(ice_ceilingEnd-ice_ceilingStart);
+    float2 edge=.5/float2(ice_across,ice_lining);
+    float2 uv=clamp(float2(arc,station),edge,1-edge);
+    return float2(uv.x,(ice_along+uv.y*ice_lining)/(ice_along+ice_lining));
+}
+float4 roofImage(float3 hit) {
+    return orm.SampleLevel(wrap,roofUV(hit),0);
+}
+float3 roofBounce(float3 grid,float3 v,float3 n,float pitch,float polish) {
+    float cover=caveWeight(grid.z);
+    if(cover<=0) return 0;
+    float2 q=grid.xz;
+    float2 flow=float2(q.x+ice_slip*q.y,q.y-ice_slip*q.x);
+    float curl=veilNoise(flow/ice_period);
+    float grain=veilNoise((q+curl*ice_period)/ice_vein);
+    // Trace in the tangent frame of the grade. The cave ends before
+    // the start of the bend. Distance along the route increases into -Z.
+    float3 ray=reflect(-v,n);
+    ray.z=-ray.z;
+    ray.y=max(ice_rime,ray.y);
+    float2 c=grid.xy/float2(ice_barrel,ice_loft);
+    float2 d=ray.xy/float2(ice_barrel,ice_loft);
+    float proj=dot(c,d);
+    float t=(sqrt(max(0,proj*proj+(1-dot(c,c))*dot(d,d)))-proj)/dot(d,d);
+    float3 hit=grid+ray*t;
+    float radius=roofImage(hit).a*2*ice_loft;
+    float a=dot(ray.xy,ray.xy);
+    float b=dot(ray.xy,grid.xy);
+    float span=radius*radius-dot(grid.xy,grid.xy);
+    float reach=(sqrt(max(0,b*b+a*span))-b)/a;
+    // Do not drag a skylight down the floor when depth is absent.
+    float weight=(1-smoothstep(ice_loft,2*ice_loft,radius))*smoothstep(0,ice_loft*ice_loft,span);
+    hit=grid+ray*lerp(t,max(0,reach),weight);
+    float3 off=float3(ice_vein,0,ice_period)*(ice_scatter+grain);
+    float3 center=roofImage(hit).rgb;
+    float3 colour=(2*center+roofImage(hit+off).rgb+roofImage(hit-off).rgb)/4;
+    // Wind ripples form long cloudy shelves, with a finer blue fissure
+    // pattern below the glass. Neither texture advances while paused.
+    float broad=veilNoise(q/ice_period+grain*ice_streak);
+    float thread=veilNoise(flow/float2(ice_period,ice_flake)+grain);
+    float vein=veilNoise(flow/float2(ice_period,ice_vein)+ice_slip*float2(grain,thread));
+    float thin=1-smoothstep(0,ice_rime+pitch,abs(vein-broad));
+    float edge=thin*curl*(1-smoothstep(ice_joint,ice_vein,pitch));
+    float ice=lerp(grain,thread,1-smoothstep(0,ice_flake,2*pitch));
+    float3 frost=lerp(ice_crystal,ice_cap,broad*ice+edge*ice_scatter);
+    float visible=caveWeight(hit.z)*(1-smoothstep(ice_vein,ice_period,pitch));
+    float fresnel=lerp(ice_rime,1,pow5(1-saturate(dot(n,v))));
+    float rim=max(abs(grid.x)-ice_road*.5,abs(grid.y));
+    float fade=1-smoothstep(ice_joint,ice_vein,rim);
+    return cover*fade*(ice_rime*frost+polish*(frost*ice_streak+
+        colour*colour*ice_gain*visible*(ice_streak+fresnel)));
+}
+
 
 // Air bubbles lift thin edges towards white. Deep fractures keep the
 // attenuated red channel and a cool forward-scattering lobe.

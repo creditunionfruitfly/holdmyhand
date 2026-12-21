@@ -1,13 +1,13 @@
 source: >-
-  Blue Passage light. Trace the original cave and ice front with the summer sky. Nine diffuse coefficients and sky access per probe. Two four-level glossy rooms, three-height access, static vertex lighting and 34 reflected views of the moving calving.
+  Blue Passage light. Trace the original cave and ice front with the summer sky. Nine diffuse coefficients and sky access per probe. Two four-level glossy rooms, three-height access, a curved ceiling radiance and depth strip, static vertex lighting and 34 reflected views of the moving calving.
 tool: "pnpm bake --stage 8, tools/bake/polar.cpp"
 date: "2026-12-21"
 license: original
 author_role: rendering
 derived_from_photos: false
 bake_sha256:
-  settings: f58e039c138b30fc9035c6bbf7303694e66c83a58ed22bc6bec26d138d901ecb
+  settings: 65c2cd6e57011558a403de15077d3c3cb7091b5674495dca7270504e5bdebc5e
   sky: 1cd01cc5590f29f01e37e3755689345a1c384fc11ea5dcb39cf258895685e71d
   stage: 8e9a19a7c584875e6187358373fda92dc0963686ddb8dca4d9ea1570ce297a9f
   daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
-  field: 3a95edf05a3d73a83dd3b8faf1bc94047d37acad2cf0906ccfbb9d6b3cf52173
+  field: efc7dbcbfd0e079ba0fe007d86a38b3b5b198e32129be81748d4a4081f59e55f
