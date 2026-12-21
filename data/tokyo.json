@@ -414,5 +414,52 @@
       "taps": "Sample four by four per silhouette pixel. In the first two by two capture the umbrella ribs and moving toes left single bright samples behind the leading shoulder."
     },
     "taps": 4
+  },
+  "late": {
+    "units": [
+      ["Noodles", "ラーメン", "ruby", "cream", 12],
+      ["Play", "ゲーム", "lilac", "aqua", 0],
+      ["Bouquet", "花", "jade", "petal", 7],
+      ["Vinyl", "レコード", "blue", "petal", 6],
+      ["Fizz", "ソーダ", "aqua", "white", 1],
+      ["Toys", "カプセル", "melon", "cream", 11],
+      ["Roast", "カフェ", "gold", "cream", 2],
+      ["Shelter", "雨傘", "petal", "aqua", 8]
+    ],
+    "street": [[4, 2, 6, 1, 0, 3, 7, 5, 4, 0, 6, 2, 3, 5, 1, 7], [5, 0, 7, 3, 6, 2, 4, 1, 0, 3, 7, 5, 4, 1, 6, 2]],
+    "inside": 2.5,
+    "hatch": 2.45,
+    "counter": 0.95,
+    "seat": 0.68,
+    "pan": 0.12,
+    "shelf": 0.32,
+    "projection": 1.1,
+    "folds": 14,
+    "service": 0.55,
+    "petals": 7,
+    "deck": 0.305,
+    "spindle": 0.175,
+    "capsule": 0.036,
+    "drinks": 0.033,
+    "vendor": 6,
+    "_source": {
+      "units": "Electric Rain storefront key. Each original shop has an internal asset name, a generic Japanese sign, enamel and accent inks and an icon on the stencil sheet. The signs describe the merchandise.",
+      "street": "Street elevation in docs/references/tokyo.md. West row, east row, five metres per unit north from 290 m. Separate repeated interiors by at least four bays. Break up runs of cold glass with cedar and paper lanterns.",
+      "inside": "Recess a service counter to half the depth of a five-metre storefront bay. Leave a second half bay behind for the back room.",
+      "hatch": "Shop section. Keep the front opening half a metre below the awning, then leave four joinery gaps for the two rows of trim.",
+      "counter": "Wet street section. Put the fixed service edge one half kerb below the one metre safety rail.",
+      "seat": "Counter section in Blender. Drop three palm widths from counter height to the padded seat. Use the reference palm in tether.standIn.",
+      "pan": "Counter section. One quarter of the 0.48 m four-bowl strip for the diameter of a saucer. Use this as the radius for the larger soup bowls.",
+      "shelf": "Give the window shelf two saucer diameters and a third of a soup bowl for the price strip.",
+      "projection": "The two metre pavement fits an awning reaching 1.1 m from the wall, leaving a 0.9 m sliver of open sky.",
+      "folds": "Alternate seven pairs of stitched stripes in one bay. Photo notes in docs/references/tokyo.md.",
+      "service": "Take eleven half-kerbs per serving place or capsule column. Fit seven seats inside the 4.9 m frame with gaps at the ends.",
+      "petals": "Original paper flowers. Odd petal count to prevent doubled radial lines in profile.",
+      "deck": "Reference for the turntable and its square sleeves. Convert the nominal twelve-inch format to metres and round to the nearest millimetre.",
+      "spindle": "Original cabinet design. Use the nearest 25 mm increment to a seven-inch disc for the singles on the wall and half that diameter for the headphone band.",
+      "capsule": "Three tenths of the bowl radius. Size a two-colour capsule to fit an open palm.",
+      "drinks": "Original bottle profile. Radius of 33 mm leaves 14 mm clear for the price label in an 80 mm display slot on a quarter of the shelf.",
+      "vendor": "Six bottle positions in the game’s 1.04 m dispenser. Keep room for the inset sides and receipt slot."
+    }
   }
 }
