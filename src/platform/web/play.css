@@ -68,6 +68,13 @@
 #quay.miami #beads i:nth-child(40) {margin-right:6px}
 #quay.miami .legs {display:grid;grid-template-columns:max-content max-content;gap:8px 20px}
 #quay.miami .legs[hidden] {display:none}
+#quay.australia .ticket {letter-spacing:.065em;gap:4px;flex-wrap:wrap}
+#quay.australia .ticket i {width:7px}
+#quay.australia #beads {gap:clamp(1px,.14vw,2px)}
+#quay.australia #beads i {width:clamp(1px,.24vw,5px)}
+#quay.australia #beads i:nth-child(50) {margin-right:6px}
+#quay .legs:has(#creek-route:not([hidden])) {display:flex;flex-wrap:wrap;row-gap:7px}
+#quay .legs[hidden]:has(#creek-route:not([hidden])) {display:none}
 #quay #practice {display:grid;justify-items:start;gap:2px;text-align:left;padding:9px 14px;
     color:var(--cream);border:1px solid #ffd3848f;background:#17191dbd}
 #quay #practice strong {font-size:15px;letter-spacing:-.02em}
