@@ -30,6 +30,8 @@ def skyline():
         m.box('Enamel',(0,0,h*rise),(width*.6,width*.8,rise*.64),tint=c(base))
         x=-3*chunk if y<start else -chunk
         here=y if y<=start else y+bay*(i%2)
+        if any(abs(here-py)<r+bay and abs(x-px)<r+bay for px,py,_,r in finish['pier']['stacks']):
+            continue
         drop(m,'Horizon-'+str(i),(x,min(here,solid['reach']),0))
     # The skyline stays on the mainland. Leave sky around the final sun.
     for k in range(4):
@@ -89,6 +91,9 @@ def inlets():
     # crests free to sweep over the stones in the breaks.
     water=[y for kind,y,_ in course if kind=='breaker']
     for i,y in enumerate(range(solid['channel'],solid['reach']-int(bay),int(bay))):
+        landing=finish['pier']['approach']
+        if landing<=y<landing+finish['pier']['bays']*bay:
+            continue
         if min(abs(z-(y+bay/2)) for z in water)<bay:
             continue
         m=Deco()

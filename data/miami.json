@@ -238,8 +238,11 @@
       "shade": [[4.75, 438.83, 1.24], [7.05, 441.65, 1.3], 22],
       "bow": [[5.32, 461.16, 1.35], [9.25, 467.32, 0.81], 33],
       "stern": [[4.98, 524, 2.1], [9.25, 520.23, 0.77], 26],
-      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms. Bow and stern cameras clear the last sand spit and the second wake landing. Check spray at hull, visible chrome edging and outboards. The garden camera looks down from railing height at the first flowering bed.",
-      "garden": [[-1.78, 427, 0.91], [-3.98, 428, 0.54], 38]
+      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms. Bow and stern cameras clear the last sand spit and the second wake landing. Check spray at hull, visible chrome edging and outboards. The garden camera looks down from railing height at the first flowering bed. Arrival, pier and skyline check the end of the promenade through the gate, at the first timber deck and across the bay from the gate height.",
+      "garden": [[-1.78, 427, 0.91], [-3.98, 428, 0.54], 38],
+      "arrival": [[0, 532, 1.65], [0, 559, 2.55], 24],
+      "pier": [[2.25, 549.5, 1.53], [5.8, 561, 1.71], 30],
+      "skyline": [[-0.5, 552, 4.5], [0.45, 595, 8.5], 23]
     },
     "_source": {
       "directions": "Light study. A rising sun over the Atlantic to the right and behind the camera. Set the elevation near the diagonal of a five by five metre bay. X, Y, Z in Blender.",
@@ -517,5 +520,39 @@
       "stripe": "Bark study at the lifeguard post. Vary the blend of bark and sun-warmed fibres around three growth bands. Leave the deepest colour where the neck of a leaf has come away.",
       "tones": "Foreground palette. Outer leaf, centre vein and trumpet for each of three beds. Repeat on both sides of the walk."
     }
+  },
+  "pier": {
+    "approach": 555,
+    "bays": 8,
+    "slats": 20,
+    "bench": 2.5,
+    "rail": 1.1,
+    "panels": 4,
+    "sunshades": ["punch", "mango", "lagoon", "surf"],
+    "stacks": [[-19.5, 581, 15, 8], [-12, 607, 21, 7], [12.5, 619, 14, 5.75]],
+    "palms": [
+      [0, 553, 1.1],
+      [1, 562.5, 0.9],
+      [0, 564, 1.25],
+      [1, 572.5, 1.13],
+      [0, 575, 1.22],
+      [1, 582.5, 0.85],
+      [0, 589, 1.42],
+      [1, 592.5, 1.1],
+      [0, 599, 1.2]
+    ],
+    "_source": {
+      "approach": "Pier plan, docs/references/miami.md. Open the timber deck one five-metre bay beyond the sun gate, outside the path.",
+      "bays": "Build four pairs of five-metre deck sections. Each pair shares a shade, a bench and a lookout. Leave open water on the runner’s right.",
+      "slats": "Deck study. Divide one five-metre bay into four groups of five transverse boards. Set each board back a paving joint.",
+      "bench": "Half a five-metre bay for a seat between the painted roof posts. Use the height of a café chair.",
+      "rail": "Allow a kerb above the existing one-metre handrail where it meets the beach edge.",
+      "panels": "Pier photograph study. Repeat the four light rail panels of the landing between the edge piles. Simplify the screen to three horizontal stays at this distance.",
+      "sunshades": "Paint one pennant roof per lookout in the four shades used for the launch and cabinet trim. Keep clear of the three stripes of the sun gate.",
+      "stacks": "Original skyline study from the South Pointe Pier sight line. X, Y, occupied floors and radius. Keep the left tower behind the hotels, step a second into the vista and build the last on a platform beyond the pier, with a gap down the avenue.",
+      "palms": "Final shot study, west (0) or east (1) bank, station and adult height scale. Space the trees between chairs and lamp posts. Keep the sun disk legible from the second wake.",
+      "footbridge": "Skyline camera study. Span the two tall casements at the second balcony, leaving an uninterrupted strip of blue sky over the sun gate and an open passage below."
+    },
+    "footbridge": 2
   }
 }
