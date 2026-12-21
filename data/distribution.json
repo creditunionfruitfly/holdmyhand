@@ -239,6 +239,10 @@
     [
       "stages/miami.pack",
       "1b74c4b42d2f68db9a227f4aef3145765ae54e0f4977a22e43fe1fd8fd6c98e4"
+    ],
+    [
+      "stages/miami-light.pack",
+      "4c38bf428bf8afd6a0040fc0b319bf1efdc9363aea3431542dbfd1edfe00d22a"
     ]
   ],
   "full": [
@@ -246,7 +250,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs. The Tokyo music stems, exact loop lengths and digests are in audio/score/tokyo.json. The 96-second room print and moving effects use the measurements in audio/sfx/tokyo.json. Miami Beach adds the original Riptide Radio set to the five-stage review.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs. The Tokyo music stems, exact loop lengths and digests are in audio/score/tokyo.json. The 96-second room print and moving effects use the measurements in audio/sfx/tokyo.json. Miami Beach adds the original Riptide Radio set to the five-stage review. The fifth light pack carries coastal irradiance, specular capture, sun and ambient access.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }
