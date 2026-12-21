@@ -637,6 +637,27 @@ function polarConfig() {
   constants("double",{entry,deep,climb,mouth:exit,breakAt,impact,crack:crack[1],drop:kit.drop,
     turn:arc.begin,straight:arc.end,bend:arc.degrees,
     water:kit.water,joint:kit.joint,road:kit.road,shoulder:kit.edge,scenery:kit.reach});
+  const {apron,rookery:r,tongues:t,calve:c,fall:f,acting}=read("polar");
+  const [cross,rest]=r.crossing, [across,forward,height]=f.source;
+  if(!(cross<rest && r.steps>0 && r.steps%2===0 && f.lead>f.rest && f.rest>0 && f.plumes>1 &&
+       c.rise>0 && c.rise<c.hang && c.rise<c.cooling && c.jets>0 && c.delay<c.rise &&
+       c.pieces%2===1 && c.spread>0 && c.drain>0 && f.rollers>0 &&
+       r.birds.every(row=>row[3]>0 && [0,1].includes(row[4]) && row.every(Number.isFinite))))
+    throw Error("Invalid ice animation range");
+  header.push("namespace pose {");
+  constants("double",{wind:apron.wind,flutter:apron.flutter,bob:t.bob,tilt:t.tilt,freq:t.freq,
+    cross,rest,step:r.stride,lift:r.lift,roll:r.roll,beat:r.beat,look:r.turn,
+    across,forward,height,lead:f.lead,settle:f.rest,lip:f.height,width:f.width,
+    fan:f.fan,drift:f.drift,trail:f.trail,tumble:f.tumble,
+    keel:c.foot,rotation:c.rotation,slump:c.slump,split:c.split,crumble:c.crumble,
+    delay:c.delay,cooling:c.cooling,rebound:c.bob,fling:c.fling,hang:c.hang,rise:c.rise,
+    spread:c.spread,drain:c.drain,jetBase:c.lip,...acting});
+  constants("unsigned",{steps:r.steps,pieces:c.pieces,jets:c.jets,rollers:f.rollers,plumes:f.plumes});
+  header.push("struct Pivot { double x, y, z; };");
+  constants("Pivot",{foot:r.foot,wings:r.wings,head:r.pivot});
+  header.push("struct Bird { double size; bool walks; };",
+     "inline constexpr std::array<Bird,"+r.birds.length+"> birds{{",
+     ...r.birds.map(row=>"    {"+row[3]*r.height+", "+Boolean(row[4])+"},"),"}};","}");
   header.push("}");
   writeFileSync(out+"/polar-config.hpp",header.join("\n")+"\n");
 }
