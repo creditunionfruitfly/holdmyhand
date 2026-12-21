@@ -103,6 +103,7 @@ async function boot() {
       if (australia) files.push("assets/stages/australia.pack","assets/stages/australia-light.pack",
                                "assets/stages/australia-sky.pack","assets/stages/mob-east.rig","assets/stages/mob-west.rig");
       if (neva) files.push("assets/stages/neva.pack","assets/stages/neva-light.pack","assets/stages/neva-sky.pack");
+      if (finale) files.push("assets/stages/flight-sky.pack");
       if (polar) files.push("assets/stages/polar.pack","assets/stages/polar-light.pack","assets/stages/polar-sky.pack");
       if (sahara) files.push("assets/stages/sahara.pack", "assets/stages/sahara-light.pack");
     }
