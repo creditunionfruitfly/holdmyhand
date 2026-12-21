@@ -51,7 +51,24 @@ export function checkMarket({count,ids}) {
     }
     near(id.low[1],0);
   }
-  return {stores:total,props:kerbs};
+  const {station,passengers}=config;
+  assert.equal(count("Station"),station.run.length);
+  assert.equal(count("Arcade"),station.platform.flat().length);
+  assert.equal(count("Entry"),2*station.hold.length);
+  const waiting=count("Stand")+count("Queue");
+  assert.equal(waiting,passengers.stand.length+passengers.other.length);
+  for(const [side,line] of [[-1,passengers.stand],[1,passengers.other]]) {
+    for(const [i,[k,y,x]] of line.entries()){
+      const node=ids.get(i ? `Stand-${side}-${i}` : "Queue-"+side);
+      near(node.x,side*x);
+      near(node.z,y);
+      assert(node.parts.has("Jacket"));
+      assert(y>sections[2] && y<sections[3]);
+      assert(x>tokyo.crowdSpan*(config.motion.walkers+2));
+      assert(passengers.samples[k]);
+    }
+  }
+  return {stores:total,props:kerbs,waiting};
 }
 
 // Validate the player bytes themselves. No Blender or loose GLB in CI.

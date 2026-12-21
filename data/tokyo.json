@@ -558,5 +558,42 @@
       "docks": "Street station sheet in metres. Align seven counters on either side of the concourse. Leave a five metre opening at the wave cue and after the last bay."
     },
     "docks": [372.5, 380, 387.5, 392.5, 397.5, 407.5, 412.5]
+  },
+  "passengers": {
+    "samples": [
+      [0, 3, "melon", "aqua", "band"],
+      [1, 4, "lilac", "white", "hood"],
+      [0, 5, "gold", "petal", "stripe"],
+      [1, 3, "steel", "jade", "dome"],
+      [0, 4, "aqua", "gold", "hood"],
+      [1, 5, "ruby", "cream", "hood"],
+      [0, 2, "blue", "jade", "hood"],
+      [1, 1, "night", "petal", "band"]
+    ],
+    "stand": [
+      [0, 372, 11.6, -18],
+      [5, 373.75, 11.93, 26],
+      [3, 375.5, 12.4, 9],
+      [6, 377.25, 11.7, 31],
+      [1, 379.75, 12.1, -39],
+      [4, 383, 12.15, 21],
+      [2, 385, 11.6, 4],
+      [7, 387.75, 11.99, -24]
+    ],
+    "other": [
+      [3, 372.5, 11.64, -29],
+      [6, 374.25, 12.03, 15],
+      [7, 376.75, 11.85, 21],
+      [2, 378.75, 12.3, -11],
+      [4, 381, 11.75, -35],
+      [5, 383.25, 12.22, 16],
+      [1, 386.5, 11.95, -31],
+      [0, 388.25, 11.5, 24]
+    ],
+    "_source": {
+      "samples": "Civilian cast. Refit eight of the original shoulder and body patterns with different colourways, covers and accessories. Source line and actor, coat and collar dyes, hood or umbrella profile.",
+      "stand": "West platform. Actor, waiting point along the tracks in metres, setback in metres and yaw toward a companion in degrees. Group in pairs around the five turnstiles. Keep above 11.5 m from the centreline so both moving lines remain clear.",
+      "other": "East platform. Alternate arrival intervals, yaw and coat colours. Hold the walking lanes clear in front of each group and leave sightlines through to the ticket machines."
+    }
   }
 }
