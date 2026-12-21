@@ -15,8 +15,10 @@ struct Journey {
     bool open(unsigned place,unsigned last,bool review) const {
         return place>0 && place<=last && last<=records.size() && (review || place<=reached);
     }
-    bool canPractice(unsigned last,bool review) const {
-        return open(failed,last,review);
+    bool canPractice(unsigned last,bool) const {
+        // A player may lose beyond the end of their earned map on a
+        // chapter run. Allow just that retry without granting a start.
+        return failed && failed<=last && last<=records.size();
     }
     bool observe(const run::Race& race,unsigned place) {
         const auto& s=race.now;
