@@ -39,10 +39,16 @@ function check(bytes, path, expected) {
 
 // Both release paths copy the bytes that were checked, from a clean build.
 // Keep the source tree, local captures and loose files out of the package.
-export function copyAssets(source, destination, files = inventory()) {
+export function* checkedAssets(source, files = inventory()) {
   for (const [path, hash] of files) {
     const bytes = read(join(source, "assets"), path);
     check(bytes, path, hash);
+    yield [path, bytes];
+  }
+}
+
+export function copyAssets(source, destination, files = inventory()) {
+  for (const [path, bytes] of checkedAssets(source, files)) {
     const output = join(destination, "assets", path);
     mkdirSync(dirname(output), { recursive: true });
     writeFileSync(output, bytes, { flag: "wx" });
