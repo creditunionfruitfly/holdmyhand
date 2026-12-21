@@ -136,3 +136,15 @@ test("Tin Sky keeps the gate rhythm and pitched slide through three tempos",()=>
     assert.throws(()=>checkCreek(song.subarray(0,song.length-1),score));
   }
 });
+
+test("Tin Sky separates both sides of the fire and the two runners on gravel",()=>{
+  const bank=JSON.parse(readFileSync("audio/sfx/australia.json"));
+  const {hop}=JSON.parse(readFileSync("data/australia.json"));
+  const shoes=JSON.parse(readFileSync("audio/sfx/manifest.json")).mono.clips
+    .filter(c=>c.name.startsWith("heel")).length;
+  const series=(id,n)=>Array.from({length:n},(_,i)=>id+i);
+  const names=["wirewind","pump","ironstone","fallen","leaves","blaze","cinders","scuff","ridge",
+    ...series("bound",hop.coats.length),...series("clay",shoes),...series("grit",shoes)];
+  assert.deepEqual(bank.mono.clips.map(c=>c.name),names);
+  assert.equal(checkSounds(bank,"australia").clips,names.length);
+});

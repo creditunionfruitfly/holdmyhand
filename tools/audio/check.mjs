@@ -63,7 +63,7 @@ export function checkScore(score = manifest) {
 }
 
 export function checkSounds({ mono, stereo } = JSON.parse(readFileSync("audio/sfx/manifest.json")), stage="paris") {
-  assert(["paris","temple","sahara","tokyo","miami"].includes(stage));
+  assert(["paris","temple","sahara","tokyo","miami","australia"].includes(stage));
   const load = (record, channels) => {
     assert(record.file.startsWith(stage+"-") && /^[a-z]+-[a-z]+\.wav$/.test(record.file));
     const bytes = readFileSync(asset + record.file);
@@ -130,4 +130,12 @@ if (import.meta.main) {
   assert.equal(coast.stereo.frames,4*intro);
   assert(prefix(rain.stereo,2*intro).equals(prefix(coast.stereo,2*intro)),
     "audible change before the Rain Bell");
+  const bush=JSON.parse(readFileSync("audio/sfx/australia.json"));
+  console.log(checkSounds(bush,"australia"));
+  const {practice}=JSON.parse(readFileSync("data/australia.json"));
+  const {hz}=JSON.parse(readFileSync("data/run.json"));
+  const before=practice.start*audio.rate/hz;
+  assert.equal(bush.stereo.frames,9*intro/2);
+  assert(prefix(coast.stereo,before).equals(prefix(bush.stereo,before)),
+    "audible change before the final boardwalk approach");
 }
