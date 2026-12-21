@@ -91,12 +91,32 @@ void Passage::prepareCity(r::Scene& scene,const std::filesystem::path& file) {
     limit=unsigned(scene.nodes.size());
 }
 
+void Passage::prepareBeach(r::Scene& scene,const std::filesystem::path& file) {
+    if(!four() || five() || scene.nodes.size()!=limit)
+        throw std::logic_error("Prepare Miami Beach immediately after Tokyo");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    stage(scene,set,Set::strand);
+    horizon=unsigned(scene.nodes.size());
+}
+
+namespace {
+constexpr auto wakes=[] {
+    constexpr auto count=std::ranges::count(miami::gates,miami::Hazard::breaker,&miami::Gate::hazard);
+    std::array<double,std::size_t(count)> stations{};
+    unsigned i=0;
+    for(const auto& gate:miami::gates)
+        if(gate.hazard==miami::Hazard::breaker) stations.at(i++)=gate.metres-miami::runup;
+    return stations;
+}();
+}
+
 void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
-    const bool desert=kind==Set::canyon, urban=kind==Set::district;
+    const bool desert=kind==Set::canyon, urban=kind==Set::district, shore=kind==Set::strand;
+    std::array<unsigned,wakes.size()> fleet{};
     const auto base=unsigned(scene.nodes.size());
-    std::vector<unsigned> found(urban?tokyo::gates.size():desert?sahara::gates.size():temple::gates.size());
+    std::vector<unsigned> found(shore?miami::gates.size():urban?tokyo::gates.size():desert?sahara::gates.size():temple::gates.size());
     std::array<bool,RainBell::size> joints{};
-    const auto range=urban?tokyo::scenery:desert?sahara::scenery:temple::last+temple::scenery;
+    const auto range=shore?miami::scenery:urban?tokyo::scenery:desert?sahara::scenery:temple::last+temple::scenery;
     for (unsigned j=0;j<set.nodes.size();++j) {
         auto& node=set.nodes[j];
         if (node.parent>=0) throw std::runtime_error("Expected independent stage transforms");
@@ -118,7 +138,9 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
             part.part=Part::mechanism;
             part.number=parseIndex(label);
             double at;
-            if (urban) {
+            if (shore) {
+                at=miami::gates.at(part.number).metres;
+            } else if (urban) {
                 at=tokyo::gates.at(part.number).metres;
             } else if (desert) {
                 at=sahara::gates.at(part.number).metres;
@@ -131,6 +153,21 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
                 (found[part.number] & (1u<<part.lane)) || std::abs(metres-at)>temple::joint)
                 throw std::runtime_error("Unexpected stage attachment");
             found[part.number]|=1u<<part.lane;
+        } else if (shore && (label.starts_with("Boat-") || label.starts_with("Spray-"))) {
+            const bool craft=label.starts_with("Boat-");
+            part.part=craft ? Part::launch : Part::trail;
+            label.remove_prefix(label.find('-')+1);
+            part.number=parseIndex(label);
+            const auto flag=craft ? 1u : 2u;
+            if(!label.empty() || part.number>=fleet.size() || (fleet[part.number]&flag) ||
+               std::abs(wakes[part.number]-metres)>temple::joint ||
+               std::abs(part.local[3].x-miami::abscissa)>temple::joint)
+                throw std::runtime_error("Misplaced launch");
+            fleet[part.number]|=flag;
+        } else if (shore && label.starts_with("Crown-")) {
+            part.part=Part::crown;
+        } else if (shore && label.starts_with("Flag-")) {
+            part.part=Part::flag;
         } else if (urban && label.starts_with("Train-")) {
             part.part=Part::train;
             label.remove_prefix(std::string_view("Train-").size());
@@ -171,10 +208,12 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
         node.visible=false;
     }
     for (unsigned i=0;i<found.size();++i) {
-        const bool bolts=!urban && !desert && temple::gates[i].trap==temple::Trap::darts;
+        const bool bolts=kind==Set::clock && temple::gates[i].trap==temple::Trap::darts;
         if (found[i]!=(bolts ? (1u<<temple::flights)-1 : 1))
             throw std::runtime_error("Incomplete stage mechanism");
     }
+    if(shore && !std::ranges::all_of(fleet,[](auto n){return n==3;}))
+        throw std::runtime_error("Missing launch or spray");
     if(urban && std::ranges::find(joints,false)!=joints.end())
         throw std::runtime_error("Incomplete Rain Bell");
     append(scene,set);
@@ -266,6 +305,81 @@ glm::mat4 Passage::crossing(const run::Race& race,unsigned gate,double frame) {
     return glm::rotate(base,float(angle),glm::vec3(1,0,0));
 }
 
+glm::mat4 Passage::launch(unsigned number,double frame,bool foam) {
+    using namespace miami;
+    const double metres=distanceAt(frame);
+    const double travelAlong=ratio*(metres-wakes.at(number));
+    const double offset=std::clamp((travelAlong+length)/length,0.,1.);
+    // Ease from the centre of the channel into an offshore turn.
+    // Integrating the ramp keeps the model aligned to its velocity.
+    const double bend=glm::radians(turn);
+    const auto slope=std::tan(bend);
+    const auto yaw=std::atan(offset*slope);
+    const auto x=abscissa+slope*(offset*offset*length/2+std::max(0.,travelAlong));
+    const auto wave=2*std::numbers::pi*travelAlong/length;
+    const auto y=water+(foam ? 0. : kerb*(1+std::sin(wave)));
+    const auto z=metres-wakes[number]+travelAlong;
+    auto m=glm::translate(glm::mat4(1),glm::vec3(x,y,z));
+    m=glm::rotate(m,float(yaw),glm::vec3(0,1,0));
+    if (foam) return m;
+    m=glm::rotate(m,float(-glm::radians(pitch)*(1+std::cos(wave)/2)),glm::vec3(1,0,0));
+    return glm::rotate(m,float(-glm::radians(bank)*(offset+std::sin(wave)/2)),glm::vec3(0,0,1));
+}
+
+glm::mat4 Passage::gust(const run::Race& race,unsigned gate,double frame) {
+    using namespace miami;
+    const auto& item=gates.at(gate);
+    const auto i=run::Race::shore+gate;
+    const auto& status=race.now.mark(i);
+    const auto z=distanceAt(frame)-item.metres;
+    const auto fraction=1+(frame-item.frame)/item.signal.frames;
+    const auto air=1-glm::smoothstep(0.,brace,fraction);
+    const auto after=(frame-status.frame)*config::takeSpeed/config::hz;
+    const auto freed=status.result==run::Result::ahead ? 0. :
+                     glm::smoothstep(0.,run::rules::front,after);
+    double x=race.lateral(i),y=0,roll=0,tilt=0,pivot=0;
+    switch(item.hazard) {
+    case Hazard::parasol:
+        // Tumble about the ferrule, then brace at the kerb. The lane
+        // can mirror, but the gust always comes from the sea.
+        pivot=parasolSpan/2;
+        roll=2*std::numbers::pi*air;
+        tilt=glm::radians(turn)*std::sin(roll);
+        y=air*fromWater*(2-air)/2;
+        x+=(fromWater-x)*air;
+        break;
+    case Hazard::cooler:
+        x+=(fromWater-x)*air;
+        y=air*beam*(1-air);
+        roll=air*glm::radians(bank);
+        break;
+    case Hazard::boards:
+        x=air*fromWater;
+        y=air*beam*(1-air)-freed*bandDepth;
+        roll=-air*glm::radians(pitch);
+        break;
+    case Hazard::banner:
+        x=air*fromWater;
+        y=underside+air*beam+freed*config::link;
+        tilt=glm::radians(bank)*std::sin(std::numbers::pi*z/config::link);
+        break;
+    case Hazard::breaker:
+        x=air*fromWater;
+        y=-bandDepth*(air+freed);
+        break;
+    }
+    if(item.x!=0) {
+        // Never sweep the clear lane as the front passes the camera.
+        const bool hit=status.result==run::Result::hit;
+        x+=std::copysign(freed*(hit ? config::link : bandDepth),x);
+        y-=beam*freed;
+    }
+    auto m=glm::translate(glm::mat4(1),glm::vec3(x,y+pivot,z));
+    m=glm::rotate(m,float(tilt),glm::vec3(1,0,0));
+    m=glm::rotate(m,float(roll),glm::vec3(0,0,1));
+    return glm::translate(m,glm::vec3(0,-pivot,0));
+}
+
 glm::vec3 Passage::express(double frame) {
     const double z=(1+tokyo::ratio)*(distanceAt(frame)-tokyo::lead);
     return {tokyo::railX,tokyo::deck,float(z)};
@@ -349,14 +463,14 @@ glm::mat4 pedestrian(const run::Race& race,unsigned gate,unsigned lane,bool foot
 }
 
 void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
-    if (!resident() || !race.journey || race.desert!=three() || race.city!=four()) throw std::logic_error("Journey missing resident sets");
+    if (!resident() || !race.journey || race.desert!=three() || race.city!=four() || race.coast!=five()) throw std::logic_error("Journey missing resident sets");
     const auto metres=distanceAt(frame);
     if (arrived!=(metres>=temple::end)) {
         arrived=!arrived;
         for (auto i:outgoing) scene.nodes[i].visible=!arrived;
     }
     RainBell animal;
-    if(four() && metres>=tokyo::start) {
+    if(four() && metres>=tokyo::start && (!five() || metres<miami::end)) {
         constexpr auto whisker=std::ranges::find(tokyo::gates,tokyo::Hazard::whisker,&tokyo::Gate::hazard)
                               -tokyo::gates.begin();
         static_assert(whisker<tokyo::gates.size());
@@ -370,22 +484,38 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
             auto& node=scene.nodes[part.node];
             const auto desert=sand(part.node);
             const auto urban=city(part.node);
-            node.visible=urban ? metres>=tokyo::start :
+            const auto shore=beach(part.node);
+            node.visible=shore ? metres>=miami::start :
+                urban ? metres>=tokyo::start && (!five() || metres<miami::end) :
                 desert ? metres>=sahara::start && (!four() || metres<tokyo::end) :
                 metres>=temple::start && (!three() || metres<sahara::end);
             if (!node.visible) continue;
+            if (part.part==Part::launch || part.part==Part::trail) {
+                node.local=launch(part.number,frame,part.part==Part::trail);
+                continue;
+            }
             if (part.part==Part::animal) {
                 node.local=animal.links[part.number];
                 continue;
             }
             if (part.part==Part::mechanism) {
-                node.local=urban ? street(race,part.number,frame) :
+                node.local=shore ? gust(race,part.number,frame) : urban ? street(race,part.number,frame) :
                     desert ? crossing(race,part.number,frame) :
                     mechanism(race,part.number,part.lane,frame);
                 continue;
             }
             node.local=part.local;
             node.local[3].z+=z;
+            if (part.part==Part::crown || part.part==Part::flag) {
+                // The same front reaches the trees, pennants and moving
+                // debris. Stay in course coordinates through a pause.
+                const double a=(frame/config::hz*config::cadence/miami::beats-
+                                double(node.local[3].z)/miami::length)*2*std::numbers::pi;
+                const bool flag=part.part==Part::flag;
+                const auto v=glm::radians(flag?miami::flagYaw:miami::sway);
+                if(flag) node.local=glm::rotate(node.local,float(v*std::sin(a)),glm::vec3(0,1,0));
+                else node.local=rotate(node.local,float(v*(1+std::sin(a))));
+            }
             if (part.part==Part::train)
                 node.local[3].z+=float(tokyo::ratio*(metres-tokyo::lead));
             if (part.part==Part::person || part.part==Part::shoe)
