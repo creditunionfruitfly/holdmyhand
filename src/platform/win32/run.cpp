@@ -8,19 +8,13 @@
 
 namespace hmh::desktop {
 namespace {
-std::filesystem::path profile(bool journey,bool desert,bool city,bool coast,bool inland,bool river,bool ice,bool practice) {
+std::filesystem::path profile(bool review) {
     wchar_t* folder=nullptr;
     std::size_t count=0;
     if (_wdupenv_s(&folder,&count,L"LOCALAPPDATA") || !folder) return {};
     std::filesystem::path target(folder);
     std::free(folder);
-    return target / L"holdmyhand-review" /
-        (ice ? (practice ? L"Shelf.settings" : L"Polar.settings") :
-         river ? (practice ? L"Pier.settings" : L"Neva.settings") :
-         inland ? (practice ? L"Creek.settings" : L"Australia.settings") :
-         coast ? (practice ? L"Breaker.settings" : L"Miami.settings") :
-        city ? (practice ? L"Canyon.settings" : L"Tokyo.settings") :
-        practice ? L"Practice.settings" : desert ? L"Sahara.settings" : journey ? L"Journey.settings" : L"Paris.settings");
+    return target / L"holdmyhand-review" / (review ? L"Arrivals-review.settings" : L"Arrivals.settings");
 }
 
 struct Host {
@@ -59,6 +53,14 @@ struct Host {
 
     void act(Intent what) {
         if (what==Intent::exit) exit=true;
+        if (what==Intent::home || (menu.screen==Screen::won && menu.practice &&
+            (what==Intent::play || what==Intent::restart || what==Intent::swap))) {
+            menu.practice=false;
+            menu.entry=1;
+            reset=true;
+            show(Screen::ready);
+            if (what!=Intent::swap) return;
+        }
         if (what==Intent::play || what==Intent::restart) {
             if (what==Intent::restart || menu.screen!=Screen::paused) reset=true;
             control.layout=menu.prefs.layout;
@@ -86,7 +88,7 @@ struct Host {
         if (action==Command::restart) act(Intent::restart);
         else if (action==Command::swap) act(Intent::swap);
         else if (action==Command::pause) {
-            if (menu.active()) show(Screen::paused);
+            if (menu.active()) { show(Screen::paused); save(); }
             else if (menu.screen==Screen::paused) act(Intent::play);
         } else if (action==Command::photo && (menu.active() || menu.screen==Screen::paused)) {
             if (menu.active()) show(Screen::paused);
@@ -153,11 +155,21 @@ struct Host {
 int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
           std::optional<bool> hand,bool smoke,unsigned ceiling,const std::filesystem::path& audioFolder,
           [[maybe_unused]] bool timing,bool practice) {
-    Host host{player,smoke ? std::filesystem::path{} : profile(player.journey(),player.desert(),player.city(),player.coast(),player.inland(),player.river(),player.ice(),practice)};
+    constexpr bool review=!hmh::polar::enabled;
+    Host host{player,smoke ? std::filesystem::path{} : profile(review)};
     auto& menu=host.menu;
     if (!host.data.empty()) {
         std::ifstream file(host.data);
         menu.prefs.read(file);
+    }
+    menu.last=1+unsigned(player.ice() ? run::Route::polar : player.river() ? run::Route::neva :
+        player.inland() ? run::Route::australia : player.coast() ? run::Route::miami :
+        player.city() ? run::Route::tokyo : player.desert() ? run::Route::sahara :
+        player.journey() ? run::Route::temple : run::Route::paris);
+    menu.review=review;
+    if (practice && (smoke || menu.prefs.journal.canPractice(menu.last,review))) {
+        menu.entry=smoke ? menu.last : menu.prefs.journal.failed;
+        menu.practice=true;
     }
     if (hand) menu.prefs.right=*hand;
     host.control.layout=menu.prefs.layout;
@@ -198,7 +210,7 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
         }
         if (hidden) { WaitMessage(); previous=Clock::now(); continue; }
         const auto w=unsigned(bounds.right), h=unsigned(bounds.bottom);
-        if (host.reset) player.restart(seed,menu.prefs.right,false,practice);
+        if (host.reset) player.restart(seed,menu.prefs.right,false,menu.practice,run::Route(menu.entry-1));
         const auto now=Clock::now();
         const auto dt=std::chrono::duration<double>(now-previous).count();
         previous=now;
@@ -207,8 +219,12 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
         player.play(delta,smoke ? input::demo(race) : host.control.consume(),w,h,View::eyes,host.reset);
         host.reset=host.fresh=false;
         const auto& s=race.now;
+        const auto reached=menu.prefs.journal.reached;
+        if (menu.active() && !smoke && menu.prefs.journal.observe(race,ui::Board(race).stage)) {
+            host.changed=true;
+            if (menu.prefs.journal.reached!=reached) host.save();
+        }
         if (menu.active() && s.finish!=run::Finish::live) {
-            if (s.score>menu.prefs.best) { menu.prefs.best=s.score; host.changed=true; }
             host.show(s.finish==run::Finish::won ? Screen::won : Screen::lost);
             host.save();
         }
