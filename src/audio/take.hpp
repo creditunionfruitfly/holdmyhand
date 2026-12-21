@@ -25,6 +25,6 @@ unsigned sampleAt(double seconds);
 float gain(double db);
 Sound cycle(Sound first, Sound last, unsigned n);
 void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned step,
-              bool landing, bool rising,bool sand=false,bool rain=false);
+              bool landing, bool rising,bool sand=false,bool rain=false,bool coast=false);
 std::vector<Cue> spotTake();
 } // namespace hmh::audio
