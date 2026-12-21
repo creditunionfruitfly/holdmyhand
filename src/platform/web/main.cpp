@@ -62,7 +62,7 @@ EMSCRIPTEN_KEEPALIVE int soundPlan(int right) try {
 EMSCRIPTEN_KEEPALIVE int tempo(unsigned tier, unsigned writable) try {
     using namespace hmh::audio;
     static Clock music(takeTier,player && player->journey(),player && player->desert(),player && player->city(),
-                       player && player->coast(),player && player->inland());
+                       player && player->coast(),player && player->inland(),player && player->river());
     static_assert(sizeof(Bar) == 5 * sizeof(unsigned));
     const auto start = music.request(tier, writable);
     publishBars(&music.sequence()[0].first, music.sequence().size() * 5);
