@@ -461,5 +461,60 @@
       "drinks": "Original bottle profile. Radius of 33 mm leaves 14 mm clear for the price label in an 80 mm display slot on a quarter of the shelf.",
       "vendor": "Six bottle positions in the game’s 1.04 m dispenser. Keep room for the inset sides and receipt slot."
     }
+  },
+  "pavement": {
+    "tyre": 0.32,
+    "axle": 1.04,
+    "rear": 0.44,
+    "stand": 0.6,
+    "park": 4.67,
+    "sign": 5.2,
+    "parking": [
+      [
+        "cone",
+        "bike",
+        "menu",
+        "cone",
+        "menu",
+        "bike",
+        "scooter",
+        "cone",
+        "gap",
+        "menu",
+        "bike",
+        "bunch",
+        "bike",
+        "menu",
+        "scooter",
+        "gap"
+      ],
+      [
+        "cone",
+        "menu",
+        "scooter",
+        "bike",
+        "menu",
+        "bunch",
+        "scooter",
+        "cone",
+        "menu",
+        "bike",
+        "scooter",
+        "menu",
+        "bike",
+        "bunch",
+        "scooter",
+        "gap"
+      ]
+    ],
+    "_source": {
+      "tyre": "Bicycle elevation. One 320 mm window shelf for the wheel radius. Place the 25 mm tyres on the pavement at each end of a step-through frame.",
+      "axle": "Park a delivery cycle in the 1.68 m gap left in front of the window. Subtract the two radii. Use the same axle separation for the scooter.",
+      "rear": "Height of the low seat mounting above the cranks in the original bicycle drawing. Use four fifths of the serving pitch, leaving space for a padded saddle and sprung seat pin.",
+      "stand": "Shop section. Allow a 600 mm spread between the feet of a menu board and two 25 mm trim pieces.",
+      "park": "Kerb survey in Blender. Place each parked machine 670 mm back from the line of the curb. The handlebar clears the inside of the railing at 4.2 m and leaves room for the camera on both seeds.",
+      "sign": "A-frame sign or flower crate. Leave one 800 mm aisle from the outside edge of the pavement to the centre of the display at the corner of a bay.",
+      "parking": "Original kerb plan running south to north on each side, one pavement prop per five metre shop. Keep open pavement at the junction and leave the two spilled-can sites free."
+    }
   }
 }
