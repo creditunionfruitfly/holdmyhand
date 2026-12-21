@@ -1,6 +1,7 @@
 #include "live.hpp"
 #include "creek.hpp"
 #include "pier.hpp"
+#include "ice.hpp"
 #include "world/paris.hpp"
 #include "world/bell.hpp"
 #include "world/streaming.hpp"
@@ -204,6 +205,7 @@ vec3 moving(const run::Race& race,const Cue& cue,double frame,double metres) {
         return {0,float(config::eyeHeight),-float((sahara::start+sahara::end)/2)};
     // The train and Rain Bell carry the one-past-Tokyo sentinel,
     // also the first beach gate. Dispatch by bank before gate number.
+    if(cue.sound>=Sound::glacier) return ice::position(race,cue,metres);
     if(cue.sound>=Sound::riverside) return pier::position(race,cue,metres);
     if(cue.sound>=Sound::wirewind) return creek::position(race,cue,frame,metres);
     if(cue.sound>=Sound::seaair) return beachPosition(race,cue,frame,metres);
@@ -240,6 +242,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     // plant a shoe. Keep the opening contact silent and accent recovery.
     const auto& s = race.now;
     const auto distance=rig::course(pose.course).metres;
+    const bool shelf=race.ice && distance>=ice::halfway;
     const bool river=race.river && distance>=pier::halfway;
     const bool inland=race.inland && distance>=creek::halfway;
     const bool coast=race.coast && distance>=shore;
@@ -247,8 +250,8 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     const bool sand=!coast && race.desert && !rain && distance>=(sahara::start+sahara::end)/2;
     const bool final=race.desert && s.next==race.count();
     if(final && s.hearts && race.before.next<s.next)
-        add(river ? Sound::cadence : inland ? Sound::ridge : coast ? Sound::landfall : rain ? Sound::links : Sound::arch,hands,
-            river ? level::cadence : inland ? level::ridge : coast ? level::landfall : rain ? level::links : level::arch);
+        add(shelf ? Sound::summit : river ? Sound::cadence : inland ? Sound::ridge : coast ? Sound::landfall : rain ? Sound::links : Sound::arch,hands,
+            shelf ? level::summit : river ? level::cadence : inland ? level::ridge : coast ? level::landfall : rain ? level::links : level::arch);
     const bool caught=s.stuck && !race.before.stuck;
     const auto pool=[&](Sound id,double db) {
         history.push_back({id,obstacle,sample,gain(db),float(config::link),s.next-1});
@@ -261,7 +264,8 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     const auto plant = footPlant[unsigned(legs.frame)];
     if (acting && airborne == run::Action::stride && pose.move == slide) {
         add(Sound::land, hisRight, level::sit);
-        if(river) add(Sound::skid, skid, level::skid);
+        if(shelf) add(Sound::slide, skid, level::slide);
+        else if(river) add(Sound::skid, skid, level::skid);
         else if(inland) add(Sound::scuff, skid, level::scuff);
         else if(coast) add(Sound::sweep, skid, level::sweep);
         else if(rain) add(Sound::runnel, skid, level::runnel);
@@ -272,7 +276,8 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     if (acting && pose.move == jump && !plant && pose.action.frame <= run::rules::leap.peak)
         airborne = jump;
     if (started && plant && plant != foot) {
-        const auto ground=river ? (distance>=neva::landing ? Footing::jetty : Footing::granite) :
+        const auto ground=shelf ? (distance>=polar::entry && distance<polar::mouth ? Footing::glass : Footing::firn) :
+                          river ? (distance>=neva::landing ? Footing::jetty : Footing::granite) :
                           inland ? Footing::gravel : coast ? Footing::boards :
                           rain ? Footing::water : sand ? Footing::sand : Footing::paving;
         stepPair(history, sample, plant, step++, airborne == jump, airborne == slide,ground);
@@ -320,6 +325,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
 void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
     const run::Pose pose(race, 1);
     if(!started && race.journey) {
+        if(race.ice) ice::schedule(scheduled);
         if(race.river) pier::schedule(scheduled);
         if(race.inland) creek::schedule(scheduled);
         if(race.coast) beachGates(scheduled);
@@ -347,10 +353,13 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     static_assert(pierLength>=unsigned(neva::finishFrame+1+
                   run::rules::hearts*(sahara::hold+sahara::release))*stride);
     const bool river=race.river && rig::course(pose.course).metres>=neva::start;
-    tier = race.now.tier()+(scoreCount(crossed,arid,city,coast,inland,river)-1)*paceCount;
+    static_assert(shelfLength>=unsigned(polar::finishFrame+1+
+                  run::rules::hearts*(sahara::hold+sahara::release))*stride);
+    const bool shelf=race.ice && rig::course(pose.course).metres>=polar::start;
+    tier = race.now.tier()+(scoreCount(crossed,arid,city,coast,inland,river,shelf)-1)*paceCount;
     const auto start = history.size();
     contacts(race, pose);
-    levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert,race.city,race.coast,race.inland,race.river));
+    levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert,race.city,race.coast,race.inland,race.river,race.ice));
     // Keep the last response on the effects fader. The player can
     // finish at any tempo, even just after losing a heart. Let the
     // bed settle and end the output on the actual final sample.
@@ -370,7 +379,7 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     const auto source = [&](const Cue& cue) -> vec3 {
         using enum Anchor;
         // The finish chime follows the listener at a fixed distance.
-        if(cue.sound==Sound::arch || cue.sound==Sound::links || cue.sound==Sound::landfall || cue.sound==Sound::ridge || cue.sound==Sound::cadence)
+        if(cue.sound==Sound::arch || cue.sound==Sound::links || cue.sound==Sound::landfall || cue.sound==Sound::ridge || cue.sound==Sound::cadence || cue.sound==Sound::summit)
             return ear-vec3(0,0,float(config::link));
         switch (cue.source) {
         case jaw: return world(take.her.joint("jaw")[3]);

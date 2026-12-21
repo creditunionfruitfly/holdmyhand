@@ -112,12 +112,12 @@ Levels envelope(double t, const std::vector<Cue>& cues, unsigned length) {
         const double elapsed = t - double(cue.sample) / rate + timing::lead;
         const bool speaks = cue.clip().bus == Bus::voice;
         const bool streak=cue.sound==Sound::streak;
-        if (!speaks && !streak && cue.sound!=Sound::asteroid && cue.sound!=Sound::hinge && cue.sound != Sound::land && cue.sound != Sound::caught && cue.sound != Sound::fracture &&
+        const bool iceBreak=cue.sound==Sound::cleave || cue.sound==Sound::plunge || cue.sound==Sound::runup;
+        if (!speaks && !streak && !iceBreak && cue.sound!=Sound::asteroid && cue.sound!=Sound::hinge && cue.sound != Sound::land && cue.sound != Sound::caught && cue.sound != Sound::fracture &&
             (cue.sound < Sound::case0 || cue.sound > Sound::case3))
             continue;
         const double span = (speaks || streak) ? double(cue.clip().frames) / rate + timing::hold : timing::impact;
-        // Clear space in the orchestra as soon as the streak appears.
-        // Keep the river bed until the first pressure front arrives.
+        // Let the impacts clear space in the score and ambience alike.
         double& dip = (speaks || streak) ? voice : impact;
         dip = std::max(dip, fade(elapsed, span, timing::attack, timing::tail));
     }
