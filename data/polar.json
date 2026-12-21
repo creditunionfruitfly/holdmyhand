@@ -523,5 +523,11 @@
       "freq": "Calm-water bob in radians per course second, just slower than the marker cloth.",
       "free": "Mean brash height one flag hem above the water."
     }
+  },
+  "arc": {
+    "begin": 994,
+    "end": 1034,
+    "degrees": 20,
+    "_source": "Sight-line revision after the 981 m and 1015 m Blender proofs. Bend left by one third of the vertical field across four chunks between the first fan and the impact. Keep the running line and contact timing in course metres."
   }
 }
