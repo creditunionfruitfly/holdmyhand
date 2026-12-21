@@ -11,6 +11,7 @@ import walk
 import hotels
 import market
 import garden
+import cabana
 import towers
 import launch
 import gusts
@@ -20,6 +21,7 @@ walk.courseway()
 hotels.row()
 market.displays()
 garden.garden()
+cabana.beach()
 towers.row()
 launch.fleet()
 gusts.build()
