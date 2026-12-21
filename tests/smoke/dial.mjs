@@ -45,9 +45,13 @@ async function visit(hand,miss) {
   try {
     await configure(page,read);
     await player(page,read,true);
+    // Restore only the previous failure. starts.mjs creates one through real input.
+    const failed=["paris","temple","sahara","tokyo","miami","australia","neva","polar"].indexOf(scene)+1;
+    await page.addInitScript(failed=>localStorage.setItem("holdmyhand-local",
+      JSON.stringify({version:1,reviewJourney:{failed}})),failed);
     const audible=!miss;
     const state=await load(page,url+"?scene="+scene+"&hand="+hand+
-      (miss?"&practice="+approach:"")+(audible?"&preload=audio&audio=1":"&audio=0"));
+      (miss?"&practice="+scene:"")+(audible?"&preload=audio&audio=1":"&audio=0"));
     assert.equal(state.practice,miss);
     assert.equal(state.stage,miss?previous:"paris");
     assert.equal(state.hand,hand);
@@ -71,44 +75,18 @@ async function visit(hand,miss) {
       assert.equal(sources,fx.reduce((n,x)=>n+x.mono.clips.length,0));
       assert.deepEqual(parts,readPlan("score").flatMap(s=>s.tiers.map(t=>t.stems.length)));
     }
-    if(city) {
-      assert(state.tokyo && state.sahara);
-      assert.equal(new URL(await page.locator("#city-route").getAttribute("href")).searchParams.get("scene"),"sahara");
-    }
-    if(coast) {
-      assert(state.miami);
-      const link=new URL(await page.locator("#coast-route").getAttribute("href"));
-      assert.equal(link.searchParams.get("scene"),"tokyo");
-      assert.equal(link.searchParams.get("tour"),scene);
-      assert(!link.searchParams.has("practice"));
-      for(const id of ["#change-route","#city-route","#more-route"])
-        assert.equal(new URL(await page.locator(id).getAttribute("href")).searchParams.get("tour"),scene);
-    }
-    if(inland) {
-      assert(state.australia);
-      if (!miss) {
-        for (const width of [read("presets").widths.performance,view.width]) {
-          const height=width*view.height/view.width;
-          await page.setViewportSize({width,height});
-          const layout=await page.locator("#foyer").evaluate(async menu=>{
-            await document.fonts.ready;
-            const links=[...menu.querySelectorAll(".legs a:not([hidden])")];
-            const boxes=links.map(a=>a.getBoundingClientRect());
-            const rows=Object.values(Object.groupBy(boxes,b=>b.top)).map(row=>row.length);
-            const visible=boxes.every(b=>b.width>0 && b.left>=0 && b.right<=innerWidth && b.bottom<=innerHeight);
-            return {rows,visible,scroll:menu.scrollWidth>menu.clientWidth || menu.scrollHeight>menu.clientHeight};
-          });
-          assert.deepEqual(layout,{rows:ice?[3,3,1]:river?[3,3]:[3,2],visible:true,scroll:false});
-        }
+    if(!miss) {
+      const button=page.locator("#practice");
+      assert(await button.isVisible());
+      assert((await button.innerText()).includes(read("strings")[scene].route));
+      for(const width of [read("presets").widths.performance,view.width]) {
+        await page.setViewportSize({width,height:width*view.height/view.width});
+        const fit=await page.locator("#foyer").evaluate(async menu=>{
+          await document.fonts.ready;
+          return menu.scrollWidth<=menu.clientWidth && menu.scrollHeight<=menu.clientHeight;
+        });
+        assert(fit,"The retry needs to fit at "+width);
       }
-      if(river) {
-        assert(state.neva);
-        assert.equal(new URL(await page.locator("#creek-route").getAttribute("href")).searchParams.get("scene"),"miami");
-      }
-      const link=new URL(await page.locator(ice?"#shelf-route":river?"#pier-route":"#creek-route").getAttribute("href"));
-      assert.equal(link.searchParams.get("scene"),previous);
-      assert.equal(link.searchParams.get("tour"),scene);
-      assert(!link.searchParams.has("practice"));
     }
     const n=files.length;
     await image("menu");
@@ -213,21 +191,11 @@ async function visit(hand,miss) {
     const held=trace.filter((row,i)=>i>0 && row[5]===trace[i-1][5]).length;
     assert.equal(held,miss&&!city?hold:0);
     const saved=await page.evaluate(()=>JSON.parse(localStorage["holdmyhand-local"]));
-    assert.equal(saved[ice?"shelfBest":river?"pierBest":inland?"creekBest":coast?"breakerBest":city?"canyonBest":"practiceBest"],result.score);
-    assert(!saved.polarBest && !(ice?saved.pierBest:saved.shelfBest));
-    assert(!saved.nevaBest && !(river?saved.creekBest:saved.pierBest));
-    assert(!saved.australiaBest && !(inland?saved.breakerBest:saved.creekBest));
-    if(coast) assert(!saved.miamiBest && !saved.canyonBest);
-    assert(!saved.tokyoBest && !saved[city?"practiceBest":"canyonBest"]);
-    assert(!saved.saharaBest && !saved.journeyBest && !saved.best);
+    assert(!saved.reviewJourney.records.some(Boolean));
+    assert.equal(saved.reviewJourney.failed,0);
+    assert.equal(saved.reviewJourney.reached,1);
     await image("finish");
-    const retry=await frame("restart");
-    assert.equal(retry.tick,start.tick);
-    assert.equal(retry.score,0);
-    assert.equal(retry.stage,previous);
-    await frame("pause");
-    await settle();
-    await page.locator("#practice").click();
+    await page.locator("#go").click();
     const full=await settle();
     assert.equal(full.state,"ready");
     assert(!full.practice && !full.tick && full.stage==="paris" && full.count>result.count);

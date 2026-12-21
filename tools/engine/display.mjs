@@ -11,7 +11,13 @@ export function display({cell,em,columns,palette,layout},strings) {
     out.push(`inline constexpr glm::vec4 ${name}{${rgba.join(",")}};`);
   }
   out.push("}","namespace hmh::ui::copy {");
+  const tour=strings.tour;
   const labels = {
+    arrivals:[q.place,...["journey","sahara","tokyo","miami","australia","neva","polar"].map(k=>strings[k].route),
+      tour.flight,tour.orbit,tour.return],
+    startAt:tour.chapter,expedition:tour.journey,repeatStage:tour.practice,trainingClear:tour.cleared,
+    endRun:tour.toMenu,locked:tour.locked,from:tour.from,goOn:tour.again,skip:tour.skip,cheer:tour.won,
+    flare:tour.flare,dive:tour.dive,landing:tour.home,lap:tour.lap,earn:tour.earn,review:tour.review,
     polar:strings.polar.route,eight:strings.polar.begin,passage:strings.polar.win,shelf:strings.polar.practice,
     neva:strings.neva.route,seven:strings.neva.begin,night:strings.neva.win,pier:strings.neva.practice,
     inland:strings.australia.route,six:strings.australia.begin,ridge:strings.australia.win,creek:strings.australia.practice,
@@ -22,8 +28,10 @@ export function display({cell,em,columns,palette,layout},strings) {
     ...scalar(q),near:undefined,closeCalls:q.near,...scalar(q.desktop),desktop:undefined,
     keyboard:b.keys,controller:b.pad,action:b.action,brand:p.brand,edition:p.edition,controls:b.controls,settings:c.title,
     home:[q.begin,q.again,q.grip,c.reduce,p.sound,c.title,b.controls,q.desktop.exit],
+    tourRows:[tour.journey,tour.skip,q.again,tour.chapter,tour.practice,tour.toMenu,
+      q.grip,c.reduce,p.sound,c.title,b.controls,q.desktop.exit],
     settingsList:[c.fov,c.camera_motion,c.head_bob,c.shake,c.fov_kick,c.chromatic_aberration,
-      c.motion_blur,c.haptics,p.music,p.effects,p.voice]
+      c.motion_blur,c.haptics,p.music,p.effects,p.voice,tour.celebrate]
   };
   for(const [name,s] of Object.entries(labels)) {
     if (s===undefined) continue;
