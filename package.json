@@ -27,6 +27,8 @@
     "smoke:breaker": "node tests/smoke/dial.mjs --miami",
     "smoke:australia": "node tests/smoke/journey.mjs --australia",
     "smoke:creek": "node tests/smoke/dial.mjs --australia",
+    "smoke:neva": "node tests/smoke/journey.mjs --neva",
+    "smoke:pier": "node tests/smoke/dial.mjs --neva",
     "smoke:dial": "node tests/smoke/dial.mjs",
     "smoke:live": "node tests/smoke/run.mjs --live"
   },
