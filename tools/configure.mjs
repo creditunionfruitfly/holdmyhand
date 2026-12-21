@@ -807,7 +807,63 @@ nevaConfig();
   writeFileSync(out+"/ember.slang",shader.join("\n")+"\n");
 }
 
-for(const [stage,sky] of [["miami","squall"],["australia","smoke"]]) {
+{
+  const {field,cloud,kit,access,reflection,pier,mean,squares,join,sections,finish,quay,
+    action,strike,surge,bridge}=read("neva");
+  const {counts:[nx,ny,nz],start,steps,bias,capture,sun,direct,rim,face,gloss}=field;
+  const {across,along,span,from,height,disc,sky,reach,spread}=access;
+  const {across:columns,rows:lines,views,base,arc,elevation,gain,range,sub}=reflection;
+  const [enter,leave]=join;
+  const [,stairs,landing,straight]=sections;
+  const strip=rim/nz;
+  if(!(nx===5 && ny===3 && Number.isInteger(strip) && strip*4>=ny*9 &&
+       start[0]+steps[0]*(nx-1)===kit.road/2 && start[2]===kit.ground &&
+       start[2]+(nz-1)*steps[2]>=finish+tether.link_m && sun[1]>0 &&
+       from+span*along/across>=finish+tether.link_m && from===kit.ground &&
+       disc%(sub*sub)===0 && columns>0 && lines*views<=along &&
+       from+(views-1)*chunk_m===sections.at(-1) && cloud.width===read("australia").cloud.width))
+    throw Error("Invalid Neva probe, reflection or soft light bounds");
+  const ints={nx,ny,nz,strip,rim,face,gloss,across,along,disc,sky,columns,lines,views,sub};
+  const floats={bias,span,from,height,spread,reach,base,arc,elevation,gain,range};
+  const vectors={start,steps,sun,direct,capture};
+  header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::night {"];
+  constants("unsigned",ints);
+  constants("float",floats);
+  constants("glm::vec3",vectors);
+  header.push("inline constexpr flood::Return paint[]{");
+  for(const [key,v] of Object.entries(mean)) if(key!=="_source") {
+    if(!/^[A-Za-z]+$/.test(key) || v.length!==3 || !v.every(n=>n>=0 && n<=1))
+      throw Error("Invalid White Night return");
+    header.push('    {"'+key+'-colour", {'+v.map(n=>n.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","struct Finish { const char* name; float rough,metal; };",
+              "inline constexpr Finish tiles[]{");
+  for(const [key,v] of Object.entries(squares)) if(key!=="_source") {
+    if(!Object.hasOwn(mean,key) || !v.slice(5).every(n=>n>=0 && n<=1)) throw Error("Bad pier material");
+    header.push('    {"'+key+'-arm", '+v[5].toFixed(5)+'f, '+v[6].toFixed(5)+'f},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/night-config.hpp",header.join("\n")+"\n");
+  const {water,bend,joint,edge,rail,landing:drop}=kit;
+  const [dx,dy,dz]=strike.drift;
+  const defs={...ints,...floats,...vectors,enter,leave,stairs,landing,straight,
+    water,bend,joint,edge,rail,drop,chunk:chunk_m,road:kit.road,wall:pier.seaWall,
+    balance:cloud.gain,inv:4/cloud.width,clear:cloud.clear,haze:cloud.rim,wet:cloud.wet,
+    first:quay.first,spacing:quay.spacing,lamp:quay.lamp,globe:quay.globe,
+    stop:quay.lights.at(-1),lampX:-kit.edge+pier.cap/2+4*quay.globe,
+    otherX:kit.road-pier.cap-4*quay.globe,bridge:bridge.centre,
+    impact:action.impact,crest:action.crest,streak:action.streak,
+    impactPoint:[strike.x,water,-strike.y],rock: strike.radius,drift:[dx,dz,-dy],
+    rise:surge.rise,hang:surge.hang,travel:surge.travel,heat:strike.heat,
+    tail:strike.trail,collar:surge.collar,jet:surge.throw,swell:surge.spread};
+  const shader=Object.entries(defs).map(([key,v])=>{
+    const type=Object.hasOwn(ints,key)?"uint":Array.isArray(v)?"float3":"float";
+    return "static const "+type+" wn_"+key+" = "+type+"("+[v].flat().join(", ")+");";
+  });
+  writeFileSync(out+"/night.slang",shader.join("\n")+"\n");
+}
+
+for(const [stage,sky] of [["miami","squall"],["australia","smoke"],["neva","pearl"]]) {
   const {cloud,weather}=read(stage);
   const {width,depth,levels,grain,origin,top,clear,rim,wet,anvil,foam,span,formations,lobes,...curve}=cloud;
   if (!(width%4===0 && depth%2===0 && top<levels && origin>0 && origin<top && curve.radius>=2 && origin<depth/2 && curve.wavelength>0 && curve.soft>0 && Number.isInteger(Math.log2(grain))
