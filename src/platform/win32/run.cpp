@@ -8,14 +8,15 @@
 
 namespace hmh::desktop {
 namespace {
-std::filesystem::path profile(bool journey,bool desert,bool city,bool coast,bool inland,bool practice) {
+std::filesystem::path profile(bool journey,bool desert,bool city,bool coast,bool inland,bool river,bool practice) {
     wchar_t* folder=nullptr;
     std::size_t count=0;
     if (_wdupenv_s(&folder,&count,L"LOCALAPPDATA") || !folder) return {};
     std::filesystem::path target(folder);
     std::free(folder);
     return target / L"holdmyhand-review" /
-        (inland ? (practice ? L"Creek.settings" : L"Australia.settings") :
+        (river ? (practice ? L"Pier.settings" : L"Neva.settings") :
+         inland ? (practice ? L"Creek.settings" : L"Australia.settings") :
          coast ? (practice ? L"Breaker.settings" : L"Miami.settings") :
         city ? (practice ? L"Canyon.settings" : L"Tokyo.settings") :
         practice ? L"Practice.settings" : desert ? L"Sahara.settings" : journey ? L"Journey.settings" : L"Paris.settings");
@@ -151,7 +152,7 @@ struct Host {
 int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
           std::optional<bool> hand,bool smoke,unsigned ceiling,const std::filesystem::path& audioFolder,
           [[maybe_unused]] bool timing,bool practice) {
-    Host host{player,smoke ? std::filesystem::path{} : profile(player.journey(),player.desert(),player.city(),player.coast(),player.inland(),practice)};
+    Host host{player,smoke ? std::filesystem::path{} : profile(player.journey(),player.desert(),player.city(),player.coast(),player.inland(),player.river(),practice)};
     auto& menu=host.menu;
     if (!host.data.empty()) {
         std::ifstream file(host.data);
@@ -229,11 +230,11 @@ int paris(HWND window,Player& player,ui::PanelArt& panel,std::uint32_t seed,
         if (smoke && s.finish!=run::Finish::live) {
 #ifdef ENGINE_STUDIO_BENCHMARK
             if (timing) {
-                std::cout << (race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " window=" << w << 'x' << h << '\n';
+                std::cout << (race.river ? "St. Petersburg" : race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " window=" << w << 'x' << h << '\n';
                 readings.print();
             }
 #endif
-            std::cout << (race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " complete ticks=" << s.tick << " passed=" << s.next-race.firstGate() << " hearts=" << s.hearts
+            std::cout << (race.river ? "St. Petersburg" : race.inland ? "Australia" : race.coast ? "Miami Beach" : race.city ? "Tokyo" : race.desert ? "Sahara" : race.journey ? "Journey" : "Paris") << " complete ticks=" << s.tick << " passed=" << s.next-race.firstGate() << " hearts=" << s.hearts
                       << " score=" << s.score << " hand=" << (menu.prefs.right?"right":"left") << std::endl;
             return int(s.finish!=run::Finish::won || s.hearts!=run::rules::hearts || player.tracing());
         }

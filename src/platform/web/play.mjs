@@ -41,7 +41,7 @@ function mount(route) {
         <div id="totals"></div>
         <div class="choices">${button(route.begin,"go","↵")} ${button(t.again,"restart","R")}
           <button type="button" id="practice" hidden><strong></strong><span></span></button>
-          <span class="legs"><a id="change-route"></a><a id="more-route"></a><a id="city-route" hidden></a><a id="coast-route" hidden></a><a id="creek-route" hidden></a></span></div>
+          <span class="legs"><a id="change-route"></a><a id="more-route"></a><a id="city-route" hidden></a><a id="coast-route" hidden></a><a id="creek-route" hidden></a><a id="pier-route" hidden></a></span></div>
         <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
           <button id="adjust">${strings.camera.title}</button></div>
         <div class="checks"><label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
@@ -65,9 +65,9 @@ function mount(route) {
 }
 
 export function compete({status, canvas, query, size, runtime, stop, seed}) {
-  const routes=[t,strings.journey,strings.sahara,strings.tokyo,strings.miami,strings.australia];
-  const index=status.australia ? 5 : status.miami ? 4 : status.tokyo ? 3 : status.sahara ? 2 : status.journey ? 1 : 0;
-  const route=routes[index], approach=status.australia ? "creek" : status.miami ? "breaker" : status.tokyo ? "canyon" : "dial";
+  const routes=[t,strings.journey,strings.sahara,strings.tokyo,strings.miami,strings.australia,strings.neva];
+  const index=status.neva ? 6 : status.australia ? 5 : status.miami ? 4 : status.tokyo ? 3 : status.sahara ? 2 : status.journey ? 1 : 0;
+  const route=routes[index], approach=status.neva ? "pier" : status.australia ? "creek" : status.miami ? "breaker" : status.tokyo ? "canyon" : "dial";
   status.practice=status.sahara && query.get("practice")===approach;
   const root = mount(route);
   root.classList.toggle("journey",status.journey);
@@ -76,9 +76,12 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const url=new URL(location.href);
   root.classList.toggle("miami",status.miami);
   root.classList.toggle("australia",status.australia);
-  const inland=status.australia || game.australia || url.searchParams.get("tour")==="australia";
+  root.classList.toggle("neva",status.neva);
+  const river=status.neva || game.neva || url.searchParams.get("tour")==="neva";
+  const inland=river || status.australia || game.australia || url.searchParams.get("tour")==="australia";
   const coast=inland || status.miami || game.miami || url.searchParams.get("tour")==="miami";
-  if(inland) url.searchParams.set("tour","australia");
+  if(river) url.searchParams.set("tour","neva");
+  else if(inland) url.searchParams.set("tour","australia");
   else if(coast) url.searchParams.set("tour","miami");
   else if(status.tokyo) url.searchParams.set("tour","tokyo");
   url.searchParams.delete("practice");
@@ -102,6 +105,11 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     url.searchParams.set("scene",status.australia ? "miami" : "australia");
     Object.assign(root.querySelector("#creek-route"),{href:url.href,hidden:false,
       textContent:status.australia ? strings.australia.short : strings.australia.long});
+  }
+  if(river) {
+    url.searchParams.set("scene",status.neva ? "australia" : "neva");
+    Object.assign(root.querySelector("#pier-route"),{href:url.href,hidden:false,
+      textContent:status.neva ? strings.neva.short : strings.neva.long});
   }
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
@@ -132,7 +140,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (playing()) feel.start(); else feel.stop();
     const ready = next === "ready", paused = next === "paused";
     const {practice}=status;
-    const record=status.australia ? (practice ? "creekBest" : "australiaBest") :
+    const record=status.neva ? (practice ? "pierBest" : "nevaBest") :
+        status.australia ? (practice ? "creekBest" : "australiaBest") :
         status.miami ? (practice ? "breakerBest" : "miamiBest") :
         status.tokyo ? (practice ? "canyonBest" : "tokyoBest") :
         practice ? "practiceBest" : status.sahara ? "saharaBest" : status.journey ? "journeyBest" : "best";
