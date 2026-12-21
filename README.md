@@ -219,8 +219,8 @@ Each stage keeps the pitch's hazards, anchored to how the place and the physics 
 | 1 | Paris, golden hour | Daytime views of the Eiffel Tower are public domain; its illuminations are protected, so the tower stays unlit ([SETE](https://www.toureiffel.paris/en/business/use-image-of-eiffel-tower)) | Falling pianos, rolling wine barrels, swinging girders from a renovation scaffold | Final, P4 |
 | 2 | Cursed Temple | An invented ruin, not a real temple or sacred site | Rolling boulder, pendulum blades, dart walls, a collapsing floor | Final, P4 |
 | 3 | Sahara | Quicksand is about twice as dense as a person: a body sinks to the waist, no further ([National Geographic](https://www.nationalgeographic.com/science/article/quicksand-science-why-it-traps-how-to-escape/)) | Sandstorm wall, tumbling boulders, quicksand that slows and holds | Lit blockout, P4 |
-| 4 | Tokyo | Shinkansen routes are fully grade-separated and run on viaducts ([Wikipedia](https://en.wikipedia.org/wiki/Shinkansen)), so the bullet train passes on a viaduct beside the course | Toppling arcade cabinets, Shibuya scramble crowds, vending machines, the viaduct train, an original kaiju | Lit blockout, P4 |
-| 5 | Miami Beach | Art Deco frontage and lifeguard towers; debris travels with the hurricane wind | Speedboats, flying umbrellas, wind-borne debris | Lit blockout, P4 |
+| 4 | Tokyo | Shinkansen routes are fully grade-separated and run on viaducts ([Wikipedia](https://en.wikipedia.org/wiki/Shinkansen)), so the bullet train passes on a viaduct beside the course | Toppling arcade cabinets, Shibuya scramble crowds, vending machines, the viaduct train, an original kaiju | [Detailed review, P4](docs/references/tokyo.md) |
+| 5 | Miami Beach | Art Deco frontage and lifeguard towers; debris travels with the hurricane wind | Speedboats, flying umbrellas, wind-borne debris | [Detailed review, P4](docs/references/miami.md) |
 | 6 | Australia | Red kangaroos gather in mobs and pass 56 km/h ([NSW National Parks](https://nationalparks.nsw.gov.au/plants-and-animals/red-kangaroo)); Australians say bushfire | A crossing mob, boulders, a bushfire wall | Lit blockout, P4 |
 | 7 | St. Petersburg | Neva drawbridges rise nightly only in the April-to-November navigation period ([Wikipedia](https://en.wikipedia.org/wiki/List_of_bridges_in_Saint_Petersburg)), so the stage picks white nights or winter, never both | Meteors through river ice (winter) or a rising drawbridge (white nights), palace colonnades | Lit blockout, P4 |
 | 8 | Antarctica | Glacier ice is blue because it absorbs red light ([USGS](https://www.usgs.gov/faqs/why-glacier-ice-blue)) | Ice caves, avalanches, crevasses, calving icebergs | Lit blockout, P4 |
@@ -584,15 +584,22 @@ pnpm smoke:sahara                  # all three stages
 pnpm smoke:dial                    # Practice Sahara, including a quicksand miss
 pnpm smoke:tokyo                   # all four stages under both base paths
 pnpm smoke:canyon                  # Practice Tokyo, including a whisker miss
+pnpm smoke:miami                   # all five stages, both grips and both base paths
+pnpm smoke:breaker                 # Practice Miami, including a missed jump
 pnpm smoke --build windows --scene tokyo        # Direct3D 12, both grips
+pnpm smoke --build windows --scene miami        # five stages on a Windows GPU
 pnpm perf --stage 2 --scene journey --build web # time the first transition
 pnpm perf --stage 4 --scene tokyo --build web   # time the three transitions and Tokyo
-pnpm bake --stage 4                # rebuild the street lighting after a Tokyo set change
+pnpm perf --stage 5 --scene miami --build web   # all four transitions and the beach
+pnpm bake --stage 4                # rebuild street lighting and crossing reflections
+pnpm bake --stage 5                # rebuild promenade and water lighting
 ```
 
-On macOS, open **HoldMyHand.app** with its **Runtime** folder alongside it. The app starts a local WebGPU player. In a browser with the local server running, open [the four-stage route](http://localhost:8080/holdmyhand/?scene=tokyo&preload=audio). Choose **Run all four** for Paris, the Cursed Temple, the Sahara and Tokyo. The shorter tickets stop in Paris, at the Temple or in the Sahara. Each route has a separate best score.
+On macOS, open **HoldMyHand.app** with its **Runtime** folder alongside it. The app starts a local WebGPU player. With `pnpm serve` running you can also [open the five-stage route](http://localhost:8080/holdmyhand/?scene=miami&preload=audio). **Run all five** starts in Paris, crosses the Cursed Temple, the Sahara and Tokyo, and finishes on Miami Beach. Each ticket keeps a separate best score.
 
-For just the last change of scenery, choose **Practice Tokyo**. To rehearse the Temple exit, choose **End in Sahara** and then **Practice Sahara**. Both practice modes keep separate scores and let you pause and return to the start. The [Tokyo dossier](docs/references/tokyo.md) describes the crossing and the Rain Bell.
+**Practice Miami** starts just before the street turns into a sunny promenade. Watch for the speedboats and jump their wakes. For the Tokyo crossing, choose **End in Tokyo**, then **Practice Tokyo**. For the Temple exit, choose **End in Sahara**, then **Practice Sahara**. Each practice has its own score. Pause to return to the start.
+
+See the [Tokyo](docs/references/tokyo.md) and [Miami Beach](docs/references/miami.md) dossiers for the Blender studies and the [phase review](docs/sprints/P4-Miami.md) for verification.
 
 Steer with A/D or the left and right arrows. Use Space to jump, S to slide, M on the menu to switch hands, Escape to pause and R to restart.
 
