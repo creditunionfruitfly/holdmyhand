@@ -307,6 +307,14 @@
     [
       "stages/australia.pack",
       "b823d577b031c3b595c02873647573ba17dde7ba6f0c42dcec0624562180f081"
+    ],
+    [
+      "stages/mob-east.rig",
+      "966292d33a08583afedde84e770dbd5aa6099d26cb71bf424b82e62b39ab36aa"
+    ],
+    [
+      "stages/mob-west.rig",
+      "e10c8cee48a081536be7edddfcf7a1437f493c60f3ddc2955b2f013242d36276"
     ]
   ],
   "full": [

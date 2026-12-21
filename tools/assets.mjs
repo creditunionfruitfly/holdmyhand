@@ -8,7 +8,7 @@ import { validate } from "./provenance/check.mjs";
 
 const file = "data/distribution.json";
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
-const pattern = /^(?:character\/[a-z-]+\.(?:rig|pack|hair\.bin)|ui\/lettering\.pack|stages\/(?:[a-z-]+\.pack|scramble-(?:red|gold)\.rig)|audio\/[a-z-]+\.wav)$/;
+const pattern = /^(?:character\/[a-z-]+\.(?:rig|pack|hair\.bin)|ui\/lettering\.pack|stages\/(?:[a-z-]+\.pack|(?:scramble-(?:red|gold)|mob-(?:east|west))\.rig)|audio\/[a-z-]+\.wav)$/;
 
 export function inventory(config = JSON.parse(readFileSync(file)), record = false) {
   const files = new Map();
