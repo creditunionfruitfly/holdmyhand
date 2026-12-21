@@ -1,5 +1,6 @@
 #pragma once
 #include "config.hpp"
+#include "run/race.hpp"
 #include "groom.hpp"
 #include "temple-config.hpp"
 #include "sahara-config.hpp"
@@ -76,5 +77,30 @@ inline glm::vec3 draft(double metres,bool desert=false,bool city=false,bool coas
     }
     if(z>=sahara::end) return stream;
     return glm::mix(spill(metres),stream,float(glm::smoothstep(sahara::start,sahara::end,z)));
+}
+
+// Sample gusts at the leading runner. The fast crosswind in the open
+// falls away on the descent. Each powder tongue arrives from its seeded
+// bank, while the pressure wave at the final crack always comes from left.
+inline glm::vec3 draft(double metres,const run::Race& race) {
+    const auto quay=draft(metres,race.desert,race.city,race.coast,race.inland,race.river);
+    const double z=metres+config::link;
+    if(!race.ice || z<=polar::start) return quay;
+    using namespace polar;
+    const double cave=glm::smoothstep(entry,deep,z)-glm::smoothstep(climb,mouth,z);
+    const auto wash=1-glm::smoothstep(0.,pose::spread,std::abs(z-crack));
+    double lateral=-crosswind*(1+wash),lift=wash;
+    for(unsigned i=0;i<gates.size();++i) {
+        const auto& g=gates[i];
+        if(g.hazard!=Hazard::powder) continue;
+        const auto d=z-g.metres;
+        const auto gust=glm::smoothstep(-pose::lead,-pose::settle,d)*
+                        (1-glm::smoothstep(0.,pose::settle,d));
+        // Retain wake through contact, then settle behind the tongue.
+        lateral=glm::mix(lateral,std::copysign(crosswind,race.lateral(run::Race::shelf+i)),gust);
+        lift+=gust;
+    }
+    const glm::vec3 shelf(float(lateral*(1-cave)),float(updraft*lift),0);
+    return glm::mix(quay,shelf,float(glm::smoothstep(start,end,z)));
 }
 } // namespace hmh::hair
