@@ -206,7 +206,7 @@ float solarAccess(float3 p,float3 n) {
 
 // Each load supplies three consecutive depths. Correct each receiver to
 // its tangent plane before filtering to avoid stripes at grazing incidence.
-float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara, bool inland) {
+float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara, bool inland, bool seven) {
     float3 axis = sun/sun.x;
     float2 uv = (float2(-p.z,p.y)+p.x*float2(axis.z,-axis.y)-
                  float2(field_u0,field_v0))/float2(field_du,field_dv);
@@ -235,6 +235,8 @@ float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara, bool inl
             if (sahara && index.y<2*erg_nx*erg_ny &&
                 ((index.x>=erg_first && index.x<erg_first+2*erg_nz) ||
                  (index.x>=erg_second && index.x<erg_second+erg_nz)))
+                index.x=flood_reference;
+            if(seven && index.y<4*wn_face && index.x>=wn_gloss && index.x<wn_gloss+wn_face)
                 index.x=flood_reference;
             if(inland && index.y>=ember_stack && index.y<ember_row &&
                index.x>=ember_depthColumn && index.x<ember_depthColumn+ember_half)
