@@ -7,20 +7,20 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { serve } from "../serve.mjs";
 import { player } from "../../tests/smoke/route.mjs";
-import { read, hardware, summarize, markdown, windowsResult, crossing, district, finale, routeInfo } from "./metrics.mjs";
+import { read, hardware, summarize, markdown, windowsResult, crossing, district, finale, passage, routeInfo } from "./metrics.mjs";
 
 const { values: { stage, build, hand, silent, log, scene, quality } } = parseArgs({ options: {
   stage:{type:"string",default:"1"}, build:{type:"string",default:"web"},
   scene:{type:"string",default:"lookdev"}, quality:{type:"string"},
   hand:{type:"string",default:"left"}, silent:{type:"boolean"}, log:{type:"boolean",default:true}
 }, allowNegative:true });
-const {number,neva,australia,miami,tokyo,desert,journey,crossings,stage:finish,smoke}=routeInfo(scene);
+const {number,polar,neva,australia,miami,tokyo,desert,journey,crossings,stage:finish,smoke}=routeInfo(scene);
 assert(["web","windows"].includes(build) && stage===String(number),
-  "Choose --stage 1 or --stage 2 --scene journey or --stage 3 --scene sahara or --stage 4 --scene tokyo or --stage 5 --scene miami or --stage 6 --scene australia or --stage 7 --scene neva with --build web or windows");
+  "Choose --stage 1 or --stage 2 --scene journey or --stage 3 --scene sahara or --stage 4 --scene tokyo or --stage 5 --scene miami or --stage 6 --scene australia or --stage 7 --scene neva or --stage 8 --scene polar with --build web or windows");
 assert(["left","right"].includes(hand),"Use --hand left or right");
 assert(build!=="windows" || process.platform==="win32","Run the Windows profile in a VS x64 shell");
 const play=scene==="play" || journey;
-assert(play || (scene==="lookdev" && !quality),"Choose --scene play, journey, sahara, tokyo, miami, australia or neva with a renderer, or --scene lookdev");
+assert(play || (scene==="lookdev" && !quality),"Choose --scene play, journey, sahara, tokyo, miami, australia, neva or polar with a renderer, or --scene lookdev");
 const tier=quality ?? (play ? build==="web"?"auto":"balanced" : "cinematic");
 const limits=read("presets").widths;
 assert((tier==="auto" && build==="web") || (tier!=="_source" && Object.hasOwn(limits,tier)),"Unsupported renderer for this player");
@@ -122,8 +122,13 @@ if(australia) {
 }
 if(neva) {
   entry.quay=crossing(frames,entry.report,"neva");
-  entry.pier=district(frames,"neva");
-  entry.impact=finale(frames);
+  entry.pier=district(frames,"neva",polar);
+  entry.impact=finale(frames,polar);
+}
+if(polar) {
+  entry.freeze=crossing(frames,entry.report,"polar");
+  entry.shelf=district(frames,"polar");
+  Object.assign(entry,passage(frames));
 }
 writeFileSync(evidence+"/samples.json",JSON.stringify({...entry,frames})+"\n");
 const text = markdown(entry);
