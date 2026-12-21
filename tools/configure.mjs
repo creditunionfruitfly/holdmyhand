@@ -507,6 +507,10 @@ function miamiConfig() {
   if (crossings.filter(([kind])=>kind==="breaker").length!==2 ||
       read("miami").join[0]>read("tokyo").finish)
     throw Error("Bad approach to Miami Beach");
+  const {kit,boat,weather,look}=read("miami");
+  const {length,beam,abscissa,ratio,runup,brace,travel}=boat;
+  constants("double",{...weather,length,beam,abscissa,ratio,runup,brace,travel,scenery:kit.reach,
+                      water:look.waterLine,kerb:kit.kerb});
   header.push("}");
   writeFileSync(out+"/miami-config.hpp",header.join("\n")+"\n");
 }
@@ -549,6 +553,49 @@ miamiConfig();
     return "static const "+type+" city_"+key+" = "+type+"("+[value].flat().join(", ")+");";
   });
   writeFileSync(out+"/neon.slang",shader.join("\n")+"\n");
+}
+
+
+// Miami fills zero-visibility regions above and beside the Tokyo strips.
+// Keep the traced sun separate so it can retain its full ground resolution.
+{
+  const {field,mean,join:[enter,leave],finish,solar,look,squares,studio,kit,boat}=read("miami");
+  const {counts:[nx,ny,nz],bias,start,steps,sun,direct,skyTop,skyBase,capture,
+    patchA,patchB,patchC,patchD,gloss}=field;
+  const {across,along,from,extent,height,sub,spread}=solar;
+  const {shaftSides,channel,reef,promenade}=kit;
+  if (!(start[2]<=enter && start[2]+(nz-1)*steps[2]>=finish+tether.link_m &&
+        bias===read("gi").quay.coefficientBias &&
+        across*extent[1]===along*extent[0] && from[1]+extent[1]>=finish &&
+        boat.abscissa>reef+boat.beam && boat.brace>0 && boat.brace<1 &&
+        sun.join()=== [studio.directions[0],studio.directions[2],-studio.directions[1]].join()))
+    throw Error("Check the Riptide Radio probe, channel and caster bounds");
+  const locations={A:patchA,B:patchB,C:patchC,D:patchD,gloss};
+  const points=Object.fromEntries(Object.entries(locations).flatMap(([k,[x,y]])=>[[k+"x",x],[k+"y",y]]));
+  const size={nx,ny,nz,...points,across,along,sub,samples:solar.disc,contact:solar.sky};
+  const floats={bias,reach:kit.rise,left:from[0],back:from[1],height,spread,sx:extent[0],sz:extent[1]};
+  const vectors={start,steps,sun,direct,skyTop,skyBase,capture};
+  header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::tide {"];
+  constants("unsigned",size);
+  constants("float",floats);
+  constants("glm::vec3",vectors);
+  header.push("inline constexpr flood::Return paint[]{");
+  for (const [key,value] of Object.entries(mean)) if(key!=="_source"){
+    if(!/^[A-Za-z]+$/.test(key) || value.length!==3 || !value.every(n=>n>=0 && n<=1))
+      throw Error("Invalid beach material mean");
+    header.push('    {"'+key+'-colour", {'+value.map(v=>v.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/tide-config.hpp",header.join("\n")+"\n");
+  const {_source,...air}=look;
+  const defs={...size,...floats,...vectors,...air,enter,leave,channel,reef,promenade,
+              grain:kit.joint,kerb:kit.kerb,disc:shaftSides,
+              rough:squares.Pavers[5],waterRough:squares.Ripples[5],swell:squares.Ripples[1]};
+  const shader=Object.entries(defs).map(([key,value])=>{
+    const type=Array.isArray(value)?"float"+value.length:key in size?"uint":"float";
+    return "static const "+type+" tide_"+key+" = "+type+"("+[value].flat().join(", ")+");";
+  });
+  writeFileSync(out+"/tide.slang",shader.join("\n")+"\n");
 }
 
 
