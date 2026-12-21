@@ -115,6 +115,15 @@ void Passage::prepareNeva(r::Scene& scene,const std::filesystem::path& file) {
     append(scene,set);
 }
 
+void Passage::prepareIce(r::Scene& scene,const std::filesystem::path& file) {
+    const unsigned index=unsigned(scene.nodes.size());
+    if(!seven() || eight() || !onNeva(index-1) || onNeva(index))
+        throw std::logic_error("Prepare Blue Passage immediately after White Night");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    shelf.prepare(set,index);
+    append(scene,set);
+}
+
 namespace {
 constexpr auto wakes=[] {
     constexpr auto count=std::ranges::count(miami::gates,miami::Hazard::breaker,&miami::Gate::hazard);
@@ -534,13 +543,14 @@ glm::mat4 pedestrian(const run::Race& race,unsigned gate,unsigned lane,bool foot
 
 void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
     if (!resident() || !race.journey || race.desert!=three() || race.city!=four() || race.coast!=five() ||
-        race.inland!=six() || race.river!=seven()) throw std::logic_error("Journey missing resident sets");
+        race.inland!=six() || race.river!=seven() || race.ice!=eight()) throw std::logic_error("Journey missing resident sets");
     const auto metres=distanceAt(frame);
     if (arrived!=(metres>=temple::end)) {
         arrived=!arrived;
         for (auto i:outgoing) scene.nodes[i].visible=!arrived;
     }
     if(seven()) river.place(scene,race,frame);
+    if(eight()) shelf.place(scene,race,frame);
     RainBell animal;
     if(four() && metres>=tokyo::start && (!five() || metres<miami::end)) {
         constexpr auto whisker=std::ranges::find(tokyo::gates,tokyo::Hazard::whisker,&tokyo::Gate::hazard)

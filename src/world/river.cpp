@@ -167,7 +167,7 @@ void River::place(r::Scene& scene,const run::Race& race,double frame) const {
     const double jump=m-contact;
     for(unsigned k=0;k<mounts.size();++k) {
         auto& node=scene.nodes[first+k];
-        node.visible=m>=start;
+        node.visible=m>=start && (!race.ice || m<polar::end);
         if(!node.visible) continue;
         const auto& part=mounts[k];
         auto local=glm::dmat4(part.basis);
