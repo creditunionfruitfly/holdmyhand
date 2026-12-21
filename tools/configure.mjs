@@ -617,7 +617,7 @@ nevaConfig();
 
 function polarConfig() {
   const {polar:p,neva:n}=read("hazards");
-  const {join,kit,sections,arc}=read("polar");
+  const {join,kit,sections,arc,look:wind}=read("polar");
   const clear=n.crossings.at(-1)[1]+n.bandDepth/2+tether.link_m;
   const ice=[p.bladeSpan,p.bladeDepth];
   const {crossings,last}=crossingConfig("polar",clear,{
@@ -635,7 +635,7 @@ function polarConfig() {
       first[2]!==-second[2] || crack[0]!=="fracture")
     throw Error("Blue Passage needs two low arches, two avalanches and one calving");
   constants("double",{entry,deep,climb,mouth:exit,breakAt,impact,crack:crack[1],drop:kit.drop,
-    turn:arc.begin,straight:arc.end,bend:arc.degrees,
+    turn:arc.begin,straight:arc.end,bend:arc.degrees,crosswind:wind.crosswind,updraft:wind.updraft,
     water:kit.water,joint:kit.joint,road:kit.road,shoulder:kit.edge,scenery:kit.reach});
   const {apron,rookery:r,tongues:t,calve:c,fall:f,acting}=read("polar");
   const [cross,rest]=r.crossing, [across,forward,height]=f.source;
@@ -924,7 +924,9 @@ polarConfig();
 }
 
 {
-  const {field,cloud,access,reflection,mean,squares,kit,sections,arc:turn,join,finish}=read("polar");
+  const {field,cloud,access,reflection,mean,squares,kit,sections,arc:turn,join,finish,look,
+    calve,vault,fall}=read("polar");
+  const {_source:colourNotes,...colour}=look;
   const {counts:[nx,ny,nz],start,steps,bias,capture,inside,sun,direct,face}=field;
   const {across,along,span,from,height,disc,sky,reach,spread}=access;
   const {across:columns,rows:lines,base,arc,elevation,gain,range,sub,hide,show,rapid,tail}=reflection;
@@ -966,7 +968,10 @@ polarConfig();
   header.push("};","}");
   writeFileSync(out+"/frost-config.hpp",header.join("\n")+"\n");
   const defs={...ints,...floats,...vectors,enter,leave,entry,deep,climb,mouth,split,impact,
-    curve,tangent,bend,water,joint,edge,road,drop,wet:cloud.wet,balance:cloud.gain,inv:4/cloud.width};
+    curve,tangent,bend,water,joint,edge,road,drop,wet:cloud.wet,balance:cloud.gain,inv:4/cloud.width,
+    begin:vault.span[0],end:vault.span[1],depth:vault.crown,edgeX:calve.contact[0],edgeZ:calve.contact[1],
+    crest:read("hazards").polar.crossings.at(-1)[1],drain:calve.drain,rise:calve.rise,
+    fan:fall.fan,hang:calve.hang,ring:calve.ring,...colour};
   const shader=Object.entries(defs).map(([key,v])=>{
     const type=Object.hasOwn(ints,key)?"uint":Array.isArray(v)?"float3":"float";
     return "static const "+type+" ice_"+key+" = "+type+"("+[v].flat().join(", ")+");";
