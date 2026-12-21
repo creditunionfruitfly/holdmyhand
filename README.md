@@ -51,8 +51,12 @@ The research document checks every technical claim in the pitch against sources:
 | Mode | What it is | Lands |
 | --- | --- | --- |
 | Journey | Paris to orbit and the dive home: ten stages in order, then the finale | P4 playable, P5 tuned |
-| Endless | The stages loop with rising chaos until the run ends | P4 |
+| Start At | Enter a place through the previous transition and continue. Journey earns each start. | P4 |
+| Practice | Retry just the last failed stage. A clear removes the retry. | P4 |
+| Endless | Keep running after the Paris landing. Score, hearts and Chaos carry over to the next lap. | P4 |
 | Photo mode | Pause, frame the shot, let the image settle, capture a clean still | P5 (version 1) |
+
+[The Long Way Home](docs/sprints/P4-The-Long-Way-Home.md) takes the pair from the first [Skydive](docs/references/sky.md) through the [Space Station](docs/references/station.md) to a harder second dive over Paris. The final descent is part of the finale. Choose **Don't show this again** at the landing to keep running through future celebrations.
 
 **Controls.** Every action rebinds; bindings live in `data/input.json`. There is no free look: the camera belongs to the run.
 
