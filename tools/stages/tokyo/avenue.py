@@ -18,8 +18,8 @@ def boulevard():
                 m.box('Paint',(s*(edge-gutter*3),0,joint/2),(gutter,chunk,joint))
                 for sign in (-1,1):
                     m.box('Paint',(s*(edge-gutter*6),sign*bay/2,joint/2),(gutter,bay/2,joint))
-                m.box('Tile',(s*(edge+bay/2),0,gutter/2),(bay,chunk,gutter),tint=tint('glass'))
-                m.box('Tile',(s*(edge+gutter),0,gutter/2),(gutter*2,chunk,gutter+joint))
+                m.box('Walk',(s*(edge+bay/2),0,gutter/2),(bay,chunk,gutter),tint=tint('glass'))
+                m.box('Walk',(s*(edge+gutter),0,gutter/2),(gutter*2,chunk,gutter+joint))
                 m.box('Tile',(s*(edge+bay/4),0,gutter),(gutter*3,chunk,joint),tint=tint('gold'))
                 for f in range(-1,2):
                     x=s*(edge-gutter*1.5)

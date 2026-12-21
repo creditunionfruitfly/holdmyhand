@@ -153,7 +153,7 @@ def blocks():
             offset=front if s<0 or y<viaduct-chunk else solid['far']
             if offset!=front:
                 edge=walk+bay
-                m.box('Tile',((edge+offset)/2,bay,gutter/2),
+                m.box('Walk',((edge+offset)/2,bay,gutter/2),
                       (offset-edge,chunk,gutter),tint=tint('glass'))
             for j in range(2):
                 with m.at((s*offset,j*bay+bay/2,0),-s*pi/2):
