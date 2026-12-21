@@ -256,5 +256,15 @@
     "coal": [0.045, 0.039, 0.052],
     "blush": [0.916, 0.43, 0.304],
     "_source": "Original Ember Creek swatch chart in linear RGB. Field studies in docs/references/australia.md guide the gum bark, flower, saltbush, land and coat families. Keep the animal eye, grass tip and blade glints below paper white."
+  },
+  "mean": {
+    "Clay": [0.4621474, 0.1429906, 0.0464544],
+    "Gibber": [0.1871295, 0.0766188, 0.0488233],
+    "Bone": [0.6933725, 0.6217935, 0.4922357],
+    "Rail": [0.150969, 0.084272, 0.0487427],
+    "Zinc": [0.0965562, 0.0858243, 0.0784346],
+    "Blade": [0.6310543, 0.6035155, 0.3590813],
+    "Tuft": [0.7650982, 0.6173704, 0.4835829],
+    "_source": "tools/stages/australia/surfaces.py. Mean linear diffuse return of each painted colour tile after occlusion and metal rejection. Measured on the quantised RGB8 and ARM pixels before BC compression."
   }
 }
