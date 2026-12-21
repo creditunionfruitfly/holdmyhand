@@ -272,6 +272,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME pier-boundary COMMAND pier-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(shelf-tests visual/blue-passage.cpp)
+target_link_libraries(shelf-tests PRIVATE promenade)
+if(EMSCRIPTEN)
+    target_link_options(shelf-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME shelf-boundary COMMAND shelf-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(mob-tests visual/mob.cpp)
 target_link_libraries(mob-tests PRIVATE review)
 if(EMSCRIPTEN)
