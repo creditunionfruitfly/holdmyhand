@@ -238,7 +238,8 @@
       "shade": [[4.75, 438.83, 1.24], [7.05, 441.65, 1.3], 22],
       "bow": [[5.32, 461.16, 1.35], [9.25, 467.32, 0.81], 33],
       "stern": [[4.98, 524, 2.1], [9.25, 520.23, 0.77], 26],
-      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms. Bow and stern cameras clear the last sand spit and the second wake landing. Check spray at hull, visible chrome edging and outboards."
+      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view. The bank looks across two sets of chairs and the shade study checks the sagging fabric from beside the line of palms. Bow and stern cameras clear the last sand spit and the second wake landing. Check spray at hull, visible chrome edging and outboards. The garden camera looks down from railing height at the first flowering bed.",
+      "garden": [[-1.78, 427, 0.91], [-3.98, 428, 0.54], 38]
     },
     "_source": {
       "directions": "Light study. A rising sun over the Atlantic to the right and behind the camera. Set the elevation near the diagonal of a five by five metre bay. X, Y, Z in Blender.",
@@ -491,6 +492,30 @@
     "tile": 128,
     "_source": {
       "tile": "One ten-metre chunk fills a view. Sample every two 39.0625 mm solar cells. Each imposter uses the shaft's twelve azimuths, four subrays per pixel and the same linear range as the cloud sheet."
+    }
+  },
+  "border": {
+    "blades": 6,
+    "fold": 0.125,
+    "sweep": 0.25,
+    "split": 5,
+    "corolla": 0.1,
+    "petals": 5,
+    "bud": 0.0625,
+    "fan": 7,
+    "stripe": [0.64, 0.89, 0.73],
+    "tones": [["leaf", "lime", "lemon"], ["fern", "leaf", "punch"], ["leaf", "mint", "mango"]],
+    "_source": {
+      "blades": "Compare the six-vertex bed against the 425 m frame. Take one profile for each pair of shaft facets along the new midrib. The tip no longer breaks into broad triangles.",
+      "fold": "Shelter planting sheet. Fold the centre vein up one eighth of the leaf width and roll down the two margins to catch different amounts of sun.",
+      "sweep": "Art study. Deflect the longest blade a quarter of its length towards shore and repeat the same bend in the flower stalks.",
+      "split": "Break the edge of the oldest leaf in each small fan. Repeat once per five petals.",
+      "corolla": "Make the trumpets the radius of one kerb height. At the tree bed this reads as one spot of colour between two adjacent leaves.",
+      "petals": "Original windblown flower drawing. Arrange five overlapping petals about a curved gold style. Space blossom clusters one fan apart.",
+      "bud": "Five paving joints from throat to top edge. Set the tip of the stigma the same distance above the petal rim.",
+      "fan": "Use one petal rim interval per umbrella bay along the beach. Keep seven radial shoots between flowers.",
+      "stripe": "Bark study at the lifeguard post. Vary the blend of bark and sun-warmed fibres around three growth bands. Leave the deepest colour where the neck of a leaf has come away.",
+      "tones": "Foreground palette. Outer leaf, centre vein and trumpet for each of three beds. Repeat on both sides of the walk."
     }
   }
 }
