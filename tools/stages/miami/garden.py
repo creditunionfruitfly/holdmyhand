@@ -1,11 +1,29 @@
 """Cut leaflets, a wind-swept crown, growth rings and low shelter planting."""
 from deco import *
 
+bed=finish['border']
+
 
 def circles(m,key,rows,paint):
     n=solid['shaftSides']
-    m.loft([[(x+r*cos(tau*i/n),y+r*sin(tau*i/n),z) for i in range(n)]
-            for x,y,z,r in rows],key,c(paint),smooth=True)
+    def fibre(v):
+        ring,i=divmod(v,n)
+        ratio=bed['stripe'][(ring//3)%len(bed['stripe'])]
+        ratio+=bed['fold']*(cos(tau*i/n+ring//3)+sin(3*tau*i/n))/2
+        ratio=min(1,ratio)
+        return tuple(a*ratio+b*(1-ratio) for a,b in zip(c(paint),c('sunset')))
+    rings=[]
+    for band,(x,y,z,r) in enumerate(rows):
+        values=[]
+        for i in range(n):
+            a=tau*i/n
+            wobble=sin(a*3+band//3)+cos(a*2-band//3)
+            reach=r+j*wobble/2
+            values.append((x+reach*cos(a),y+reach*sin(a),z+j*wobble))
+        rings.append(values)
+    m.loft(rings,key,fibre,cap=False,smooth=True)
+    for ring in (rings[0][::-1],rings[-1]):
+        m.poly(ring,[range(n)],key,c(paint))
 
 
 def trunk(n):
@@ -33,7 +51,21 @@ def trunk(n):
         if i%3:
             m.oval('Enamel',mid+Vector((r*cos(t),r*sin(t),-r)),(r*.55,r*.55,r*.72),
                    c('lime' if i%2 else 'rust',.44),n=8,m=4)
-    return m.make('Trunk'+str(n)),stem(1)
+    name=m.make('Trunk'+str(n))
+    mesh=meshes[name]
+    # Run the long wood grain along the trunk. Use one board per
+    # quadrant and keep the painted gaps away from the curved bark.
+    count=solid['shaftSides']
+    cut=count//4
+    pitch=finish['squares']['Timber'][1]
+    for face in mesh.polygons[:count*(len(rows)-1)]:
+        a=face.index%count
+        for loop in face.loop_indices:
+            i=mesh.loops[loop].vertex_index
+            u=((a%cut)+(i%count!=a))/cut
+            v=(a//cut+bed['sweep']*(2*u-1))/finish['recipe']['boards']
+            mesh.uv_layers.active.data[loop].uv=(m.verts[i].z/pitch,v)
+    return name,stem(1)
 
 
 def palm(n,coarse=False):
@@ -122,24 +154,68 @@ def garden():
         place(horizon,'FanFar-'+str(i),pos+offset*scale,0,(scale,)*3)
 
 
+def flower(m,tone):
+    # Overlap the outer lobes of the trumpet. Colour comes up from a
+    # shaded throat, with a crease along the middle of each lobe.
+    r,h=bed['corolla'],bed['bud']
+    count=bed['petals']
+    arc=pi/count
+    steps=bed['fan']
+    for finger in range(count):
+        angle=finger*tau/count
+        verts=[]
+        for t in line(-1,1,steps):
+            a=angle+t*arc*(1+bed['sweep'])
+            v=(1-t*t)
+            for u in line(0,1,3):
+                radius=j+u*r*(1-bed['sweep']*(1-v))
+                z=h*(u+u*u*(t*bed['sweep']+bed['fold']*cos(t*tau)))
+                verts.append((cos(a)*radius,sin(a)*radius,z))
+        m.poly(verts,[(i,i+1,i+5,i+4) for i in range(steps*4) if i%4!=3],
+               'Ribbon',lambda i:c(tone,(1+i%4)/4),True)
+    m.bar('Enamel',(0,0,0),(j,0,h*2),j/2,c('lemon'),sides=count)
+    m.oval('Enamel',(j,0,h*2),(j,j,j),c('mango'),n=count,m=3)
+
+
+def blade(m,i,length,width,height,colour,rand):
+    n=bed['blades']
+    w=bed['fold']
+    rows=[]
+    roll=rand.uniform(-bed['sweep'],bed['sweep'])
+    for u in line(0,1,n):
+        arc=sin(u*pi)
+        span=j/2+width*arc**.65
+        curve=length*u*u*bed['sweep']
+        mid=Vector((length*u,roll*u*u*length,height*(arc/2+u/2)))
+        wind=Vector((*finish['recipe']['wind'],0))*curve
+        # The pose follows a different radial shoot at each node, so
+        # bring the world-space gust back to this leaf's local frame.
+        mid+=m.transform.to_3x3().transposed()@wind
+        for side in (-1,0,1):
+            notch=side==1 and i%bed['split']==0 and u==(n-1)/n
+            edge=span*side*(w if notch else 1)
+            rows.append(mid+Vector((-abs(edge)*w,edge,span*w*(1-2*abs(side))+roll*edge*u)))
+    scale=rand.uniform(1-bed['sweep'],1)
+    def paint(v):
+        return c(colour[int(v%3==1)],scale*(1+(v//3/n-1)/2))
+    m.poly(rows,[(a,a+3,a+4,a+1) for a in range(n*3) if a%3!=2],'Palm',paint,True)
+
+
 def understory(k):
     m=Deco()
     rand=random.Random(seed+k)
+    tones=bed['tones'][k]
     for i in range(trees['shrubs']):
         t=i*pi*(3-sqrt(5))
-        r=rand.uniform(.45,1)*rail
+        r=rand.uniform(rail/2,rail)
+        height=(1+lip-i/trees['shrubs'])*r
         with m.at((0,0,0),t):
-            # A folded leaf keeps a highlight where the sides meet.
-            w=r*rand.uniform(.064,.22)
-            h=r*(1.15-i/trees['shrubs'])
-            m.poly([(0,0,0),(.42*r,-w,h*.83),(.75*r,-w*.77,h),
-                    (r,0,h*.8),(.75*r,w*.77,h),(.42*r,w,h*.83),
-                    (.48*r,0,h)],[(0,1,6),(1,2,3,6),(6,3,4,5),(6,5,0)],
-                   'Palm',c(('lime','leaf','mint')[k],rand.uniform(.68,1.2)))
-            if k and i%4==0:
-                m.bar('Enamel',(0,0,0),(r*.5,0,r),j,c('fern'),sides=4)
-                for t in line(0,tau,5)[:-1]:
-                    m.oval('Enamel',(r*.5+4*j*cos(t),4*j*sin(t),r),
-                           (5*j,5*j,3*j),c('punch' if k==1 else 'mango'),n=5,m=3)
-                m.bar('Enamel',(r*.5,0,r),(r*.5,0,r+lip),2*j,c('lemon'),sides=4)
+            blade(m,i,r,rand.uniform(lip/2,lip*2)*r,height,tones,rand)
+            if i%bed['fan']==k:
+                tip=Vector((r/2,0,r))
+                tip+=m.transform.to_3x3().transposed()@Vector((*finish['recipe']['wind'],0))*r*bed['sweep']
+                bend=Vector((0,j,tip.z/2))
+                m.pipe('Enamel',[(0,0,0),bend,tip],j/2,c('fern'),n=bed['petals'])
+                with m.at(tip,pitch=rand.uniform(0,pi/2),roll=pi/4):
+                    flower(m,tones[2])
     return m.make('Bed'+str(k))
