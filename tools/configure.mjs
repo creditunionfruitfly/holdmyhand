@@ -702,7 +702,19 @@ function flightConfig() {
   constants("double",{start,end,dock,orbit,entry,clouds,flare,last,skyFrame:station(dock),
     dockFrame:station(entry),finishFrame:station(last),...sizes});
   constants("unsigned",{first:counts[0],second:counts[1],encore:counts[2]});
-  header.push("}");
+  const {clips,...acting}=read("flight").acting;
+  const {brake,upright,plant,compression,settle}=acting;
+  if (!(flare<brake && brake<upright && upright<plant && plant<compression && compression<settle && settle<last))
+    throw Error("Plant before compressing, then settle");
+  header.push("namespace acting {");
+  constants("float",acting);
+  const columns="roll,yaw,arch,neck,spread,shin,toe,elbow,wrist,sweep";
+  header.push("struct Key { float "+columns+"; };");
+  for (const name of ["spread","coast","cup","spear","open"]) {
+    if (clips[name].length!==columns.split(",").length) throw Error("Missing flight key "+name);
+    constants("Key",{[name]:clips[name]});
+  }
+  header.push("}}");
   writeFileSync(out+"/flight-config.hpp",header.join("\n")+"\n");
 }
 flightConfig();
