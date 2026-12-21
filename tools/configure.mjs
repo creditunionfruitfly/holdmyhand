@@ -683,7 +683,7 @@ function flightConfig() {
   const seams=[join,collar,shield];
   const sky=new Set(["drop","flyer","tow","silk"]);
   if (!(join[0]===read("polar").finish && sizes.span===polar.bladeSpan && sizes.depth===polar.bladeDepth &&
-        sizes.bandDepth===polar.bandDepth && sizes.underside===polar.underside &&
+        sizes.bandDepth===polar.bandDepth && sizes.underside>read("flight").kit.head &&
         counts[0]===counts[1] && counts[2]>counts[0] && spacing[2]<spacing[0] &&
         counts.reduce((a,b)=>a+b)===crossings.length && crossings.at(-1)[1]===home[0] &&
         home[1]===home[0]+4*chunk_m && Object.keys(layouts).every(k=>crossings.some(c=>c[0]===k))))
