@@ -1,0 +1,42 @@
+{
+  "volume": {
+    "side": 2048,
+    "height": 128,
+    "workers": 5,
+    "layers": 9,
+    "cells": 2,
+    "extinction": 16,
+    "sunRise": 0.375,
+    "sunTurn": 0.75,
+    "coverage": 0.535,
+    "soft": 0.046875,
+    "floor": 0.125,
+    "crown": 0.57,
+    "erosion": 0.3125,
+    "fold": 0.5,
+    "roughness": 0.625,
+    "forward": 0.75,
+    "ambient": 0.25,
+    "passes": 3,
+    "_source": {
+      "side": "Sky study in docs/references/sky.md. Use the next power of two above the 1920 px cinematic review. The three skies each get one full map with a filtered chain.",
+      "height": "One unit of vertical relief per sixteen across the weather field. Voxel size follows the texture pitch.",
+      "workers": "Offline budget on the reference M5. Use the same five workers as the parallel CI rehearsal.",
+      "layers": "A dyadic cascade from two weather fronts across the map to one tuft per four texels.",
+      "cells": "Start with two main banks on each horizontal axis. Carry a clear belt between them.",
+      "extinction": "Optical art key. Sixteen e-folds from bottom to top through solid cloud give one e-fold across the smallest lit fringe at eight voxels.",
+      "sunRise": "Lighting study in docs/references/sky.md. Place the sun three units above the deck per eight across the wind to rake the top surfaces.",
+      "sunTurn": "Same study. Light from screen right and ahead of the jumpers, three units forward to four across.",
+      "coverage": "The first 2048 by 2048 bank integrated to 37.32 percent cover at this cut. Keep open windows for the Seine and the ground shadows.",
+      "soft": "Feather the condensation boundary over six samples in the vertical grid.",
+      "floor": "Clear the bottom two optical depths in the tall bank to let light under the shelf.",
+      "crown": "Vertical taper in the bank study. The tallest lobes top out at 0.89 in the third integration with this curvature.",
+      "erosion": "Edge design for the tight curls. Reserve five of sixteen density divisions for turbulent erosion.",
+      "fold": "Reflect each erosion noise octave around the median before mixing fine detail.",
+      "roughness": "Cumulus study. Retain five eighths of the lower octave contrast in the finer banks.",
+      "forward": "Keep three quarters of transmitted beam energy in the forward lobe of the diffusion approximation.",
+      "ambient": "Use the balance of each scattering event for diffuse transport.",
+      "passes": "Direct transmission, upward transport of the scattered beam, then diffuse illumination from the sky."
+    }
+  }
+}
