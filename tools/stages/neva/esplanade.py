@@ -1,5 +1,6 @@
 """A single sloping gangway between the flanking steps, then articulated floats."""
 from workshop import *
+import stone
 
 slot=pier['rim']
 lip=pier['slab']
@@ -15,7 +16,10 @@ def wall(a,b,x):
     n=round((b-a)/(chunk/4))
     q=Kit()
     base=(a+b)/2
-    q.box('Rose',(x+block/2,0,water/2-lip/2),(block,b-a,-water+lip),j,c('ash'))
+    gap=3*j if x==face else 0
+    q.box('Rose',(x+(block+gap)/2,0,(water-lip)/2),(block-gap,b-a,-water+lip),j,c('ash'))
+    if x==face:
+        stone.dressed(q,x,b-a)
     for i,(u,v) in enumerate(zip(samples(a,b,n),samples(a,b,n)[1:])):
         f=(u+v)/2-base
         q.box('Rose',(x+block/2,f,(rail-lip)/2),(block,v-u,rail-lip),j,
