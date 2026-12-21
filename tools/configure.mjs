@@ -525,10 +525,19 @@ miamiConfig();
   if (zero>enter || zero+stride*(tiles-1)<finish || tiles%columns || cols!==rows*2 ||
       start[2]>enter || start[2]+(nz-1)*steps[2]<finish || bias!==read("gi").quay.coefficientBias)
     throw Error("Incomplete city field");
-  const size={nx,ny,nz,left,top,columns,tiles,cols,rows,taps};
-  const scales={bias,zero,stride,slope,depth};
+  const {commuters,wetCast,motion:strideInfo}=read("tokyo");
+  const {crowdSpan}=read("hazards").tokyo;
+  const {frames:walkFrames,contactRows,taps:walkTaps,columns:walkColumns}=wetCast;
+  const streams=commuters.cast.length;
+  if(walkColumns!==columns || streams*walkFrames!==2*tiles || rows%2 ||
+     contactRows*4!==rows/2 || walkTaps<1 || walkFrames<2 || strideInfo.walkers+2!==columns)
+    throw Error("Crossing reflections and street sheet do not match");
+  const size={nx,ny,nz,left,top,columns,tiles,cols,rows,taps,walkFrames,contactRows,walkTaps,streams};
+  const scales={bias,zero,stride,slope,depth,spacing:crowdSpan,spread:crowdSpan*columns};
   const vectors={start,steps,capture,skyTop,skyBase,sun,direct};
   header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::neon {"];
+  constants("glm::vec3",{shopLeft:look.warm,shopRight:look.cool});
+  constants("float",{shopReturn:look.windowGain});
   constants("unsigned",size);
   constants("float",scales);
   constants("glm::vec3",vectors);
