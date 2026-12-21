@@ -90,7 +90,9 @@ export function checkNeva(bytes,gates=g.crossings) {
     if(kind==="tripod") {
       near(mark.high[0]*2,g.tripodSpan);
       near(-mark.low[2]*2,g.tripodDepth);
-      assert(ids.get("Camera-"+i).parts.has("Glass"));
+      const camera=ids.get("Camera-"+i);
+      for(const part of ["Glass","Metal","Pane"]) assert(camera.parts.has(part),camera.key+" "+part);
+      assert(camera.low[0]>=mark.low[0] && camera.high[0]<=mark.high[0],"finder outside the tripod");
     }
     if(kind==="bitts" || kind==="casework" || kind==="fenders") {
       const f=kind==="fenders";
@@ -132,7 +134,17 @@ export function checkNeva(bytes,gates=g.crossings) {
     near(obj.x,strike.x); near(obj.z,strike.y);
     near(obj.y,kit.water+(tag==="Asteroid"||tag==="Tail"?strike.radius:0));
   }
-  near(ids.get("Water-0").y,kit.water);
+  const water=ids.get("Water-0"),bank=ids.get("Skyline-0"),wall=ids.get("Parapet-"+landing);
+  near(water.y,kit.water);
+  near(bank.y+bank.high[1],kit.water+cfg.city.needle[2],"spire height");
+  // The near return wall is on the city side. Cover the entire far
+  // silhouette behind the leaves, including the Little Neva shore.
+  assert(wall.low[0]>half+pier.rim && wall.parts.has("Metal") && wall.parts.has("Oak"),
+         "quay fitting crosses the deck");
+  for(const edge of [bank,ids.get("Landing-0")]) {
+    assert(water.x+water.low[0]<edge.x+edge.low[0],"western river edge visible");
+    assert(water.z-water.low[2]>edge.z-edge.low[2],"northern river edge visible");
+  }
   return {...stats,gates:gates.length,watchers:count("Watcher"),boats:count("Launch")};
 }
 

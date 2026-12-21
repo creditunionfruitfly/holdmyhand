@@ -13,6 +13,7 @@ curb=bridge['farFace']
 green=c('rail')
 iron=c('roof')
 light=(.55,.51,1.)
+cream=c('cream')
 pipe=bridge['halo']
 high=bridge['post']
 unit=bridge['base']
@@ -23,14 +24,24 @@ def lantern(q,x,y,z,twins=True):
     q.bar('Metal',(x,y,z),(x,y,z+high),a,green,a*.6,sides=tube//2)
     q.bar('Gilt',(x,y,z),(x,y,z+rail),a*2,sides=tube//2)
     d=high-rail
+    # Keep the pole continuous between the scrolls and add the brass
+    # collar at the lip of the cast base. The leaf lights tilt with it.
+    q.bar('Metal',(x,y,z+rail),(x,y,z+rail+2*a),2*a,iron,a,sides=tube//2)
+    q.bar('Gilt',(x,y,z+high),(x,y,z+high+3*a),a,cream,a/5,sides=tube//2)
     if twins:
         q.box('Metal',(x,y,z+d),(2*rail+a,a,a),0,c('green'))
     for side in ((1,-1) if twins else (1,)):
         s=x+side*rail if twins else x
         if twins:
             q.bar('Metal',(x,y,z+d-rail),(s,y,z+d),a/2,green,sides=tube//2)
+            q.arch('Metal',(x+side*rail/3,y,z+d-rail/4),a*1.92,a*1.42,
+                   a*.65,steps=tube,tint=iron)
         q.bar('Lamp',(s,y,z+d),(s,y,z+d+rail*.72),a*1.25,c('gold'),a*1.92,sides=tube//2)
         q.bar('Metal',(s,y,z+d+rail*.72),(s,y,z+high),a*2,iron,a/3,sides=tube//2)
+        q.bar('Metal',(s,y,z+d-a/3),(s,y,z+d),a*1.42,iron,sides=tube//2)
+        for u in (-1,1):
+            q.bar('Metal',(s+u*a*1.25,y,z+d),(s+u*a*1.92,y,z+d+rail*.72),
+                  a/6,iron,sides=4)
 
 
 def panels(q,length,count,moving):
@@ -53,6 +64,7 @@ def panels(q,length,count,moving):
                 # Individual cast rail panels, grouped in thirds.
                 w=x+(k+.5)*dx/3
                 q.box('Metal',(w,v,.49),(pipe,pipe,rail),0,c('green'))
+            q.box('Metal',(x,v,.49),(pipe*1.7,pipe*1.7,rail),0,green)
             q.box('Metal',(x,v,base/2),(pipe*2,pipe*2,-base),0,green)
             a,b=(x,v,base),(x+dx,v,top)
             q.beam('Enamel',a,b,2*pipe,3*pipe,green)
@@ -133,7 +145,13 @@ def pier_section(moving):
             z=top/strips*(k+.5)
             q.box('Rose',(0,v,z),(r*2,r,top/strips),j*3,c('white',.69+.28*k/strips))
         q.box('Gilt',(0,v,top),(2*r+pipe,r+pipe,pipe*2))
-        q.box('Rose',(0,v,top+.55),(2*r,r,rail),2*j,c('porcelain'))
+        # Split the cap on the stone courses and return the dark line
+        # around the corners of the machinery house.
+        for x in (-r/2,r/2):
+            q.box('Rose',(x,v,top+.55),(r,r,rail),2*j,c('porcelain'))
+        q.box('Metal',(0,v,top+rail),(2*r+pipe,r+pipe,pipe),0,iron)
+        for x in (-r*.72,0,r*.72):
+            q.box('Metal',(x,s*(reach+r+j),top*.44),(pipe,pipe,top*.79),0,c('rail'))
         for x in (-r/2,r/2):
             q.box('Lamp',(x,s*(reach+r+pipe/2),top-.52),(r*.45,pipe*2,pipe*2),0,c('gold'))
         q.box('Rose',(0,v+s*pipe,pipe),(2*r+pipe,r+2*pipe,pipe*3),pipe,c('ash'))
