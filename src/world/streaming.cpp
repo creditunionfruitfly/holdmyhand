@@ -545,7 +545,8 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
     if (!resident() || !race.journey || race.desert!=three() || race.city!=four() || race.coast!=five() ||
         race.inland!=six() || race.river!=seven() || race.ice!=eight()) throw std::logic_error("Journey missing resident sets");
     const auto metres=distanceAt(frame);
-    if (arrived!=(metres>=temple::end)) {
+    const bool away=metres>=temple::end && (!race.finale() || metres<flight::flare);
+    if (arrived!=away) {
         arrived=!arrived;
         for (auto i:outgoing) scene.nodes[i].visible=!arrived;
     }
