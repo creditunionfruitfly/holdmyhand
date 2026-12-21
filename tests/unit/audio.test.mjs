@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
 import { inspectStem, checkScore, checkSounds, pair } from "../../tools/audio/check.mjs";
 
-import { checkRain, checkCoast } from "../../tools/audio/bends.mjs";
+import { checkRain, checkCoast, checkCreek } from "../../tools/audio/bends.mjs";
 
 const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
 
@@ -122,4 +122,17 @@ test("both launches have their own engines and breakers, with dry steps for both
     ...["coral","shell"].flatMap(shoe=>Array.from({length:count},(_,i)=>shoe+i))];
   assert.equal(report.clips,names.length);
   assert.deepEqual(mono.clips.map(c=>c.name),names);
+});
+
+test("Tin Sky keeps the gate rhythm and pitched slide through three tempos",()=>{
+  const score=JSON.parse(readFileSync("audio/score/australia.json"));
+  pair(source(),score,"australia");
+  for(const take of score.tiers) {
+    const song=readFileSync("audio/score/"+take.midi);
+    checkCreek(song,score);
+    const mute=Buffer.from(song);
+    mute.write("Mute",mute.indexOf("Tank"));
+    assert.throws(()=>checkCreek(mute,score),/missing Tank/);
+    assert.throws(()=>checkCreek(song.subarray(0,song.length-1),score));
+  }
 });
