@@ -13,12 +13,19 @@ import garden
 import towers
 import launch
 import gusts
+import seating
+import shore
 walk.courseway()
 hotels.row()
 garden.garden()
 towers.row()
 launch.fleet()
 gusts.build()
+seating.service()
+seating.lamps()
+shore.skyline()
+shore.finale()
+shore.inlets()
 
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:
