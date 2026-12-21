@@ -1,6 +1,9 @@
 // Offline double light sweep and front-to-back volume integration. All
 // roughness is in the density field, independent of the viewing ray.
-#if defined(HMH_PEARL)
+#if defined(HMH_CIRRUS)
+#include "render/gi/cirrus.hpp"
+#include "frost-config.hpp"
+#elif defined(HMH_PEARL)
 #include "render/gi/pearl.hpp"
 #include "night-config.hpp"
 #elif defined(HMH_SMOKE)
@@ -16,7 +19,10 @@
 #include <thread>
 
 namespace {
-#if defined(HMH_PEARL)
+#if defined(HMH_CIRRUS)
+using namespace hmh::gi::cirrus;
+using hmh::gi::frost::sun;
+#elif defined(HMH_PEARL)
 using namespace hmh::gi::pearl;
 using hmh::gi::night::sun;
 #elif defined(HMH_SMOKE)
@@ -72,6 +78,17 @@ struct Volume {
             +wavelength*soft*(curl+eddy);
         p.x+=p.y*std::sin(p.z/depth)*pull;
 #endif
+#ifdef HMH_CIRRUS
+        // Stretch the upper filaments along the shelf. Bend the lower
+        // mass in the same wind, keeping the bottom away from the ground.
+        const float raw=p.y;
+        const float high=glm::smoothstep(float(origin),float(top),raw);
+        const float hook=noise(p/(radius*wavelength));
+        const float fold=noise((p+hook*wavelength)/wavelength);
+        p.y+=wavelength*(hook*density+fold*soft);
+        p.x-=high*(p.y+hook*wavelength);
+        p.z+=wavelength*(fold*scatter-hook);
+#endif
         float closest=std::numeric_limits<float>::max();
         for(const auto& m:banks) {
             const auto q=(p-m.centre)/m.radii;
@@ -80,6 +97,11 @@ struct Volume {
         if(closest>=(1+density)*(1+density)) return 0;
         float turbulence=0;
         auto q=p/wavelength;
+#ifdef HMH_CIRRUS
+        q.x*=1-diffuse*high;
+        q.y*=1+radius*high;
+        q.z+=fold*scatter;
+#endif
         // Permute axes between noise octaves to avoid grid-aligned ridges.
         for(float weight:weights) {
             turbulence+=noise(q)*weight;
@@ -94,6 +116,10 @@ struct Volume {
         const auto wisps=std::clamp(1-height/top,soft,1.f);
         return glm::smoothstep(-soft,soft,1-std::sqrt(closest)+density*turbulence)
                *base*cap*wisps*wisps;
+#elif defined(HMH_CIRRUS)
+        const auto coverage=glm::smoothstep(-soft,soft,1-std::sqrt(closest)+density*(turbulence+fold*scatter));
+        const auto topEdge=1-glm::smoothstep(float(top)-radius,float(top),raw);
+        return coverage*base*cap*topEdge*(1-high*diffuse);
 #else
         return glm::smoothstep(-soft,soft,1-std::sqrt(closest)+density*turbulence)*base*cap;
 #endif
@@ -143,6 +169,10 @@ struct Volume {
         const float north=glm::smoothstep(-1.f,1.f,glm::dot(ray,glm::normalize(sun)));
         const auto blue=mix(clear,anvil+vec3(0,span.z*scatter,scatter),std::sqrt(haze));
         const auto sky=mix(blue,rim,haze*haze*(diffuse+north*(1-diffuse)));
+#elif defined(HMH_CIRRUS)
+        const float facing=glm::dot(ray,glm::normalize(sun));
+        const float halo=std::exp((facing-1)*wavelength);
+        const auto sky=mix(clear,rim,haze)+halo*foam*scatter;
 #elif defined(HMH_SMOKE)
         const float facing=glm::dot(ray,glm::normalize(sun));
         const auto aureole=std::exp((facing-1)*wavelength);
@@ -182,7 +212,7 @@ struct Volume {
         }
         const auto tint=mix(sky,scatterLight,span.z);
         const auto rgb=total+access*tint;
-#if defined(HMH_SMOKE) || defined(HMH_PEARL)
+#if defined(HMH_SMOKE) || defined(HMH_PEARL) || defined(HMH_CIRRUS)
         return glm::vec4(glm::sqrt(rgb/gain),1-access);
 #else
         return glm::vec4(rgb/gain,1-access);
