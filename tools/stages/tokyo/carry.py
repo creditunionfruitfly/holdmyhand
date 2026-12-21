@@ -57,6 +57,8 @@ def umbrella(m):
     final=actor.pose(duration)['Grip']@o
     length=radius/actor.scale
     stand=V((-k*arm,-final.y,height+arm*2-final.z))
+    # Leave the face clear from the runner’s eye on both lead canopies.
+    if actor.k==0: stand.x-=palm*1.5
     centre=o+stand
     ribCount=spec['ribs']
     cap=actor.roof
@@ -133,15 +135,13 @@ def shoulder(m,side):
           (-side*arm*.61,-.126,top-palm*.91),(-side*arm*.35,-.156,top-palm*1.67),
           (0,-.159,top-palm*2.8),(side*arm*.69,-.132,hip+palm),
           (side*arm*.91,-.076,hip), (side*arm,.035,hip)]
-    with m.bind('Chest'):
-        for y,c in [(0,m.dark),(-J/3,m.trim)]:
-            width=J if y else J*1.56
-            flat=[(x+w,d+y,z) for x,d,z in path for w in [-width,width]]
-            m.poly(flat,[(i,i+2,i+3,i+1) for i in range(0,len(flat)-2,2)],'Weave',c,True)
+    with m.bind(lambda p:blend('Hip','Chest',(p.z-hip)/palm)):
+        m.ribbon(path,J*1.56,m.dark)
+        m.ribbon([V(p)-V((0,J/2,0)) for p in path],J,m.trim)
         m.box('Nickel',path[1],(J*4,J,J*2),J/3,m.dark)
-        m.pipe('Weave',[path[0],(-side*arm*.62,.051,top+J*2),
+        m.thread([path[0],(-side*arm*.62,.051,top+J*2),
             (-side*arm*.43,.145,top-palm),(.018,.173,top-arm),
-            (side*arm*.816,.139,hip+palm),path[-1]],J*1.54,m.dark,n=6)
+            (side*arm*.816,.139,hip+palm),path[-1]],J*1.54,m.dark)
 
 
 def camera(m):
@@ -165,8 +165,8 @@ def camera(m):
     if m.actor.roof!='hood':
         for side in (-1,1):
             with m.bind('Chest'):
-                m.pipe('Weave',[(side*palm,-J,neck),(side*palm,-.148,top-palm),
-                       (side*palm,-.212,top-arm-J)],J*.57,dark,5)
+                m.thread([(side*palm,-J,neck),(side*palm,-.148,top-palm),
+                       (side*palm,-.212,top-arm-J)],J*.57,dark)
 
 
 def luggage(m):
@@ -185,13 +185,21 @@ def luggage(m):
                 m.box('Wet',(x,.387,top-arm-.151),(J*1.83,J*1.46,arm*.913),J/2,m.dark)
                 m.box('Nickel',(x,.396,top-arm-.139),(J*3,J,J*3),J/3,m.trim)
             m.box('Tape',(0,.386,top-arm-.177),(arm*.45,J,J),J/4,m.trim)
-        with m.bind('Chest'):
-            for s in (-1,1):
-                x=arm*.66*s
-                m.pipe('Wet',[(x,.2,top-arm),(x,.081,top+J),
-                       (x,-.041,top+J*2),(x,-.132,top-palm),
-                       (x,-.12,top-arm),(s*arm,.108,hip+palm)],
-                       J*1.62,m.dark,6)
+        for s in (-1,1):
+            # A single woven loop, with two welted edges that bend at
+            # the same rate as the loaded pack.
+            x=arm*.68*s
+            path=[(x,.212,top-arm),(x,.081,top+J),(x,0,top+J*2),
+                  (x,-.064,top+J*2),(x,-.124,top-palm),(s*arm*.61,-.133,top-arm),
+                  (s*arm*.72,-.114,top-arm-palm),(s*arm,-.031,hip+palm),
+                  (s*arm,.094,hip+palm),(s*arm*.65,.228,hip+palm)]
+            with m.bind(lambda p:blend('Chest','Bag',(p.y-.081)/palm)):
+                m.ribbon(path,J*1.85,m.dark)
+                for side in (-1,1):
+                    welt=[(a+side*J*1.7,b,z) for a,b,z in path]
+                    m.thread(welt,J/3,shade(m.trim,.82),n=4)
+                m.box('Nickel',path[5],(4*J,J,J*3),J/3,shade('steel',.7))
+                m.box('Tape',(path[5][0],-.141,top-arm),(3*J,J/3,J),J/6,m.trim)
         return
     shoulder(m,sign)
     # Blend the adjustable strap between the torso and the bag so
