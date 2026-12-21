@@ -270,5 +270,109 @@
       "blade": "Ice fins reach one and three tenths of a link. Keep the near edge close to eye level.",
       "spire": "The broken indoor column reaches two links plus the hem of a flag."
     }
+  },
+  "icefalls": {
+    "runs": [
+      [-1, 898, 4.55, 1.82],
+      [1, 903, 5.07, 1.3],
+      [-1, 915, 3.9, 1.04],
+      [1, 920, 4.29, 2.6],
+      [-1, 925, 4.68, 1.69],
+      [1, 935, 3.9, 2.08],
+      [-1, 943, 4.94, 1.95],
+      [1, 945, 4.29, 1.17],
+      [-1, 955, 5.33, 1.56],
+      [1, 961, 4.03, 2.34],
+      [1, 976, 4.29, 1.3],
+      [-1, 980, 4.55, 2.47]
+    ],
+    "reed": 0.13,
+    "shoulder": 3.9,
+    "group": 7,
+    "_source": {
+      "runs": "Asymmetric cascade sketch from the first Blender eye-height pass. Hand, station, distance from the centre and half-width. Open the left wall at each skylight. Break the two sides differently around the middle fissure.",
+      "reed": "Ripple radius. Use one tenth of the link for the clear columns around the larger fall.",
+      "shoulder": "Inside the cave place the base of the loose ice half a link past the edge of the markers.",
+      "group": "Seven loose shoulder pieces per chunk. Use the number of wind lips on one firn tile."
+    }
+  },
+  "range": {
+    "centre": 960,
+    "curtains": [
+      [540, 286, 360, 72],
+      [292, 153, 420, 80],
+      [156, 62, 310, 48]
+    ],
+    "peaks": [
+      [
+        [-120, 0.71],
+        [-99, 0.94],
+        [-82, 0.44],
+        [-60, 0.85],
+        [-44, 0.49],
+        [-32, 0.54],
+        [-20, 0.72],
+        [-7, 0.31],
+        [3, 0.49],
+        [14, 0.88],
+        [21, 0.76],
+        [39, 0.96],
+        [54, 0.47],
+        [80, 0.92],
+        [98, 0.53],
+        [120, 0.69]
+      ],
+      [
+        [-120, 0.53],
+        [-86, 0.87],
+        [-69, 0.69],
+        [-58, 0.37],
+        [-43, 0.74],
+        [-27, 0.41],
+        [-19, 0.58],
+        [-4, 0.13],
+        [5, 0.21],
+        [22, 0.54],
+        [34, 0.65],
+        [46, 0.38],
+        [58, 0.93],
+        [82, 0.81],
+        [106, 0.51],
+        [120, 0.73]
+      ],
+      [
+        [-120, 0.74],
+        [-94, 0.57],
+        [-81, 0.75],
+        [-58, 0.31],
+        [-41, 0.18],
+        [-31, 0.43],
+        [-21, 0.17],
+        [-10, 0.11],
+        [4, 0.16],
+        [15, 0.48],
+        [30, 0.89],
+        [55, 0.73],
+        [63, 0.88],
+        [76, 0.43],
+        [93, 0.86],
+        [120, 0.62]
+      ]
+    ],
+    "talus": 0.67,
+    "face": 0.38,
+    "octaves": 6,
+    "lacuna": 2,
+    "reach": 1340,
+    "_source": {
+      "centre": "Centre the landscape at the midpoint of the 850–1070 m journey.",
+      "curtains": "Perspective maquette from docs/references/polar.md. Radius, maximum relief and subdivision counts on the arc and slope. The high ridge subtends about 28 degrees at the midpoint, within half the 60 degree vertical field. Increase lateral density on the middle ridge for the exposed rock faces.",
+      "peaks": "Profile sketches in degrees right of the running line and fraction of relief, ordered from far to near. Leave an inlet near the centre. Use three separate scales of overlap like the Paradise Bay studies.",
+      "talus": "Projected steepness test from the frame study. Treat shaded facets below two thirds upward as mixed snow and rock.",
+      "face": "Cliff trial. Below this upward component the steepest facets show the full andesite finish.",
+      "octaves": "Allocate one band per doubling along the high ridge with a final octave for colour only.",
+      "lacuna": "Binary subdivision of the relief profile.",
+      "reach": "Centre the water beyond all three curtains. Keep the front edge within the 1600 m sky radius in paris.json."
+    }
   }
 }
