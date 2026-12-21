@@ -104,7 +104,7 @@ float3 nevaLamps(float3 pos,float3 n,float3 v,float rough,float sheen) {
     if(abs(pos.x)>wn_span || pos.y>wn_lamp+wn_rail) return 0;
     float sum=0;
     [unroll] for(uint side=0;side<2;++side) {
-        float origin=side==0 ? wn_first : wn_amber;
+        float origin=side==0 ? wn_first : wn_secondRow;
         float before=origin+floor((-pos.z-origin)/wn_spacing)*wn_spacing;
         [unroll] for(uint j=0;j<2;++j) {
             float m=before+j*wn_spacing;
@@ -126,4 +126,57 @@ float3 nevaLamps(float3 pos,float3 n,float3 v,float rough,float sheen) {
         }
     }
     return wn_warm*wn_cast*sum;
+}
+// Stone piers are floodlit from the cap. Interpolate the pools on a
+// second grid aligned with the bridge to avoid lighting the deck's back
+// like a flat sheet of copper. Tubes and bulbs retain their rated flux.
+float3 nevaPool(float3 pos,float3 normal,float3 flux,float3 base) {
+    float a=radians(wn_skew);
+    float2 offset=pos.xz+float2(wn_bridgeExtent/2,wn_bridge);
+    float u=abs(dot(offset,float2(cos(a),-sin(a))));
+    float z=dot(offset,float2(sin(a),cos(a)));
+    float edge=abs(abs(z)-.5*wn_deckWidth);
+    if(all(flux==wn_plinth)) {
+        float gap=(wn_bridgeExtent-2*wn_halfSpan)/4;
+        float x=min(abs(u-wn_halfSpan-wn_pivot),abs(u-wn_halfSpan-gap));
+        float down=max(0,wn_datum-pos.y);
+        float width=wn_pivot*.5+wn_undulate*down;
+        float k=x/width;
+        float beam=exp2(-squareOf(k)-squareOf(down/wn_pivot));
+        float facing=saturate(abs(dot(normal.xz,float2(sin(a),cos(a)))));
+        return flux*base*(wn_shimmer+wn_cast*beam*(wn_halo+facing));
+    }
+    if(all(flux==wn_blade) || all(flux==wn_upright) || all(flux==wn_arch)) {
+        float strength=exp2(-edge/wn_pivot);
+        float height=saturate((pos.y-wn_datum)/wn_halfSpan);
+        float3 glaze=lerp(wn_warm,1,strength);
+        if(all(flux==wn_blade)) return flux*glaze*base*(wn_shimmer+strength+height*wn_polish);
+        return flux*base*(wn_halo+strength);
+    }
+    if(all(flux==wn_port) || all(flux==wn_rust)) {
+        float d=frac((-pos.z-wn_first)/wn_spacing)-.5;
+        float band=exp2(-squareOf(d/wn_gilt));
+        float high=exp2(-abs(pos.y-wn_spacing)/wn_spacing);
+        return flux*base*(wn_glimmer+band*high);
+    }
+    return flux*base;
+}
+
+// Optical scattering at the four fixed supports. Evaluate in the near
+// elevation so the lamp cannot wash over a closer head or a passing prop.
+float3 nevaCorona(float3 eye,float3 ray,float limit) {
+    float a=radians(wn_skew);
+    float2 side=float2(sin(a),cos(a));
+    float2 delta=eye.xz+float2(wn_bridgeExtent/2,wn_bridge);
+    float d=(dot(delta,side)-.5*wn_deckWidth-wn_pivot)/max(wn_ripple,-dot(ray.xz,side));
+    if(d<=0 || d>limit+wn_pivot) return 0;
+    float x=abs(dot(delta+d*ray.xz,float2(side.y,-side.x)));
+    float y=eye.y+d*ray.y-wn_datum;
+    float gap=(wn_bridgeExtent-2*wn_halfSpan)/4;
+    float support=min(abs(x-wn_halfSpan-wn_pivot),abs(x-wn_halfSpan-gap));
+    float crest=length(float2(support,y+wn_brace+wn_rail*.5));
+    float lamp=abs(abs(x-wn_halfSpan-gap)-wn_rail);
+    float head=length(float2(lamp,y-wn_parapet-wn_rail*.5));
+    float halo=exp2(-crest/wn_rail)+exp2(-head/wn_globe);
+    return wn_amber*halo*wn_glimmer*(1-smoothstep(limit,limit+wn_pivot,d));
 }

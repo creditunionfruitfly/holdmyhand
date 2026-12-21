@@ -30,9 +30,9 @@ function atmosphere(bytes) {
 
 function signature(image) {
   const {seed,sfc32}=read("run");
-  const {field,access,reflection,mean,kit,sections,bridge,finish}=read("neva");
+  const {field,access,reflection,mean,kit,sections,bridge,finish,facade}=read("neva");
   const {chunk_m}=read("stages");
-  const settings=pack({seed,sfc32,field,access,reflection,mean,kit,sections,bridge,finish,chunk_m,
+  const settings=pack({seed,sfc32,field,access,reflection,mean,kit,sections,bridge,finish,facade,chunk_m,
     gi:read("gi"),levels:read("world").field});
   return {settings,sky:image,stage:digest(readFileSync(set)),daylight:digest(readFileSync(day))};
 }

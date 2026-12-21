@@ -35,6 +35,15 @@ int main(int argc,char** argv) {
         return *it;
     };
     const auto channel=material("Neva River");
+    check(material("Neva Beacon").emissive==light::beacon);
+    for(const auto& draw:scene.draws) {
+        const auto& root=scene.nodes[draw.node].name;
+        if(!root.starts_with("Leaf-")) continue;
+        const auto& m=scene.materials[draw.material];
+        if(m.name=="Neva Pearl") check(m.emissive==light::truss);
+        if(m.name=="Neva Stone") check(m.emissive==light::blade);
+        check(m.name!="Neva Core");
+    }
     check(channel.normal==material("Heavens").normal && channel.normalScale==0);
     check(scene.textures.at(channel.albedo).bytes.size()==light::imageBytes);
     check(scene.textures.at(channel.normal).bytes.size()==2*gi::pearl::size);
