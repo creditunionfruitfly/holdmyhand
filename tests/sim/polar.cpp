@@ -10,6 +10,41 @@ namespace {
 void check(bool ok,const char* why) {
     if (!ok) throw std::runtime_error(why);
 }
+// The replay presses at the start of the fitted wind-up. A player can
+// press earlier, as soon as the prompt changes from "Get ready".
+void actionWindows(bool practice) {
+    Race route(config::seed,Route::polar);
+    if (practice) input::approach(route);
+    for (unsigned i=Race::shelf;i<route.count();++i) {
+        while (route.now.next<i && route.now.finish==Finish::live)
+            route.step(journey::clean(route));
+        check(route.now.next==i && route.now.hearts==rules::hearts,"Bad cue approach");
+        const auto cue=route.cue(i);
+        if (cue!=Cue::jump && cue!=Cue::slide) continue;
+        const auto action=cue==Cue::jump ? Action::jump : Action::slide;
+        const auto& clip=cue==Cue::jump ? rules::leap : rules::duck;
+        const auto first=clip.peak-clip.first+rules::assist;
+        // Fork the clean approach at each possible input tick. No listeners
+        // are attached to this race, so each trial is independent.
+        for (;;) {
+            const ui::Board hud(route);
+            check(route.now.next==i && hud.ready==(route.eta(i)<=first),"Wrong prompt timing");
+            if (hud.ready) {
+                check(hud.visible && !hud.positioned && hud.cue==unsigned(cue),"Hidden action cue");
+                auto trial=route;
+                trial.step({0,action});
+                check(ui::Board(trial).positioned,"Action not acknowledged");
+                while (trial.now.next==i && trial.now.finish==Finish::live) trial.step({});
+                check(trial.now.next==i+1 && trial.now.hearts==rules::hearts,"Action window has a gap");
+            }
+            if (journey::clean(route).press==action) {
+                check(hud.ready,"Replay preceded the action cue");
+                break;
+            }
+            route.step({});
+        }
+    }
+}
 std::uint32_t traverse(unsigned seed,bool practice,int miss=-1) {
     Race race(seed,Route::polar), paced(seed,Route::polar), previous(seed,Route::neva);
     if(practice) {
@@ -79,6 +114,8 @@ std::uint32_t traverse(unsigned seed,bool practice,int miss=-1) {
 }
 }
 int main() try {
+    actionWindows(false);
+    actionWindows(true);
     auto longRun=traverse(config::seed,false),shortRun=traverse(config::seed,true);
     for(unsigned i=0;i<polar::gates.size();++i) {
         traverse(config::seed+i+1,false);
