@@ -7,16 +7,39 @@
     "sections": "Ember Creek blocking sheet. Seaward edge, creek bridge, stock yards, firebreak and one chunk of run-out behind the ridge.",
     "finish": "One full chunk beyond the second opening in the fire front, at 650 m."
   },
+  "smoke": {
+    "ticks": 6928,
+    "score": 21000,
+    "_source": "tests/sim/creek.cpp. Trace da2aa686 over the 60 gates from Paris."
+  },
+  "practice": {
+    "start": 5542,
+    "ticks": 1386,
+    "score": 3600,
+    "_source": "tests/sim/creek.cpp. Trace 3858d192 from the exit of Miami Beach. Score the last ten gates."
+  },
   "kit": {
     "ground": 520,
     "reach": 760,
     "joint": 0.0125,
     "road": 5.2,
+    "shaftSides": 12,
+    "divisions": 48,
+    "rail": 1,
+    "shoulder": 3.25,
+    "flat": 10,
+    "plain": 100,
     "_source": {
       "ground": "Begin the gravel one chunk behind the dissolve to cover the lower frustum.",
       "reach": "Finish plus the 100 m far clip in stages.json.",
       "joint": "Reuse the 12.5 mm tool clearance from the Miami kit for sheet metal and fence fittings.",
-      "road": "Match blockout.trackWidth in stages.json up to the edge of the shoulders."
+      "road": "Match blockout.trackWidth in stages.json up to the edge of the shoulders.",
+      "shaftSides": "Miami handrail cross section. Use the same near-field resolution on the wind pump.",
+      "divisions": "Miami arc resolution for round rims and fans.",
+      "rail": "Match the 1 m scale on the Paris rail.",
+      "shoulder": "Half a link beyond each running edge for the gravel shelf.",
+      "flat": "Keep the stock pens and landing clear for one chunk from the road axis.",
+      "plain": "One full far clip to the left and right of the lane."
     }
   },
   "hop": {
@@ -34,5 +57,204 @@
       "doe": "Australian Museum red kangaroo profile. Adult female body length upper bound, metres.",
       "tail": "Australian Museum red kangaroo profile. Tail length upper bound, metres."
     }
+  },
+  "strata": {
+    "ledges": [
+      [-11, 551, 6.5, 13, 4.5],
+      [13, 563, 7.5, 9, 5.25],
+      [-9, 567, 5, 6, 2.5],
+      [11, 594, 6, 9, 4.5],
+      [-12, 599, 7, 7.5, 3.25],
+      [14, 660, 8, 9, 3],
+      [-10, 671, 6, 11, 4.5]
+    ],
+    "mesas": [
+      [-62, 571, 25, 41, 10],
+      [53, 588, 30, 25, 8],
+      [-52, 637, 23, 36, 8],
+      [47, 653, 23, 29, 10],
+      [-27, 698, 22, 26, 10],
+      [33, 730, 33, 21, 13],
+      [-26, 743, 24, 35, 9]
+    ],
+    "sections": [
+      [-0.12, 1, 0],
+      [0.21, 0.84, 1],
+      [0.32, 0.69, 0],
+      [0.45, 0.62, 1],
+      [0.46, 0.58, 1],
+      [0.7, 0.49, 0],
+      [0.82, 0.47, 1],
+      [0.87, 0.49, 1],
+      [0.99, 0.46, 0],
+      [1, 0.41, 1]
+    ],
+    "pebbles": 120,
+    "panels": 24,
+    "_source": {
+      "ledges": "Ember Creek blocking sheet. Original ironstone cutting profiles, X, station, two footprint radii and height in metres. Leave clear aprons at both mob crossings.",
+      "mesas": "Far silhouettes drawn from the low Jump-Up horizon in the Sturt gallery. The distance to each top keeps the sun visible. Same profile units as ledges.",
+      "sections": "Original ten-ring erosion profile. Fraction of height, remaining radius and dark band. Base extends below the floodplain. The projecting cap lies above softer beds.",
+      "pebbles": "Ember Creek drawing. Twelve near stones per metre of shoulder on each ten-metre strip.",
+      "panels": "Use half the station rim resolution for the slumping shelf."
+    }
+  },
+  "station": {
+    "pumps": [[6.5, 554, 1], [-6.5, 618, 0.875], [9.75, 678, 1.125]],
+    "spindle": 10,
+    "radius": 2.5,
+    "blades": 18,
+    "turn": 6,
+    "deck": 7.5,
+    "yard": 4,
+    "sheds": [[9, 609, 1], [-11.5, 665, -1]],
+    "tanks": [[6.25, 560], [5.25, 599], [-5.25, 613], [-6.5, 660], [6.25, 673]],
+    "fences": [
+      [1, 529, 559],
+      [-1, 529, 549],
+      [-1, 564, 574],
+      [1, 585, 605],
+      [-1, 592, 602],
+      [-1, 612, 627],
+      [1, 617, 627],
+      [1, 635, 645],
+      [-1, 648, 678],
+      [1, 658, 688]
+    ],
+    "wire": 3.9,
+    "_source": {
+      "pumps": "Ember Creek drawing. Lattice tower centres and scale. Alternate sides at the cutting, stock yards and ridge to carry the eye between them.",
+      "spindle": "Original station drawing. One chunk high to the shaft.",
+      "radius": "A five-metre bay across the rotor.",
+      "blades": "Original segmented pump design. Three curved vanes between six equally spaced spokes.",
+      "turn": "Ember Creek animation sheet. One turn per six seconds so a blade advances 1/20 of its spacing per 60 Hz tick.",
+      "deck": "Place the service deck at three quarters of the shaft height.",
+      "yard": "Four fence panels to each ten-metre run.",
+      "sheds": "Original shed plan, X, station and service side facing the road. Place the long elevations between the animal crossings and beyond the finish.",
+      "tanks": "Storage centre marks in metres. Sheltered side of the gantries and two service yards.",
+      "fences": "Ember Creek fence plan, side, start and end in course metres. Leave the two crossing corridors open.",
+      "wire": "Three links to either line of posts. Keep the road and both shoulders clear."
+    }
+  },
+  "flora": {
+    "trees": [
+      [-5, 547, 7],
+      [4.5, 566, 8],
+      [-6, 573, 10],
+      [8, 575, 8],
+      [5.5, 586, 11],
+      [-3.75, 590, 10],
+      [-7.5, 593, 9],
+      [7.5, 596, 10],
+      [-5.25, 606, 7],
+      [6.5, 621, 8],
+      [-5, 624, 9],
+      [4.75, 636, 10],
+      [3.75, 640, 11],
+      [-5.25, 643, 9],
+      [-7.5, 654, 8],
+      [5.25, 669, 10],
+      [-5.25, 682, 8],
+      [7.5, 686, 11]
+    ],
+    "trunk": 0.325,
+    "spread": 3.75,
+    "stands": 4,
+    "tufts": 28,
+    "scrub": 9,
+    "petals": 6,
+    "groups": 6,
+    "_source": {
+      "trees": "Ember Creek grove plan, X, station and tree height in metres. Tall river gums by the creek, smaller crowns in exposed ground. Root the low limbs at 590 and 640 m.",
+      "trunk": "One quarter link to the outer bark of a mature gum on the station drawing.",
+      "spread": "Maximum crown radius of three quarters of a bay beside each creek bank.",
+      "stands": "Four distinct mature silhouettes rotated along the creek.",
+      "tufts": "Planting sheet per verge and chunk, four groups of seven yellow tussocks.",
+      "scrub": "Three clusters of three low saltbushes per ten metres.",
+      "petals": "Six alternating red or purple flowers at each foreground dip.",
+      "groups": "Planting sheet. Six variations of the near bank in a sixty-metre repeat."
+    }
+  },
+  "squares": {
+    "Clay": [1024, 5, "632d1b", "b65c32", "edab68", 0.82, 0],
+    "Gibber": [1024, 2.5, "2d2325", "885040", "d8a174", 0.73, 0],
+    "Bone": [1024, 2.5, "644631", "c6ad92", "f9f1db", 0.68, 0],
+    "Rail": [1024, 2.5, "292529", "795339", "cba378", 0.72, 0],
+    "Zinc": [1024, 2.5, "6f3620", "989998", "eee3d5", 0.42, 0.8],
+    "Blade": [512, 1.25, "474731", "b7b67d", "f5eecc", 0.69, 0],
+    "Tuft": [512, 0.625, "56473c", "c5ac94", "ffecd7", 0.8, 0],
+    "_source": "Ember Creek original swatches with the Sturt and pastoral studies in the field dossier. Width in pixels, period in metres, dark, medium and light sRGB, base roughness and exposed metal fraction. Keep the Miami near ground texel density and full mip chain. Reserve metal for galvanised sheet."
+  },
+  "recipe": {
+    "layers": [3, 8, 16, 32, 72, 160, 384],
+    "weights": [0.36, 0.22, 0.16, 0.1, 0.08, 0.05, 0.03],
+    "depth": [0.0075, 0.0125, 0.003125, 0.00625, 0.009375, 0.00125, 0.00025],
+    "ruts": 1.3,
+    "grains": 1536,
+    "fissures": 12,
+    "ridges": 32,
+    "grain": 128,
+    "_source": {
+      "layers": "Miami wraparound paint fields. Spectral stops in cells per tile.",
+      "weights": "Repeat the measured Miami octave mix. Weights sum to one.",
+      "depth": "Ember Creek relief study. Keep the ironstone depth at one joint, zinc at three quarters, clay at three fifths, timber at half, gum bark at one quarter, foliage at a tenth and fur at one fiftieth. Metres.",
+      "ruts": "Track the station wagon wheels one link apart for the pale wheel lines in the clay.",
+      "grains": "Four times the Miami shell stamp count for mixed-size gibber chips.",
+      "fissures": "A dozen sun-cracked clay cells across the five-metre swatch.",
+      "ridges": "Station roof drawing. Thirty-two waves to the half bay, close to 78 mm per corrugation.",
+      "grain": "Miami cloth frequency, used for the finest weathering and pelage."
+    }
+  },
+  "palette": {
+    "Clay": ["Clay", [1, 1, 1], 0, 1, false],
+    "Gibber": ["Gibber", [1, 1, 1], 0, 1, false],
+    "Trunk": ["Bone", [1, 1, 1], 0, 1, false],
+    "Timber": ["Rail", [1, 1, 1], 0, 1, false],
+    "Iron": ["Zinc", [1, 1, 1], 0, 1, false],
+    "Leaf": ["Blade", [1, 1, 1], 0, 1, true],
+    "Coat": ["Tuft", [1, 1, 1], 0, 1, false],
+    "Metal": ["", [1, 1, 1], 0, 0.31, false],
+    "Paint": ["", [1, 1, 1], 0, 0.42, false],
+    "Glass": ["", [1, 1, 1], 0, 0.16, false],
+    "Petal": ["", [1, 1, 1], 0, 0.59, true],
+    "Wick": ["", [1, 1, 1], 2.25, 0.45, true],
+    "Beacon": ["", [1, 1, 1], 1.5, 0.32, true],
+    "_source": "Ember Creek finish board in linear light. Use the named tile, multiplier, emission strength, roughness and two-sided setting. Miami glazing and beacon light. Bushfire base is one and a half beacon strengths before applying the flame envelope."
+  },
+  "ink": {
+    "paper": [1, 0.955, 0.829],
+    "snow": [1, 1, 1],
+    "glint": [0.78, 0.83, 0.86],
+    "cedar": [0.22, 0.098, 0.053],
+    "rust": [0.49, 0.129, 0.052],
+    "heat": [1, 0.31, 0.029],
+    "heart": [1, 0.81, 0.24],
+    "diesel": [0.026, 0.029, 0.031],
+    "umber": [0.074, 0.041, 0.036],
+    "char": [0.032, 0.025, 0.033],
+    "slate": [0.086, 0.123, 0.15],
+    "sky": [0.22, 0.48, 0.58],
+    "ink": [0.027, 0.078, 0.112],
+    "marine": [0.042, 0.203, 0.25],
+    "cream": [0.84, 0.68, 0.405],
+    "amber": [1, 0.515, 0.07],
+    "red": [0.664, 0.028, 0.018],
+    "seed": [0.987, 0.532, 0.24],
+    "pink": [1, 0.024, 0.085],
+    "violet": [0.414, 0.076, 0.77],
+    "lilac": [0.816, 0.343, 1],
+    "sage": [0.42, 0.58, 0.48],
+    "moss": [0.219, 0.295, 0.13],
+    "sap": [0.435, 0.596, 0.184],
+    "straw": [1, 0.754, 0.29],
+    "leaf": [0.098, 0.264, 0.138],
+    "olive": [0.207, 0.243, 0.124],
+    "verde": [0.314, 0.471, 0.284],
+    "shadow": [0.152, 0.132, 0.163],
+    "blue": [0.415, 0.495, 0.565],
+    "sun": [0.967, 0.542, 0.262],
+    "coal": [0.045, 0.039, 0.052],
+    "blush": [0.916, 0.43, 0.304],
+    "_source": "Original Ember Creek swatch chart in linear RGB. Field studies in docs/references/australia.md guide the gum bark, flower, saltbush, land and coat families. Keep the animal eye, grass tip and blade glints below paper white."
   }
 }
