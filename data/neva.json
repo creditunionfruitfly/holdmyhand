@@ -809,5 +809,53 @@
       "smoulder": "White Night impact light cue. Wrap the copper rim around the pair as the Asteroid passes, under a tenth of open diffuse.",
       "back": "White Night breeze cue. Use a small updraft on Her flyaways during the hinge jump."
     }
+  },
+  "facade": {
+    "truss": [2.58, 1.47, 7.66],
+    "upright": [0.96, 0.495, 2.76],
+    "arch": [0.31, 0.163, 1.26],
+    "plinth": [2.39, 1.14, 0.228],
+    "pale": [1.95, 1.31, 0.74],
+    "amber": [8, 3.15, 0.49],
+    "honey": [2.47, 1.22, 0.37],
+    "beacon": [6.6, 0.286, 0.046],
+    "blade": [2.59, 0.68, 0.168],
+    "bell": [4.21, 2.68, 0.613],
+    "port": [0.86, 0.568, 0.21],
+    "rust": [0.78, 0.296, 0.123],
+    "_source": {
+      "truss": "June Palace Bridge opening study in docs/references/neva.md. Restrict the cool lilac tubes to the edges and braces of the iron spans.",
+      "upright": "Original June lighting. Violet spill on the closest exposed girder faces beneath the raised leaves.",
+      "arch": "Original June lighting. Low return in the arch spandrels to preserve the black below the bridge.",
+      "plinth": "Original June lighting. Amber wash immediately below the four iron bridge lamps.",
+      "pale": "Original June lighting. Warm white navigation and landing bulbs, below the brightness of the bridge tubes.",
+      "amber": "Original June lighting. Orange filament key for carriage and bridge lamps. Peak at the mirror packing limit.",
+      "honey": "Original June lighting. The windows of the launches and the sea-facing pavilions share the brass interior tone.",
+      "beacon": "Original June lighting. Fixed red marker at the end of each moving leaf, as in the twilight bridge reference.",
+      "blade": "The warmly lit road face in the Palace Bridge opening reference. Original linear twilight palette.",
+      "bell": "White Night colour study. Hold the far spire in gilded relief over the lower horizon cloud.",
+      "port": "White Night colour study. Side-wall uplighting on the pavilion, Stock Exchange and palace across the river.",
+      "rust": "White Night colour study. Red column lighting between the rostra and dark harbour wall."
+    }
+  },
+  "glints": {
+    "spray": [0.41, 0.639, 0.925],
+    "royal": [0.086, 0.192, 0.518],
+    "glimmer": 0.281,
+    "broken": 0.65,
+    "shimmer": 0.118,
+    "veil": 0.136,
+    "polish": 0.187,
+    "gilt": 0.315,
+    "_source": {
+      "spray": "White Night plume reflection. Cool crest blue blended back into the darker water.",
+      "royal": "White Night deep blue horizon key. Derived from the colour study of the two river references in docs/references/neva.md.",
+      "glimmer": "M5 film study at the pier. The dark water separates the amber reflected peaks from the violet truss.",
+      "broken": "M5 film study at the pier. Separate the small wavelet glints in the low illumination.",
+      "shimmer": "M5 amber-column study. Clamp the energy of individual subpixel reflections.",
+      "veil": "June haze over the embankment. Reduce the milky contribution over the lit masonry.",
+      "polish": "M5 film study after the turn. Preserve the dark troughs in a reflected light column.",
+      "gilt": "Blue-hour portrait study. Small warm lift on the exposed side of the braid and fingers at the landing."
+    }
   }
 }
