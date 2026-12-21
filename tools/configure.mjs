@@ -226,7 +226,7 @@ header.push("};");
 constants("int",{dead:input.stick.dead,range:input.stick.range});
 header.push("}");
 writeFileSync(`${out}/commands.hpp`,header.join("\n")+"\n");
-const controls = { keys, pad, australia:read("flags").australia, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
+const controls = { keys, pad, neva:read("flags").neva, australia:read("flags").australia, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
 const { _source: standardNotes, ...normal } = standard;
 const { _source: stillNotes, ...reduced } = comfort.reduced_motion;
 controls.comfort = {standard:normal,reduced,fov:fovStops};
@@ -571,6 +571,32 @@ function australiaConfig() {
   writeFileSync(out+"/australia-config.hpp",header.join("\n")+"\n");
 }
 australiaConfig();
+
+function nevaConfig() {
+  const {neva:n,australia:a}=read("hazards");
+  const {join,kit,action,sections}=read("neva");
+  const clear=a.crossings.at(-1)[1]+a.bandDepth/2+tether.link_m;
+  const stand=[n.tripodSpan,n.tripodDepth], box=[n.chestSpan,n.chestDepth];
+  const {crossings,last}=crossingConfig("neva",clear,{
+    tripod:stand, casework:box, banner:"slide", ball:"jump", bitts:box,
+    canopy:"slide", hawser:"jump", fenders:stand, hinge:"jump"
+  });
+  const [first,steps,landing,straight,impact]=sections;
+  const [photo,,,other,lion,bitts,,,,hinge]=crossings;
+  if (join[0]!==read("australia").finish || first!==kit.ground+chunk_m ||
+      kit.road!==blockout.trackWidth || kit.reach!==last+view.farClip ||
+      !(kit.water<kit.landing && kit.landing<0 && kit.bend>0 && kit.bend<90) ||
+      photo[0]!=="tripod" || other[0]!=="tripod" || photo[2]!==-other[2] ||
+      lion[0]!=="ball" || !(steps<lion[1] && lion[1]<landing && bitts[1]<straight) ||
+      hinge[0]!=="hinge" || hinge[1]!==action.crest || action.impact!==impact ||
+      !(straight<action.streak && action.streak<impact && impact<action.crest))
+    throw Error("White Night needs a clear run from the lion to a single impact");
+  constants("double",{steps,landing,straight,drop:kit.landing,bend:kit.bend,water:kit.water,
+    joint:kit.joint,road:kit.road,scenery:kit.reach,...action});
+  header.push("}");
+  writeFileSync(out+"/neva-config.hpp",header.join("\n")+"\n");
+}
+nevaConfig();
 
 // A guarded region of zero river visibility holds a 3 by 3 array of
 // coefficient strips. Keep the virtual eyes in the street's material.
