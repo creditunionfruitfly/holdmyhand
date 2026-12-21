@@ -98,7 +98,7 @@
     "span": 1.3,
     "depth": 0.78,
     "bandDepth": 0.6,
-    "underside": 1.09,
+    "underside": 1.82,
     "crossings": [
       ["drop", 1100, -0.65],
       ["tow", 1114, 0],
@@ -139,7 +139,7 @@
       "span": "Carry the tested one-link swept width from the Blue Passage ice blade through all three formations.",
       "depth": "Blue Passage blade depth. The solid centre of each load spans the same clearance in every environment.",
       "bandDepth": "Use the same response window as the Blue Passage crevasses for the low lines.",
-      "underside": "High cables and spars close at the same tested height as the ice arches.",
+      "underside": "The first dual-hand flight sweep in docs/references/sky.md measured 1.68 m at the highest part of a successful dive. Give the cable or spar another 14 cm of air.",
       "crossings": "Choreography in docs/references/sky.md and The drop in docs/references/station.md. Object, course metres and signed lane centre. A low line calls for a flare, a high one a dive. End with a bank before placing both feet."
     }
   },
