@@ -231,8 +231,8 @@
       "lobby": [[-2, 430, 1.65], [-6.5, 432, 2.55], 26],
       "square": [[6, 430, 4.4], [-7.5, 430, 5.6], 21],
       "landing": [[0, 524.5, 1.65], [0, 538, 2.25], 21],
-      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar, entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view.",
-      "bar": [[-5.45, 427.77, 1.45], [-7.82, 426.3, 1.57], 26],
+      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar camera sits beyond the obstructing porch pier. The entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view.",
+      "bar": [[-6.78, 426.87, 1.46], [-8.45, 426.22, 1.415], 26],
       "entry": [[-5.08, 429.3, 1.49], [-7.45, 430.1, 1.65], 22],
       "terrace": [[-2.72, 432.1, 1.51], [-6.2, 438.1, 1.39], 26]
     },
@@ -427,5 +427,16 @@
     "panels": 12,
     "displays": ["CAFE", "SURF", "ICE", "JUICE"],
     "_source": "Ocean Drive field study in docs/references/miami.md. Stop the prospect a half bay behind the ventilating doors. The fluted bar is 41 double joints high and reaches 33 double joints into the room. The striped face carries 21 enamel slats, with twelve panes over the porch. Size the opaline pendant to the 24 cm half width of the seat. Bar names are original or generic descriptions."
+  },
+  "stalls": {
+    "radius": 0.048,
+    "board": 2.125,
+    "stock": [
+      ["sky", "lemon", "surf", "coral", "lemon"],
+      ["lagoon", "mint", "punch", "sky", "mint"],
+      ["mango", "punch", "lemon", "blush", "lagoon"],
+      ["lemon", "mango", "punch", "surf", "lime"]
+    ],
+    "_source": "Café fixture study from the Cycles bar view. Five 96 mm fruit and juice bottle diameters fit across a chair. The rescue board is 85 double joints from tail to curved tip. Each row is an original display palette, in shelf order."
   }
 }
