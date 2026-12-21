@@ -567,5 +567,48 @@
       "vermilion": "Original Ember Creek flame study in linear light. Vermilion outer gas, grading to the station orange and the yellow centre on the ink board."
     },
     "vermilion": [1, 0.065, 0.005]
+  },
+  "studio": {
+    "ratio": 1.5,
+    "passes": 48,
+    "bounces": 5,
+    "sky": 1,
+    "_source": {
+      "ratio": "Match the Cinematic output of 1920 × 1080 to the 1280 × 720 viewport in stages.json.",
+      "passes": "Match the 48-sample, denoised Cycles proofs for Tokyo and Miami. Use one eighth for framing proofs.",
+      "bounces": "Miami studio transport depth. Keep the same secondary transport budget for the two sides of the sweep.",
+      "sky": "The packed sky is already in scene-linear radiance after decoding SMK1. Unit gain at the world node."
+    },
+    "guides": {
+      "eye": [[0.14, 531.95, 1.65], [0.95, 554, 3.92], 25, 1],
+      "sign": [[0.85, 538.65, 1.12], [3.92, 542, 1.47], 42, 4],
+      "scar": [[-0.19, 544.8, 2.97], [-8.77, 551, 2.52], 30, 7],
+      "opening": [[-2.4, 543, 1.07], [4.4, 554, 5.36], 22, 11],
+      "rotor": [[1.25, 545, 8.83], [6.45, 554, 10], 30, 14],
+      "feed": [[1.56, 555.47, 0.92], [6.11, 560, 1.61], 33, 21],
+      "rock": [[0.93, 557.17, 0.55], [-0.65, 560, 0.73], 35, 25],
+      "clay": [[-0.52, 568.25, 0.91], [0.36, 570, 0.24], 32, 32],
+      "flood": [[-1.7, 570, 1.38], [-3.95, 573, 1.49], 46, 40],
+      "crown": [[-0.7, 582, 0.56], [1, 590, 4], 28, 47],
+      "bough": [[1.6, 587, 0.65], [-0.55, 590, 1.27], 29, 54],
+      "silo": [[0.05, 591, 1.82], [5.5, 599, 2.15], 46, 61],
+      "engine": [[2.01, 601.1, 1.21], [4.35, 604.27, 1.22], 30, 71],
+      "shed": [[-0.26, 596.5, 1.53], [8.11, 607, 2.84], 27, 78],
+      "line": [[1.26, 604, 1.58], [-0.14, 610, 1.62], 26, 89],
+      "sparks": [[0.3, 606.53, 1.34], [-0.49, 610, 1.37], 32, 96],
+      "west": [[2.1, 610.82, 1.4], [-5.75, 618, 4.77], 20, 105],
+      "crossing": [[-1.2, 573, 1.25], [0.1, 580, 1.04], 35, 114],
+      "east": [[1.2, 623, 1.31], [0.25, 630, 0.97], 41, 127],
+      "curl": [[-1.57, 577.34, 0.46], [3.12, 580, 0.73], 55, 151],
+      "leap": [[1.24, 576.2, 0.4], [1.95, 580, 0.79], 44, 159],
+      "bound": [[-0.37, 626.22, 0.74], [-1.85, 630, 0.81], 41, 162],
+      "toes": [[-0.47, 578.5, 0.22], [0.59, 580, 0.26], 45, 173],
+      "check": [[-1.14, 578.35, 1.5], [0.43, 580, 1.3], 57, 181],
+      "ears": [[0.54, 627.75, 1.45], [-0.58, 630, 1.31], 68, 199],
+      "pass": [[-1.8, 641, 1.62], [0.6, 651, 1.75], 24, 211],
+      "ridge": [[-1.1, 651.1, 1.25], [-3.86, 654, 1.41], 41, 221],
+      "home": [[0.55, 652, 1.8], [2.45, 681, 5.12], 28, 238],
+      "_source": "Ember Creek lens tests in the exported kit. Each entry records measured camera and aim points in Blender metres with +Y down the road, lens in mm and the 1-based frame of the shared mob study. Each crossing uses its own local animation clock in the game."
+    }
   }
 }
