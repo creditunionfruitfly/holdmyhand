@@ -19,6 +19,7 @@ namespace {
 Program program(std::string_view name) {
     if (gi::tide::receiver(name)) return Program::seafront;
     if (name=="Tide Sea") return Program::ocean;
+    if (name=="Tide Foam") return Program::spindrift;
     if (name == "Rain Rain") return Program::wet;
     if (name == "Rain Paint") return Program::stripe;
     if (name == "Rain Scale") return Program::fluke;
@@ -93,6 +94,7 @@ struct Style : engine::render::ScenePolicy {
         // anisotropy channel to address the four moving reflections.
         if(ground && ground->lights() && (kind==Program::wet || kind==Program::stripe))
             out.detail.z=float(ground->count());
+        if(ground && kind==Program::ocean) out.detail.z=float(ground->seaStart());
         // Static occlusion is already traced in the atlas. Keep the local
         // depth pass for moving props, both actors and the groom.
         if (travel >= 0 && index < scene.deform.firstDraw) {

@@ -605,6 +605,7 @@ miamiConfig();
   writeFileSync(out+"/tide-config.hpp",header.join("\n")+"\n");
   const {_source,...air}=look;
   const defs={...size,...floats,...vectors,...air,enter,leave,channel,reef,promenade,
+              edgeSand:kit.ocean,spanHull:boat.length,beamHull:boat.beam,keel:boat.draft,hut:kit.hut,
               grain:kit.joint,kerb:kit.kerb,disc:shaftSides,
               rough:squares.Pavers[5],waterRough:squares.Ripples[5],swell:squares.Ripples[1]};
   const shader=Object.entries(defs).map(([key,value])=>{

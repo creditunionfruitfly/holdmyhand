@@ -303,9 +303,17 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float ridge=kind==SURFACE_sand ? erg_shelf : erg_veil;
         a.surface.z*=lerp(ridge,erg_grit,smoothstep(erg_front,flood_bank,d));
     }
+    bool ocean=kind==SURFACE_ocean;
+    uint mirrorSlot=ocean ? uint(a.detail.z) : 0u;
+    if(ocean) a.detail.z=0;
     Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
     bool coast=kind==SURFACE_seafront;
-    bool ocean=kind==SURFACE_ocean;
+    if(ocean) {
+        s.base=float4(tide_sea,1);
+        s.ao=1;
+        s.metal=0;
+        s.rough=tide_waterRough;
+    }
     if(coast) {
         s.rough=a.surface.x;
         s.metal=a.surface.y;
@@ -490,7 +498,9 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         if (second && abs(gap)<flood_lip)
             result+=clockCrest(gap,footprint)*flood_edgePower*(fourth ? tide_edge : third ? city_edge : erg_gold);
     } else if(ocean) {
-        result=beachWater(p,v,n,l,colour,direct,frame.eyeTime.w,pitchXZ,s.rough,travel);
+        result=beachWater(p,v,n,l,direct,frame.eyeTime.w,pitchXZ,s.rough,travel,mirrorSlot);
+    } else if (kind==SURFACE_spindrift) {
+        result=whitecaps(p,n,l,colour,diffuse,direct,frame.eyeTime.w,max(length(dx),length(dy)));
     } else if (kind==SURFACE_spill) {
         result=clockFall(p,dx,dy,diffuse,colour,frame.eyeTime.w);
     } else if (river) {

@@ -86,8 +86,10 @@ int main(int argc,char** argv) {
     check(map.width==tide::across && map.height==tide::along && map.levels==1);
     const auto& portraits=kit.textures.at(slot+1);
     check(portraits.width==tide::mirrorWidth && portraits.height==tide::mirrorHeight);
-    for(auto& m:kit.materials)
+    for(auto& m:kit.materials) {
         check((m.orm==int(slot))==tide::receiver(m.name) && m.roughness>0);
+        check((m.albedo==int(slot+1))==(m.name=="Tide Sea"));
+    }
     check(tide::phase(hmh::miami::start)==0 && tide::phase(hmh::miami::end)==1);
     check(glm::length(tide::key(hmh::miami::end)-glm::normalize(tide::sun))<hmh::config::floorLimit);
     float high=0,low=1;

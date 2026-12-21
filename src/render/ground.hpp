@@ -1,5 +1,6 @@
 #pragma once
 #include "gi/grids.hpp"
+#include "gi/tide.hpp"
 #include "world/paris.hpp"
 #include "world/streaming.hpp"
 #include "temple-config.hpp"
@@ -22,13 +23,15 @@ class GroundLight {
         float half, radius, lift;
     };
     std::vector<Source> rigid, district, coast;
-    // The wet film reads these four poses after the contact volumes.
+    // The wet film reads the Tokyo poses after the contact volumes.
+    // A second set follows for the sea. Neither uses bits in the mask.
     // Keep the actual world objects free to use any material or LOD.
     std::vector<unsigned> lamps;
+    unsigned cityLights=0;
     void streetLights(const Scene& scene,const world::Passage& passage) {
-        const auto locate=[&](const std::string& name) {
+        const auto locate=[&](const std::string& name,bool beach=false) {
             for(unsigned i=0;i<scene.nodes.size();++i)
-                if(passage.city(i) && scene.nodes[i].name==name) return i;
+                if((beach ? passage.beach(i) : passage.city(i)) && scene.nodes[i].name==name) return i;
             throw std::runtime_error("Missing wet reflection source "+name);
         };
         lamps={locate("Train-0"),locate("Bell-0")};
@@ -36,6 +39,9 @@ class GroundLight {
             const auto it=std::ranges::find(tokyo::gates,type,&tokyo::Gate::hazard);
             lamps.push_back(locate("Gate-"+std::to_string(it-tokyo::gates.begin())));
         }
+        cityLights=unsigned(lamps.size());
+        if(passage.five()) for(auto entry:gi::tide::mirrors)
+            lamps.push_back(locate(entry.node,true));
     }
     const Source& source(const Scene& scene,unsigned i) const {
         // During the dissolve only the nearer source in a shared
@@ -66,6 +72,7 @@ class GroundLight {
 
   public:
     unsigned count() const { return unsigned(rigid.size() + soles.size()); }
+    unsigned seaStart() const { return count()+cityLights; }
     unsigned lights() const { return unsigned(lamps.size()); }
     void prepare(Scene& scene, const quay::Paris& set, const world::Passage* passage=nullptr) {
         using namespace quay;

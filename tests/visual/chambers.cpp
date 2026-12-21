@@ -28,7 +28,7 @@ int main(int argc,char** argv) {
     if(coast!=(boat!=scene.nodes.end())) return 22;
     const std::string lights[]{"Train-0","Bell-0",
         "Gate-"+std::to_string(tokyo::gates.size()-2),"Gate-"+std::to_string(tokyo::gates.size()-1)};
-    if(review.ground.lights()!=(city ? std::size(lights) : 0)) return 20;
+    if(review.ground.lights()!=(city ? std::size(lights) : 0)+(coast ? gi::tide::mirrorRows : 0)) return 20;
     constexpr float aspect=float(config::width)/config::height;
     {
         using namespace studio::pupil;
@@ -72,6 +72,14 @@ int main(int argc,char** argv) {
             (city && bell->visible!=(d>=tokyo::start && (!coast || d<miami::end))) ||
             (coast && boat->visible!=(d>=miami::start))) return 3;
         if(beach) {
+            scene.updateWorld();
+            if(review.ground.seaStart()!=review.ground.count()+std::size(lights)) return 25;
+            for(unsigned i=0;i<gi::tide::mirrorRows;++i) {
+                const auto slot=scene.draws[review.ground.seaStart()+i].node;
+                const auto it=std::ranges::find(scene.nodes,gi::tide::mirrors[i].node,&engine::render::Node::name);
+                if(it==scene.nodes.end() || scene.nodes[slot].visible ||
+                   scene.nodes[slot].world!=it->world) return 26;
+            }
             const auto& g=miami::gates[landings++];
             const auto wind=hair::draft(g.metres-config::link,true,true,true);
             const bool wake=g.hazard==miami::Hazard::breaker;
@@ -95,7 +103,7 @@ int main(int argc,char** argv) {
             // The fallen case rests on its back, the remaining base
             // shadows end exactly at the surface of the wet street.
             scene.updateWorld();
-            for(unsigned i=0;i<review.ground.lights();++i) {
+            for(unsigned i=0;i<std::size(lights);++i) {
                 const auto slot=scene.draws[review.ground.count()+i].node;
                 const auto& lamp=scene.nodes[slot];
                 const auto it=std::ranges::find_if(scene.nodes,[&](auto& n) {
