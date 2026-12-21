@@ -20,6 +20,7 @@ float smoothCosine(float x,float r) {
 #include "tide.slang"
 #include "ember.slang"
 #include "night.slang"
+#include "frost.slang"
 #include "daylight.slang"
 #include "chambers.slang"
 #include "sahara.slang"
@@ -200,6 +201,8 @@ uint areaMask(float2 uv, float2 dx, float2 dy, uint roll, float density) {
 #include "creek.slang"
 #include "white.slang"
 #include "channel.slang"
+#include "shelf.slang"
+#include "inlet.slang"
 
 struct Sample {
     float4 hdr : SV_Target0;
@@ -211,9 +214,13 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     uint code=uint(a.detail.x);
     bool single = (code&1u)!=0u;
     uint zone=code>>1;
+    bool eight=zone>=128;
+    if(eight) zone-=128;
+    bool shelf=eight && zone==0;
     bool seven=zone>=64;
     if(seven) zone-=64;
     bool pier=seven && zone==0;
+    seven=seven || eight;
     bool six=zone>=32;
     if(six) zone-=32;
     bool inland=six && zone==0;
@@ -227,7 +234,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     four=four || five;
     bool three=zone>=4 || four;
     if(zone>4) zone-=4;
-    else if(four && zone==0) zone=pier ? 8 : inland ? 7 : shoreline ? 6 : 5;
+    else if(four && zone==0) zone=shelf ? 9 : pier ? 8 : inland ? 7 : shoreline ? 6 : 5;
     uint kind = uint(frac(a.detail.x)*256);
     const bool outside = frame.reserved[0].w>0;
     float travel=a.detail.y;
@@ -237,8 +244,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool fourth=five && travel>=tide_enter;
     bool fifth=six && travel>=ember_enter;
     bool sixth=seven && travel>=wn_enter;
+    bool seventh=eight && travel>=ice_enter;
     bool vault=kind==SURFACE_sky;
-    float gap=sixth ? nevaFront(i.position,travel,zone!=3 || vault) :
+    float gap=seventh ? iceFront(i.position,travel,zone!=3 || vault) :
+              sixth ? nevaFront(i.position,travel,zone!=3 || vault) :
               fifth ? creekFront(p,travel,zone!=3 || vault) :
               fourth ? beachFront(p,travel,zone!=3 || vault) :
               third ? rainFront(p,travel,zone!=3 || vault) :
@@ -253,10 +262,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float desert=zone==4 ? 1 : zone==3 && second && !fourth ? (third ? 1-mixFront : mixFront) : 0;
     float city=zone==5 ? 1 : zone==3 && third && !fifth ? (fourth ? 1-mixFront : mixFront) : 0;
     float beach=zone==6 ? 1 : zone==3 && fourth && !sixth ? (fifth ? 1-mixFront : mixFront) : 0;
-    float bush=zone==7 ? 1 : zone==3 && fifth ? (sixth ? 1-mixFront : mixFront) : 0;
-    float night=zone==8 ? 1 : zone==3 && sixth ? mixFront : 0;
+    float bush=zone==7 ? 1 : zone==3 && fifth && !seventh ? (sixth ? 1-mixFront : mixFront) : 0;
+    float night=zone==8 ? 1 : zone==3 && sixth ? (seventh ? 1-mixFront : mixFront) : 0;
+    float frost=zone==9 ? 1 : zone==3 && seventh ? mixFront : 0;
     [branch] if (zone!=0 && zone!=3) {
-        if ((sixth ? zone==8 : fifth ? zone==7 : fourth ? zone==6 : third ? zone==5 : second ? zone==4 : zone==2)!=(gap>=0)) discard;
+        if ((seventh ? zone==9 : sixth ? zone==8 : fifth ? zone==7 : fourth ? zone==6 : third ? zone==5 : second ? zone==4 : zone==2)!=(gap>=0)) discard;
         [branch] if (abs(gap)<flood_blend) {
             float radius=abs(gap);
             float band=clockCrest(gap,footprint);
@@ -277,6 +287,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool canopy = kind==SURFACE_canopy;
     if (fibre || canopy) a.surface.w = 0;
     float4 tint = i.coveredTint;
+    bool frozen=zone==9 && kind!=SURFACE_fjord;
+    bool baked=frozen && tint.a<1-.5/255;
+    float iceSun=saturate(tint.a*(255./254));
+    float iceLight=max(0,abs(i.tangent.w)-1);
+    if(baked) tint.a=1;
     // Static shop meshes carry the hue of their own light and its
     // strength. Restore opaque alpha before any coverage calculation.
     bool windowLight=zone==5 && !motionPacked(i.id) && tint.a<1-.5/255;
@@ -317,6 +332,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 yarnColour = a.base.rgb;
     if (woven) a.base.rgb = 1;
     float4 tangent = i.tangent;
+    if(baked) tangent.w=sign(tangent.w);
     if (hand) tangent.w = sign(tangent.w);
     if (kind==SURFACE_face || kind==SURFACE_eye || kind==SURFACE_iris) tangent.w = 1;
     if (kind==SURFACE_iris) tangent.xyz = cross(float3(0,1,0),i.tangent.xyz);
@@ -333,6 +349,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Surface s = readSurface(i.uv,tint,i.normal,tangent,front,a);
     bool coast=kind==SURFACE_seafront;
     bool dry=kind==SURFACE_inland;
+    bool fjord=kind==SURFACE_fjord;
+    bool spindrift=kind==SURFACE_spume || kind==SURFACE_plume;
     bool channel=kind==SURFACE_channel;
     bool landing=kind==SURFACE_quay;
     bool masonry=landing || kind==SURFACE_bank;
@@ -340,6 +358,20 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     [branch] if(night>0 && !vault) {
         fixedPos=nevaCentre(travel)+nevaAxis(i.position,travel);
         grid=nevaGrid(fixedPos);
+    }
+    float3 icePos=0,iceAt=0;
+    float cover=0;
+    [branch] if(frost>0 && !vault) {
+        icePos=iceCentre(travel)+iceAxis(i.position,travel);
+        iceAt=iceGrid(icePos);
+        cover=caveWeight(iceAt.z);
+    }
+    if(fjord) {
+        s.base=float4(ice_wet,1);
+        s.n=float3(0,1,0);
+        s.rough=ice_angle;
+        s.metal=0;
+        s.ao=1;
     }
     if(channel) {
         s.base=float4(wn_wet,1);
@@ -354,7 +386,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         s.metal=0;
         s.rough=tide_waterRough;
     }
-    if(coast || dry || masonry) {
+    if(coast || dry || masonry || frozen) {
         s.rough=a.surface.x;
         s.metal=a.surface.y;
         s.ao=1;
@@ -384,6 +416,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             if (s.base.a*density<=rank) discard;
         } else o.coverage = areaMask(i.uv,stx,sty,fibre ? flags>>6 : 0u,density*tint.a*a.base.a);
         if (o.coverage==0u) discard;
+    }
+    if(spindrift && !single) {
+        float coverArea=kind==SURFACE_spume ? ice_spray : ice_bead;
+        // Fractional edges on four-sample views, fixed in the primitive.
+        o.coverage=coverArea>ice_grain ? 13u : 9u;
     }
     float3 v = unit(frame.eyeTime.xyz-i.position);
     float3 l = frame.direction.xyz;
@@ -465,7 +502,15 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         shadow*=access.r;
         s.ao*=access.g;
     }
-    shadow*=1-(beach+bush+night)*shade;
+    [branch] if(frozen) {
+        if(baked) shadow*=iceSun;
+        else {
+            float2 access=iceAccess(iceAt,geometric);
+            shadow*=access.r;
+            s.ao*=access.g;
+        }
+    }
+    shadow*=1-(beach+bush+night+frost)*shade;
     shadow=lerp(shadow,through,chamber);
     float3 direct = shadow*frame.radiance.rgb*beam*lerp(1,flood_shaft,chamber);
     float cavity = sqrt(visibility);
@@ -489,7 +534,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
                                  dot(keyVector,keyVector)/dot(topVector,topVector))/(PI*keyWatts);
     [branch] if (outside && !vault) {
         [branch] if (desert>0) diffuse=desertIrradiance(p,n);
-        else if (city==0 && beach==0 && bush==0 && night==0 && chamber<1) diffuse=irradiance(p,n);
+        else if (city==0 && beach==0 && bush==0 && night==0 && frost==0 && chamber<1) diffuse=irradiance(p,n);
         [branch] if(city>0) {
             float3 street=cityIrradiance(p,n);
             diffuse=fourth ? street : lerp(diffuse,street,city);
@@ -502,10 +547,19 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(night>0 && !channel) {
             float3 fixedN=nevaAxis(n,travel);
             float3 light=nevaIrradiance(grid,fixedN);
-            diffuse=lerp(diffuse,light,night);
+            diffuse=lerp(diffuse,light,seventh ? 1 : night);
+        }
+        [branch] if(frost>0 && !fjord) {
+            if(baked) diffuse=iceLight.xxx;
+            else {
+                float open;
+                float3 light=iceIrradiance(iceAt,iceAxis(n,travel),open);
+                cover*=1-smoothstep(0,ice_clarity,open);
+                diffuse=lerp(diffuse,light,frost);
+            }
         }
         [branch] if (chamber>0) diffuse=lerp(diffuse,clockIrradiance(p,n)+gaugeLight(p,n),chamber);
-        [branch] if (desert==0 && city==0 && beach==0 && bush==0 && night==0 && !motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
+        [branch] if (desert==0 && city==0 && beach==0 && bush==0 && night==0 && frost==0 && !motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
             s.ao *= lerp(1,zone==2 ? clockGround(p) : groundAccess(p),saturate(geometric.y));
         [branch] if (a.detail.w<0) s.ao *= movingAccess(i.position,uint(-a.detail.w));
         [branch] if (motionPacked(i.id) && zone!=7) {
@@ -538,8 +592,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             direct*=city_shopPrior;
         }
     }
-    [branch] if(beach+bush+night>0 && zone==3 && !vault) {
-        float fill=1+beach*(tide_fill-1)+bush*(ember_fill-1)+night*(wn_fill-1);
+    [branch] if(beach+bush+night+frost>0 && zone==3 && !vault) {
+        float fill=1+beach*(tide_fill-1)+bush*(ember_fill-1)+night*(wn_fill-1)+frost*(ice_fill-1);
         direct*=fill;
         diffuse*=fill;
     }
@@ -553,15 +607,21 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result = daylightSky(-v)*lerp(1,flood_shaft,chamber);
         [branch] if(third) {
             result=citySky(-v);
-            [branch] if(sixth) result=lerp(inlandSky(-v,travel,seven),nevaSky(nevaAxis(-v,travel)),night);
-            else if(fifth) result=lerp(atlantic(-v,travel),inlandSky(-v,travel,seven),bush);
+            [branch] if(seventh)
+                result=lerp(nevaSky(nevaAxis(-v,travel),eight),iceSky(iceAxis(-v,travel)),frost);
+            else if(sixth) result=lerp(inlandSky(-v,travel,seven,eight),nevaSky(nevaAxis(-v,travel),eight),night);
+            else if(fifth) result=lerp(atlantic(-v,travel),inlandSky(-v,travel,seven,eight),bush);
             else if(beach>0) result=lerp(result,atlantic(-v,travel),beach);
             [branch] if(desert>0) result=lerp(result,openSky(-v,sunArc(travel),viewPixel,travel),desert);
         } else if (desert>0) result=lerp(result,openSky(-v,sunArc(travel),viewPixel,travel),desert);
         if (second && abs(gap)<flood_lip)
-            result+=clockCrest(gap,footprint)*flood_edgePower*(sixth ? wn_ribbon : fifth ? ember_edge : fourth ? tide_edge : third ? city_edge : erg_gold);
+            result+=clockCrest(gap,footprint)*flood_edgePower*(seventh ? ice_ribbon : sixth ? wn_ribbon : fifth ? ember_edge : fourth ? tide_edge : third ? city_edge : erg_gold);
+    } else if(fjord) {
+        result=inlet(icePos,iceAxis(v,travel),travel,pitchXZ);
+    } else if(spindrift) {
+        result=icePlume(icePos,colour,v,n,direct,diffuse,max(length(dx),length(dy)));
     } else if(channel) {
-        result=nevaRiver(fixedPos,nevaAxis(v,travel),travel,pitchXZ);
+        result=nevaRiver(fixedPos,nevaAxis(v,travel),travel,pitchXZ,eight);
     } else if(kind==SURFACE_froth) {
         result=nevaFoam(fixedPos,colour,v,n,direct,diffuse,max(length(dx),length(dy)));
     } else if(ocean) {
@@ -631,7 +691,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             [branch] if(city>0) incoming=lerp(incoming,cityRadiance(r,filtered),city);
             [branch] if(beach>0) incoming=lerp(incoming,beachRadiance(r,filtered),fifth ? 1 : beach);
             [branch] if(bush>0) incoming=lerp(incoming,creekRadiance(r,filtered),sixth ? 1 : bush);
-            [branch] if(night>0) incoming=lerp(incoming,nevaRadiance(nevaAxis(r,travel),filtered),night);
+            [branch] if(night>0) incoming=lerp(incoming,nevaRadiance(nevaAxis(r,travel),filtered),seventh ? 1 : night);
+            [branch] if(frost>0) incoming=lerp(incoming,iceRadiance(iceAxis(r,travel),filtered,cover),frost);
             float nv = saturate(dot(v,glossNormal));
             float f0 = squareOf((plateIOR-1)/(plateIOR+1));
             float f = lerp(f0,1,pow5(1-nv));
@@ -659,7 +720,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(city>0) radiance=lerp(radiance,cityRadiance(r,filmRoughness),city);
         [branch] if(beach>0) radiance=lerp(radiance,beachRadiance(r,filmRoughness),fifth ? 1 : beach);
         [branch] if(bush>0) radiance=lerp(radiance,creekRadiance(r,filmRoughness),sixth ? 1 : bush);
-        [branch] if(night>0) radiance=lerp(radiance,nevaRadiance(nevaAxis(r,travel),filmRoughness),night);
+        [branch] if(night>0) radiance=lerp(radiance,nevaRadiance(nevaAxis(r,travel),filmRoughness),seventh ? 1 : night);
+        [branch] if(frost>0) radiance=lerp(radiance,iceRadiance(iceAxis(r,travel),filmRoughness,cover),frost);
         float f0 = squareOf((eyeIOR-1)/(eyeIOR+1));
         float3 clear = catchlight + radiance*lerp(f0,1,pow5(1-nv));
         // A finite fill panel supplies a broader secondary reflection.
@@ -713,6 +775,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(beach>0) result+=beach*beachReflection(s,v);
         [branch] if(bush>0) result+=bush*creekReflection(s,v);
         [branch] if(night>0) result+=night*nevaReflection(s,v,travel);
+        [branch] if(frost>0) result+=frost*iceReflection(s,v,travel,cover);
+        [branch] if(frozen) result=iceReturn(result,colour,n,v,l,diffuse,kind,iceAt,travel,max(length(dx),length(dy)));
         if (kind==SURFACE_mud) result+=sink*erg_gold*erg_shelf;
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
@@ -792,7 +856,15 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     float transmittance = exp(-frame.fog.w*length(frame.eyeTime.xyz-i.position));
     if (!vault) {
-        result=lerp(frame.fog.rgb,result,lerp(transmittance,1,city+beach+bush+night));
+        result=lerp(frame.fog.rgb,result,lerp(transmittance,1,city+beach+bush+night+frost));
+        [branch] if(frost>0) {
+            float d=length(frame.eyeTime.xyz-i.position);
+            float depth=d/ice_horizon;
+            float3 veil=lerp(ice_fog,ice_crystal,caveWeight(travel));
+            float optical=lerp(depth,d*ice_veil/ice_depth,caveWeight(travel));
+            result=lerp(result,veil,frost*(1-exp2(-optical)));
+            if(frozen) result+=iceShafts(icePos,v,d,travel);
+        }
         [branch] if(night>0) {
             float range=length(frame.eyeTime.xyz-i.position);
             float opacity=1-exp2(-range/wn_mist);
@@ -829,7 +901,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         }
         [branch] if (edge>0) {
             float glow=1-smoothstep(flood_rim,flood_lip,abs(gap));
-            result+=edge*flood_edgePower*(sixth ? lerp(wn_ribbon,wn_warm,glow) :
+            result+=edge*flood_edgePower*(seventh ? lerp(ice_ribbon,ice_cap,glow) :
+                sixth ? lerp(wn_ribbon,wn_warm,glow) :
                 fifth ? lerp(ember_edge,tide_foam,glow) :
                 fourth ? lerp(tide_edge,tide_foam,glow) :
                 third ? lerp(city_edge,erg_gold,glow) :
@@ -846,6 +919,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             result+=night*nevaCorona(eye,ray,limit);
             result=nevaDrift(result,eye,ray,limit,travel);
         }
+    }
+    [branch] if(frost>0 && zone!=3 && !fjord) {
+        float d=length(frame.eyeTime.xyz-i.position);
+        result=lerp(result,iceDrift(result,iceAxis(-v,travel),travel,d,viewPixel),frost);
     }
     [branch] if(bush>0) result=lerp(result,crossFires(result,i.position,-v,viewPixel,travel),bush);
     // The moving review owns scene alpha. Reserve the midpoint between

@@ -92,7 +92,7 @@ float2 nevaChop(float2 st,float pitch,float t,float period,float2 dir) {
     float wave=sin(2*PI*(along-t+warp))*lerp(wn_undulate,1,warp);
     return axis*wave*(1-smoothstep(0,period,2*pitch));
 }
-float3 nevaRiver(float3 pos,float3 v,float travel,float pitch) {
+float3 nevaRiver(float3 pos,float3 v,float travel,float pitch,bool eight) {
     float t=(travel-wn_enter)*wn_crosswind/wn_step;
     float2 st=pos.xz;
     float period=wn_period;
@@ -111,7 +111,7 @@ float3 nevaRiver(float3 pos,float3 v,float travel,float pitch) {
     float3 n=unit(float3(wn_ripple*wave.x,1,wn_ripple*wave.y));
     float3 ray=reflect(-v,n);
     ray.y=abs(ray.y);
-    float3 sky=nevaSky(ray);
+    float3 sky=nevaSky(ray,eight);
     float view=clamp((travel-wn_from)/wn_chunk,0,wn_views-1);
     uint k=min(uint(view),wn_views-2);
     float3 light=lerp(nevaImage(k,pos,ray,sky),nevaImage(k+1,pos,ray,sky),view-k);
