@@ -1,4 +1,6 @@
-#include "render/gi/ember.hpp"
+#include "render/gi/inland.hpp"
+#include "render/gi/smoke.hpp"
+#include <engine/assets/pack.hpp>
 #include <iostream>
 #include <source_location>
 
@@ -13,7 +15,7 @@ int main(int argc,char** argv) {
     flood::load(field,root/"temple-light.pack");
     erg::load(field,root/"sahara-light.pack");
     neon::load(field,root/"tokyo-light.pack");
-    tide::load(field,root/"miami-light.pack");
+    const auto tideMap=tide::load(field,root/"miami-light.pack").solar;
     const auto before=field.rgba16f;
     auto block=ember::allocate();
     const auto reject=[&]{
@@ -59,5 +61,28 @@ int main(int argc,char** argv) {
             const auto i=ember::ibl::channel(grid::atlasSize,tile,x+1,y+1);
             if(!used[i/4]) check(std::equal(&before[i],&before[i]+4,&field.rgba16f[i]));
         }
+    field.rgba16f=before;
+    auto kit=engine::assets::loadScene(root/"australia.pack",{.validateSurface=true});
+    auto slot=ember::bind(kit,ember::load(field,root/"australia-light.pack"));
+    const auto& map=kit.textures.at(slot);
+    check(map.width==ember::across && map.height==ember::along);
+    for(const auto& m:kit.materials)
+        check((m.orm==int(slot))==ember::receiver(m.name));
+    const auto dome=smoke::load(root/"australia-sky.pack");
+    check(smoke::sample(dome,vec3(0,0,1))==smoke::sample(dome,vec3(-0.f,0,1)));
+    namespace a=hmh::australia;
+    check(ember::key(a::start)==tide::key(a::start));
+    check(glm::length(ember::key(a::end)-glm::normalize(ember::sun))<float(a::joint));
+    auto hidden=map.bytes;
+    for(unsigned j=2;j<hidden.size();j+=4) hidden[j]=hidden[j+1]=255;
+    check(ember::shade(tideMap,hidden,vec3(0),a::end)==float(0xffffff));
+    check(ember::shade(tideMap,hidden,vec3(0),a::start)==tide::shade(tideMap,vec3(0),a::start));
+    unsigned daylight=0,shelter=0;
+    for(double d=a::end;d<a::last;d+=a::joint) {
+        const auto cover=ember::shade(tideMap,map.bytes,vec3(0),d);
+        if(cover>0) shelter++;
+        if(cover==0) daylight++;
+    }
+    check(daylight && shelter);
     std::cout<<ember::band<<" inland probes and four reflection maps verified after all five stages.\n";
 }

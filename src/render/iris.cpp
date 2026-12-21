@@ -1,6 +1,6 @@
 #include "iris.hpp"
 #include "gi/flood.hpp"
-#include "gi/coastal.hpp"
+#include "gi/inland.hpp"
 #include "temple-config.hpp"
 #include <glm/packing.hpp>
 #include <cstring>
@@ -93,27 +93,30 @@ float luminance(vec3 p) {
 // Read L0 (spherical mean of cosine-convolved incident light) along
 // the same route and in the same atlas as the skin shader. A gaze
 // change or one specular glint must not pump the pupil.
-enum class Region { river, clock, desert, city, beach };
+enum class Region { river, clock, desert, city, beach, creek };
 float ambient(const gi::grid::Environment& atlas, vec3 at,Region area) {
     const bool inside=area==Region::clock, outside=area==Region::desert;
     const bool city=area==Region::city, coast=area==Region::beach;
+    const auto inland=area==Region::creek;
+    namespace bush=gi::ember;
     namespace beach=gi::tide;
     namespace quay=gi::grid;
     namespace lock=gi::flood;
     namespace sand=gi::erg;
     namespace rain=gi::neon;
-    const glm::uvec3 count=coast ? glm::uvec3(beach::nx,beach::ny,beach::nz) :
+    const glm::uvec3 count=inland ? glm::uvec3(bush::nx,bush::ny,bush::nz) :
+                            coast ? glm::uvec3(beach::nx,beach::ny,beach::nz) :
                             city ? glm::uvec3(rain::nx,rain::ny,rain::nz) :
                             outside ? glm::uvec3(sand::nx,sand::ny,sand::nz) : inside ? glm::uvec3(lock::nx,lock::ny,lock::nz)
                                   : glm::uvec3(quay::nx,quay::ny,quay::nz);
-    const auto offset=coast ? beach::start : city ? rain::start : outside ? sand::start : inside ? lock::start : quay::start;
-    const auto pitch=coast ? beach::steps : city ? rain::steps : outside ? sand::steps : inside ? lock::steps : vec3(quay::stepMetres);
+    const auto offset=inland ? bush::start : coast ? beach::start : city ? rain::start : outside ? sand::start : inside ? lock::start : quay::start;
+    const auto pitch=inland ? bush::steps : coast ? beach::steps : city ? rain::steps : outside ? sand::steps : inside ? lock::steps : vec3(quay::stepMetres);
     const auto r=glm::clamp((at-offset)/pitch,vec3(0),vec3(count-1u));
     const auto a=glm::min(glm::uvec3(r),count-2u);
     const auto f=r-vec3(a);
     const auto mean=[&](unsigned x,unsigned y,unsigned z) {
         if(area==Region::river) return quay::read(atlas,x,y,z)[0];
-        const auto i=coast ? beach::address(0,z,x+y*beach::nx) :
+        const auto i=inland ? bush::address(0,x,y,z) : coast ? beach::address(0,z,x+y*beach::nx) :
             city ? rain::address(rain::left+z,rain::top+x+y*rain::nx) :
             outside ? sand::address(0,z,x+y*sand::nx) : lock::address(lock::bandColumn(0)+z,x+y*lock::nx);
         vec3 colour;
@@ -142,8 +145,8 @@ vec2 focus(vec2 p, float opening) {
         return p * (bind / inner);
     return p * (glm::mix(bind, outer, (r - inner) / (outer - inner)) / r);
 }
-Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool desert,bool city,bool coast)
-    :byFrame(coast ? unsigned(miami::finishFrame)+2 :
+Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool desert,bool city,bool coast,bool inland)
+    :byFrame(inland ? unsigned(australia::finishFrame)+2 : coast ? unsigned(miami::finishFrame)+2 :
              city ? unsigned(tokyo::finishFrame)+2 : desert ? unsigned(sahara::finishFrame)+2 : journey ? unsigned(temple::finishFrame)+2 : config::lastFrame+1) {
     using namespace studio::pupil;
     if (field.rgba16f.empty()) {
@@ -173,7 +176,9 @@ Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool dese
         const auto rain=city ? gi::neon::phase(eye.z) : 0.f;
         const auto dusk=rain>0 ? glm::mix(flux,ambient(field,eye,Region::city),rain) : flux;
         const auto tide=coast ? gi::tide::phase(eye.z) : 0.f;
-        const auto totalFlux=tide>0 ? glm::mix(dusk,ambient(field,eye,Region::beach),tide) : dusk;
+        const auto surf=tide>0 ? glm::mix(dusk,ambient(field,eye,Region::beach),tide) : dusk;
+        const auto duskWeight=inland ? gi::ember::phase(eye.z) : 0.f;
+        const auto totalFlux=duskWeight>0 ? glm::mix(surf,ambient(field,eye,Region::creek),duskWeight) : surf;
         target[i] = diameter(totalFlux / reference);
         float total = 0;
         for (int delay = lag; delay <= end; ++delay)
