@@ -923,7 +923,58 @@ polarConfig();
   writeFileSync(out+"/night.slang",shader.join("\n")+"\n");
 }
 
-for(const [stage,sky] of [["miami","squall"],["australia","smoke"],["neva","pearl"]]) {
+{
+  const {field,cloud,access,reflection,mean,squares,kit,sections,arc:turn,join,finish}=read("polar");
+  const {counts:[nx,ny,nz],start,steps,bias,capture,inside,sun,direct,face}=field;
+  const {across,along,span,from,height,disc,sky,reach,spread}=access;
+  const {across:columns,rows:lines,base,arc,elevation,gain,range,sub,hide,show,rapid,tail}=reflection;
+  const [enter,leave]=join;
+  const [,entry,deep,climb,mouth,split,impact,far]=sections;
+  const {begin:curve,end:tangent,degrees:bend}=turn;
+  const {water,joint,edge,road,drop}=kit;
+  const spacing=steps[2],recovery=chunk_m/2;
+  const hidden=(hide-from)/chunk_m,emerge=hidden+1;
+  const burst=emerge+(rapid-show)/chunk_m,cool=burst+(tail-rapid)/spacing;
+  const views=cool+1+(far-tail)/recovery;
+  if(!(nx===5 && ny===3 && nz===read("gi").quay.reflectionSize-2 && face>0 &&
+       start[0]+steps[0]*(nx-1)===kit.road/2 && start[2]===from && from===kit.ground &&
+       start[2]+(nz-1)*steps[2]>=far && sun[1]>0 && from+span*along/across>=far &&
+       disc%(sub*sub)===0 && columns>0 && lines*views<=8192 &&
+       [hidden,burst,cool,views].every(Number.isInteger) && hide>=entry && show<=mouth &&
+       show>hide && rapid<split && tail>impact && tail<finish && cloud.width===read("neva").cloud.width))
+    throw Error("Invalid Blue Passage lighting bounds");
+  const ints={nx,ny,nz,face,across,along,disc,sky,columns,lines,views,sub};
+  const floats={bias,span,from,height,spread,reach,base,arc,elevation,gain,range,hide,show,rapid,tail,
+    hidden,emerge,burst,cool,spacing,recovery,chunk:chunk_m};
+  const vectors={start,steps,sun,direct,capture,inside};
+  header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::frost {"];
+  constants("unsigned",ints);
+  constants("float",floats);
+  constants("glm::vec3",vectors);
+  header.push("inline constexpr flood::Return paint[]{");
+  for(const [key,v] of Object.entries(mean)) if(key!=="_source") {
+    if(!/^[A-Za-z]+$/.test(key) || v.length!==3 || !v.every(n=>n>=0 && n<=1))
+      throw Error("Invalid ice return");
+    header.push('    {"'+key+'-colour", {'+v.map(n=>n.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","struct Finish { const char* name; float rough,metal; };",
+              "inline constexpr Finish tiles[]{");
+  for(const [key,v] of Object.entries(squares)) if(key!=="_source") {
+    if(!Object.hasOwn(mean,key) || !v.slice(5).every(n=>n>=0 && n<=1)) throw Error("Bad ice tile");
+    header.push('    {"'+key+'-arm", '+v[5].toFixed(5)+'f, '+v[6].toFixed(5)+'f},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/frost-config.hpp",header.join("\n")+"\n");
+  const defs={...ints,...floats,...vectors,enter,leave,entry,deep,climb,mouth,split,impact,
+    curve,tangent,bend,water,joint,edge,road,drop,wet:cloud.wet,balance:cloud.gain,inv:4/cloud.width};
+  const shader=Object.entries(defs).map(([key,v])=>{
+    const type=Object.hasOwn(ints,key)?"uint":Array.isArray(v)?"float3":"float";
+    return "static const "+type+" ice_"+key+" = "+type+"("+[v].flat().join(", ")+");";
+  });
+  writeFileSync(out+"/frost.slang",shader.join("\n")+"\n");
+}
+
+for(const [stage,sky] of [["miami","squall"],["australia","smoke"],["neva","pearl"],["polar","cirrus"]]) {
   const {cloud,weather}=read(stage);
   const {width,depth,levels,grain,origin,top,clear,rim,wet,anvil,foam,span,formations,lobes,...curve}=cloud;
   if (!(width%4===0 && depth%2===0 && top<levels && origin>0 && origin<top && curve.radius>=2 && origin<depth/2 && curve.wavelength>0 && curve.soft>0 && Number.isInteger(Math.log2(grain))
