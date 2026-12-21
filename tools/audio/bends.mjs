@@ -124,3 +124,22 @@ export function checkCreek(song,score) {
     for(const accent of [0,3,6,8,10]) pattern.push([bar+accent*division/2,76]);
   assert.deepEqual(tracks.get("Rail").notes,pattern,"stock gate rhythm");
 }
+
+// The copper beat alternates two broad accents and three narrow ones.
+// Test the wheel while the viola sounds, including the initial scoop.
+export function checkNeva(song,score) {
+  const {tracks,division}=readParts(song,score);
+  const voices=["Viola","Horns","Chimes","Fiddle","Cello","Gusli","Contrabass","Kettles","Rope","Hinge","Roll"];
+  assert.equal(tracks.size,voices.length+1);
+  for(const name of voices) assert(tracks.get(name)?.notes.length,"missing "+name);
+  const {sounded,controllers,wheel}=tracks.get("Viola");
+  assert.deepEqual(controllers.slice(0,4),[[101,0],[100,0],[6,2],[38,0]]);
+  assert(sounded.has(-1311) && Math.max(...sounded)>0 && wheel.at(-1)===0,"missing viola scoop or release");
+  const pattern=[];
+  const width=division*score.beatsPerBar;
+  for(let bar=0;bar<score.bars;++bar) {
+    const accents=bar%2 ? 3 : 2;
+    for(let i=0;i<accents;++i) pattern.push([bar*width+i*width/accents,77]);
+  }
+  assert.deepEqual(tracks.get("Hinge").notes,pattern,"bridge accents");
+}

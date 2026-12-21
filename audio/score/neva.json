@@ -1,0 +1,94 @@
+{
+  "title": "The Second Splash",
+  "stage": "neva",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "neva-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "balcony",
+          "file": "neva-stroll-balcony.wav",
+          "lufs": -23.36,
+          "sha256": "b76b10558041718b1e5125c0e69d026c789055b661d708024674aa9af0e7610a"
+        },
+        {
+          "part": "bows",
+          "file": "neva-stroll-bows.wav",
+          "lufs": -24.94,
+          "sha256": "796abc46640c24348a3d572c9a022402344dd7d00af15a793c8f347b165a8981"
+        },
+        {
+          "part": "lift",
+          "file": "neva-stroll-lift.wav",
+          "lufs": -25.57,
+          "sha256": "6d03786542fd9de584da091e653f9d9f96eead0251791a276df4c091c472a7cf"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "neva-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "balcony",
+          "file": "neva-run-balcony.wav",
+          "lufs": -23.36,
+          "sha256": "e8dc334c561dd95a791e66597b84aa3147e26a47bb33df549d0e08a1f28ced9b"
+        },
+        {
+          "part": "bows",
+          "file": "neva-run-bows.wav",
+          "lufs": -24.52,
+          "sha256": "9e9f4383e557ba30f926b630effc90d996aadfab6b687eb7e698ea11eafd3e9a"
+        },
+        {
+          "part": "lift",
+          "file": "neva-run-lift.wav",
+          "lufs": -25.09,
+          "sha256": "ceadc9512f0cd1ec3223462ebd7b55213a5b10e86c33758740ca542bb8b62349"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "neva-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "balcony",
+          "file": "neva-rush-balcony.wav",
+          "lufs": -23.36,
+          "sha256": "07f84a1a89553f9a0e3eac729900e31ccb2e487744ebfc719facd78c374ca2ff"
+        },
+        {
+          "part": "bows",
+          "file": "neva-rush-bows.wav",
+          "lufs": -24.14,
+          "sha256": "3f2f23526fa10596aa664425743e55a33ed3cbbe7ad6b6b7c88d57dc6d7197b2"
+        },
+        {
+          "part": "lift",
+          "file": "neva-rush-lift.wav",
+          "lufs": -24.65,
+          "sha256": "300017435443900a62134b9598af36058030fbe54dbdfa1855f493c9bb3b870c"
+        }
+      ]
+    }
+  ],
+  "_source": "Original White Night conductor tracks. Three-beat bars with a two-against-three hinge, expressive viola wheel and eleven original parts. The common D and A tie the first pair of bars to Tin Sky. Tempo and loop frames from the Paris score clock. Printed readings in BS.1770-5 integrated LUFS, hashes on 48 kHz PCM WAV."
+}
