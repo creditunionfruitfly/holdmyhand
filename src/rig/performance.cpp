@@ -61,6 +61,7 @@ void Performance::publish(Scene& scene, const glm::mat4& placement, bool motion)
     for (auto* person : {&her, &runner}) {
         if (!person->actor.skin(scene, person->player, motion))
             throw std::runtime_error("Cannot deform character");
+        scene.deform.record(person->actor.firstVertex,unsigned(person->actor.rig.vertices.size()));
         scene.nodes[person->actor.node].local = placement;
     }
 }

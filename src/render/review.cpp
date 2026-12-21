@@ -91,6 +91,11 @@ void Review::finish() {
     timings.lap(FrameTimes::contact);
     weave.update(scene);
     contours.update(scene);
+    // This also publishes the woven seam duplicates, contour changes
+    // and the asynchronously filled cards. Leave untouched pedestrian
+    // buffers resident when their clips are offscreen or at rest.
+    const auto end=city ? walkers.firstVertex() : unsigned(scene.vertices.size());
+    scene.deform.record(scene.deform.firstVertex,end-scene.deform.firstVertex);
     scene.updateWorld();
     timings.lap(FrameTimes::contours);
 }
@@ -100,6 +105,7 @@ void Review::stationary() {
     for (auto& v : std::span(scene.vertices).subspan(scene.deform.firstVertex))
         v.color = glm::vec4(v.position, v.color.w);
     ++scene.deform.revision;
+    scene.deform.record(scene.deform.firstVertex,unsigned(scene.vertices.size())-scene.deform.firstVertex);
 }
 
 r::Perspective Review::place(double frame, const ReviewOptions& options, float aspect, hair::Dispatch send) {

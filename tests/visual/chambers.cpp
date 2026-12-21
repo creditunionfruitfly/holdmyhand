@@ -56,7 +56,23 @@ int main(int argc,char** argv) {
         bool sample=city && crossed<tokyo::gates.size() && d>=tokyo::gates[crossed].metres;
         bool beach=coast && landings<miami::gates.size() && d>=miami::gates[landings].metres;
         if (d<next && !beach && !sample && race.now.finish==run::Finish::live) continue;
+        const auto revision=scene.deform.revision;
         const auto camera=review.place(frame,{},aspect);
+        if(city) {
+            const auto& log=scene.deform;
+            if(log.recorded!=log.revision || revision==log.revision) return 29;
+            const auto first=review.walkers.firstVertex();
+            bool both=false, posed=false;
+            for(auto r=revision+1;r<=log.revision;++r) {
+                const auto span=log.history[log.index(r)];
+                if(!span.count || span.firstVertex<log.firstVertex ||
+                   span.firstVertex+span.count>scene.vertices.size()) return 30;
+                both|=span.firstVertex==log.firstVertex && span.firstVertex+span.count>=first;
+                posed|=span.firstVertex+span.count>first;
+            }
+            if(!both || (d<tokyo::start && posed) || (d>tokyo::last && posed)) return 31;
+            if(sample && tokyo::gates[crossed].hazard==tokyo::Hazard::crowd && !posed) return 32;
+        }
         if (sand && d>=sahara::end && d<sahara::end+config::chunkMetres/2) {
             const auto ray=gi::erg::key(d);
             const auto disc=camera.project(camera.eye+ray);
