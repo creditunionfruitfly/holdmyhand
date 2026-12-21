@@ -538,5 +538,25 @@
       "air": "Back of shop elevation. Mount each condenser in the space beneath a 1.5 m window, leaving 325 mm each side for brackets and hose.",
       "lane": "Each side of a 170 mm glass lens on the horizontal stop lights has 30 mm to the machined edge. Echo the radius on the push button housing at pedestrian height."
     }
+  },
+  "station": {
+    "base": 6.45,
+    "run": [[337.5, 0], [344.5, 1], [352.5, 2], [357.5, 0], [364.5, 1]],
+    "arcade": 14.5,
+    "outer": 11.4,
+    "platform": [[0, 2, 1, 2, 0, 1, 2], [1, 0, 2, 1, 2, 0, 1]],
+    "hold": [371.5, 388.5],
+    "steps": [-2, -1, 0, 1, 2],
+    "_source": {
+      "base": "Section beneath the rail. Keep the kiosk’s 1.1 m canopy inside the walk and the 0.55 m deep fittings away from the nearest Y pier at 8.15 m.",
+      "run": "Counter plan beneath the viaduct. Place the first and third units in front of the Y piers and let the remaining bays alternate ticket maps, bookstalls and lockers. Leave two metres between the last roof and the crossing.",
+      "arcade": "Set the waiting area in front of the rear frontage, clear of the umbrella streams. Recess the counters half a metre from the 15 m line.",
+      "outer": "Past the crossing set the counters one train width outside the eight metre walk. The near edge of the canopy clears the right rail piers by 450 mm.",
+      "platform": "Walk from the nearest ticket map and locker bank to the bookstall. Keep the stands opposite alternating, and the gap before the second gate open.",
+      "hold": "Two short banks of turnstiles by the entrances, each a metre and a half from the edge of the crossing. Their centres leave the traffic crossing open.",
+      "steps": "Place the five gates one rail height apart. Keep the outer two below the blade signs.",
+      "docks": "Street station sheet in metres. Align seven counters on either side of the concourse. Leave a five metre opening at the wave cue and after the last bay."
+    },
+    "docks": [372.5, 380, 387.5, 392.5, 397.5, 407.5, 412.5]
   }
 }

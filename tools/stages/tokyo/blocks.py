@@ -132,11 +132,13 @@ def tower(m,w,h,c,lit,edge):
 
 
 def lantern(m,index,w):
-    # Freestanding angled billboard and the two truss uprights.
+    # Lift the boards over the station canopy to expose the gate line.
+    w=step if w<=bay else bay
+    rise=solid['awning']+bay/2
     for s in (-1,1):
         x=s*w/3
-        m.bar('Metal',(x,0,0),(x,0,w),gutter*2,sides=6)
-    z=solid['awning']+w/2
+        m.bar('Metal',(x,0,0),(x,0,rise+gutter),gutter*2,sides=6)
+    z=rise+w/2
     m.box('Metal',(0,0,z),(w+gutter*4,gutter*5,w+gutter*4),gutter,tint('steel'))
     m.ad(index,(0,-gutter*3,z),w)
     m.box('Tube',(0,0,z-w/2-gutter*2),(w,gutter*4,gutter),tint=tint(spark[index%8]))

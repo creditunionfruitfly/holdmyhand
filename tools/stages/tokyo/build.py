@@ -7,6 +7,7 @@ sys.path[:0]=[str(here),str(here.parent/'clock')]
 
 import atelier
 atelier.init('tokyo')
+import concourse
 import pavement
 import fixtures
 import avenue
@@ -22,6 +23,7 @@ blocks.blocks()
 pavement.street()
 fixtures.services()
 blocks.concourse()
+concourse.install()
 express.build()
 hazards.build()
 crowd.build()

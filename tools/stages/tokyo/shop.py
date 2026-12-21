@@ -20,6 +20,11 @@ textgrid=finish['recipe']['letters']
 
 # Hand-drawn additions to the original stencil grid for the shop fascias.
 strokes=dict(letters,**{
+    'ニ':'3393 29A9',
+    'ュ':'458589 3999',
+    'ロ':'222AAAA222',
+    'ス':'239367492A 6799AA',
+    'ッ':'3446 5567 A5987A5B',
     'メ':'92582B 3476A9',
     '花':'13B3 4144 8184 5519 374B 656A7BABB8 A577',
     'レ':'323A68A5',
