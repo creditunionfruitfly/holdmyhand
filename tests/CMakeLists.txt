@@ -254,6 +254,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME creek-boundary COMMAND outback-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(pier-tests visual/white-night.cpp)
+target_link_libraries(pier-tests PRIVATE promenade)
+if(EMSCRIPTEN)
+    target_link_options(pier-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME pier-boundary COMMAND pier-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(mob-tests visual/mob.cpp)
 target_link_libraries(mob-tests PRIVATE review)
 if(EMSCRIPTEN)
