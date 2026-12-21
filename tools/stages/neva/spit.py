@@ -1,5 +1,6 @@
 """The long view beyond the western truss, all in an oblique profile."""
 from workshop import *
+import fortress
 
 city=finish['city']
 span=bridge['length']
@@ -75,13 +76,40 @@ def prows():
             obj.data.transform(Matrix.Translation((sin(pi/4)*(y-y0),cos(pi/4)*(y-y0),0)))
 
 
+def north_bank(q):
+    # Return west along the Little Neva. Carry the granite steps onto
+    # the tangent instead of exposing a square, unlit end to the water.
+    low=r/2
+    rear=low-2*span
+    end=span/2
+    shore=[(-low,r),(-r,r*1.39),(-2*r,end),(rear,end)]
+    shape=[(rear,-end),(-low,-end)]+shore
+    q.loft([[(x,y,z) for x,y in shape] for z in (0,bank-j)],'Rose',chalk)
+    rng=random.Random(seed+int(r))
+    for (x,y),(u,v) in zip(shore,shore[1:]):
+        a,b=Vector((x,y,bank)),Vector((u,v,bank))
+        normal=Vector((v-y,x-u,0)).normalized()
+        def at(p,z,offset):
+            return a.lerp(b,p)+Vector((0,0,z))+offset*normal
+        q.beam('Stone',at(0,0,0),at(1,0,0),bank/4,bank/4,chalk)
+        q.beam('Pane',at(0,-bank/4,0),at(1,-bank/4,0),bank/8,bank/6,c('sand',.44))
+        count=round((a-b).length/(bank*4))
+        for i in range(count):
+            t=(i+.5)/count
+            q.bar('Metal',at(t,0,-bank/3),at(t,bank,-bank/3),.23,slate,sides=5)
+            q.oval('Lamp',at(t,bank,-bank/3),(.36,.36,.47),cream,n=6)
+            if u<=-2*r:
+                h=rng.uniform(bank,3*bank)
+                q.oval('Lime',at(t,h/2,-bank*4),(bank*3,bank*2,h),c('porcelain',.68),n=6)
+
+
 def tip():
     q=Kit()
     # Follow the nose of the Spit in three descending tiers.
     for i in range(3):
         with q.at((-r/2,0,i*bank/3)):
             q.lathe('Rose',(0,0,0),[(0,r+i*-2),(bank/3,r+i*-2)],chalk,n=rim)
-    q.box('Stone',(-span,0,bank/2-j),(2*span-r,span,bank),0,c('stone'))
+    north_bank(q)
     for k in range(tube*2):
         a=(k/tube-1)*pi
         x,y=(r-6)*cos(a)-r/2,(r-6)*sin(a)
@@ -92,42 +120,24 @@ def tip():
         q.box('Rose',(0,r,bank/2-j),(span*2,r*2,bank),0,c('stone'))
         for i in range(-7,4):
             x=(i+.5)*span/7
-            h=bank*(4+i%3)
+            h=bank*fortress.rhythm[i]+bank
             q.box('Stucco',(x,r/2,h/2),(span/7,r,h),0,c('sand' if i%2 else 'stone'))
             q.box('Metal',(x,r/2,h),(span/7,r+2,bank/2),0,slate)
+            q.box('Stone',(x,-.5,h-bank/3),(span/7,1,bank/5),0,chalk)
+            q.box('Stone',(x,-.5,bank),(span/7,1,bank/5),0,cream)
             for u in range(6):
                 v=x+(u-2.5)*span/42
-                q.box('Pane',(v,-.23,h*.71),(2,.54,3),0,cream)
-                q.box('Lamp',(v,-.15,bank*1.27),(1,.54,1),0,c('gold'))
+                for k,d in enumerate((h*.44,h*.73)):
+                    y=-.31
+                    level=fortress.shade[(i+u*3+k)%len(fortress.shade)]
+                    q.quad('Pane',(v,y,d),2,3,c('cream',level))
+                    q.quad('Metal',(v,y-.05,d),.16,3,slate)
+                q.oval('Lamp',(v,-1,bank*1.27),(.4,.49,.47),c('gold'),n=6)
     install(q,'Landing-0',(x0,y0,water))
-
-
-def needle():
-    x,y,h=city['needle']
-    q=Kit()
-    with q.at((0,y-y0,0)):
-        for w,z,top,t in [(34,0,.18*h,chalk),(23,.18*h,.31*h,cream),
-                          (15,.31*h,.42*h,c('sand'))]:
-            q.box('Stucco',(0,0,(z+top)/2),(w,w,top-z),0,t)
-            q.box('Stone',(0,0,top),(w+3,w+3,1.45),0,cream)
-            for u in (-1,1):
-                q.box('Glass',(u*w/4,-w/2,(top+z)/2),(w/5,1,(top-z)*.72),0,c('window'))
-        q.lathe('Gilt',(0,0,0),[(h*.42,8),(.51*h,4),(.55*h,5),(.6*h,2),(h,.41)])
-        q.oval('Gilt',(0,0,h),(1.34,1.27,1.63),n=6)
-        q.box('Rose',(0,0,3*bank),(span*4,span,bank*6),0,c('stone'))
-        for k in range(-tube,tube):
-            a=(k+.5)*span/6
-            m=bank*(3+(k*19%6))
-            q.box('Stucco',(a,0,m/2),(span/6,span/2,m),0,c('sand',.53+.32*(k%2)))
-            for j in range(5):
-                q.oval('Lime',(a+j*7,-span/2,bank*5+(k*j%7)),
-                       (11,11,8+k*j%4),c('white',.48+.067*j),n=6)
-                q.box('Lamp',(a+j*7,-span/2-bank,3*bank),(1.16,1,1.31),0,c('gold'))
-    install(q,'Skyline-0',(x,y0,water))
 
 
 def build():
     tip()
     exchange()
     prows()
-    needle()
+    fortress.build()
