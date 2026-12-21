@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { checkFolder } from "../provenance/check.mjs";
-import { checkTake, checkRain } from "./bends.mjs";
+import { checkTake, checkRain, checkCoast } from "./bends.mjs";
 import { pcm, measure, audio } from "./meter.mjs";
 
 const notes = "audio/score/";
@@ -46,7 +46,8 @@ export function checkScore(score = manifest) {
     assert.equal(loopLength,bars * bar);
     if(score.stage==="sahara") checkTake(song,score);
     if(score.stage==="tokyo") checkRain(song,score);
-    const parts={tokyo:["prism","current","machine"],paris:["reeds","strings","pulse"],temple:["hide","brass","copper"],sahara:["steel","ground","hands"]};
+    if(score.stage==="miami") checkCoast(song,score);
+    const parts={miami:["coral","tumbao","clave"],tokyo:["prism","current","machine"],paris:["reeds","strings","pulse"],temple:["hide","brass","copper"],sahara:["steel","ground","hands"]};
     assert.deepEqual(stems.map(x => x.part),parts[score.stage]);
     for (const stem of stems) {
       assert.equal(stem.file, [score.stage,id,stem.part].join("-") + ".wav");
@@ -103,7 +104,9 @@ if (import.meta.main) {
   pair(manifest,third,"sahara");
   const fourth=JSON.parse(readFileSync(notes+"tokyo.json"));
   pair(manifest,fourth,"tokyo");
-  console.table([...checkScore(),...checkScore(second),...checkScore(third),...checkScore(fourth)]);
+  const fifth=JSON.parse(readFileSync(notes+"miami.json"));
+  pair(manifest,fifth,"miami");
+  console.table([manifest,second,third,fourth,fifth].flatMap(s=>checkScore(s)));
   console.log(checkSounds());
   const water=JSON.parse(readFileSync("audio/sfx/temple.json"));
   const wind=JSON.parse(readFileSync("audio/sfx/sahara.json"));

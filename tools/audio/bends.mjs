@@ -74,6 +74,24 @@ export function checkRain(song,score) {
   }
 }
 
+export function checkCoast(song,score) {
+  const {tracks,division,length}=readParts(song,score);
+  const names=["Radio","Reef","Mirage","Skiff","Jet","Sub","Clave","Tumba","Shaker","Snap"];
+  assert.equal(tracks.size,names.length+1);
+  for(const name of names) assert(tracks.get(name)?.notes.length,"missing "+name);
+  const {sounded,controllers,wheel}=tracks.get("Radio");
+  assert.deepEqual(controllers.slice(0,4),[[101,0],[100,0],[6,2],[38,0]]);
+  assert(sounded.has(-2048) && sounded.has(2048) && wheel.at(-1)===0,"unresolved brass bend");
+  // Four full 3-2 cycles plus the three-side turnaround.
+  const pattern=[];
+  for(let t=0;t<length;t+=8*division)
+    for(const slot of [0,3,6,10,12]) {
+      const onset=t+slot*division/2;
+      if(onset<length) pattern.push([onset,75]);
+    }
+  assert.deepEqual(tracks.get("Clave").notes.map(n=>n.slice(0,2)),pattern,"broken clave");
+}
+
 export function checkTake(song,score) {
   const {breaks,bendRange,beatsPerBar}=score;
   const {tracks,division}=readParts(song,score);
