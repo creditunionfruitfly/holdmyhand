@@ -107,6 +107,14 @@ void Passage::prepareCreek(r::Scene& scene,const std::filesystem::path& file) {
     ridge=unsigned(scene.nodes.size());
 }
 
+void Passage::prepareNeva(r::Scene& scene,const std::filesystem::path& file) {
+    if(!six() || seven() || scene.nodes.size()!=ridge)
+        throw std::logic_error("Prepare White Night immediately after Ember Creek");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    river.prepare(set,ridge);
+    append(scene,set);
+}
+
 namespace {
 constexpr auto wakes=[] {
     constexpr auto count=std::ranges::count(miami::gates,miami::Hazard::breaker,&miami::Gate::hazard);
@@ -526,12 +534,13 @@ glm::mat4 pedestrian(const run::Race& race,unsigned gate,unsigned lane,bool foot
 
 void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
     if (!resident() || !race.journey || race.desert!=three() || race.city!=four() || race.coast!=five() ||
-        race.inland!=six()) throw std::logic_error("Journey missing resident sets");
+        race.inland!=six() || race.river!=seven()) throw std::logic_error("Journey missing resident sets");
     const auto metres=distanceAt(frame);
     if (arrived!=(metres>=temple::end)) {
         arrived=!arrived;
         for (auto i:outgoing) scene.nodes[i].visible=!arrived;
     }
+    if(seven()) river.place(scene,race,frame);
     RainBell animal;
     if(four() && metres>=tokyo::start && (!five() || metres<miami::end)) {
         constexpr auto whisker=std::ranges::find(tokyo::gates,tokyo::Hazard::whisker,&tokyo::Gate::hazard)
@@ -549,7 +558,7 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
             const auto urban=city(part.node);
             const auto shore=beach(part.node);
             const auto inland=bush(part.node);
-            node.visible=inland ? metres>=australia::start :
+            node.visible=inland ? metres>=australia::start && (!seven() || metres<neva::end) :
                 shore ? metres>=miami::start && (!six() || metres<australia::end) :
                 urban ? metres>=tokyo::start && (!five() || metres<miami::end) :
                 desert ? metres>=sahara::start && (!four() || metres<tokyo::end) :
