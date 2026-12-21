@@ -14,13 +14,13 @@ const { values: { stage, build, hand, silent, log, scene, quality } } = parseArg
   scene:{type:"string",default:"lookdev"}, quality:{type:"string"},
   hand:{type:"string",default:"left"}, silent:{type:"boolean"}, log:{type:"boolean",default:true}
 }, allowNegative:true });
-const {tokyo,desert,journey,crossings,stage:finish,smoke}=routeInfo(scene);
-assert(["web","windows"].includes(build) && stage===(tokyo?"4":desert?"3":journey?"2":"1"),
-  "Choose --stage 1 or --stage 2 --scene journey or --stage 3 --scene sahara or --stage 4 --scene tokyo with --build web or windows");
+const {miami,tokyo,desert,journey,crossings,stage:finish,smoke}=routeInfo(scene);
+assert(["web","windows"].includes(build) && stage===(miami?"5":tokyo?"4":desert?"3":journey?"2":"1"),
+  "Choose --stage 1 or --stage 2 --scene journey or --stage 3 --scene sahara or --stage 4 --scene tokyo or --stage 5 --scene miami with --build web or windows");
 assert(["left","right"].includes(hand),"Use --hand left or right");
 assert(build!=="windows" || process.platform==="win32","Run the Windows profile in a VS x64 shell");
 const play=scene==="play" || journey;
-assert(play || (scene==="lookdev" && !quality),"Choose --scene play, journey, sahara or tokyo with a renderer, or --scene lookdev");
+assert(play || (scene==="lookdev" && !quality),"Choose --scene play, journey, sahara, tokyo or miami with a renderer, or --scene lookdev");
 const tier=quality ?? (play ? build==="web"?"auto":"balanced" : "cinematic");
 const limits=read("presets").widths;
 assert((tier==="auto" && build==="web") || (tier!=="_source" && Object.hasOwn(limits,tier)),"Unsupported renderer for this player");
@@ -110,7 +110,11 @@ if(journey) entry.sweep=crossing(frames,entry.report);
 if(desert) entry.dial=crossing(frames,entry.report,"sahara");
 if(tokyo) {
   entry.canyon=crossing(frames,entry.report,"tokyo");
-  entry.district=district(frames);
+  entry.district=district(frames,"tokyo",miami);
+}
+if(miami) {
+  entry.breaker=crossing(frames,entry.report,"miami");
+  entry.beach=district(frames,"miami");
 }
 writeFileSync(evidence+"/samples.json",JSON.stringify({...entry,frames})+"\n");
 const text = markdown(entry);

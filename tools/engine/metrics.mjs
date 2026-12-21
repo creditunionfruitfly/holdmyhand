@@ -28,23 +28,24 @@ const {chunk_m}=read("stages");
 const {hz}=read("run");
 const at=chunk=>hz*(chunk*chunk_m/takeSpeed+rampSteps/(2*cadence));
 const lock=join.map(n=>n*chunk_m);
-const sand=read("sahara"),city=read("tokyo");
+const sand=read("sahara"),city=read("tokyo"),beach=read("miami");
 const arrival=Math.ceil(at(city.finish/chunk_m));
 
 export function routeInfo(scene) {
-  const tokyo=scene==="tokyo",desert=tokyo || scene==="sahara",journey=desert || scene==="journey";
-  const stage=tokyo?"tokyo":desert?"sahara":journey?"temple":"paris";
-  const route=tokyo?"Tokyo":desert?"Sahara":journey?"Journey":"Paris";
-  const {smoke}=tokyo?city:desert?sand:journey?read("world"):read("run").paris;
+  const miami=scene==="miami",tokyo=miami || scene==="tokyo",desert=tokyo || scene==="sahara",journey=desert || scene==="journey";
+  const stage=miami?"miami":tokyo?"tokyo":desert?"sahara":journey?"temple":"paris";
+  const route=miami?"Miami Beach":tokyo?"Tokyo":desert?"Sahara":journey?"Journey":"Paris";
+  const {smoke}=miami?beach:tokyo?city:desert?sand:journey?read("world"):read("run").paris;
   const hazards=read("hazards");
   const crossings=hazards.placements.length+(journey?hazards.temple.crossings.length:0)+
-    (desert?hazards.sahara.crossings.length:0)+(tokyo?hazards.tokyo.crossings.length:0);
-  return {tokyo,desert,journey,stage,route,smoke,crossings};
+    (desert?hazards.sahara.crossings.length:0)+(tokyo?hazards.tokyo.crossings.length:0)+
+    (miami?hazards.miami.crossings.length:0);
+  return {miami,tokyo,desert,journey,stage,route,smoke,crossings};
 }
 const done=Math.ceil(at(finish)), arch=Math.ceil(at(sand.finish/chunk_m));
 
 export function crossing(frames,report,scene="journey") {
-  const [start,end]=scene==="tokyo"?city.join:scene==="sahara"?sand.join:lock;
+  const [start,end]=scene==="miami"?beach.join:scene==="tokyo"?city.join:scene==="sahara"?sand.join:lock;
   const entry=at(start/chunk_m), leave=at(end/chunk_m);
   // Include both straddling intervals. A pause just as the new set
   // becomes visible should never disappear at a sample boundary.
@@ -60,18 +61,20 @@ export function crossing(frames,report,scene="journey") {
     ...stats,long,perMinute:long*60000/stats.elapsed};
 }
 
-// The street is shorter than the whole run. Report the district after
-// the dissolve independently so a slow finish cannot hide in the median.
-export function district(frames) {
-  const start=city.join[1];
+// Time the two finished streets independently. On a five-stage run
+// the last stretch of Electric Rain belongs to the incoming dissolve.
+export function district(frames,scene="tokyo",through=false) {
+  const region=scene==="miami"?beach:city;
+  const start=region.join[1],end=through?beach.join[0]:region.finish;
   const entry=at(start/chunk_m), i=frames.findIndex(r=>r.tick>=entry);
-  assert(i>0 && frames.at(-1).tick>=at((city.finish-chunk_m)/chunk_m),"Incomplete city");
-  return {start,end:city.finish,...summarize(frames.slice(i),"tokyo")};
+  const j=through?frames.findIndex(r=>r.tick>=at(end/chunk_m)):frames.length;
+  assert(i>0 && j>i && frames[j-1].tick>=at((end-chunk_m)/chunk_m),"Incomplete city");
+  return {start,end,...summarize(frames.slice(i,j),scene)};
 }
 
 export function summarize(frames,scene="lookdev") {
   assert(frames.length >= 2,"Need two or more frames");
-  const maximum=scene==="tokyo"?arrival:scene==="sahara"?arch:scene==="journey"?done:last;
+  const maximum=scene==="miami"?Math.ceil(at(beach.finish/chunk_m)):scene==="tokyo"?arrival:scene==="sahara"?arch:scene==="journey"?done:last;
   const intervals = [];
   for (const [i,s] of frames.entries()) {
     assert(s.cpu.length === cpuPasses.length && s.passes.length === webPasses.length && s.gpu > 0);
@@ -126,11 +129,11 @@ export function markdown(entry) {
   const overview = r.within ? "GPU and submission passed." : gpu ? "Only GPU passed." :
     r.data.submit[1] <= budget.submission95 ? "Only submission passed." : "GPU and submission missed their budgets.";
   const view = build==="windows" ? "Direct3D 12, serialized" : "WebGPU, asynchronous";
-  const scene = ["play","journey","sahara","tokyo"].includes(entry.scene) ? "live run" : "scripted take";
+  const scene = ["play","journey","sahara","tokyo","miami"].includes(entry.scene) ? "live run" : "scripted take";
   const mode = audio ? "sound enabled" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
   return [
-    "## "+(entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
+    "## "+(entry.breaker?"Miami Beach":entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
     "",
     [commit,view,adapter,machine,width+"×"+height,scene,entry.quality??"cinematic",mode].join(" · "),
     "",
@@ -141,7 +144,7 @@ export function markdown(entry) {
     "| --- | ---: | ---: | ---: |",
     ...Object.entries(r.data).map(row),
     "",
-    ...[entry.sweep,entry.dial,entry.canyon].filter(Boolean).flatMap(sweep=>[
+    ...[entry.sweep,entry.dial,entry.canyon,entry.breaker].filter(Boolean).flatMap(sweep=>[
       "From "+sweep.start+" to "+sweep.end+" m the transition ran at "+sweep.fps.toFixed(1)+
       " fps. The worst interval was "+sweep.worst.toFixed(2)+" ms. "+
       sweep.long+" exceeded twice the full run median ("+sweep.limit.toFixed(2)+" ms).",
@@ -151,14 +154,15 @@ export function markdown(entry) {
       ...Object.entries(sweep.data).map(row),
       ""
     ]),
-    ...(entry.district ? [
-      "Electric Rain from "+entry.district.start+" to "+entry.district.end+" m averaged "+
-        entry.district.fps.toFixed(1)+" fps with "+entry.district.long+" long intervals.",
-      "",
-      "| Tokyo in ms | p50 | p95 | p99 |",
-      "| --- | ---: | ---: | ---: |",
-      ...Object.entries(entry.district.data).map(row),""
-    ] : []),
+    ...[["Electric Rain","Tokyo",entry.district],["Riptide Radio","Miami Beach",entry.beach]]
+      .flatMap(([name,place,area])=>area ? [
+        name+" from "+area.start+" to "+area.end+" m averaged "+
+          area.fps.toFixed(1)+" fps with "+area.long+" long intervals.",
+        "",
+        "| "+place+" in ms | p50 | p95 | p99 |",
+        "| --- | ---: | ---: | ---: |",
+        ...Object.entries(area.data).map(row),""
+      ] : []),
     ...(r.data.worker ? ["The worker builds the groom in parallel. The locks row measures main-thread dispatch and final wait. The worker interval overlaps body deformation.", ""] : []),
     "The intervals measure calls to draw the moving picture. GPU passes may overlap. " +
       "Static light probes load from the bake. The run has no live probe solves.",
