@@ -7,10 +7,11 @@ import { PNG } from "pngjs";
 import { serve } from "../../tools/serve.mjs";
 import { read } from "../../tools/engine/metrics.mjs";
 
-const coast=process.argv.includes("--miami"),city=coast || process.argv.includes("--tokyo");
+const inland=process.argv.includes("--australia");
+const coast=inland || process.argv.includes("--miami"),city=coast || process.argv.includes("--tokyo");
 const {server,url}=await serve({prefix:"/holdmyhand/base-check/",folder:process.env.HMH_SITE});
 const {view}=read("stages"), {widths}=read("presets");
-const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/native"+(coast?"-miami":city?"-tokyo":"");
+const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/native"+(inland?"-australia":coast?"-miami":city?"-tokyo":"");
 mkdirSync(out,{recursive:true});
 const errors=[];
 let browser;
@@ -24,7 +25,7 @@ try {
     await page.waitForFunction("("+expr+") || window.holdMyHand?.message");
     assert.equal(await page.evaluate(()=>holdMyHand.message),undefined);
   };
-  const scene=coast ? "miami&practice=breaker" : city ? "tokyo&practice=canyon" : "play";
+  const scene=inland ? "australia&practice=creek" : coast ? "miami&practice=breaker" : city ? "tokyo&practice=canyon" : "play";
   await page.goto(url+"?scene="+scene+"&quality=balanced&hud=native&audio=0");
   await page.addStyleTag({content:"#quay {opacity:0}"});
   await wait("window.holdMyHand?.settled");
@@ -44,10 +45,10 @@ try {
   await home(widths.balanced);
   await page.keyboard.press("Enter");
   if(city) {
-    const stage=coast?"miami":"tokyo";
+    const stage=inland?"australia":coast?"miami":"tokyo";
     await wait("holdMyHand.stage==='"+stage+"' && holdMyHand.state==='running'");
     assert.equal(await page.evaluate(()=>holdMyHand.count),read("hazards")[stage].crossings.length);
-    await shot(coast?"breaker":"canyon");
+    await shot(inland?"creek":coast?"breaker":"canyon");
   }
   await wait("holdMyHand.visible && holdMyHand.tick>0");
   const {cue,hearts,passed}=await page.evaluate(()=>holdMyHand);
