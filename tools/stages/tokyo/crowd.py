@@ -91,14 +91,58 @@ def build():
             drop(m,key,(offset,station,0))
             for k in range(2):
                 place('Shoes','Foot-'+str(i)+'-'+str(2*j+k),(offset,station,hip))
-    # People waiting behind each of the two streams. Batch the far
-    # silhouettes into a pair of static draws per material and side.
-    for s in (-1,1):
-        m=Kit()
-        for i in range(14):
-            yaw=-s*pi/2+(random.random()-.5)*pi/3
-            with m.at((s*(front+bay+random.random()),(i-7)*radius*2,0),yaw):
-                coat(m,i,random.choice(spark),i%3==0)
-                for legSide in (-1,1):
-                    with m.at((legSide*arm/2,0,hip),pitch=legSide*gutter): leg(m)
-        drop(m,'Queue-'+str(s),(0,(cross+ring)/2,0))
+    waiting()
+
+
+def passenger(index,spec):
+    from pedals import Walker,duration,ticks
+    from rainwear import Costume,tailoring
+    from faces import face
+    from carry import finish as carry
+
+    line,j,base,trim,shade=spec
+    actor=Walker(line,j)
+    actor.tint=base
+    actor.trim=trim
+    actor.roof=shade
+    model=Costume(actor)
+    model.near=False
+    model.n=finish['commuters']['ribs']
+    tailoring(model)
+    face(model)
+    carry(model)
+
+    # Use the same coat weights and relative joint transforms as the two
+    # moving streams. Stop in the planted part of the clip with different
+    # head turns. Each passenger costs one static draw at the outer kerb.
+    pose=actor.pose(duration-index*ticks/len(finish['passengers']['samples']))
+    assert len(model.verts)==len(model.weights)
+    for i,weights in enumerate(model.weights):
+        p=model.verts[i]
+        model.verts[i]=sum(((pose[bone]@p)*w for bone,w in weights.items()),Vector())*actor.scale
+    bottom=min(v.z for v in model.verts)
+    assert abs(bottom)<joint
+    model.labels=[('Jacket',model.bands.get(i,c),smooth) for i,(_,c,smooth) in enumerate(model.labels)]
+    key=model.make('Passenger-'+str(index))
+    meshes[key].uv_layers.remove(meshes[key].uv_layers.active)
+    return key
+
+
+def waiting():
+    seats=finish['passengers']
+    figures=[passenger(i,s) for i,s in enumerate(seats['samples'])]
+    for s,row in [(-1,seats['stand']),(1,seats['other'])]:
+        last=cross
+        for i,(k,y,x,turn) in enumerate(row):
+            assert y-last>traps['crowdSpan'] and y<ring
+            last=y
+            name=('Stand-'+str(s)+'-'+str(i)) if i else ('Queue-'+str(s))
+            item=place(figures[k],name,(s*x,y,0),-s*pi/2+turn*pi/180)
+            world=item.rotation_euler.to_matrix()
+            for v in item.data.vertices:
+                side=x+s*(world@v.co).x
+                # The guideway pillars and the stream's standing position
+                # are the tightest clearances either side of the station.
+                if s>0: assert side>solid['viaduct']+rail['width']/4
+                assert side>traps['crowdSpan']*(finish['motion']['walkers']+2)
+                assert side<finish['station']['arcade']-finish['late']['service']
