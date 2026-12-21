@@ -2,6 +2,7 @@
 #include "inland.hpp"
 #include "night.hpp"
 #include "pearl.hpp"
+#include "lamps.hpp"
 #include "world/river.hpp"
 
 namespace hmh::gi::night {
@@ -18,7 +19,7 @@ inline vec3 key(double metres) {
 inline bool receiver(std::string_view name) {
     return name.starts_with("Neva ") && name!="Neva River" && name!="Neva Core" &&
            name!="Neva Tail" && name!="Neva Foam" && name!="Neva Wake" &&
-           name!="Neva Lamp" && name!="Neva Pearl" && name!="Neva Pane";
+           name!="Neva Beacon" && name!="Neva Lamp" && name!="Neva Pearl" && name!="Neva Pane";
 }
 inline unsigned bind(engine::render::Scene& scene,Layers v) {
     using engine::render::Format;
@@ -27,6 +28,7 @@ inline unsigned bind(engine::render::Scene& scene,Layers v) {
     const auto sky=std::ranges::find(scene.materials,"Heavens",&engine::render::Material::name);
     if(sky==scene.materials.end() || sky->normal<0 || scene.textures.at(sky->normal).height!=2*pearl::rows)
         throw std::runtime_error("Incomplete June sheet");
+    illuminate(scene);
     auto id=unsigned(scene.textures.size());
     bool seen=false,flags=false,oak=false;
     for(auto& m:scene.materials) {

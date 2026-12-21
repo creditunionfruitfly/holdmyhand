@@ -1,5 +1,6 @@
 #include "set.hpp"
 #include "render/gi/night.hpp"
+#include "render/gi/lamps.hpp"
 #include "render/gi/pearl.hpp"
 #include "world/river.hpp"
 #include <engine/assets/pack.hpp>
@@ -165,6 +166,7 @@ int main(int argc,char** argv) try {
         throw std::invalid_argument("Invalid light worker count");
     auto stage=engine::assets::loadScene(argv[1],{.validateSurface=true});
     stage.updateWorld();
+    illuminate(stage);
     auto art=pearl::load(argv[5]);
     const Lighting light{sun,direct,[&](vec3 ray){return pearl::sample(art,ray);}};
     auto leaves=stage.draws;

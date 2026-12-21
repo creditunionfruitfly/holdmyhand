@@ -754,6 +754,9 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         // Keep the unlit rock in the gaps between the hot seams.
         float3 heat=kind==SURFACE_magma ? tint.rgb*tint.rgb : tint.rgb;
         result+=a.emissive.rgb*heat*nevaFire(travel);
+    } else if(night>0 && zone==8) {
+        float3 tintLit=kind==SURFACE_lamp ? sqrt(max(0,colour)) : colour;
+        if(any(a.emissive.rgb>0)) result+=nevaPool(fixedPos,nevaAxis(geometric,travel),a.emissive.rgb,tintLit);
     } else result+=a.emissive.rgb;
     [branch] if(night>0 && !vault && !channel) {
         float3 fixedN=nevaAxis(n,travel),fixedV=nevaAxis(v,travel);
@@ -762,6 +765,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float rim=squareOf(1-saturate(dot(v,geometric)));
         float3 pickup=lerp(colour,sqrt(max(0,colour)),rim);
         if(fibre) pickup+=rim*wn_gleam;
+        if(zone==3) {
+            float rimLight=saturate(dot(fixedN,unit(float3(-1,wn_undulate,-1))));
+            warm+=wn_warm*wn_gilt*rimLight*(wn_glimmer+rim);
+        }
         float3 fire=wn_flint*(wn_smoulder*nevaFire(travel)*(rim+saturate(dot(fixedN,unit(wn_drift)))));
         result+=night*pickup*cavity*(warm+fire)*s.ao;
     }
@@ -789,7 +796,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(night>0) {
             float range=length(frame.eyeTime.xyz-i.position);
             float opacity=1-exp2(-range/wn_mist);
-            result=lerp(result,wn_fog,night*opacity);
+            float3 veil=lerp(wn_royal,wn_fog,wn_veil);
+            result=lerp(result,veil,night*opacity*wn_broken);
         }
         [branch] if(bush>0) {
             float depth=length(frame.eyeTime.xyz-i.position)/ember_horizon;
@@ -830,6 +838,15 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     [branch] if (desert>0)
         result=lerp(result,gust(result,p,v,viewPixel,travel,frame.eyeTime.w,vault),desert);
+    [branch] if(night>0 && !channel) {
+        float3 eye=nevaCentre(travel)+nevaAxis(frame.eyeTime.xyz,travel);
+        float limit=length(frame.eyeTime.xyz-i.position);
+        float3 ray=nevaAxis(-v,travel);
+        if(limit>wn_edge) {
+            result+=night*nevaCorona(eye,ray,limit);
+            result=nevaDrift(result,eye,ray,limit,travel);
+        }
+    }
     [branch] if(bush>0) result=lerp(result,crossFires(result,i.position,-v,viewPixel,travel),bush);
     // The moving review owns scene alpha. Reserve the midpoint between
     // clear and opaque as a material tag. MSAA still controls visibility.

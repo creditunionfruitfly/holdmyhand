@@ -856,7 +856,7 @@ nevaConfig();
     sink:strike.submerge,step:performance.course.takeSpeed,reachSet:kit.reach,
     bridgeExtent:bridge.length,halfSpan:bridge.opening/2,pivot:bridge.base,deckWidth:bridge.width,
     skew:bridge.skew,datum:bridge.elevation,parapet:bridge.post,brace:bridge.halo,
-    glass:quay.lamp-4.4*quay.globe,amber:quay.second[0],gapA:quay.second[5],gapB:quay.second[6],
+    glass:quay.lamp-4.4*quay.globe,secondRow:quay.second[0],gapA:quay.second[5],gapB:quay.second[6],
     water,bend,joint,edge,rail,drop,chunk:chunk_m,road:kit.road,wall:pier.seaWall,
     balance:cloud.gain,inv:4/cloud.width,clear:cloud.clear,haze:cloud.rim,wet:cloud.wet,
     first:quay.first,spacing:quay.spacing,lamp:quay.lamp,globe:quay.globe,
@@ -866,6 +866,8 @@ nevaConfig();
     impactPoint:[strike.x,water,-strike.y],rock: strike.radius,drift:[dx,dz,-dy],
     rise:surge.rise,hang:surge.hang,travel:surge.travel,heat:strike.heat,
     tail:strike.trail,collar:surge.collar,jet:surge.throw,swell:surge.spread};
+  for(const [key,value] of Object.entries({...shimmer,...grade,...vectors}))
+    if(defs[key]!==value) throw Error("Shadowed June parameter "+key);
   const shader=Object.entries(defs).map(([key,v])=>{
     const type=Object.hasOwn(ints,key)?"uint":Array.isArray(v)?"float3":"float";
     return "static const "+type+" wn_"+key+" = "+type+"("+[v].flat().join(", ")+");";
