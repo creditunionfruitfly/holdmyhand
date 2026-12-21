@@ -7,7 +7,11 @@ namespace hmh::run {
 struct Layer {
     double frame{}, weight{};
 };
+struct Flight {
+    double still{}, air{}, orbit{}, brake{}, settle{}, flare{}, dive{};
+};
 struct Pose {
+    Flight flight;
     Layer gait, wrap, face, action;
     double course{}, her{}, his{}, gap{}, tension{}, impact{}, chaos{};
     Reaction reaction{Reaction::forward};

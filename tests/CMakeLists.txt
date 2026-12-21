@@ -143,6 +143,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME rigid-track COMMAND track-tests)
 
+add_executable(freefall-tests sim/freefall.cpp)
+target_link_libraries(freefall-tests PRIVATE performance simulation)
+if(EMSCRIPTEN)
+    target_link_options(freefall-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME free-fall-rig COMMAND freefall-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(reach-tests sim/reach.cpp)
 target_link_libraries(reach-tests PRIVATE performance simulation)
 if(EMSCRIPTEN)
