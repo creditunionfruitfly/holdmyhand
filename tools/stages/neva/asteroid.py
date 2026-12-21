@@ -69,7 +69,7 @@ def fire():
     for i in range(rock['wakes']):
         t=i*tau/rock['wakes']
         reach=rock['trail']*(1 if i==0 else rng.uniform(.24,.84))
-        size=r*(.69 if i==0 else rng.uniform(.026,.204))
+        size=r*(.58 if i==0 else rng.uniform(.021,.147))
         shell=r*(0 if i==0 else rng.uniform(.34,.86))
         path=[]
         for f in samples(0,1,tube):
@@ -88,7 +88,7 @@ def fire():
         path=[]
         for f in samples(0,1,tube):
             p=trail*(r*.35+f*rock['trail']*(.46+.34*sin(i*19.5)))+v*r*(.969-.58*f+.051*sin(f*17+t))
-            u=w*(.031+.53*(1-f))
+            u=w*(.027+.31*(1-f))
             path.extend((p-u,p+u))
         q.poly(path,[(k,k+1,k+3,k+2) for k in range(0,len(path)-2,2)],
                'Tail',c('gold',.92))
