@@ -61,10 +61,10 @@
   "strata": {
     "ledges": [
       [-11, 551, 6.5, 13, 4.5],
-      [13, 563, 7.5, 9, 5.25],
+      [16.25, 563, 7.5, 9, 5.25],
       [-9, 567, 5, 6, 2.5],
-      [11, 594, 6, 9, 4.5],
-      [-12, 599, 7, 7.5, 3.25],
+      [14, 594, 6, 9, 4.5],
+      [-14, 599, 7, 7.5, 3.25],
       [14, 660, 8, 9, 3],
       [-10, 671, 6, 11, 4.5]
     ],
@@ -92,7 +92,7 @@
     "pebbles": 120,
     "panels": 24,
     "_source": {
-      "ledges": "Ember Creek blocking sheet. Original ironstone cutting profiles, X, station, two footprint radii and height in metres. Leave clear aprons at both mob crossings.",
+      "ledges": "Ember Creek blocking sheet. Original ironstone cutting profiles, X, station, two footprint radii and height in metres. Leave clear aprons at both mob crossings. The 556 m tank and 586 m crown studies in Cycles showed grazing contacts. Move the three outcrops outboard by the width of the shoulder or the gum canopy radius, clear of the pump pads and trunk bases.",
       "mesas": "Far silhouettes drawn from the low Jump-Up horizon in the Sturt gallery. The distance to each top keeps the sun visible. Same profile units as ledges.",
       "sections": "Original ten-ring erosion profile. Fraction of height, remaining radius and dark band. Base extends below the floodplain. The projecting cap lies above softer beds.",
       "pebbles": "Ember Creek drawing. Twelve near stones per metre of shoulder on each ten-metre strip.",
@@ -133,8 +133,14 @@
       "sheds": "Original shed plan, X, station and service side facing the road. Place the long elevations between the animal crossings and beyond the finish.",
       "tanks": "Storage centre marks in metres. Sheltered side of the gantries and two service yards.",
       "fences": "Ember Creek fence plan, side, start and end in course metres. Leave the two crossing corridors open.",
-      "wire": "Three links to either line of posts. Keep the road and both shoulders clear."
-    }
+      "wire": "Three links to either line of posts. Keep the road and both shoulders clear.",
+      "building": "Ember Creek stockyard drawing. Three bays along the pens, a bay and a half across, eave at half the span, ridge rise at one quarter. All in metres.",
+      "engine": "Footprints for the belt engines at the pens and the ridge in the Ember Creek station drawing. Keep the flywheels on the road side of each bed.",
+      "boards": "Station plan. Roadside identification, creek and animal warning and crest letters. Each sign faces approaching runners. Side, station and original lettering."
+    },
+    "building": [15, 7.5, 3.75, 1.875],
+    "engine": [[-4.875, 611, 1], [5.125, 604, -1], [-6.5, 658, 1]],
+    "boards": [[1, 542, "EMBER CREEK"], [-1, 573, "FLOODWAY"], [1, 622, "CROSSING"], [-1, 654, "RIDGE"]]
   },
   "flora": {
     "trees": [
@@ -266,5 +272,25 @@
     "Blade": [0.6310543, 0.6035155, 0.3590813],
     "Tuft": [0.7650982, 0.6173704, 0.4835829],
     "_source": "tools/stages/australia/surfaces.py. Mean linear diffuse return of each painted colour tile after occlusion and metal rejection. Measured on the quantised RGB8 and ARM pixels before BC compression."
+  },
+  "motion": {
+    "breeze": 0.32,
+    "beat": 8,
+    "breathe": 2,
+    "plumes": 9,
+    "flameHeight": 2.6,
+    "fronts": [[-1, 610], [1, 650]],
+    "fireline": 7.5,
+    "sparkCount": 48,
+    "_source": {
+      "breeze": "Branch attachment envelope. A 10 m crown moving by 0.32 degrees travels less than half the thickness of the low branch.",
+      "beat": "Gum crown motion over eight running cadence cycles as a single gust passes two trees.",
+      "breathe": "Ember Creek comfort pass. One full rise over two strides. Use the movement of the flame tips to show wind, keep the illuminating source steady.",
+      "plumes": "Ember Creek fire drawing. Nine interleaved bunches of spinifex fill the marked side of each opening.",
+      "flameHeight": "Top of the fire remains above eye height. Two links on the lane side of the firebreak.",
+      "fronts": "Ember Creek blocking sheet. Distance and side of both warm reflections match the roots of the fire walls in hazards.json.",
+      "fireline": "Run the outer front a bay and a half into the brush. The control strip at the other side remains dark.",
+      "sparkCount": "Station study. Reuse the circular rim divisions for sparse motes in the column."
+    }
   }
 }

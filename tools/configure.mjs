@@ -518,7 +518,7 @@ miamiConfig();
 
 function australiaConfig() {
   const {australia:a,miami,sahara}=read("hazards");
-  const {kit,hop,join}=read("australia");
+  const {kit,hop,join,motion,station}=read("australia");
   const clear=miami.crossings.at(-1)[1]+miami.bandDepth/2+tether.link_m;
   const diameter=2*a.stoneRadius;
   const {crossings,last}=crossingConfig("australia",clear,{
@@ -534,7 +534,12 @@ function australiaConfig() {
     if(pair.length!==2 || pair[0][2]!==-pair[1][2])
       throw Error("Ember Creek needs opposing "+type+" lanes");
   }
-  constants("double",{scenery:kit.reach,hopSpeed:hop.speed});
+  const fronts=crossings.filter(([kind])=>kind==="fire").map(([,m,x])=>[Math.sign(x),m]);
+  if(JSON.stringify(fronts)!==JSON.stringify(motion.fronts) || station.turn<=0 ||
+      motion.flameHeight<a.underside || motion.breathe<=0 || motion.beat<=0)
+    throw Error("Ember Creek motion marks");
+  constants("double",{scenery:kit.reach,hopSpeed:hop.speed,turn:station.turn,
+    joint:kit.joint,breeze:motion.breeze,beats:motion.beat,fireline:motion.fireline});
   constants("unsigned",{period:hop.ticks,plant:hop.planted});
   header.push("}");
   writeFileSync(out+"/australia-config.hpp",header.join("\n")+"\n");
