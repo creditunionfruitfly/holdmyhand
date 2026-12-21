@@ -6,14 +6,15 @@ namespace hmh::ui {
 struct Board {
     unsigned passed{}, count{}, cue{}, prop{};
     double countdown{}, timing{}, line{}, safeLow{}, safeHigh{}, approach{};
-    bool visible{}, ready{}, positioned{}, inTemple{}, inSahara{}, inTokyo{}, inMiami{}, inAustralia{}, inNeva{};
+    bool visible{}, ready{}, positioned{}, inTemple{}, inSahara{}, inTokyo{}, inMiami{}, inAustralia{}, inNeva{}, inPolar{};
     run::Result award{};
     double age{};
     explicit Board(const run::Race& race) {
         using namespace run;
         const auto& s = race.now;
         const auto metres=distanceAt(s.course);
-        if (race.river && metres>=(neva::start+neva::end)/2) inNeva=true;
+        if (race.ice && metres>=(polar::start+polar::end)/2) inPolar=true;
+        else if (race.river && metres>=(neva::start+neva::end)/2) inNeva=true;
         else if (race.inland && metres>=(australia::start+australia::end)/2) inAustralia=true;
         else if (race.coast && metres>=(miami::start+miami::end)/2) inMiami=true;
         else if (race.city && metres>=(tokyo::start+tokyo::end)/2) inTokyo=true;
@@ -36,8 +37,11 @@ struct Board {
         constexpr auto city=salt+unsigned(sahara::Hazard::silt)+1;
         constexpr auto coast=city+unsigned(tokyo::Hazard::wake)+1;
         constexpr auto bush=coast+unsigned(miami::Hazard::cooler)+1;
-        if (s.next>=Race::pier)
-            prop = bush+unsigned(australia::Hazard::fire)+1+unsigned(neva::gates[s.next-Race::pier].hazard);
+        constexpr auto pier=bush+unsigned(australia::Hazard::fire)+1;
+        if (s.next>=Race::shelf)
+            prop = pier+unsigned(neva::Hazard::hinge)+1+unsigned(polar::gates[s.next-Race::shelf].hazard);
+        else if (s.next>=Race::pier)
+            prop = pier+unsigned(neva::gates[s.next-Race::pier].hazard);
         else if (s.next>=Race::creek)
             prop = bush+unsigned(australia::gates[s.next-Race::creek].hazard);
         else if (s.next>=Race::shore)
@@ -62,7 +66,8 @@ struct Board {
             positioned = s.move.kind == (jump ? Action::jump : Action::slide);
         } else {
             const double centre = race.lateral(s.next);
-            const double edge = s.next>=Race::pier ? neva::gates[s.next-Race::pier].halfWidth :
+            const double edge = s.next>=Race::shelf ? polar::gates[s.next-Race::shelf].halfWidth :
+                                s.next>=Race::pier ? neva::gates[s.next-Race::pier].halfWidth :
                                 s.next>=Race::creek ? australia::gates[s.next-Race::creek].halfWidth :
                                 s.next>=Race::shore ? miami::gates[s.next-Race::shore].halfWidth :
                                 s.next>=Race::streets ? tokyo::gates[s.next-Race::streets].halfWidth :
