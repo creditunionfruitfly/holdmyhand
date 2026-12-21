@@ -672,14 +672,75 @@ australiaConfig();
   writeFileSync(out+"/tide.slang",shader.join("\n")+"\n");
 }
 
+// Two half-length strips per probe row share one station at the join.
+// The last three rows stack in a single verified column beyond Sahara.
 {
-  const {cloud,weather}=read("miami");
+  const {field,join:[enter,leave],finish,mean,kit,solar,squares,cloud}=read("australia");
+  const {counts:[nx,ny,nz],start,steps,sun,direct,capture,bias,strips,rows,threshold,gloss}=field;
+  const {across,along,from,extent,height,sub,spread}=solar;
+  const side=read("gi").quay.atlasSize-2;
+  const half=(nz+1)/2, pitch=nx*2, row=rows[0], stack=rows[1];
+  const cut=strips.length-1-((row-stack)/pitch);
+  if(!(Number.isInteger(half) && Number.isInteger(cut) && ny===4 && ny*9===strips.length &&
+       row+pitch===read("sahara").relief.row0 && threshold>bias &&
+       strips.every((x,i)=>Number.isInteger(x) && x%side+half<=side &&
+         (i===0 || (i<=cut ? x>=strips[i-1]+half : x===strips[cut]))) &&
+       start[0]===-kit.shoulder && start[0]+steps[0]*(nx-1)===kit.shoulder &&
+       start[2]<=enter && start[2]+steps[2]*(nz-1)>=finish+tether.link_m &&
+       bias===read("gi").quay.coefficientBias && across*extent[1]===along*extent[0] &&
+       from[1]<enter && from[1]+extent[1]>finish && solar.disc%(sub*sub)===0 &&
+       sun[1]>0 && Math.max(Math.abs(sun[0]),Math.abs(sun[2]))/sun[1]<cloud.radius-1))
+    throw Error("Invalid Ember Creek field or sun projection");
+  const [[first,ax,ay],[last,bx,by]]=gloss;
+  const ints={nx,ny,nz,half,row,stack,first,ax,ay,last,bx,by,across,along,sub,samples:solar.disc,contact:solar.sky};
+  const floats={bias,threshold,reach:kit.rail,left:from[0],back:from[1],height,spread,sx:extent[0],sz:extent[1]};
+  const vectors={start,steps,sun,direct,capture};
+  header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::ember {"];
+  constants("unsigned",ints);
+  constants("float",floats);
+  constants("glm::vec3",vectors);
+  const places=strips.map((x,i)=>[x,i>=cut ? stack+(i-cut)*pitch : row]);
+  header.push("struct Strip { unsigned x,y; };","inline constexpr Strip bands[]{");
+  for(const [x,y] of places) header.push("    {"+x+", "+y+"},");
+  header.push("};","inline constexpr flood::Return paint[]{");
+  for(const [key,v] of Object.entries(mean)) if(key!=="_source") {
+    if(!/^[A-Za-z]+$/.test(key) || v.length!==3 || !v.every(n=>n>=0 && n<=1))
+      throw Error("Invalid bush material mean");
+    header.push('    {"'+key+'-colour", {'+v.map(n=>n.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","struct Finish { const char* name; float rough,metal; };",
+              "inline constexpr Finish tiles[]{");
+  for(const [key,v] of Object.entries(squares)) if(key!=="_source") {
+    if(!Object.hasOwn(mean,key) || !v.slice(5).every(n=>n>=0 && n<=1)) throw Error("Ember Creek finish");
+    header.push('    {"'+key+'-arm", '+v[5].toFixed(5)+'f, '+v[6].toFixed(5)+'f},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/ember-config.hpp",header.join("\n")+"\n");
+  const defs={...ints,...floats,...vectors,enter,leave,depthColumn:strips[cut],gain:cloud.gain,inv:4/cloud.width,
+              clear:cloud.clear,rim:cloud.rim,wet:cloud.wet,grain:kit.joint};
+  const shader=Object.entries(defs).map(([key,v])=>{
+    const type=Array.isArray(v)?"float"+v.length:key in ints?"uint":"float";
+    return "static const "+type+" ember_"+key+" = "+type+"("+[v].flat().join(", ")+");";
+  });
+  // Bake the atlas gutters into the coordinates once. Two hardware
+  // bilinear taps per coefficient give full trilinear interpolation.
+  for(const [id,fn] of [["col",([x])=>x+2*Math.floor(x/side)],["line",([,y])=>y]]) {
+    shader.push("static const float4 ember_"+id+"[9] = {");
+    for(let j=0;j<places.length;j+=ny)
+      shader.push("    float4("+places.slice(j,j+ny).map(fn).join(", ")+"),");
+    shader.push("};");
+  }
+  writeFileSync(out+"/ember.slang",shader.join("\n")+"\n");
+}
+
+for(const [stage,sky] of [["miami","squall"],["australia","smoke"]]) {
+  const {cloud,weather}=read(stage);
   const {width,depth,levels,grain,origin,top,clear,rim,wet,anvil,foam,span,formations,lobes,...curve}=cloud;
   if (!(width%4===0 && depth%2===0 && top<levels && origin>0 && origin<top && curve.radius>=2 && origin<depth/2 && curve.wavelength>0 && curve.soft>0 && Number.isInteger(Math.log2(grain))
         && Math.abs(lobes.reduce((a,b)=>a+b,0)-1)<Number.EPSILON*lobes.length &&
         formations.every(v=>v.length===6 && v.every(Number.isInteger) && v.slice(3).every(n=>n>0))))
-    throw Error("Invalid Atlantic cloud profile");
-  header=["#pragma once","#include <glm/vec3.hpp>","namespace hmh::gi::squall {"];
+    throw Error("Invalid cloud profile for "+stage);
+  header=["#pragma once","#include <glm/vec3.hpp>","namespace hmh::gi::"+sky+" {"];
   constants("unsigned",{width,depth,levels,grain,origin,top});
   constants("float",curve);
   constants("glm::vec3",{clear,rim,wet,anvil,foam,span});
@@ -687,7 +748,8 @@ australiaConfig();
               "struct Mass { glm::vec3 centre,radii; };","inline constexpr Mass banks[]{");
   for(const v of formations) header.push("    {{"+v.slice(0,3)+"},{"+v.slice(3)+"}},");
   header.push("};","}");
-  writeFileSync(out+"/squall-config.hpp",header.join("\n")+"\n");
+  writeFileSync(out+"/"+sky+"-config.hpp",header.join("\n")+"\n");
+  if(stage!=="miami") continue;
   writeFileSync(out+"/squall.slang",[
     "static const float squall_gain="+curve.gain+";",
     "static const float squall_drift="+weather.crosswind/(performance.course.takeSpeed*chunk_m*depth/2)+";",
