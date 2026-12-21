@@ -38,7 +38,7 @@ engine::render::Perspective Follower::view(vec3 eyes, const rig::Hold& hold, con
     // Keep the jump and slide at their actual height. Removing cadence
     // must not lift the camera through the girder or leave it on the ground.
     const float weight = glm::mix(c.bob,1.f,float(pose.action.weight));
-    const auto eye = glm::mix(steady+vec3(hold.runner.x,0,0),tracking,weight);
+    const auto eye = glm::mix(steady+vec3(hold.runner.x,hold.pivot.y,hold.pivot.z),tracking,weight);
     const auto change = float(pose.chaos * run::rules::speedup);
     const auto tangent = std::tan(glm::radians(c.fov)*.5f) * (1 + c.kick*change);
     const auto fov = std::min(glm::radians(lens::maximum),2*std::atan(tangent));
@@ -46,14 +46,14 @@ engine::render::Perspective Follower::view(vec3 eyes, const rig::Hold& hold, con
     // Pull toward Her in the local frame. The bank follows the lateral
     // component only, so a straight jump never tilts the horizon.
     const float arc = float(config::rigidGap-config::neutralGap) / config::link;
-    const float lean = -std::clamp(hold.runner.x/float(config::rigidGap),-1.f,1.f) *
+    const float lean = -std::clamp((hold.runner.x-hold.pivot.x)/float(config::rigidGap),-1.f,1.f) *
                        c.pull * float(pose.tension) * arc;
     // One decaying recoil over the measured impact envelope, zero at both
     // ends. No wall-clock motion while paused.
     const auto kick = float(pose.impact);
     const float shake = c.shake * float(config::restGap-config::neutralGap) / config::link *
                         kick * std::sin((1-kick)*2*std::numbers::pi_v<float>);
-    const float slope = studio::quaySlope + lens::crop * std::max(
+    const float slope = glm::mix(studio::quaySlope,flight::acting::pitch,float(pose.flight.air)*c.pull) + lens::crop * std::max(
         0.f,std::tan(glm::radians(lens::base)*.5f)-tangent);
     const auto aim = glm::normalize(vec3(sign*studio::yawOffset+lean,-slope+shake,1));
     return {eye,aim,fov,aspect,studio::nearPlane,quay::farPlane,glm::normalize(vec3(lean,1,0))};

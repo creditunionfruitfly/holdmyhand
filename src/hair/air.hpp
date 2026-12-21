@@ -101,6 +101,20 @@ inline glm::vec3 draft(double metres,const run::Race& race) {
         lift+=gust;
     }
     const glm::vec3 shelf(float(lateral*(1-cave)),float(updraft*lift),0);
-    return glm::mix(quay,shelf,float(glm::smoothstep(start,end,z)));
+    const auto current=glm::mix(quay,shelf,float(glm::smoothstep(start,end,z)));
+    if (race.destination<run::Route::sky || metres<=flight::start) return current;
+    // The camera and the strand simulation share the lead actor's axes.
+    // In free fall the relative flow comes up the back. In the closed
+    // cabin cancel the gravity term and forward drag of Guides::step.
+    const auto pass=[metres](double a,double b){return float(glm::smoothstep(a,b,metres));};
+    const float dive=pass(flight::start,flight::end);
+    const float pod=pass(flight::dock,flight::orbit)-pass(flight::entry,flight::clouds);
+    const float down=pass(flight::flare,flight::acting::upright);
+    const float travel=float(config::takeSpeed*race.now.speed())*cfg::flow;
+    const float free=cfg::gravity/cfg::airDrag;
+    const float side=float(race.now.tether.her.x/config::dodgeMetres);
+    const auto air=glm::vec3(-side*cfg::crosswind,free,-travel);
+    const auto cabin=glm::vec3(0,free,travel);
+    return glm::mix(current,glm::mix(air,cabin,pod),dive)*(1-down);
 }
 } // namespace hmh::hair
