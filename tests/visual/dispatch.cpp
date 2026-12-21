@@ -1,46 +1,14 @@
 #include "render/review.hpp"
 #include "density.hpp"
+#include "worker.hpp"
 #include <set>
 #include <cstring>
 #include <iostream>
 #include <numeric>
-#include <optional>
 
 using namespace hmh;
 using namespace hmh::config;
-namespace {
-std::optional<hair::Job> pending;
-hair::Packet packet;
-
-void defer(hair::Job job) {
-    if (pending) throw std::logic_error("Overlapping samples");
-    packet.capture(job);
-    pending.emplace(job);
-}
-
-struct Isolated {
-    engine::render::Scene scene;
-    hair::Guides guides;
-    hair::Cards cards;
-    explicit Isolated(const std::filesystem::path& folder)
-        : guides(folder / "her.hair.bin"), cards(scene, guides, 0) {}
-
-    void deliver() {
-        auto job = pending.value();
-        pending.reset();
-        guides.restore(packet.head, packet.points);
-        cards.update(scene, guides, packet.eye, packet.sun);
-        const auto shadow = cards.opacity().shadow();
-        if (job.vertices.size() != scene.vertices.size() || job.shadow.size() != shadow.size())
-            throw std::logic_error("Unexpected buffer size");
-        std::ranges::copy(scene.vertices, job.vertices.begin());
-        std::ranges::copy(shadow, job.shadow.begin());
-        const auto& draw = scene.draws.front();
-        job.draw.minimum = draw.minimum;
-        job.draw.maximum = draw.maximum;
-    }
-};
-} // namespace
+using namespace hmh::probe;
 
 int main(int argc, char** argv) try {
     if (argc < 2) return 1;

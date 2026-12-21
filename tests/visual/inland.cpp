@@ -4,8 +4,11 @@
 #include "render/gi/inland.hpp"
 #include "hair/air.hpp"
 #include "density.hpp"
+#include "worker.hpp"
 #include "display.hpp"
+#include <algorithm>
 #include <iostream>
+#include <span>
 #include <source_location>
 
 using namespace hmh;
@@ -20,6 +23,7 @@ int main(int argc,char** argv) {
     Track track(false);
     Review view(track,argv[1],true,true,density::performance,true,true,true,true,true);
     auto& scene=track.scene;
+    probe::Isolated worker(argv[1],density::performance);
     auto find=[&](std::string label) {
         auto it=std::ranges::find(scene.nodes,label,&engine::render::Node::name);
         check(it!=scene.nodes.end());
@@ -28,13 +32,24 @@ int main(int argc,char** argv) {
     const auto boat=find("Boat-0"),pump=find("Pump-0");
     const std::array bodies{find("Bound 0"),find("Bound 1")};
     unsigned beds=0;
+    auto firstMob=unsigned(scene.vertices.size());
     for(const auto& draw:scene.draws) {
         const auto& name=scene.nodes.at(draw.node).name;
         const auto& material=scene.materials.at(draw.material).name;
+        if(view.mobs.contains(draw.node)) {
+            const auto indices=std::span(scene.indices).subspan(draw.firstIndex,draw.indexCount);
+            firstMob=std::min(firstMob,std::ranges::min(indices));
+        }
         check(material!="Ember Wick");
         if(name.starts_with("Fire-") && material=="Ember Timber") ++beds;
     }
     check(beds==4);
+    const auto firstWalker=view.walkers.firstVertex();
+    check(firstWalker<firstMob && firstMob<scene.vertices.size());
+    const auto bytes=sizeof(scene.vertices.front());
+    std::cout<<"Resident crowd bytes "<<(firstMob-firstWalker)*bytes
+             <<", foreground "<<(firstWalker-scene.deform.firstVertex)*bytes
+             <<", both groups "<<(scene.vertices.size()-firstMob)*bytes<<'\n';
     const auto* draws=scene.draws.data();
     const auto* vertices=scene.vertices.data();
     constexpr float aspect=float(config::width)/config::height;
@@ -47,7 +62,7 @@ int main(int argc,char** argv) {
         const auto& race=*view.race;
         check(race.inland && race.practice==(pass!=0));
         check(race.now.next==(pass ? run::Race::creek : 0u));
-        bool overlap=false,shade=false;
+        bool overlap=false,shade=false,changedMob=false;
         unsigned checked=0,mob=0,front=0;
         double next=0;
         float low=studio::pupil::dark,high=studio::pupil::bright;
@@ -57,13 +72,28 @@ int main(int argc,char** argv) {
             const auto event=checked<gates.size() && d>=gates[checked].metres;
             if(d<next && !event && race.now.finish==run::Finish::live) continue;
             next=d+(d<miami::start ? config::chunkMetres : config::link);
-            const auto eye=view.place(frame,{.right=hand},aspect);
+            const auto revision=scene.deform.revision;
+            const auto eye=view.place(frame,{.right=hand},aspect,pass ? probe::defer : nullptr);
+            if(pass) {
+                worker.deliver();
+                view.finish();
+            }
             check(eye.project(view.grip).has_value());
             check(scene.nodes[pump].visible==(d>=start));
             check(scene.nodes[boat].visible==(d>=miami::start && d<end));
             overlap|=scene.nodes[pump].visible && scene.nodes[boat].visible;
             check(draws==scene.draws.data() && vertices==scene.vertices.data());
             if(d<end) continue;
+            // The Tokyo batches sit between the two hands and the mobs.
+            // No change range may bridge those idle vertices in Australia.
+            const auto& log=scene.deform;
+            check(log.recorded==log.revision && log.revision>revision);
+            for(auto r=revision+1;r<=log.revision;++r) {
+                const auto range=log.history[log.index(r)];
+                check(range.count && range.firstVertex+range.count<=scene.vertices.size());
+                check(range.firstVertex>=firstMob || range.firstVertex+range.count<=firstWalker);
+                changedMob|=range.firstVertex>=firstMob;
+            }
             const auto pupil=view.pupil.at(frame);
             low=std::min(low,pupil);
             high=std::max(high,pupil);
@@ -97,7 +127,7 @@ int main(int argc,char** argv) {
                 }
             }
         }
-        check(overlap && shade && low<high && checked==gates.size() && mob==2 && front==2);
+        check(overlap && shade && changedMob && low<high && checked==gates.size() && mob==2 && front==2);
         check(race.now.finish==run::Finish::won && race.now.next==race.count());
         check(!scene.nodes[boat].visible && scene.nodes[pump].visible);
         std::cout<<"Six sets, pass "<<pass<<", pupil "<<low<<".."<<high<<'\n';
