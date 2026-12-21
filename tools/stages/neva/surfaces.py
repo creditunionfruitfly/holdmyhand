@@ -86,7 +86,12 @@ def surface(key,index,spec):
         if key=='Gilt':
             metal=metal*(1-clamp(-noise-.64))
         elif key=='Copper':
-            metal=clamp(metal+wear/2-(1-islands)*.36)
+            # Most of the casting has gone green. Pick up only the
+            # highest scratches of burnished copper on its ridges.
+            oxide=mix(black,base,.85+wash/6+dust/8)
+            colour=mix(oxide,white,clamp((e+g/3+wash-2.06)*.22))
+            metal=clamp(metal+rimlight/7-(1-islands)*.17)
+            wear*=.28
         gloss=rough+noise/15-wear/5-rimlight/10+dust/20
         height=beaten/7+noise/3-rimlight*.19+islands/2
     elif key=='Oak':
