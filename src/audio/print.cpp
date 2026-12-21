@@ -97,9 +97,9 @@ std::vector<Stereo> readStem(const path& file,unsigned frames) {
     return out;
 }
 
-Library::Library(const path& folder,bool journey,bool desert,bool city,bool coast,bool inland,bool river)
-    : bed((journey || desert || city || coast || inland || river) ? lengthFor(journey,desert,city,coast,inland,river) : bedLength) {
-    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength && coastLength>cityLength && creekLength>coastLength && pierLength>creekLength);
+Library::Library(const path& folder,bool journey,bool desert,bool city,bool coast,bool inland,bool river,bool ice)
+    : bed((journey || desert || city || coast || inland || river || ice) ? lengthFor(journey,desert,city,coast,inland,river,ice) : bedLength) {
+    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength && coastLength>cityLength && creekLength>coastLength && pierLength>creekLength && shelfLength>pierLength);
     const auto append=[&](const char* name,unsigned length){
         const auto samples=load(folder/name,length,1);
         std::ranges::transform(samples,std::back_inserter(bank),[](auto n){return n*decode;});
@@ -118,10 +118,11 @@ Library::Library(const path& folder,bool journey,bool desert,bool city,bool coas
         {cityTiers,streetFile,rainFile,streetFrames},
         {coastTiers,motionFile,coastFile,motionFrames},
         {creekTiers,crossingFile,bushFile,crossingFrames},
-        {pierTiers,riverFile,nightFile,riverFrames}
+        {pierTiers,riverFile,nightFile,riverFrames},
+        {shelfTiers,floeFile,shelfFile,floeFrames}
     };
-    static_assert(std::size(banks)==scoreCount(true,true,true,true,true,true));
-    const unsigned count=scoreCount(journey,desert,city,coast,inland,river);
+    static_assert(std::size(banks)==scoreCount(true,true,true,true,true,true,true));
+    const unsigned count=scoreCount(journey,desert,city,coast,inland,river,ice);
     for(unsigned i=0;i<count;++i) append(banks[i].cues,banks[i].frames);
     add(bed,folder/banks[count-1].air);
     for(unsigned i=0;i<count*paceCount;++i) {

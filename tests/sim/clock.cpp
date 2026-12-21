@@ -216,6 +216,25 @@ int main() try {
             if(p==paused) found=b.first==sixth && b.crossing() && b.number==lift.number;
         });
         require(found,"lost the viola pickup after a pause");
+        Clock shelf(previous+6*paceCount,true,true,true,true,true,true,true);
+        const auto seventh=shelf.request(next+7*paceCount,duration*7);
+        const auto iceBar=shelf.at(seventh);
+        require(shelf.limit()==shelfLength && seventh>sixth && iceBar.crossing(),"missing Blue Passage");
+        require(iceBar.previous==6*paceCount+previous && iceBar.outgoing()==6*paceCount+next,
+                "missing White Night pickup");
+        require(iceBar.fade()==tiers[next].bar && iceBar.end<=shelfLength,"the shelf needs one bar");
+        require(shelf.at(shelfLength-1).tier==next+7*paceCount,"lost the glass");
+        validate(shelf);
+        Stream glacier(true,true,true,true,true,true,true);
+        glacier.seek(0,previous+6*paceCount);
+        glacier.fill(seventh-lookahead,next+7*paceCount,[](const Bar&,unsigned){});
+        const auto frozen=seventh+iceBar.fade()/2;
+        glacier.seek(frozen,next+7*paceCount);
+        found=false;
+        glacier.fill(frozen,next+7*paceCount,[&](const Bar& b,unsigned p){
+            if(p==frozen) found=b.first==seventh && b.crossing() && b.number==iceBar.number;
+        });
+        require(found,"lost the frost pickup after a pause");
         stream.seek(0,previous);
         stream.fill(0,previous,[&](const Bar& item,unsigned from){
             require(!from && !item.crossing() && item.tier==previous && !item.number,"failed reset");
