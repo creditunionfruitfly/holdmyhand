@@ -564,5 +564,63 @@
       "sole": "Hinge centre above the deck at full rise, below the top of the ball jump envelope.",
       "release": "Relax the hinge over the three link lengths following the crest."
     }
+  },
+  "strike": {
+    "x": -93,
+    "y": 848,
+    "radius": 4.1,
+    "drift": [-35, 14, 48],
+    "spin": 1.46,
+    "wakes": 19,
+    "trail": 42,
+    "craters": 46,
+    "shell": 72,
+    "submerge": 1.56,
+    "heat": 1.3,
+    "_source": {
+      "x": "White Night stunt block. Position clear of the bridge centre, west of the landing and east of the three upstream launches.",
+      "y": "Impact station in river coordinates. Aim for a point downriver of the fixed span that holds the break in the trusses against the skyline.",
+      "radius": "Single fictive Asteroid. Eight-metre silhouette scaled for the negative space above the left-hand leaf at 808 m. Keep its angular diameter far smaller than the bridge.",
+      "drift": "Offset of the opening position from the final centre in Blender metres. Put the streak by the high left edge of a 60° vertical field of view.",
+      "spin": "Original animation. A little under a quarter turn while visible lets one lit seam roll into shade.",
+      "wakes": "Trailing incandescent filaments on the same body, one intact head. Count from the orbit sketch.",
+      "trail": "Path length of the longest glowing filament in metres. Fit a diagonal tail between the launch and bridge at halfway.",
+      "craters": "Silhouette study. Distribute 46 overlapping fractures across the sphere.",
+      "shell": "One and a half fitting resolutions. Round the limbs while preserving broken ridges on the rotating face.",
+      "submerge": "Carry the falling centre below the water after contact. Distance travelled by the player, in metres, equals two tripod depths.",
+      "heat": "Pre-roll and cool-down distance, one link. Keep luminance continuous on entry and extinction."
+    }
+  },
+  "surge": {
+    "rise": 6.5,
+    "hang": 20.8,
+    "throw": 24.6,
+    "collar": 10.4,
+    "droplets": 112,
+    "plumes": 4,
+    "teeth": 44,
+    "spread": 3.25,
+    "reach": 1.02,
+    "travel": 31.2,
+    "twist": 0.039,
+    "buoy": 0.117,
+    "spill": 4.55,
+    "beads": 26,
+    "_source": {
+      "rise": "White Night cue sheet. Travel five links from the strike to the crown’s high point, metres.",
+      "hang": "Settle the last airborne spray sixteen links after the strike, in metres of play.",
+      "throw": "Art-direction limit in metres. Three diameters of spray mirrored against a roughly leaf-height plume. No debris above the bridge.",
+      "collar": "Double the running width at the mouth of the spray. Keep the falling sheet off the boats.",
+      "droplets": "Shape study, 28 longer glints per quadrant of the crown.",
+      "plumes": "Separate head, inner jet and two scalloped curtains with individual rise and fall phases.",
+      "teeth": "Eleven scallops per quadrant around the base of the water column.",
+      "spread": "Set the incoming crest half-width to the approach shoulder. Half a lane of white water at each side.",
+      "reach": "Metres from calm water to the top of the advancing wake at the hinge. Leave room for the spindle to rise above the wet wood.",
+      "travel": "Spreading wave visible over 24 links from the strike before the river calms. Use distance along the deterministic replay.",
+      "twist": "Angular excursion of the hinge comb over still water in radians. For the studio deck and reduced-motion comparison.",
+      "buoy": "Lift the floating sections by one paw radius at the maximum of the swell.",
+      "spill": "Travel three and a half links through suspended drops framing the last jump.",
+      "beads": "Close spray. Two rings of thirteen drops on either side, outside the grip and central field."
+    }
   }
 }
