@@ -150,7 +150,8 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         hold = rig::follow(take,pose,hand);
         guides.sample(take.her,float(race->alpha()));
         lane = -pose.her - sign * run::rules::centre;
-        lightFrame = pose.dominant().frame;
+        lightFrame = pose.flight.still==1 ? pose.face.weight>0 && pose.flight.air>0 ? pose.face.frame : 0. :
+                     pose.dominant().frame;
     } else {
         guides.seek(take, frame, options.right);
         hold.centre = take.grip();
@@ -163,7 +164,8 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     } else {
         scene.nodes[stage.rig].local[3].z = float(metres - std::floor(metres));
     }
-    const auto world = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
+    const auto placement = glm::scale(glm::translate(glm::mat4(1), vec3(-lane, 0, 0)), vec3(-1, 1, -1));
+    const auto world = glm::translate(placement,hold.root);
     const auto transform = [world](vec3 p) -> vec3 { return world * glm::vec4(p, 1); };
     timings.lap(FrameTimes::stage);
     const auto centre = hold.centre;
