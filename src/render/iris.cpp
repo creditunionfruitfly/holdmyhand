@@ -1,6 +1,6 @@
 #include "iris.hpp"
 #include "gi/flood.hpp"
-#include "gi/white.hpp"
+#include "gi/ice.hpp"
 #include "temple-config.hpp"
 #include <glm/packing.hpp>
 #include <cstring>
@@ -93,12 +93,14 @@ float luminance(vec3 p) {
 // Read L0 (spherical mean of cosine-convolved incident light) along
 // the same route and in the same atlas as the skin shader. A gaze
 // change or one specular glint must not pump the pupil.
-enum class Region { river, clock, desert, city, beach, creek, landing };
+enum class Region { river, clock, desert, city, beach, creek, landing, shelf };
 float ambient(const gi::grid::Environment& atlas, vec3 at,Region area) {
     const bool inside=area==Region::clock, outside=area==Region::desert;
     const bool city=area==Region::city, coast=area==Region::beach;
     const auto inland=area==Region::creek;
     const auto pier=area==Region::landing;
+    const bool shelf=area==Region::shelf;
+    namespace ice=gi::frost;
     namespace night=gi::night;
     namespace bush=gi::ember;
     namespace beach=gi::tide;
@@ -106,18 +108,20 @@ float ambient(const gi::grid::Environment& atlas, vec3 at,Region area) {
     namespace lock=gi::flood;
     namespace sand=gi::erg;
     namespace rain=gi::neon;
-    const glm::uvec3 count=pier ? glm::uvec3(night::nx,night::ny,night::nz) :
+    const glm::uvec3 count=shelf ? glm::uvec3(ice::nx,ice::ny,ice::nz) :
+                            pier ? glm::uvec3(night::nx,night::ny,night::nz) :
                             inland ? glm::uvec3(bush::nx,bush::ny,bush::nz) :
                             coast ? glm::uvec3(beach::nx,beach::ny,beach::nz) :
                             city ? glm::uvec3(rain::nx,rain::ny,rain::nz) :
                             outside ? glm::uvec3(sand::nx,sand::ny,sand::nz) : inside ? glm::uvec3(lock::nx,lock::ny,lock::nz)
                                   : glm::uvec3(quay::nx,quay::ny,quay::nz);
-    const auto offset=pier ? night::start : inland ? bush::start : coast ? beach::start : city ? rain::start : outside ? sand::start : inside ? lock::start : quay::start;
-    const auto pitch=pier ? night::steps : inland ? bush::steps : coast ? beach::steps : city ? rain::steps : outside ? sand::steps : inside ? lock::steps : vec3(quay::stepMetres);
+    const auto offset=shelf ? ice::start : pier ? night::start : inland ? bush::start : coast ? beach::start : city ? rain::start : outside ? sand::start : inside ? lock::start : quay::start;
+    const auto pitch=shelf ? ice::steps : pier ? night::steps : inland ? bush::steps : coast ? beach::steps : city ? rain::steps : outside ? sand::steps : inside ? lock::steps : vec3(quay::stepMetres);
     const auto r=glm::clamp((at-offset)/pitch,vec3(0),vec3(count-1u));
     const auto a=glm::min(glm::uvec3(r),count-2u);
     const auto f=r-vec3(a);
     const auto mean=[&](unsigned x,unsigned y,unsigned z) {
+        if(shelf) return ice::ambient(atlas,x,y,z);
         if(area==Region::river) return quay::read(atlas,x,y,z)[0];
         const auto i=pier ? night::address(0,z,x,y) : inland ? bush::address(0,x,y,z) : coast ? beach::address(0,z,x+y*beach::nx) :
             city ? rain::address(rain::left+z,rain::top+x+y*rain::nx) :
@@ -148,8 +152,8 @@ vec2 focus(vec2 p, float opening) {
         return p * (bind / inner);
     return p * (glm::mix(bind, outer, (r - inner) / (outer - inner)) / r);
 }
-Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool desert,bool city,bool coast,bool inland,bool river)
-    :byFrame(river ? unsigned(neva::finishFrame)+2 : inland ? unsigned(australia::finishFrame)+2 : coast ? unsigned(miami::finishFrame)+2 :
+Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool desert,bool city,bool coast,bool inland,bool river,bool ice)
+    :byFrame(ice ? unsigned(polar::finishFrame)+2 : river ? unsigned(neva::finishFrame)+2 : inland ? unsigned(australia::finishFrame)+2 : coast ? unsigned(miami::finishFrame)+2 :
              city ? unsigned(tokyo::finishFrame)+2 : desert ? unsigned(sahara::finishFrame)+2 : journey ? unsigned(temple::finishFrame)+2 : config::lastFrame+1) {
     using namespace studio::pupil;
     if (field.rgba16f.empty()) {
@@ -183,7 +187,9 @@ Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool dese
         const auto duskWeight=inland ? gi::ember::phase(eye.z) : 0.f;
         const auto outback=duskWeight>0 ? glm::mix(surf,ambient(field,eye,Region::creek),duskWeight) : surf;
         const auto june=river ? gi::night::phase(eye.z) : 0.f;
-        const auto totalFlux=june>0 ? glm::mix(outback,ambient(field,eye,Region::landing),june) : outback;
+        const auto pier=june>0 ? glm::mix(outback,ambient(field,eye,Region::landing),june) : outback;
+        const auto day=ice ? gi::frost::phase(eye.z) : 0.f;
+        const auto totalFlux=day>0 ? glm::mix(pier,ambient(field,eye,Region::shelf),day) : pier;
         target[i] = diameter(totalFlux / reference);
         float total = 0;
         for (int delay = lag; delay <= end; ++delay)

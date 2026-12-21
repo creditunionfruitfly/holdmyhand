@@ -24,7 +24,7 @@ class GroundLight {
         unsigned node;
         float half, radius, lift;
     };
-    std::vector<Source> rigid, district, coast, inland, pier;
+    std::vector<Source> rigid, district, coast, inland, pier, ice;
     void pierContact(unsigned i,const std::string& name) {
         using enum neva::Hazard;
         for(unsigned j=0;j<neva::gates.size();++j) {
@@ -81,6 +81,7 @@ class GroundLight {
         // During the dissolve only the nearer source in a shared
         // slot can touch the runner. The previous set has passed.
         if(i<inland.size() && scene.nodes[inland[i].node].visible) return inland[i];
+        if(i<ice.size() && scene.nodes[ice[i].node].visible) return ice[i];
         if(i<pier.size() && scene.nodes[pier[i].node].visible) return pier[i];
         if(i<coast.size() && scene.nodes[coast[i].node].visible) {
             const auto& next=coast[i];
@@ -134,6 +135,16 @@ class GroundLight {
             const auto& name=scene.nodes[i].name;
             if (!name.starts_with("Gate-")) continue;
             if (passage && passage->bush(i)) continue;
+            if (passage && passage->onIce(i)) {
+                for(unsigned j=0;j<polar::gates.size();++j) {
+                    if(name!="Gate-"+std::to_string(j)) continue;
+                    const auto& g=polar::gates[j];
+                    if(!g.x) continue;
+                    const auto r=float(g.halfDepth/2);
+                    ice.push_back({i,float(g.halfWidth),r,r});
+                }
+                continue;
+            }
             if (passage && passage->onNeva(i)) {
                 pierContact(i,name);
                 continue;
@@ -170,7 +181,7 @@ class GroundLight {
             if(i>=rigid.size() || passage->sand(rigid[i].node))
                 throw std::runtime_error("Overlapping contact volumes");
         // The per-chunk mask makes a round trip through a shader float.
-        if (pier.size()>rigid.size() || coast.size()>rigid.size() || count() > std::numeric_limits<float>::digits)
+        if (ice.size()>rigid.size() || pier.size()>rigid.size() || coast.size()>rigid.size() || count() > std::numeric_limits<float>::digits)
             throw std::runtime_error("Too many moving contacts");
         if(passage && passage->four()) streetLights(scene,*passage);
         if(passage && passage->six()) bushContacts(scene,*passage);
