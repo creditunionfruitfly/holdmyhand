@@ -83,33 +83,49 @@ constexpr unsigned reflected(unsigned station,unsigned x,unsigned y) {
     return 4*((station%columns)*cols+x+width*(station/columns*rows+y));
 }
 
-using Header=std::array<std::uint32_t,6>;
-inline Header header(const Environment& block,const Environment& road) {
-    return {0x314e4152,total,width,lines, // RAN1
+// RGB is relative hue. Intensity lives in the fourth lane. Both zero
+// and the original unit alpha stay reserved for untouched surfaces.
+using Return=std::array<std::uint8_t,4>;
+using Returns=std::vector<Return>;
+using Header=std::array<std::uint32_t,8>;
+inline Header header(const Environment& block,const Environment& road,const Returns& surfaces) {
+    return {0x324e4152,total,width,lines, // RAN2
             ibl::checksum(std::as_bytes(std::span(block.rgba16f))),
-            ibl::checksum(std::as_bytes(std::span(road.rgba16f)))};
+            ibl::checksum(std::as_bytes(std::span(road.rgba16f))),
+            std::uint32_t(surfaces.size()),ibl::checksum(std::as_bytes(std::span(surfaces)))};
 }
 
-inline void save(const Environment& block,const Environment& road,const std::filesystem::path& path) {
-    const auto h=header(block,road);
+inline void save(const Environment& block,const Environment& road,const Returns& surfaces,
+                 const std::filesystem::path& path) {
+    const auto h=header(block,road,surfaces);
     std::ofstream file(path,std::ios::binary);
     file.write(reinterpret_cast<const char*>(h.data()),sizeof(h));
-    for(const auto* src:{&block,&road})
-        file.write(reinterpret_cast<const char*>(src->rgba16f.data()),std::streamsize(src->rgba16f.size()*2));
+    file.write(reinterpret_cast<const char*>(block.rgba16f.data()),std::streamsize(block.rgba16f.size()*2));
+    file.write(reinterpret_cast<const char*>(surfaces.data()),std::streamsize(surfaces.size()*sizeof(Return)));
+    file.write(reinterpret_cast<const char*>(road.rgba16f.data()),std::streamsize(road.rgba16f.size()*2));
     file.close();
     if(!file) throw std::runtime_error("Cannot write Tokyo light");
 }
 
-inline engine::render::Texture load(Environment& field,const std::filesystem::path& path) {
+inline engine::render::Texture load(Environment& field,const std::filesystem::path& path,
+                                    std::span<engine::render::Vertex> district={}) {
     std::ifstream file(path,std::ios::binary|std::ios::ate);
     Header h{};
-    if(!file || file.tellg()!=std::streamoff(sizeof(h)+(total+width*lines)*8))
+    const auto length=file.tellg();
+    file.seekg(0).read(reinterpret_cast<char*>(h.data()),sizeof(h));
+    if(!file || !h[6] || (!district.empty() && district.size()!=h[6]) ||
+       length!=std::streamoff(sizeof(h)+(total+width*lines)*8+std::streamoff(sizeof(Return))*h[6]))
         throw std::runtime_error("Missing or incomplete Tokyo light");
     auto block=allocate(), road=eyes();
-    file.seekg(0).read(reinterpret_cast<char*>(h.data()),sizeof(h));
-    for(auto* dst:{&block,&road})
-        file.read(reinterpret_cast<char*>(dst->rgba16f.data()),std::streamsize(dst->rgba16f.size()*2));
-    if(!file || h!=header(block,road)) throw std::runtime_error("Damaged Tokyo light");
+    Returns surfaces(h[6]);
+    file.read(reinterpret_cast<char*>(block.rgba16f.data()),std::streamsize(block.rgba16f.size()*2));
+    file.read(reinterpret_cast<char*>(surfaces.data()),std::streamsize(surfaces.size()*sizeof(Return)));
+    file.read(reinterpret_cast<char*>(road.rgba16f.data()),std::streamsize(road.rgba16f.size()*2));
+    if(!file || h!=header(block,road,surfaces)) throw std::runtime_error("Damaged Tokyo light");
+    for(const auto& c:surfaces) {
+        const auto peak=std::max({c[0],c[1],c[2]});
+        if(c[3]==255 || peak!=(c[3]?255:0)) throw std::runtime_error("Bad facade light");
+    }
     const auto* p=road.rgba16f.data();
     for(unsigned i=0;i<width*lines*4;++i)
         if(p[i]>=0x7c00 || ((i%4)==3 && !(p[i] && glm::unpackHalf2x16(p[i]).x<=depth)))
@@ -118,6 +134,13 @@ inline engine::render::Texture load(Environment& field,const std::filesystem::pa
     map.bytes.resize(width*lines*8);
     std::memcpy(map.bytes.data(),p,map.bytes.size());
     install(field,block);
+    for(std::size_t i=0;i<district.size();++i) {
+        const auto& c=surfaces[i];
+        if(c[3]) {
+            auto& v=district[i];
+            v.color=glm::vec4(vec3(v.color)*vec3(c[0],c[1],c[2]),float(c[3]))/255.f;
+        }
+    }
     return map;
 }
 // Upload once. Use the unused lower half of the expanded linear road

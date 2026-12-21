@@ -1,10 +1,12 @@
 #include "render/gi/erg.hpp"
 #include "render/gi/neon.hpp"
+#include <engine/assets/pack.hpp>
 #include <iostream>
+#include <source_location>
 
 using namespace hmh::gi;
-void check(bool ok) {
-    if(!ok) throw std::runtime_error("Electric Rain atlas collision");
+void check(bool ok,std::source_location pos=std::source_location::current()) {
+    if(!ok) throw std::runtime_error("Electric Rain atlas check failed at line "+std::to_string(pos.line()));
 }
 
 int main(int argc,char** argv) {
@@ -54,7 +56,28 @@ int main(int argc,char** argv) {
     check(std::ranges::find(mirrors,false)==mirrors.end());
     check(std::ranges::find(seen,false)==seen.end());
     field.rgba16f=before;
-    auto road=neon::load(field,root/"tokyo-light.pack");
+    auto stage=engine::assets::loadScene(root/"tokyo.pack",{.validateSurface=true});
+    const auto path=root/"tokyo-light.pack";
+    bool stale=false;
+    try { neon::load(field,path,std::span(stage.vertices).subspan(1)); }
+    catch(const std::runtime_error&) { stale=true; }
+    check(stale && field.rgba16f==before);
+    auto road=neon::load(field,path,stage.vertices);
+    unsigned windows=0;
+    for(const auto& draw:stage.draws) {
+        const auto& item=stage.nodes.at(draw.node);
+        const auto& mat=stage.materials.at(draw.material);
+        const bool unchanged=item.name.starts_with("Gate-") || vec3(mat.emissive)!=vec3(0);
+        for(unsigned j=draw.firstIndex;j<draw.firstIndex+draw.indexCount;++j) {
+            const auto colour=stage.vertices.at(stage.indices[j]).color;
+            if(unchanged) check(colour.a==1);
+            if(item.name.starts_with("Unit-") && !unchanged) {
+                check(colour.a>0 && colour.a<1);
+                ++windows;
+            }
+        }
+    }
+    check(windows>0);
     check(road.width==neon::width && road.height==neon::lines &&
           road.format==engine::render::Format::rgba16f && road.bytes.size()==neon::width*neon::lines*8);
     auto copy=road.bytes;

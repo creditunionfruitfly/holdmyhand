@@ -1,4 +1,5 @@
 #include "set.hpp"
+#include "windows.hpp"
 #include "render/gi/erg.hpp"
 #include "render/gi/neon.hpp"
 #include <engine/assets/pack.hpp>
@@ -46,8 +47,13 @@ int main(int argc,char** argv) try {
         throw std::invalid_argument("Invalid worker count");
     auto stage=engine::assets::loadScene(argv[1],{.validateSurface=true});
     stage.updateWorld();
+    auto instances=stage.draws;
     std::erase_if(stage.draws,[&](const auto& d){return moving(stage.nodes[d.node].name);});
-    const Tracer tracer(bake::geometry(stage,neon::paint,true),Lighting{neon::sun,neon::direct,neon::sky});
+    auto tris=bake::geometry(stage,neon::paint,true);
+    stage.draws=std::move(instances);
+    windows::reflectors(tris);
+    const Tracer tracer(std::move(tris),Lighting{neon::sun,neon::direct,neon::sky});
+    const auto surfaces=windows::counters(stage,tracer,workers);
     stage={};
     auto field=grid::load(argv[2]);
     flood::load(field,argv[3]);
@@ -77,7 +83,7 @@ int main(int argc,char** argv) try {
         std::copy_n(p,4,block.rgba16f.data()+neon::glossyAt(k,x,y));
     });
     neon::install(field,block);
-    neon::save(block,road,argv[5]);
+    neon::save(block,road,surfaces,argv[5]);
     std::cout<<"Verified three earlier fields and saved "<<argv[5]<<std::endl;
 } catch(const std::exception& e) {
     std::cerr<<e.what()<<'\n';

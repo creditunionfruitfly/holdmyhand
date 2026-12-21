@@ -297,7 +297,7 @@ endif()
 add_test(NAME erg-layout COMMAND erg-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
 add_executable(neon-tests gi/neon.cpp)
-target_link_libraries(neon-tests PRIVATE transport)
+target_link_libraries(neon-tests PRIVATE transport engine::assets)
 if(EMSCRIPTEN)
     target_link_options(neon-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
 endif()

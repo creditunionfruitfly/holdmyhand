@@ -525,7 +525,11 @@ miamiConfig();
   if (zero>enter || zero+stride*(tiles-1)<finish || tiles%columns || cols!==rows*2 ||
       start[2]>enter || start[2]+(nz-1)*steps[2]<finish || bias!==read("gi").quay.coefficientBias)
     throw Error("Incomplete city field");
-  const {commuters,wetCast,motion:strideInfo}=read("tokyo");
+  const {commuters,wetCast,interior,motion:strideInfo}=read("tokyo");
+  const {rounds:windowBounces,rolloff:windowRings,roofGain:reflector,floorGain:shopFloor,
+         surfaceGain:shopExposure,limit:windowRange,prior:shopPrior}=interior;
+  if(windowBounces<1 || windowBounces>read("gi").bounces || windowRings<0 ||
+     windowRange<=0 || shopPrior<0 || shopPrior>1) throw Error("Invalid shop relighting");
   const {crowdSpan}=read("hazards").tokyo;
   const {frames:walkFrames,contactRows,taps:walkTaps,columns:walkColumns}=wetCast;
   const streams=commuters.cast.length;
@@ -536,6 +540,8 @@ miamiConfig();
   const scales={bias,zero,stride,slope,depth,spacing:crowdSpan,spread:crowdSpan*columns};
   const vectors={start,steps,capture,skyTop,skyBase,sun,direct};
   header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::neon {"];
+  constants("unsigned",{windowBounces,windowRings});
+  constants("float",{windowRange,reflector,ceilingLow:look.shopHeight-start[1],ceilingHigh:look.shopHeight});
   constants("glm::vec3",{shopLeft:look.warm,shopRight:look.cool});
   constants("float",{shopReturn:look.windowGain});
   constants("unsigned",size);
@@ -556,7 +562,8 @@ miamiConfig();
     street:read("gi").quay.settsWidth,band:kit.curb/2,
     bead:(read("hazards").barrel.small[1]-kit.joint)/look.crestRadii,
     beam:[rail.width/6,rail.height/3,-rail.nose/16],wheel:rail.wheel};
-  const defs={...size,...vectors,...scales,...air,...lamps,rough:squares.Rain[5],enter,leave};
+  const defs={...size,...vectors,...scales,...air,...lamps,rough:squares.Rain[5],enter,leave,
+    windowRange,shopFloor,shopExposure,shopPrior};
   const shader=Object.entries(defs).map(([key,value])=>{
     const type=Array.isArray(value)?"float"+value.length:key in size?"uint":"float";
     return "static const "+type+" city_"+key+" = "+type+"("+[value].flat().join(", ")+");";
