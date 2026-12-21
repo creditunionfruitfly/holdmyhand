@@ -110,3 +110,16 @@ test("Riptide Radio keeps the brass response and twenty-three clave strokes in e
     assert.throws(()=>checkCoast(song.subarray(0,song.length-1),score));
   }
 });
+
+test("both launches have their own engines and breakers, with dry steps for both runners",()=>{
+  const {stereo,mono}=JSON.parse(readFileSync("audio/sfx/miami.json"));
+  const report=checkSounds({stereo,mono},"miami");
+  assert.equal(stereo.frames,8*source().tiers.find(t=>t.id===source().take).loopLength);
+  const count=JSON.parse(readFileSync("audio/sfx/manifest.json")).mono.clips
+    .filter(c=>c.name.startsWith("heel")).length;
+  const names=["seaair","shade","timber","banner","icebox","outboard","turbine",
+    "surf","breaker","sweep","landfall",
+    ...["coral","shell"].flatMap(shoe=>Array.from({length:count},(_,i)=>shoe+i))];
+  assert.equal(report.clips,names.length);
+  assert.deepEqual(mono.clips.map(c=>c.name),names);
+});
