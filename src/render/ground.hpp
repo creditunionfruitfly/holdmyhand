@@ -24,7 +24,17 @@ class GroundLight {
         unsigned node;
         float half, radius, lift;
     };
-    std::vector<Source> rigid, district, coast, inland;
+    std::vector<Source> rigid, district, coast, inland, pier;
+    void pierContact(unsigned i,const std::string& name) {
+        using enum neva::Hazard;
+        for(unsigned j=0;j<neva::gates.size();++j) {
+            if(name!="Gate-"+std::to_string(j)) continue;
+            const auto& g=neva::gates[j];
+            if(g.hazard==banner || g.hazard==canopy) continue;
+            const auto r=float(g.hazard==ball ? neva::ball : g.halfDepth/2);
+            pier.push_back({i,g.hazard==ball ? r : float(g.halfWidth),r,g.hazard==ball ? 0.f : r});
+        }
+    }
     void bushContacts(const Scene& scene,const world::Passage& passage) {
         using namespace australia;
         // The first two give the shader the actual seeded fire openings.
@@ -71,6 +81,7 @@ class GroundLight {
         // During the dissolve only the nearer source in a shared
         // slot can touch the runner. The previous set has passed.
         if(i<inland.size() && scene.nodes[inland[i].node].visible) return inland[i];
+        if(i<pier.size() && scene.nodes[pier[i].node].visible) return pier[i];
         if(i<coast.size() && scene.nodes[coast[i].node].visible) {
             const auto& next=coast[i];
             if(i>=district.size() || !scene.nodes[district[i].node].visible ||
@@ -123,6 +134,10 @@ class GroundLight {
             const auto& name=scene.nodes[i].name;
             if (!name.starts_with("Gate-")) continue;
             if (passage && passage->bush(i)) continue;
+            if (passage && passage->onNeva(i)) {
+                pierContact(i,name);
+                continue;
+            }
             if (passage && passage->beach(i)) {
                 for(unsigned j=0;j<miami::gates.size();++j) {
                     if(name!="Gate-"+std::to_string(j)) continue;
@@ -155,7 +170,7 @@ class GroundLight {
             if(i>=rigid.size() || passage->sand(rigid[i].node))
                 throw std::runtime_error("Overlapping contact volumes");
         // The per-chunk mask makes a round trip through a shader float.
-        if (coast.size()>rigid.size() || count() > std::numeric_limits<float>::digits)
+        if (pier.size()>rigid.size() || coast.size()>rigid.size() || count() > std::numeric_limits<float>::digits)
             throw std::runtime_error("Too many moving contacts");
         if(passage && passage->four()) streetLights(scene,*passage);
         if(passage && passage->six()) bushContacts(scene,*passage);
@@ -245,7 +260,11 @@ class GroundLight {
 
     unsigned mask(const Scene& scene, const Draw& draw) const {
         const auto& placement = scene.nodes[draw.node].world;
-        const float z0 = placement[3].z + draw.minimum.z, z1 = placement[3].z + draw.maximum.z;
+        // The curved landing changes the projected depth of a chunk.
+        const V depth{placement[0].z,placement[1].z,placement[2].z};
+        const auto mid=placement[3].z+glm::dot(depth,(draw.minimum+draw.maximum)*.5f);
+        const auto half=glm::dot(glm::abs(depth),(draw.maximum-draw.minimum)*.5f);
+        const float z0=mid-half, z1=mid+half;
         unsigned bits = 0;
         for (unsigned i = 0; i < count(); ++i) {
             const bool feet=!inland.empty() && scene.nodes[inland.front().node].visible &&

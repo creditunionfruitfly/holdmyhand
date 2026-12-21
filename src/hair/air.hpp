@@ -6,6 +6,7 @@
 #include "tokyo-config.hpp"
 #include "miami-config.hpp"
 #include "australia-config.hpp"
+#include "neva-config.hpp"
 #include <glm/common.hpp>
 #include <algorithm>
 #include <cmath>
@@ -31,7 +32,7 @@ inline glm::vec3 spill(double metres) {
 // The airborne pigment blows to screen right. Take a lateral sample
 // at Her station and carry the existing fall through the dissolve.
 // The film and the secondary motion share the same two sail centres.
-inline glm::vec3 draft(double metres,bool desert=false,bool city=false,bool coast=false,bool inland=false) {
+inline glm::vec3 draft(double metres,bool desert=false,bool city=false,bool coast=false,bool inland=false,bool river=false) {
     const double z=metres+config::link;
     if(!desert || z<=sahara::start) return spill(metres);
     float peak=0;
@@ -60,6 +61,13 @@ inline glm::vec3 draft(double metres,bool desert=false,bool city=false,bool coas
                     if(g.hazard==australia::Hazard::fire)
                         lift=std::max(lift,1-glm::smoothstep(0.,australia::reach,std::abs(z-g.metres)));
                 const glm::vec3 inlandWind(float(-australia::crosswind),float(australia::updraft*lift),0);
+                if(river && z>neva::start) {
+                    // Crosswind off the river and a soft updraft as the
+                    // leading edge of the wash passes the floating hinge.
+                    const double fall=1-glm::smoothstep(0.,neva::spill,std::abs(z-neva::crest));
+                    const glm::vec3 quay(float(-neva::crosswind*(1+fall)),float(neva::updraft*fall),0);
+                    return glm::mix(inlandWind,quay,float(glm::smoothstep(neva::start,neva::end,z)));
+                }
                 return glm::mix(breeze,inlandWind,float(glm::smoothstep(australia::start,australia::end,z)));
             }
             return glm::mix(street,breeze,float(glm::smoothstep(miami::start,miami::end,z)));
