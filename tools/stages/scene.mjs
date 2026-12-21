@@ -26,6 +26,10 @@ export function scene(bytes,config,format,half,near) {
     assert(z<=0 && z>=-kit.reach);
     const node={key,x,y,z:-z,parts:new Set(),low:[Infinity,Infinity,Infinity],
                 high:[-Infinity,-Infinity,-Infinity]};
+    if(format.route) node.point=([a,b,c])=>{
+      const component=k=>value(at,k)*a+value(at,4+k)*b+value(at,8+k)*c+value(at,12+k);
+      return [component(0),component(1),-component(2)];
+    };
     ids.set(key,node);
     return node;
   });
@@ -75,7 +79,7 @@ export function scene(bytes,config,format,half,near) {
       root.high[i]=Math.max(root.high[i],value(at,7+i));
     }
     submitted+=size/3;
-    if(root.key.startsWith(runway) && parts[id]===paving) {
+    if(!format.route && root.key.startsWith(runway) && parts[id]===paving) {
       for(let k=start;k<start+size;k++){
         const v=vertex(k);
         assert(value(v,1)<=0,"raised street");
@@ -83,12 +87,15 @@ export function scene(bytes,config,format,half,near) {
     }
   }
   const count=prefix=>roots.filter(n=>n.key.startsWith(prefix+"-")).length;
-  const lanes=roots.filter(n=>n.key.startsWith(runway)).map(n=>{
-    assert(n.parts.has(paving) && n.high[0]>=half && n.low[0]<=-half);
-    return [n.z-n.high[2],n.z-n.low[2]];
-  }).sort(([a],[b])=>a-b);
-  assert(lanes.length && lanes[0][0]<sections[0] && lanes.at(-1)[1]>=sections.at(-1));
-  for(let i=1;i<lanes.length;++i) near(lanes[i-1][1],lanes[i][0]);
+  if(format.route) format.route(roots);
+  else {
+    const lanes=roots.filter(n=>n.key.startsWith(runway)).map(n=>{
+      assert(n.parts.has(paving) && n.high[0]>=half && n.low[0]<=-half);
+      return [n.z-n.high[2],n.z-n.low[2]];
+    }).sort(([a],[b])=>a-b);
+    assert(lanes.length && lanes[0][0]<sections[0] && lanes.at(-1)[1]>=sections.at(-1));
+    for(let i=1;i<lanes.length;++i) near(lanes[i-1][1],lanes[i][0]);
+  }
   assert.equal(maps,3*(Object.keys(squares).length-1));
   for(let i=0;i<maps;i++){
     const key=name();
