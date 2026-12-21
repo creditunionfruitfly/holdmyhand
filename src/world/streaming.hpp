@@ -1,5 +1,6 @@
 #pragma once
 #include "run/race.hpp"
+#include "river.hpp"
 #include <engine/world/coordinates.hpp>
 #include <engine/render/scene.hpp>
 #include <filesystem>
@@ -25,6 +26,7 @@ class Passage {
     std::vector<unsigned> outgoing;
     unsigned begin{}, end{};
     unsigned far{}, limit{}, horizon{}, ridge{};
+    River river;
     bool arrived{};
     void stage(engine::render::Scene&,engine::render::Scene&,Set);
 public:
@@ -33,6 +35,7 @@ public:
     void prepareCity(engine::render::Scene&, const std::filesystem::path& file);
     void prepareBeach(engine::render::Scene&, const std::filesystem::path& file);
     void prepareCreek(engine::render::Scene&, const std::filesystem::path& file);
+    void prepareNeva(engine::render::Scene&, const std::filesystem::path& file);
     void place(engine::render::Scene&,const run::Race&,double frame);
     bool resident() const { return end>begin; }
     bool incoming(unsigned node) const { return node>=begin && node<end; }
@@ -44,6 +47,8 @@ public:
     bool beach(unsigned node) const { return node>=limit && node<horizon; }
     bool six() const { return ridge>horizon; }
     bool bush(unsigned node) const { return node>=horizon && node<ridge; }
+    bool seven() const { return river.ready(); }
+    bool onNeva(unsigned node) const { return river.contains(node); }
     static glm::mat4 creek(const run::Race&,unsigned gate,double frame);
     static glm::mat4 gust(const run::Race&,unsigned gate,double frame);
     static glm::mat4 launch(unsigned number,double frame,bool foam=false);
