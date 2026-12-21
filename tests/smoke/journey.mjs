@@ -245,39 +245,10 @@ async function race(hand,prefix) {
     }
     assert.equal(new Set(trace.filter(s=>s.visible).map(s=>s.passed)).size,boot.count);
     const saves=await page.evaluate(()=>JSON.parse(localStorage["holdmyhand-local"]));
-    assert.equal(saves[scene+"Best"],final.score);
-    for(const route of ["journey","sahara","tokyo","miami","australia","neva","polar"]) if(route!==scene) assert(!saves[route+"Best"]);
-    assert(!saves.practiceBest && !saves.canyonBest && !saves.breakerBest && !saves.creekBest && !saves.pierBest && !saves.shelfBest);
-    if(city) {
-      const third=new URL(await page.locator("#city-route").getAttribute("href"));
-      assert.equal(third.searchParams.get("scene"),"sahara");
-      assert.equal(third.searchParams.get("tour"),scene);
-    }
-    if(coast) {
-      const link=new URL(await page.locator("#coast-route").getAttribute("href"));
-      assert.equal(link.searchParams.get("scene"),"tokyo");
-      assert.equal(link.searchParams.get("tour"),scene);
-    }
-    if(inland) {
-      const link=new URL(await page.locator("#creek-route").getAttribute("href"));
-      assert.equal(link.searchParams.get("scene"),"miami");
-      assert.equal(link.searchParams.get("tour"),scene);
-    }
-    if(river) {
-      const link=new URL(await page.locator("#pier-route").getAttribute("href"));
-      assert.equal(link.searchParams.get("scene"),"australia");
-      assert.equal(link.searchParams.get("tour"),scene);
-    }
-    if(ice) {
-      const link=new URL(await page.locator("#shelf-route").getAttribute("href"));
-      assert.equal(link.searchParams.get("scene"),"neva");
-      assert.equal(link.searchParams.get("tour"),scene);
-    }
-    const extra=await page.locator("#more-route").getAttribute("href");
-    assert.equal(new URL(extra).searchParams.get("scene"),desert ? "journey" : "sahara");
-    assert(!saves.best);
-    const link=await page.locator("#change-route").getAttribute("href");
-    assert(await page.locator("#change-route").isVisible());
+    assert.equal(saves.reviewJourney.records[0],final.score);
+    assert(!saves.reviewJourney.records.slice(1).some(Boolean));
+    assert.equal(saves.reviewJourney.reached,final.stageIndex);
+    assert.equal(saves.reviewJourney.failed,0);
     assert.equal(final.tick,last.smoke.ticks);
     assert.equal(final.score,last.smoke.score);
     const retry=await step("restart");
@@ -287,36 +258,18 @@ async function race(hand,prefix) {
     assert.equal(retry.passed,0);
     await step("pause");
     await settle();
-    assert.equal(new URL(link).searchParams.get("scene"),"play");
-    const short=await load(page,link);
-    assert.equal(short.journey,false);
-    assert.equal(short.count,placements.length);
-    if(city) {
-      const fourth=new URL(await page.locator("#city-route").getAttribute("href"));
-      assert.equal(fourth.searchParams.get("scene"),"tokyo");
-      assert(!short.tokyo);
-    }
-    if(coast) {
-      const back=new URL(await page.locator("#coast-route").getAttribute("href"));
-      assert.equal(back.searchParams.get("scene"),"miami");
-      assert(!short.miami);
-    }
-    if(inland) {
-      const back=new URL(await page.locator("#creek-route").getAttribute("href"));
-      assert.equal(back.searchParams.get("scene"),"australia");
-      assert(!short.australia);
-    }
-    if(river) {
-      const back=new URL(await page.locator("#pier-route").getAttribute("href"));
-      assert.equal(back.searchParams.get("scene"),"neva");
-      assert(!short.neva);
-    }
-    if(ice) {
-      const back=new URL(await page.locator("#shelf-route").getAttribute("href"));
-      assert.equal(back.searchParams.get("scene"),scene);
-      assert(!short.polar);
-    }
-    assert.equal(await page.locator("#record").textContent(),"");
+    await page.locator("#home").click();
+    const opening=await settle();
+    assert.equal(opening.stage,"paris");
+    assert.equal(opening.count,boot.count);
+    assert((await page.locator("#record").textContent()).includes(final.score.toLocaleString("en")));
+    await page.locator("#choose").click();
+    assert.equal(await page.locator("#destinations button:enabled").count(),final.stageIndex);
+    await page.locator("#destinations button:last-child").click();
+    const short=await step();
+    assert.equal(short.origin,final.stageIndex);
+    assert.equal(short.count,read("hazards")[desert?scene:"temple"].crossings.length);
+    assert(!short.score && !short.practice && !short.personalBest);
     assert.deepEqual(errors,[]);
     console.log(prefix,hand,gpu,boot.width,boot.height,final.tick,final.score,final.hearts);
     writeFileSync(out+"/"+hand+".json",JSON.stringify({boot,trace,final}));

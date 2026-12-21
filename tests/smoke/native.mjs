@@ -27,7 +27,8 @@ try {
     await page.waitForFunction("("+expr+") || window.holdMyHand?.message");
     assert.equal(await page.evaluate(()=>holdMyHand.message),undefined);
   };
-  const scene=ice ? "polar&practice=shelf" : river ? "neva&practice=pier" : inland ? "australia&practice=creek" : coast ? "miami&practice=breaker" : city ? "tokyo&practice=canyon" : "play";
+  const stop=ice ? "polar" : river ? "neva" : inland ? "australia" : coast ? "miami" : "tokyo";
+  const scene=city ? stop+"&start="+stop : "play";
   await page.goto(url+"?scene="+scene+"&quality=balanced&hud=native&audio=0");
   await page.addStyleTag({content:"#quay {opacity:0}"});
   await wait("window.holdMyHand?.settled");
@@ -55,8 +56,7 @@ try {
   await wait("holdMyHand.visible && holdMyHand.tick>0");
   if(ice) {
     // Jump the first slot before testing the lateral move at the blade.
-    const jump=read("run").paris.jump;
-    await wait("holdMyHand.cue===2 && holdMyHand.countdown<="+(jump[2]-jump[0]));
+    await wait("holdMyHand.cue===2 && holdMyHand.ready");
     await page.keyboard.press("Space");
     await wait("holdMyHand.actionWeight>0 && !holdMyHand.passed");
     await shot("jump");
