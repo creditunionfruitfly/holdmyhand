@@ -74,10 +74,11 @@ struct Style : engine::render::ScenePolicy {
             set=kind==Program::sky || index>=scene.deform.firstDraw ? 3u :
                 passage->incoming(node) ? 2u : passage->sand(node) ? 0u : 1u;
             if(passage->three()) set+=4;
-            if(passage->four()) set=passage->city(node) ? 8u : 8u+set;
+            const bool walker=index>=scene.deform.firstDraw && mat.name.starts_with("Cross ");
+            if(passage->four()) set=passage->city(node) || walker ? 8u : 8u+set;
             if(passage->five()) {
                 set=passage->beach(node) ? 16u : 16u+set;
-                if(index>=scene.deform.firstDraw && travel>=miami::start)
+                if(!walker && index>=scene.deform.firstDraw && travel>=miami::start)
                     out.detail.z=kind==Program::hand || kind==Program::forearm ||
                                  kind==Program::chambray ? gripShade : faceShade;
             }
