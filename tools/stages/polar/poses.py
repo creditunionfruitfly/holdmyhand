@@ -30,14 +30,14 @@ def step_count(t,start,n):
     return max(0,k-1)+(min(n,k+1)-max(0,k-1))*smooth(k,k+1,t)
 
 
-def penguin(cast,s,group,index,m,seconds):
+def penguin(cast,a,s,group,index,m,seconds):
     size=cast['birds'][index][-2]*cast['height']
     first,last=cast['crossing']
     t=cast['steps']*ease((m-first)/(last-first))*cast['birds'][index][-1]
     stride=cast['stride']/size
     roll=cast['roll']
     beat=seconds*cast['beat']+index
-    rock=roll*(.31*cos(beat)+sin(pi*t))
+    rock=roll*(a['sway']*cos(beat)+sin(pi*t))
     at=lambda key:Vector(cast[key])
     if group.startswith('Foot'):
         side=-1 if group=='FootL' else 1
@@ -45,20 +45,21 @@ def penguin(cast,s,group,index,m,seconds):
         forward=step_count(t,int(side>0),cast['steps'])
         high=max(0,-side*sin(pi*t))
         return s@shift(side*x,y-forward*stride,z+high*cast['lift']/size)@spin('X',-high*roll)
-    body=s@shift(0,-t*stride,roll*.13*abs(sin(pi*t)))@spin('Y',rock)
+    body=s@shift(0,-t*stride,roll*a['heave']*abs(sin(pi*t)))@spin('Y',rock)
     if group=='Look':
         glance=cast['turn']*sin(beat*2+index)
         return body@Matrix.Translation(at('pivot'))@spin('Z',glance)@spin('X',roll*sin(beat*3))
     if group.startswith('Wing'):
         side=-1 if group=='WingL' else 1
         x,y,z=at('wings')
-        tilt=cast['beat']*(.36+.27*sin(beat+side)+.41*abs(sin(pi*t)))
+        tilt=cast['beat']*(a['wingRest']+a['wingTilt']*sin(beat+side)+a['wingBeat']*abs(sin(pi*t)))
         return body@shift(x*side,y,z)@spin('Y',-side*tilt)
     return body
 
 
 def powder(cfg,course,tag,i,k,m):
     f=cfg['fall']
+    a=cfg['acting']
     d=m-course[i][1]
     w,y,h=f['source']
     if tag=='Bank':
@@ -76,21 +77,22 @@ def powder(cfg,course,tag,i,k,m):
     if tag=='Tumble':
         v=(k+.5)/f['rollers']
         x=w*(1-u)+u*(lift+f['drift']*v)
-        y=y*(1-u)+sin(k*4)*lift
+        y=y*(1-u)+sin(k*a['scatterPeriod'])*lift
         scatter=1-smooth(-f['rest'],-f['rest']/2,d)
-        sweep=shift(x,y,height+lift*(.34+.09*k)*scatter)@spin('Y',-tau*t*(f['tumble']+v))
+        sweep=shift(x,y,height+lift*(a['toss']+a['skip']*k)*scatter)@spin('Y',-tau*t*(f['tumble']+v))
         return sweep@grow(scatter,scatter,scatter) if scatter else None
-    size=smooth(0,.23,t)*(1-smooth(-f['rest']+lag,f['trail']+lag,d))
+    size=smooth(0,a['fill'],t)*(1-smooth(-f['rest']+lag,f['trail']+lag,d))
     if not size:
         return None
     x=w*(1-u)+u*(lift+f['drift']*k/(f['plumes']-1))
     r=f['fan']*4*t*(1-t)
-    air=height+lift*.54+r*.54+.26*k
-    return shift(x,y*(1-u)+sin(k*4),air)@spin('Z',k+t*pi)@grow(size,size,size)
+    air=height+(lift+r)*a['froth']+a['loft']*k
+    return shift(x,y*(1-u)+sin(k*a['scatterPeriod']),air)@spin('Z',k+t*pi)@grow(size,size,size)
 
 
 def calve(cfg,course,tag,i,m):
     cut=cfg['calve']
+    a=cfg['acting']
     start,hit=cfg['sections'][-3:-1]
     age=m-hit
     wave=course[-1][1]-hit
@@ -105,7 +107,7 @@ def calve(cfg,course,tag,i,m):
         u=ease((m-start-lag)/(hit-start))
         sink=smooth(0,cut['rise'],age)
         settle=smooth(cut['rise'],cut['cooling'],age)
-        roll=(pi/2)*u*(.27+.73*u*u)
+        roll=(pi/2)*u*(a['windUp']+(1-a['windUp'])*u*u)
         roll+=(radians(cut['rotation'])-pi/2)*sink*(1-settle)+sin(i)*cut['split']*u/2
         x=j*cut['split']*u*2
         drop=cut['slump']*(sink-settle)+cut['bob']*settle
@@ -122,7 +124,7 @@ def calve(cfg,course,tag,i,m):
         end=cut['hang']
         peak=cut['rise']
         u=1-((t-peak)/(peak if t<peak else end-peak))**2
-        v=.69+.67*t/end
+        v=a['funnel']+a['swell']*t/end
         return shift(0,0,-cut['lip']*(1-u))@grow(v,v,u)
     if tag=='Swash':
         if not 0<age<wave+cut['drain']:
@@ -150,7 +152,7 @@ def set_piece(scene,cfg,read,m,key=False):
         i=int(i)
         base=bases[obj.name]
         if tag in ('Bird','Look','WingL','WingR','FootL','FootR'):
-            pose=penguin(cfg['rookery'],bases['Bird-'+str(i)],tag,i,m,sec)
+            pose=penguin(cfg['rookery'],cfg['acting'],bases['Bird-'+str(i)],tag,i,m,sec)
         elif tag=='Fly':
             flag=cfg['apron']
             pose=base@spin('Z',flag['flutter']*sin(sec*flag['wind']+i))
