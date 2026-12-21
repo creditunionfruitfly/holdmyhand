@@ -14,10 +14,10 @@ float creekFront(float3 p,float travel,bool scenery) {
     return -q.x-gate+q.y*flood_ripple+flood_lip*(2*swell-1)+flood_ripple*(2*streak-1);
 }
 
-float3 inlandSky(float3 ray,float travel,bool seven) {
+float3 inlandSky(float3 ray,float travel,bool seven,bool eight) {
     float u=.5+(atan2(ray.x,-ray.z)-max(0,travel-ember_enter)*ember_drift)/(2*PI);
     float v=clamp(2*asin(saturate(ray.y))/PI,.5*ember_inv,1-.5*ember_inv);
-    float3 c=normalMap.SampleLevel(wrap,float2(u,seven ? .5*v : v),0).rgb;
+    float3 c=normalMap.SampleLevel(wrap,float2(u,eight ? v/3 : seven ? .5*v : v),0).rgb;
     return lerp(ember_rim,c*c*ember_gain,smoothstep(-ember_spread,ember_spread,ray.y));
 }
 

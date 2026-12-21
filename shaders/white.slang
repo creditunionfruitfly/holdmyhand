@@ -40,10 +40,10 @@ float nevaFront(float3 pos,float travel,bool scenery) {
     return -q.x-q.y-limit+(2*a-1)*wn_globe+(2*b-1)*flood_rim;
 }
 
-float3 nevaSky(float3 ray) {
+float3 nevaSky(float3 ray,bool eight) {
     float u=.5+atan2(ray.x,-ray.z)/(2*PI);
     float v=clamp(2*asin(saturate(ray.y))/PI,.5*wn_inv,1-.5*wn_inv);
-    float3 rgb=normalMap.SampleLevel(wrap,float2(u,.5+.5*v),0).rgb;
+    float3 rgb=normalMap.SampleLevel(wrap,float2(u,(1+v)/(eight?3:2)),0).rgb;
     return lerp(wn_wet,rgb*rgb*wn_balance,smoothstep(-wn_spread,0,ray.y));
 }
 
