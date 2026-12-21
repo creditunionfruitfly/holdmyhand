@@ -108,3 +108,19 @@ export function checkTake(song,score) {
     assert(accent(from,49) && accent(from+division*eighths[0]/2,51),"missing crash or ride accent");
   }
 }
+
+// Six two-bar cells. The wheel crosses the bar line and the long
+// downward pickups on the lap steel must be present while a note sounds.
+export function checkCreek(song,score) {
+  const {tracks,division,length}=readParts(song,score);
+  const voices=["Slide","Fence","Tank","Box","Growl","Heel","Tread","Brush","Rack","Rail"];
+  assert.equal(tracks.size,voices.length+1);
+  for(const name of voices) assert(tracks.get(name)?.notes.length,"missing "+name);
+  const {sounded,controllers,wheel}=tracks.get("Slide");
+  assert.deepEqual(controllers.slice(0,4),[[101,0],[100,0],[6,2],[38,0]]);
+  assert(sounded.has(-8192) && sounded.has(6144) && wheel.at(-1)===0,"missing steel slide");
+  const pattern=[];
+  for(let bar=0;bar<length;bar+=2*score.beatsPerBar*division)
+    for(const accent of [0,3,6,8,10]) pattern.push([bar+accent*division/2,76]);
+  assert.deepEqual(tracks.get("Rail").notes,pattern,"stock gate rhythm");
+}

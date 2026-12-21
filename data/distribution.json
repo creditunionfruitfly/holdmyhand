@@ -323,6 +323,42 @@
     [
       "stages/australia-light.pack",
       "be1e00940a50e4c80a8537941ef6a1af8e31f0f1a664161155ea418be3e49689"
+    ],
+    [
+      "audio/australia-stroll-steel.wav",
+      "66d4a5c8b48a88181ef41393c91a076baf29fd372ce45f12fa43e8fbe98481e7"
+    ],
+    [
+      "audio/australia-stroll-stringband.wav",
+      "0db1872a2975f4c2a88d0e26dbc1225deb42902a6e73b47117a7f73e20d84129"
+    ],
+    [
+      "audio/australia-stroll-wheels.wav",
+      "3c721b0ca21a066596b64eca26ced4cafc21d9a1361638261854b6b00015aee2"
+    ],
+    [
+      "audio/australia-run-steel.wav",
+      "97df7dd040f5757a3519576070bb444ae63f2b06670d173564fd57ad5c421c7f"
+    ],
+    [
+      "audio/australia-run-stringband.wav",
+      "f332ff56ba096b00f55ae51bfd734a1649cf62cd129681d3793e9bcf1bbff7dd"
+    ],
+    [
+      "audio/australia-run-wheels.wav",
+      "db227eafaa25437d0b8b6024d4fec37c91cf911018a8a87199884e0058da1e75"
+    ],
+    [
+      "audio/australia-rush-steel.wav",
+      "02dd8b8a7a49f08291b94f4e6b578539c962fe9f40fb73c6aad4f177f3f996e6"
+    ],
+    [
+      "audio/australia-rush-stringband.wav",
+      "d83d6fb59ae7b35b7bf80ed17e381bc7ec8d4af18069ca032bfb3cfd79cbd000"
+    ],
+    [
+      "audio/australia-rush-wheels.wav",
+      "605616c2ed6d7cc2cee56fe3adf17122ef6f875bc3432a0b38fef0a47b6bf83d"
     ]
   ],
   "full": [
