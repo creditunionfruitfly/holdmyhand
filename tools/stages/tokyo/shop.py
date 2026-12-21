@@ -97,7 +97,7 @@ class Bay(Kit):
     def soffit(self):
         # Splayed outer edge, service recess and separate back kitchen.
         half=bay/2-gutter/2
-        self.box('Tile',(0,depth/2,gutter/2),(half*2,depth,gutter),tint=self.lamp)
+        self.box('Tile',(0,depth/2,(gutter+joint)/2),(half*2,depth,gutter+joint),tint=self.lamp)
         self.box('Cabinet',(0,depth/2,high),(half*2,depth,gutter),tint=self.frame)
         self.box('Cabinet',(0,depth,high/2),(half*2,gutter,high),tint=self.frame)
         for s in (-1,1):

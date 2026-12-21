@@ -1,81 +1,67 @@
 """Different street depths, light boxes and setbacks open up to the crossing."""
-from district import *
+from shop import *
 
 
-def lantern_box(m,y,z,key):
-    # Ribbed paper shade, spindle, warm inner lining and end caps.
-    r=step/16
-    n=solid['shaftSides']
-    loops=[[(cos(i*tau/n)*r*u,y+sin(i*tau/n)*r*u,z+r*level) for i in range(n)]
-           for u,level in [(.5,-1.4),(.95,-1), (1,.2),(.9,1),(.6,1.5)]]
-    m.loft(loops,'Ray',tint(key),smooth=True)
-    for u in [-1,1]:
-        m.bar('Metal',(0,y,z+u*r*1.36),(0,y,z+u*r*1.6),r*.7,tint('night'),sides=8)
-    for level in [-.65,0,.65]:
-        m.bar('Jacket',(0,y,z+r*level),(0,y,z+r*level+2*joint),r+joint,tint('rust'),sides=n)
-    m.bar('Metal',(0,y,z+1.6*r),(0,y,solid['awning']),joint*2,tint('night'),sides=4)
-    m.quad('Office',(0,y-r-joint,z),r/2,r*1.6,tint('cream'))
+def arcades():
+    # All occurrences of a counter share the same mesh. A profile stays
+    # independent of its upper floors so each view can cull the interior.
+    import kitchen
+    import midway
+    import showcase
+    keys=[]
+    for i,spec in enumerate(fit['units']):
+        m=Bay(i)
+        if m.id in ('Noodles','Roast'):
+            kitchen.furnish(m)
+        elif m.id in ('Play','Toys','Fizz'):
+            midway.furnish(m)
+        else:
+            showcase.furnish(m)
+        keys.append(m.complete())
+        assert keys[-1]=='Unit-'+spec[0]
+    for side,row in zip((-1,1),fit['street'],strict=True):
+        assert (cross-solid['ground'])==bay*len(row)
+        for j,k in enumerate(row):
+            base=solid['ground']+j*bay
+            x=front if side<0 or base<viaduct-chunk else solid['far']
+            loc=(side*x,base+bay/2,0)
+            placed=place(keys[k],keys[k]+'-'+str(side)+'-'+str(j),loc,-side*pi/2)
+            assert min(x+v.co.y for v in placed.data.vertices)>walk
 
 
-def frontage(m,c,k):
-    bay_w=solid['parapet']
-    h=step*2/3
-    for col in range(4):
-        u=(col-1.5)*bay_w
-        panel=bay_w-gutter
-        area=solid['market'][(col+k)%4]
-        glow='cream' if k%3 else 'aqua'
-        # Lit glazing, painted at the sill and lit from the soffit.
-        m.quad('Office',(u,-gutter*3,h/2+gutter),panel,h,
-               lambda j:tint(glow,(.06 if j<2 else .38)*area))
-        m.box('Metal',(u+bay_w/2,-gutter*3,h/2),(gutter,gutter*2,h),tint=tint('steel'))
-        if col in (1,2):
-            hand=1 if col==1 else -1
-            m.bar('Metal',(u+hand*panel/3,-gutter*5,h*.31),(u+hand*panel/3,-gutter*5,h*.58),
-                  joint*2,tint('glass'),sides=6)
-            m.quad('Ray',(u,-gutter*4,h*.58),panel-joint,gutter/2,tint(c))
-            m.quad('Cabinet',(u,-gutter*4,h*.15),panel,h*.23,tint('night'))
-            m.box('Metal',(u,-gutter*3,h),(panel,gutter*2,gutter),tint=tint('steel'))
-            if col==1:
-                m.ad((k+8)%16,(u,-gutter*4,h*.73),gutter*5)
-            continue
-        for r in range(3):
-            z=(r+1)*step/6
-            m.box('Metal',(u,-gutter*4,z),(panel,gutter*3,gutter),tint=tint('steel'))
-            m.quad('Tube',(u,-gutter*6,z+joint),panel,joint*2,tint(glow,.45))
-            for b in range(5):
-                x=u+(b-2)*panel/6
-                v=gutter*(2+(r+b)%3)
-                m.box('Cabinet',(x,-gutter*4,z+(v+gutter)/2),(panel/7,gutter,v),
-                      tint=tint(spark[(b+k*r+col)%8],.8))
-                m.quad('Office',(x,-gutter*5,z+gutter*1.5),gutter,gutter/2,tint('cream'))
-        # Interior light bounces off the top corner of the glass.
-        m.quad('Ray',(u,-gutter*4,h-gutter),panel-gutter,gutter/2,tint(glow))
-    cap=solid['awning']
-    m.box('Metal',(0,-walk/4,cap-gutter),(bay-gutter,walk/2+gutter,gutter*2),tint=tint('steel'))
-    crest=solid['marquee'][k%4]*(bay-gutter)
-    m.box('Jacket',(0,-walk/2,cap),(bay-gutter,gutter*3,step/4),tint=tint('night'))
-    m.quad('Tube',(0,-walk/2-gutter*2,cap+step/9),crest,gutter,tint(c))
-    m.quad('Ray',(0,-walk/2-gutter*2,cap-step/9),bay-gutter*2,gutter/2,tint(c))
-    for b in range(-2,3):
-        with m.at((b*(bay-gutter*3)/5,0,0)):
-            if (k%4==1 or k%4==3) and abs(b)>1:
-                lantern_box(m,-walk/2+gutter*2,cap-step/4,'melon' if k%4==1 else 'cream')
-            else:
-                m.ad((k*3+b+16)%16,(0,-walk/2-gutter*2,cap),step/6)
-        if b==0: continue
-        m.box('Tube',(b*bay/5,-walk/4,cap-gutter*2),(gutter*2,gutter*3,joint*2),
-              tint=tint('cream',.6))
-    # Side banners and light strips alternate with the roof line.
-    if k%3!=0:
-        u=bay*.43*(1 if k%2 else -1)
-        m.box('Jacket',(u,-walk/4,cap/2),(gutter*2,gutter*2,cap),tint=tint('night'))
-        m.bar('Metal',(u,-walk/4,cap-gutter*3),(u,-walk/4-bay/6,cap-gutter*3),joint*2,tint('steel'),sides=6)
-        with m.at((u,-walk/4-step/9,cap-step/3),pi/2):
-            m.box('Fabric',(0,0,0),(bay/6,joint,step/2),tint=tint(c))
-            m.ad((k*5)%16,(0,-joint,step/14),bay/7)
-            for j in [-1,1]:
-                m.quad('Office',(0,-joint,-step/10+j*gutter),bay/8,gutter/2,tint('cream',.65))
+def screen(m,index,level,x,z,w):
+    # Slim black mullions, a single sliding window and blinds caught
+    # part-way down. Work from the same daylight opening as the towers.
+    if (index+level)%3!=2:
+        m.quad('Metal',(x,-gutter*2-joint/2,z),post,step*.59,tint('steel'))
+        if level<4:
+            z0=z+step/4
+            for k in range(1+(index+level)%3):
+                m.quad('Cabinet',(x,-gutter*2-joint,z0-k*gutter),
+                       w-2*gutter,gutter-joint,tint('glass',.38))
+    if (index+level)%2 and level<4:
+        # Some offices have interior mullions or a suspended warm light.
+        m.quad('Ray',(x,-gutter*2,z+step/4+gutter),w*.65,post,tint('cream',.43))
+
+
+def stair(m,side,index):
+    # Offset door reveal and louvred plant room at roof level.
+    roof=step*solid['building'][index%len(solid['building'])]
+    c=tint('steel')
+    x=side*bay/4
+    m.box('Tile',(x,bay/2,roof+step/3),(step/2,step,step*2/3),tint=tint('cream'))
+    m.box('Glass',(x,bay/2-step/2,roof+step/3),(step/3,cup*2,step/2))
+    for k in range(6):
+        m.quad('Metal',(x,bay/2-step/2-cup-joint,roof+step/3+(k-2.5)*gutter),step/4,post,c)
+    for i in (-1,1):
+        m.bar('Metal',(i*bay/3,0,roof),(i*bay/3,0,roof+ledge),post,c,sides=6)
+    m.bar('Metal',(-bay/3,0,roof+ledge),(bay/3,0,roof+ledge),post,c,sides=6)
+    # Service pipes turn up behind the blade signs, clear of the
+    # storefront lamps. Leave a flashing-free marker on the aerial.
+    x=side*(bay/2-gutter)
+    m.pipe('Metal',[(x,0,step),(x,-gutter*2,step+cup),(x,-gutter*2,roof+cup),
+                    (x,cup,roof+cup)],post,c,6)
+    m.oval('Office',(0,bay,roof+step),(gutter,)*3,tint('ruby'),8,4)
 
 
 def shop(m,s,index):
@@ -85,9 +71,10 @@ def shop(m,s,index):
     h=count*step
     shade=tint(random.choice(['glass','white','cream','steel','white']))
     size=bay-gutter
-    m.box('Tile',(0,bay,h/2),(size,chunk,h),tint=shade)
-    m.box('Glass',(0,-gutter,step/2),(size-gutter*3,gutter*2,step-gutter*2))
-    frontage(m,colour,index)
+    # Leave the full ground floor open down to the threshold.
+    m.box('Tile',(0,bay,(h+high)/2),(size,chunk,h-high),tint=shade)
+    m.box('Tile',(0,bay+bay/4+gutter,high/2),(size,chunk-depth,high),tint=shade)
+    stair(m,s,index)
     for i in range(1,count):
         top=(i+.5)*step
         m.box('Glass',(0,0,top),(size-4*gutter,gutter*2,step*.72))
@@ -98,6 +85,7 @@ def shop(m,s,index):
             m.quad('Office',(u,-gutter*1.5,top),w-gutter,step*.62,
                    tint(c,random.choice([.02,.08,.24,.45,.68])))
             m.quad('Cabinet',(u,-gutter*2,top+step/6),w,gutter,tint('steel'))
+            screen(m,index+j,i,u,top,w)
         m.box('Metal',(0,-gutter,top-step*.4),(size,gutter*4,gutter),tint=tint('steel'))
     # Graphic light boxes face both the shop window and a runner arriving
     # down the street. Offset the second side one bay.
@@ -111,7 +99,7 @@ def shop(m,s,index):
         m.box('Metal',(0,-gutter*3,step*1.8),(size,gutter*2,size))
         m.ad(index%8,(0,-gutter*5,step*1.8),size)
     if index%2==0:
-        m.box('Tube',(s*size/2,0,h/2),(gutter,gutter*3,h),tint=tint(colour,.65))
+        m.box('Tube',(s*size/2,0,(h+step)/2),(gutter,gutter*3,h-step),tint=tint(colour,.65))
     m.box('Tile',(0,bay,h+gutter),(bay,chunk,gutter*2))
     m.bar('Metal',(0,bay,h),(0,bay,h+step),gutter/2,sides=6)
 
@@ -155,11 +143,16 @@ def lantern(m,index,w):
 
 
 def blocks():
+    arcades()
     for s in (-1,1):
         # Broken roof line on both sides, recess the right under the tracks.
         for k,y in enumerate(range(solid['ground'],cross,int(2*bay))):
             m=Kit()
             offset=front if s<0 or y<viaduct-chunk else solid['far']
+            if offset!=front:
+                edge=walk+bay
+                m.box('Tile',((edge+offset)/2,bay,gutter/2),
+                      (offset-edge,chunk,gutter),tint=tint('glass'))
             for j in range(2):
                 with m.at((s*offset,j*bay+bay/2,0),-s*pi/2):
                     shop(m,s,k*2+j+(1 if s>0 else 0))

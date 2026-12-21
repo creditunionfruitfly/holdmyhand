@@ -10,6 +10,50 @@ const {tokyo} = read("hazards");
 const half=read("gi").quay.settsWidth/2;
 const near=(x,y)=>assert(Math.abs(x-y)<kit.joint/2,"Electric Rain dimensions changed at "+x+" / "+y);
 
+export function checkMarket({count,ids}) {
+  const {late,pavement,utilities}=config;
+  const bay=2*late.inside;
+  let total=0,kerbs=0;
+  for(const [row,side] of [-1,1].entries()) {
+    const street=late.street[row];
+    assert.equal(street.length*bay,sections[2]-kit.ground);
+    assert.equal(street.length,pavement.parking[row].length);
+    assert.equal(new Set(street).size,late.units.length);
+    for(const [i,k] of street.entries()) {
+      const [slot]=late.units[k];
+      const id=ids.get(`Unit-${slot}-${side}-${i}`);
+      const at=kit.ground+i*bay;
+      near(id.z,at+bay/2);
+      near(id.x,side*(side<0 || at<sections[1]-bay*2 ? kit.front : kit.far));
+      assert(Math.abs(id.x)-id.high[2]>kit.walk);
+      assert(Math.max(-id.low[0],id.high[0])<=bay/2);
+      assert(id.high[1]>kit.awning && id.low[2]<=-late.inside);
+      for(const part of ["Screen","Metal","Office","Ray","Tube"]) assert(id.parts.has(part),slot+" lacks "+part);
+      ++total;
+      if(pavement.parking[row][i]!=="gap") ++kerbs;
+    }
+  }
+  assert.equal(count("Unit"),total);
+  assert.equal(count("Kerb"),kerbs);
+  for(const label of ["Wire","Iron","Guide"]) assert.equal(count(label),total/2);
+  for(const r of ids.values()) {
+    if(!r.key.startsWith("Iron-")) continue;
+    near(Math.abs(r.x),utilities.line);
+    assert(Math.abs(r.x)+r.low[0]>half,"raised cover in running lane");
+    assert(Math.abs(r.x)+r.high[0]<kit.walk-kit.curb*6-kit.curb/2,"covered marking");
+  }
+  for(const [i,[type]] of tokyo.crossings.entries()) {
+    if(type!=="arcade" && type!=="vend") continue;
+    const id=ids.get("Gate-"+i);
+    for(const [axis,d] of [[0,tokyo.caseSpan],[2,tokyo.caseDepth]]) {
+      near(id.high[axis],d/2);
+      near(id.low[axis],-d/2);
+    }
+    near(id.low[1],0);
+  }
+  return {stores:total,props:kerbs};
+}
+
 // Validate the player bytes themselves. No Blender or loose GLB in CI.
 export function checkTokyo(bytes,gates=tokyo.crossings) {
   const {roots,ids,count,stats}=scene(bytes,config,{tag:"Rain ",runway:"Street-",paving:"Rain"},half,near);
@@ -56,7 +100,8 @@ export function checkTokyo(bytes,gates=tokyo.crossings) {
   assert(rings.parts.has("Tube") && rings.parts.has("Ray"));
   near(rings.z,kit.arrival);
   assert(roots.some(r=>r.key.startsWith("Terminus-") && Math.abs(r.z-kit.terminal)<kit.joint));
-  return {...stats,train:rail.cars,
+  const market=count('Unit') ? checkMarket({count,ids}) : {};
+  return {...stats,...market,train:rail.cars,
     crossings:gates.length,walkers:count("Foot")/2,plates:count("Spine")};
 }
 if(import.meta.main) {
