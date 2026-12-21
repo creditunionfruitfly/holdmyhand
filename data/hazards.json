@@ -94,6 +94,35 @@
       "crossings": "Flood Clock choreography. Columns are mechanism, metres from the start and lateral offset. Leave two and a half open bays after the seam. Alternate the clearances with lateral pairs and keep at least seven metres between centres, over four footsteps at the recorded cadence. See docs/references/temple.md."
     }
   },
+  "australia": {
+    "stoneRadius": 0.65,
+    "mobSpan": 1.3,
+    "mobDepth": 0.65,
+    "flameSpan": 2.08,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["stone", 560, -0.65],
+      ["log", 570, 0],
+      ["mob", 580, 0.65],
+      ["bough", 590, 0],
+      ["stone", 600, 0.65],
+      ["fire", 610, -1.04],
+      ["log", 620, 0],
+      ["mob", 630, -0.65],
+      ["bough", 640, 0],
+      ["fire", 650, 1.04]
+    ],
+    "_source": {
+      "stoneRadius": "Share the one-link rolling silhouette and closure rule of the Salt Road boulder.",
+      "mobSpan": "Ember Creek. Last animal pauses with its nose on the centreline and feet within one link of it. Tail points out to the verge.",
+      "mobDepth": "Half the width of the resting silhouette across the shoulders, from the Ember Creek blocking sheet.",
+      "flameSpan": "Ember Creek. Occlude the inner four fifths of one 2.6 m half-road at a break. Flames extend to the verge outside the playable lateral range.",
+      "bandDepth": "Fallen timber and the narrow fire line use the 0.6 m landing band shared with Miami.",
+      "underside": "Branch clearance follows the duck under the Miami banner and the original measured slide.",
+      "crossings": "docs/references/australia.md blocking sheet. Kind, metres from Paris and lane centre at the instant of passage. The two mobs and the firebreaks switch sides."
+    }
+  },
   "miami": {
     "parasolSpan": 1.3,
     "parasolDepth": 0.78,
