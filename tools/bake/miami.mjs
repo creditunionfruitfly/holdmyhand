@@ -13,41 +13,61 @@ const sky="assets/stages/miami-sky.pack";
 const read=name=>JSON.parse(readFileSync("data/"+name+".json"));
 
 export function signature(atmosphere=sky){
-  const {seed,sfc32}=read("run");
-  const {field,mean,solar,kit:{reef,rise,kerb}}=read("miami");
+  const {seed,sfc32,eye_height_m}=read("run");
+  const {field,mean,solar,kit,mirror,boat,cloud:{gain},look:{waterLine}}=read("miami");
+  const {chunk_m}=read("stages");
   const {levels,side}=read("world").field;
-  const data={seed,sfc32,mean,field,solar,levels,side,reef,rise,kerb,gi:read("gi")};
+  const data={seed,sfc32,mean,field,solar,levels,side,kit,mirror,boat,gain,waterLine,eye_height_m,chunk_m,gi:read("gi")};
   const settings=JSON.stringify(data,(k,v)=>k==="_source"?undefined:v);
   return {sky:digest(readFileSync(atmosphere)),stage:digest(readFileSync(source)),daylight:digest(readFileSync(daylight)),settings:digest(settings)};
 }
 
 export function validate(bytes){
-  const {field:{counts:[x,y,z]},solar:{across,along,disc,sky}}=read("miami");
+  const {field:{counts:[x,y,z]},solar:{across,along,disc,sky,sub},mirror:{tile},kit:{shaftSides,towers,channel}}=read("miami");
   const {levels,side}=read("world").field;
   const pitch=(read("gi").sh_order+1)**2*x*y*z+(side-2)**2*levels.length;
-  const stop=24+8*pitch;
-  assert.equal(bytes.length,stop+across*along*4,"wrong size of coastal field");
-  assert.equal(bytes.toString("ascii",0,4),"TID1");
+  const stop=36+8*pitch, water=stop+across*along*4;
+  const boats=read("hazards").miami.crossings.filter(([id])=>id==="breaker").length;
+  const width=tile*shaftSides, height=tile*(boats+towers.filter(([,p])=>p>channel).length);
+  assert.equal(bytes.length,water+width*height*4,"wrong size of coastal field");
+  assert.equal(bytes.toString("ascii",0,4),"TID2");
   assert.equal(bytes.readUInt32LE(4),pitch);
   assert.equal(bytes.readUInt32LE(8),across);
   assert.equal(bytes.readUInt32LE(12),along);
-  assert.equal(bytes.readUInt32LE(16),crc32(bytes.subarray(24,stop)),"damaged diffuse or glossy light");
-  assert.equal(bytes.readUInt32LE(20),crc32(bytes.subarray(stop)),"damaged sun plane");
-  for(let i=24;i<stop;i+=8){
+  assert.equal(bytes.readUInt32LE(16),crc32(bytes.subarray(36,stop)),"damaged diffuse or glossy light");
+  assert.equal(bytes.readUInt32LE(20),crc32(bytes.subarray(stop,water)),"damaged sun plane");
+  assert.equal(bytes.readUInt32LE(24),width);
+  assert.equal(bytes.readUInt32LE(28),height);
+  assert.equal(bytes.readUInt32LE(32),crc32(bytes.subarray(water)),"damaged reflection sheet");
+  for(let i=36;i<stop;i+=8){
     for(let j=0;j<6;j+=2) assert(bytes.readUInt16LE(i+j)<0x7c00,"invalid radiance");
     assert.equal(bytes.readUInt16LE(i+6),0x3c00);
   }
   const levelsFor=n=>new Set(Array.from({length:n+1},(_,i)=>Math.round(i*255/n)));
   const shadow=levelsFor(disc),access=levelsFor(sky);
   let sunlit=0,shaded=0,blocked=0;
-  for(let i=stop;i<bytes.length;i+=4){
+  for(let i=stop;i<water;i+=4){
     assert(shadow.has(bytes[i]) && access.has(bytes[i+1]),"invalid subpixel count");
     if(bytes[i]===255) sunlit++;
     if(!bytes[i]) shaded++;
     if(bytes[i+1]<255) blocked++;
   }
   assert(sunlit && shaded && blocked);
-  return {probes:x*y*z,paths:x*y*z*read("gi").paths,ground:across*along,shaded,blocked};
+  const coverage=levelsFor(sub*sub), views=width*height/(tile*tile);
+  for(let k=0;k<views;k++){
+    const base=water+4*tile*(k%shaftSides+Math.floor(k/shaftSides)*width);
+    let half=0, full=0;
+    for(let v=0;v<tile;v++) for(let u=0;u<tile;u++){
+      const i=base+4*(v*width+u), a=bytes[i+3];
+      assert(coverage.has(a) && bytes[i]<=a && bytes[i+1]<=a && bytes[i+2]<=a,
+        "reflection must be premultiplied");
+      if(v===0 || v===tile-1 || u===0 || u===tile-1) assert(!a,"clipped view "+k);
+      if(a===255) full++;
+      else if(a) half++;
+    }
+    assert(half && full,"empty reflection view "+k);
+  }
+  return {views,probes:x*y*z,paths:x*y*z*read("gi").paths,ground:across*along,shaded,blocked};
 }
 
 function sidecar(){

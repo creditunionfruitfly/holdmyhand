@@ -8,14 +8,28 @@ test("Riptide Radio bakes real shadows and occluded receivers from this kit",()=
   const {ground,shaded,blocked}=current();
   assert(shaded>0 && shaded<ground && blocked>0 && blocked<ground);
 });
-test("the receiver and probe planes have independent integrity checks",()=>{
+test("the receiver, mirror and probe planes have independent integrity checks",()=>{
   const bytes=readFileSync("assets/stages/miami-light.pack");
-  const stop=24+8*bytes.readUInt32LE(4);
-  bytes[24]^=1;
+  const stop=36+8*bytes.readUInt32LE(4);
+  const sheet=stop+4*bytes.readUInt32LE(8)*bytes.readUInt32LE(12);
+  bytes[sheet]^=1;
+  assert.throws(()=>validate(bytes),/reflection sheet/);
+  bytes[sheet]^=1;
+  bytes[36]^=1;
   assert.throws(()=>validate(bytes),/glossy/);
-  bytes[24]^=1;
+  bytes[36]^=1;
   bytes[stop]=1;
   assert.throws(()=>validate(bytes),/sun plane/);
-  bytes.writeUInt32LE(crc32(bytes.subarray(stop)),20);
+  bytes.writeUInt32LE(crc32(bytes.subarray(stop,sheet)),20);
   assert.throws(()=>validate(bytes),/subpixel/);
+});
+test("reflected hulls and rescue stations retain a clean filter guard",()=>{
+  const bytes=readFileSync("assets/stages/miami-light.pack");
+  const sheet=bytes.length-4*bytes.readUInt32LE(24)*bytes.readUInt32LE(28);
+  bytes[sheet]=255;
+  bytes.writeUInt32LE(crc32(bytes.subarray(sheet)),32);
+  assert.throws(()=>validate(bytes),/premultiplied/);
+  bytes[sheet+3]=255;
+  bytes.writeUInt32LE(crc32(bytes.subarray(sheet)),32);
+  assert.throws(()=>validate(bytes),/clipped/);
 });

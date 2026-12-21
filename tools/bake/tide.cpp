@@ -1,4 +1,4 @@
-#include "set.hpp"
+#include "mirrors.hpp"
 #include "render/gi/tide.hpp"
 #include "render/gi/squall.hpp"
 #include "miami-config.hpp"
@@ -72,18 +72,22 @@ int main(int argc,char** argv) try {
         throw std::invalid_argument("Invalid worker count");
     auto stage=engine::assets::loadScene(argv[1],{.validateSurface=true});
     stage.updateWorld();
+    const auto clouds=squall::load(argv[5]);
+    auto atlantic=[&](vec3 ray){return squall::sample(clouds,ray);};
+    const Lighting daylight{sun,direct,atlantic};
+    Layers layers{Plane(area*4),tide::reflect(stage,daylight,workers)};
+    std::cout<<mirrorRows*mirrorViews<<" water views, "
+             <<bytesPerMirrorSheet/4*sub*sub<<" primary rays"<<std::endl;
     std::erase_if(stage.draws,[&](const auto& d){
         const auto& id=stage.nodes[d.node].name;
         return id.starts_with("Boat-") || id.starts_with("Spray-") || id.starts_with("Flag-");
     });
-    const auto clouds=squall::load(argv[5]);
-    auto atlantic=[&](vec3 ray){return squall::sample(clouds,ray);};
-    const Tracer tracer(bake::geometry(stage,paint,true),Lighting{sun,direct,atlantic});
+    const Tracer tracer(bake::geometry(stage,paint,true),daylight);
     stage={};
     auto field=grid::load(argv[2]);
     auto block=allocate();
     const Solar rays;
-    Plane plane(area*4);
+
     std::cout<<tracer.surfaces().triangles().size()<<" static triangles, "
              <<band*transport::paths<<" probe paths, "<<area*(samples+contact+1)<<" ground rays"<<std::endl;
     std::vector<std::future<void>> tasks;
@@ -101,14 +105,14 @@ int main(int argc,char** argv) try {
                     }
                 }
             }
-            for(unsigned j=worker;j<along;j+=workers) rays.row(plane,tracer.surfaces(),j);
+            for(unsigned j=worker;j<along;j+=workers) rays.row(layers.solar,tracer.surfaces(),j);
         }));
     for(auto& t:tasks) t.get();
     bake::specular(tracer,capture,[&](unsigned k,unsigned x,unsigned y,const auto* p){
         std::copy_n(p,4,block.rgba16f.data()+reflection(k,x,y));
     });
     install(field,block);
-    save(block,plane,argv[3]);
+    save(block,layers,argv[3]);
     std::cout<<"Verified daylight guards and wrote "<<argv[3]<<std::endl;
 } catch(const std::exception& e) {
     std::cerr<<e.what()<<'\n';

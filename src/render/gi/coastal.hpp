@@ -19,7 +19,9 @@ inline bool receiver(std::string_view name) {
            name=="Tide Timber" || name=="Tide Glass" || name=="Tide Metal" ||
            name=="Tide Enamel" || name=="Tide Inlay";
 }
-inline unsigned bind(engine::render::Scene& scene,Plane plane) {
+inline unsigned bind(engine::render::Scene& scene,Layers layers) {
+    auto& plane=layers.solar;
+    if(layers.reflections.size()!=bytesPerMirrorSheet) throw std::runtime_error("Incomplete mirror");
     using engine::render::Format;
     if(plane.size()!=4*area) throw std::runtime_error("Incomplete solar atlas");
     const auto id=unsigned(scene.textures.size());
@@ -39,6 +41,8 @@ inline unsigned bind(engine::render::Scene& scene,Plane plane) {
     }
     if(!seen) throw std::runtime_error("Missing promenade");
     scene.textures.push_back({"Tide sunlight",across,along,1,Format::rgba8,std::move(plane)});
+    scene.textures.push_back({"Under the bow",mirrorWidth,mirrorHeight,1,Format::rgba8,
+                              std::move(layers.reflections)});
     return id;
 }
 
