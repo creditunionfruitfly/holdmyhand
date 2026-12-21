@@ -13,9 +13,11 @@ export function audioSettings(write, target) {
   const rain = read("audio/sfx/tokyo.json");
   const coast = read("audio/score/miami.json");
   const beach = read("audio/sfx/miami.json");
+  const inland = read("audio/score/australia.json");
+  const bush = read("audio/sfx/australia.json");
   const timing=s=>s.tiers.map(t=>[t.id,t.bar,t.loopLength]);
-  const scores=[score,temple,road,city,coast];
-  const sounds=[{stereo,mono},water,wind,rain,beach];
+  const scores=[score,temple,road,city,coast,inland];
+  const sounds=[{stereo,mono},water,wind,rain,beach,bush];
   for(const s of scores) assert.deepEqual(timing(s),timing(score));
   const frames=b=>b.clips.at(-1).offset+b.clips.at(-1).frames;
   const shared=frames(mono), lock=frames(water.mono), sand=frames(wind.mono);
@@ -63,7 +65,7 @@ export function audioSettings(write, target) {
       ",Bus::" + c.bus + "},"),
     "};", "inline constexpr unsigned sharedClips="+mono.clips.length+", sharedFrames="+shared+";",
     "struct Tier { unsigned bar; std::array<const char*,3> files; };",
-    ...[["tiers",score],["templeTiers",temple],["roadTiers",road],["cityTiers",city],["coastTiers",coast]].flatMap(([name,music])=>[
+    ...[["tiers",score],["templeTiers",temple],["roadTiers",road],["cityTiers",city],["coastTiers",coast],["creekTiers",inland]].flatMap(([name,music])=>[
       "inline constexpr Tier "+name+"[]{",
       ...music.tiers.map(t=>"{"+t.bar+",{"+t.stems.map(s=>quotes(s.file)).join(",")+"}},"),
       "};"
@@ -77,6 +79,8 @@ export function audioSettings(write, target) {
     "inline constexpr unsigned cityLength="+rain.stereo.frames+", streetFrames="+frames(rain.mono)+";",
     "inline constexpr auto coastFile="+quotes(beach.stereo.file)+", motionFile="+quotes(beach.mono.file)+";",
     "inline constexpr unsigned coastLength="+beach.stereo.frames+", motionFrames="+frames(beach.mono)+";",
+    "inline constexpr auto bushFile="+quotes(bush.stereo.file)+", crossingFile="+quotes(bush.mono.file)+";",
+    "inline constexpr unsigned creekLength="+bush.stereo.frames+", crossingFrames="+frames(bush.mono)+";",
     "inline constexpr unsigned takeTier=" + active + ", bars=" + score.bars + ", rate=" + rate + ";",
     "inline constexpr auto bedFile=" + quotes(stereo.file) + ", bankFile=" + quotes(mono.file) + ";",
     "inline constexpr unsigned bedLength=" + stereo.frames + ";",
@@ -87,6 +91,6 @@ export function audioSettings(write, target) {
     ...settings("room",room), ...settings("timing",clock),"}"
   ];
   write(target + "/audio-plan.hpp",header.join("\n") + "\n");
-  const web = { rate, score, active, stereo, mono, clock, room, temple, water, road, wind, city, rain, coast, beach };
+  const web = { rate, score, active, stereo, mono, clock, room, temple, water, road, wind, city, rain, coast, beach, inland, bush };
   write(target + "/arrangement.mjs","export const arrangement = " + quotes(web) + ";\n");
 }
