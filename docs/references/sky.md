@@ -25,6 +25,21 @@ Course metres in this table measure the position on the existing play track, nev
 
 The 14 m spacing fits nine intervals in 126 m, leaving 14 m for the approach to the collar. The reprise removes four metres from each interval and adds four hazards in nearly the same length. A full 10 m chunk before the first decision leaves room to see the warning after each dissolve.
 
+## Clearance study
+
+In the first complete descent with both hands, evaluate the skinned lead actor in the moving coordinates of every gate. For each fixed step retain all vertices inside the gate depth. Include each full bank, straight dive, upward flare and the final formation. The ground-stage action clock gives the correct response window but the ice arch dimensions do not fit this posture.
+
+| Measurement | 34 gates, 2 grips |
+| --- | ---: |
+| Neutral mid-eye | 1.53–1.54 m |
+| Flare mid-eye | 2.00–2.01 m |
+| Dive mid-eye | 1.18 m |
+| Lowest vertex on a flare | 0.74 m |
+| Highest vertex on a dive | 1.68 m |
+| Furthest trailing limb into the adjacent lane during a bank | 0.42 m |
+
+Keep the low lines below the shoe, give the underside of a raised spar some clear air and let the suspended cargo sweep away from the extended leg. The same fixed-step inputs still decide the crossing. Do not use camera position or skinning to determine a hit.
+
 ## Materials
 
 Work in layers. Spread warm forward scatter along a sunlit edge and cooler skylight into the shadow. Give the canopy cloth cells, vent holes and alternating coloured seams. Let suspension lines swing with the actual load. Match the wind in the hair to that motion. Preserve quiet, dark folds under the arms and specular breakup on the knuckles. Daylight warms again just before the feet land.
