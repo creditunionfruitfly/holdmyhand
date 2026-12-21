@@ -1,5 +1,6 @@
 """All contact meshes use the dimensions in hazards.json."""
-from district import *
+from shop import *
+import midway
 span=traps['caseSpan']
 depth=traps['caseDepth']
 rise=traps['caseRise']
@@ -9,71 +10,102 @@ unit=span/16
 
 
 def cabinet(vendor,c):
-    m=Kit()
-    half=span/2
-    y=-depth/2
-    # The cabinet stands on local Z. Its +Y rear edge is the pivot.
-    m.box('Cabinet',(0,0,rise/2),(span,depth,rise),unit,tint(c))
-    m.box('Cabinet',(0,y+unit,rise/2),(span-unit*2,unit,rise-unit*3),tint=tint('night'))
-    m.box('Metal',(0,0,unit),(span-unit,depth,2*unit),unit,tint('steel'))
-    for side in (-1,1):
-        m.box('Tube',(side*(half-unit),y+joint,rise/2),(unit/2,2*joint,rise-unit*2),tint=tint('cream'))
-        with m.at((side*(half-unit+joint),0,rise/2),side*pi/2):
-            m.ad(1 if vendor else 0,(0,-unit,0),depth-unit)
+    m=Bay(4 if vendor else 1)
     if vendor:
-        for i in range(3):
-            z=rise/2+(i+1)*unit*4
-            m.quad('Office',(0,y-joint,z-unit),span-4*unit,4*unit,tint('cream'))
-            for j in range(6):
-                x=(j-2.5)*2*unit
-                m.bar('Cabinet',(x,y-unit,z-2.5*unit),(x,y-unit,z),unit*.75,tint(spark[(i+j)%len(spark)]),sides=8)
-                m.bar('Metal',(x,y-unit,z),(x,y-unit,z+joint),unit*.75,sides=8)
-                m.quad('Tube',(x,y-unit,z-unit*3),unit,joint,tint('jade'))
-        m.ad(1,(-span/5,y-joint,rise/3),span/3)
-        m.quad('Tube',(span/5,y-joint,rise/3),3*unit,unit,tint('gold'))
-        m.quad('Glass',(0,y-joint,rise/7),span*.75,2*unit)
+        midway.dispenser(m,c)
     else:
-        m.ad(0,(0,y-joint,rise*.70),span*.72)
-        m.ad(11,(0,y-joint,rise/4),span/2)
-        m.box('Metal',(0,y,rise*.46),(span-unit,4*unit,unit*2),unit/2,tint('steel'))
-        m.bar('Metal',(-half/2,y-unit,rise*.46),(-half/2,y-unit,rise*.58),joint*2)
-        m.oval('Tube',(-half/2,y-unit,rise*.58),(unit,unit,unit),tint('ruby'))
-        for j in (0,1,2):
-            m.oval('Ray',(j*unit*2,y-unit,rise*.5),(unit*.7,unit*.7,unit/2),tint(spark[j]))
-        # On its back the control deck points up. Put a striped light rail
-        # at the foot so the fallen block remains legible on approach.
-        for i in range(4):
-            m.quad('Tube',((i-1.5)*span/5,y-joint,rise*.08),span/8,unit,tint('gold'))
+        midway.game(m,c,int(c=='blue'))
+        # Runners see the skid plate as soon as the case hits the ground.
+        with m.at((0,0,0),pitch=pi/2):
+            midway.grill(m,(0,0,-unit),solid['shaftSides'],span-unit*4)
+            for i in (-1,1):
+                m.led((i*(span/2-unit),-joint,-unit),unit/2,'aqua',depth-3*unit)
+                for j in (-1,1):
+                    m.button((i*(span/2-unit),0,j*(depth/2-unit)),joint,'steel','Metal',joint)
+                m.led((0,-joint,i*(depth/2-unit)),span-unit*4,'gold',post)
+    # The vents, sockets and skid plate count towards the swept volume.
+    # Register the finished shell, including the inset grille on its back.
+    for axis,extent,low in [(0,span,-span/2),(1,depth,-depth/2),(2,rise,0)]:
+        a,b=min(p[axis] for p in m.verts),max(p[axis] for p in m.verts)
+        assert abs((b-a)-extent)<gutter
+        for p in m.verts:
+            p[axis]=low+(p[axis]-a)*extent/(b-a)
     return m
 
 
+def tin(m,c,detail=True):
+    # One soda size throughout the district, including the dispenser.
+    r=midway.rim
+    w=unit
+    m.revolve((0,0,0),[(r-joint/2,-w),(r,-w+joint),(r,w-joint),
+              (r-joint/2,w)],'Cabinet',c,8)
+    m.revolve((0,0,0),[(r+joint/4,-post),(r+joint/4,post)],'Office','cream',8,False)
+    m.revolve((0,0,w),[(r,-joint/2),(r,joint/4)],'Metal','glass',8)
+    if detail:
+        m.box('Metal',(0,0,w+joint/2),(joint,post,joint/2),tint=tint('gold'))
+
+
 def spill(m):
-    # One connected row of cans, knocked out of the adjacent dispenser.
-    side=width/2
-    r=band/4-joint
-    n=int(width/(2*r))
-    for k in range(n):
-        with m.at(((k+.5)*width/n-side,0,r+joint),pitch=pi/2):
-            c=spark[k%len(spark)]
-            m.bar('Cabinet',(0,0,-r),(0,0,r),r,tint(c))
-            for s in (-1,1):
-                m.bar('Metal',(0,0,r*s),(0,0,(r+joint)*s),r,tint('glass'))
-            m.bar('Ray',(0,0,-joint*3),(0,0,joint*3),r+joint,tint('gold'))
-            m.bar('Ray',(0,0,r+joint),(0,0,r+2*joint),r/2,tint('aqua'))
+    # The breakaway display slides out in short trays. Its broken front
+    # gathers loose cans. A continuous amber lip reads above wet paint.
+    w=fit['service']
+    n=round(width/w)
+    r=midway.rim
+    dy=band/2
+    for i in range(n):
+        k=width/n
+        with m.at(((i-(n-1)/2)*k,0,0)):
+            m.box('Cabinet',(0,0,unit),(k-joint,dy,unit*2),joint,cover(m.frame))
+            m.box('Metal',(0,dy/2,unit*2),(k-joint,post,unit*3),joint,midway.metal)
+            for j in range(fit['vendor']):
+                x=(j-(fit['vendor']-1)/2)*(r*2+joint)
+                with m.at((x,0,unit*3)):
+                    tin(m,spark[(i+j)%len(spark)],False)
+            for j in (-1,1):
+                with m.at((j*k/4,-unit*3,r),m.rng.uniform(-.35,.35),pi/2,0):
+                    tin(m,spark[(i+j)%len(spark)])
+                m.box('Metal',(j*(k/2-post),0,unit),(post,dy+post,unit*2),tint=midway.metal)
+            m.box('Ray',(0,-dy/2,unit*2),(k-post,post,post),tint=tint('gold'))
+            m.led((0,-dy/2-joint,unit*.53),k*.6,'aqua')
+            with m.at((0,-dy/2-joint,unit*.8),roll=0):
+                for j in (-1,1):
+                    m.bar('Ray',(0,0,post),(j*midway.pitch,0,-joint),joint,tint('cream'),sides=4)
 
 
 def cloth(m):
-    # Loose fabric trails back, the straight leading bar hangs lowest.
-    y=traps['bandDepth']
-    n=solid['divisions']
-    for k in range(n):
-        def p(i,b):
-            u=i/n
-            return ((u-.5)*(width+gutter),b*(y+gutter*sin(u*tau*4)),b*(rise+gutter*sin(u*tau*2)))
-        m.poly([p(k,0),p(k+1,0),p(k+1,1),p(k,1)],[[0,1,2,3]],'Fabric',
-               tint('ruby' if (k*12//n)%2 else 'white'))
-    m.bar('Tube',(-width/2,0,gutter/2),(width/2,0,gutter/2),gutter/2,tint('gold'))
-    m.ad(9,(0,-joint,rise/2),rise*.65)
+    # Wrap the screen around a bowed fabric section and stitch a rim on
+    # both sides. Keep every strand above the same underside at rest.
+    height=rise
+    n=fit['folds']
+    def p(i,t,off=0):
+        u=i/n
+        fold=sin(u*tau*4)*sin(pi*t)*gutter
+        z=t*height+fold
+        return ((u-.5)*(width+gutter),band*t+fold+off,z)
+    for j in range(n):
+        points=[]
+        for i in range(4):
+            points.extend(p(j+i/3,t) for t in (0,.15,.5,.85,1))
+        m.poly(points,[(k,k+5,k+6,k+1) for k in range(15) if k%5<4],
+               'Fabric',cover('ruby' if j%2 else 'white'),True)
+        pts=[p(j,t,-joint) for t in (0,.15,.5,.85,1)]
+        m.pipe('Jacket',pts,joint/2,midway.metal,4)
+        with m.at(((j+.5-n/2)*(width+gutter)/n,0,0)):
+            m.revolve((0,0,0),[(joint,0),(joint,post)],'Metal',midway.metal,6)
+            m.arch('Metal',(0,0,gutter),midway.pitch,midway.pitch-joint,post,steps=8,tint=midway.metal)
+    r=gutter/2
+    for s in (-1,1):
+        x=s*width/2
+        m.bar('Cabinet',(x,0,gutter),(x,band,height),r,midway.metal,sides=8)
+        m.oval('Metal',(x,0,gutter),(midway.pitch,)*3,midway.metal,8,4)
+    m.bar('Tube',(-width/2,0,r),(width/2,0,r),r,tint('gold'))
+    m.bar('Metal',(-width/2,band,height),(width/2,band,height),r,midway.metal,sides=8)
+    with m.at((0,band/2-cup,step/4),pitch=-atan2(band,height)):
+        m.box('Cabinet',(0,0,0),(bay*.48,post,height*.53),post,midway.black)
+        m.ad(9,(-seat,-post,0),seat)
+        m.tag('東京',(shelf,-post,0),seat,'white')
+        for i in (-1,1):
+            m.led((0,-post,i*(height*.25-joint)),bay*.44,'aqua',joint)
 
 
 def sonar(m,wake):
@@ -128,7 +160,7 @@ def build():
         if kind=='vend':
             place(machine,label,(x,z,0))
             continue
-        m=Kit()
+        m=Bay(4)
         if kind=='arcade':
             m=cabinet(False,'lilac' if x>0 else 'blue')
         elif kind=='cans':
