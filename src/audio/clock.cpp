@@ -3,8 +3,8 @@
 #include <cmath>
 
 namespace hmh::audio {
-Clock::Clock(unsigned tier,bool journey,bool desert,bool city,bool coast,bool inland)
-    : length(lengthFor(journey,desert,city,coast,inland)),available(paceCount*scoreCount(journey,desert,city,coast,inland)) {
+Clock::Clock(unsigned tier,bool journey,bool desert,bool city,bool coast,bool inland,bool river)
+    : length(lengthFor(journey,desert,city,coast,inland,river)),available(paceCount*scoreCount(journey,desert,city,coast,inland,river)) {
     request(tier, 0);
 }
 

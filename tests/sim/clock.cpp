@@ -197,6 +197,25 @@ int main() try {
             if(p==held) found=b.first==fifth && b.crossing() && b.number==wire.number;
         });
         require(found,"lost the steel pickup after a pause");
+        Clock river(previous+5*paceCount,true,true,true,true,true,true);
+        const auto sixth=river.request(next+6*paceCount,duration*6);
+        const auto lift=river.at(sixth);
+        require(river.limit()==pierLength && sixth>fifth && lift.crossing(),"missing White Night");
+        require(lift.previous==5*paceCount+previous && lift.outgoing()==5*paceCount+next,
+                "missing Australia pickup");
+        require(lift.fade()==tiers[next].bar && lift.end<=pierLength,"the quay needs one bar");
+        require(river.at(pierLength-1).tier==next+6*paceCount,"lost the hinge");
+        validate(river);
+        Stream neva(true,true,true,true,true,true);
+        neva.seek(0,previous+5*paceCount);
+        neva.fill(sixth-lookahead,next+6*paceCount,[](const Bar&,unsigned){});
+        const auto paused=sixth+lift.fade()/2;
+        neva.seek(paused,next+6*paceCount);
+        found=false;
+        neva.fill(paused,next+6*paceCount,[&](const Bar& b,unsigned p){
+            if(p==paused) found=b.first==sixth && b.crossing() && b.number==lift.number;
+        });
+        require(found,"lost the viola pickup after a pause");
         stream.seek(0,previous);
         stream.fill(0,previous,[&](const Bar& item,unsigned from){
             require(!from && !item.crossing() && item.tier==previous && !item.number,"failed reset");

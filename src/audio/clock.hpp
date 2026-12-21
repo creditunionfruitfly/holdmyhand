@@ -26,19 +26,19 @@ struct Bar {
     bool change() const { return previous != tier; }
 };
 
-constexpr unsigned lengthFor(bool journey,bool desert,bool city=false,bool coast=false,bool inland=false) {
-    return inland ? creekLength : coast ? coastLength : city ? cityLength : desert ? roadLength : journey ? journeyLength : duration;
+constexpr unsigned lengthFor(bool journey,bool desert,bool city=false,bool coast=false,bool inland=false,bool river=false) {
+    return river ? pierLength : inland ? creekLength : coast ? coastLength : city ? cityLength : desert ? roadLength : journey ? journeyLength : duration;
 }
-constexpr unsigned scoreCount(bool journey,bool desert,bool city=false,bool coast=false,bool inland=false) {
-    return inland ? 6u : coast ? 5u : city ? 4u : desert ? 3u : journey ? 2u : 1u;
+constexpr unsigned scoreCount(bool journey,bool desert,bool city=false,bool coast=false,bool inland=false,bool river=false) {
+    return river ? 7u : inland ? 6u : coast ? 5u : city ? 4u : desert ? 3u : journey ? 2u : 1u;
 }
 class Clock {
-    std::array<Bar, (creekLength + shortestBar() - 1) / shortestBar()> list{};
+    std::array<Bar, (pierLength + shortestBar() - 1) / shortestBar()> list{};
     unsigned length,available;
     unsigned count = 0;
 
   public:
-    explicit Clock(unsigned tier = takeTier,bool journey=false,bool desert=false,bool city=false,bool coast=false,bool inland=false);
+    explicit Clock(unsigned tier = takeTier,bool journey=false,bool desert=false,bool city=false,bool coast=false,bool inland=false,bool river=false);
     unsigned limit() const { return length; }
     std::span<const Bar> sequence() const { return {list.data(), count}; }
     const Bar& at(unsigned playhead) const;
@@ -54,7 +54,7 @@ class Stream {
     unsigned queued = 0, wanted = takeTier;
 
   public:
-    explicit Stream(bool journey=false,bool desert=false,bool city=false,bool coast=false,bool inland=false):clock(takeTier,journey,desert,city,coast,inland) {}
+    explicit Stream(bool journey=false,bool desert=false,bool city=false,bool coast=false,bool inland=false,bool river=false):clock(takeTier,journey,desert,city,coast,inland,river) {}
     void seek(unsigned sample, unsigned tier) {
         queued = sample;
         if (!sample || wanted != tier)
