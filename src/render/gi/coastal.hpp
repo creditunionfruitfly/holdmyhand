@@ -25,8 +25,12 @@ inline unsigned bind(engine::render::Scene& scene,Layers layers) {
     using engine::render::Format;
     if(plane.size()!=4*area) throw std::runtime_error("Incomplete solar atlas");
     const auto id=unsigned(scene.textures.size());
-    bool seen=false;
+    bool seen=false,sea=false;
     for(auto& mat:scene.materials) {
+        if(mat.name=="Tide Sea") {
+            mat.albedo=int(id+1);
+            sea=true;
+        }
         if(!receiver(mat.name)) continue;
         if(mat.orm>=0) {
             const auto& map=scene.textures.at(mat.orm);
@@ -39,7 +43,7 @@ inline unsigned bind(engine::render::Scene& scene,Layers layers) {
         seen|=mat.name=="Tide Pavers";
         mat.orm=int(id);
     }
-    if(!seen) throw std::runtime_error("Missing promenade");
+    if(!seen || !sea) throw std::runtime_error("Missing promenade");
     scene.textures.push_back({"Tide sunlight",across,along,1,Format::rgba8,std::move(plane)});
     scene.textures.push_back({"Under the bow",mirrorWidth,mirrorHeight,1,Format::rgba8,
                               std::move(layers.reflections)});

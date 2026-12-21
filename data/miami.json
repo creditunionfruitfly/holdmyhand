@@ -347,8 +347,14 @@
       "fill": "Skin exposure study starting point from the fourth station. Preserve contrast in the shadow of the hair.",
       "waterLine": "The water surface in walk.py is one and a half kerb heights below the paving.",
       "storm": "Riptide Radio composition. Hold the right edge in shadow and leave the centre of the run in direct light.",
-      "veil": "Original salt haze strength for surfaces at one far clip."
-    }
+      "veil": "Original salt haze strength for surfaces at one far clip.",
+      "deepWater": "Dark cyan from the base of the launch windshield in the Cycles hull study, reserved for the channel.",
+      "wash": "Aqua foam over white sand at the first parasol, mixed with the exposed turquoise of the quay.",
+      "entry": "Stem and transom coefficients of the section profile in launch.py. Match the width of the chine as the hull narrows."
+    },
+    "deepWater": [0.004, 0.135, 0.21],
+    "wash": [0.035, 0.78, 0.62],
+    "entry": [0.95, 0.12]
   },
   "cloud": {
     "width": 4096,
