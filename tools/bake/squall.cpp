@@ -1,6 +1,9 @@
 // Offline double light sweep and front-to-back volume integration. All
 // roughness is in the density field, independent of the viewing ray.
-#ifdef HMH_SMOKE
+#if defined(HMH_PEARL)
+#include "render/gi/pearl.hpp"
+#include "night-config.hpp"
+#elif defined(HMH_SMOKE)
 #include "render/gi/smoke.hpp"
 #include "ember-config.hpp"
 #else
@@ -13,7 +16,10 @@
 #include <thread>
 
 namespace {
-#ifdef HMH_SMOKE
+#if defined(HMH_PEARL)
+using namespace hmh::gi::pearl;
+using hmh::gi::night::sun;
+#elif defined(HMH_SMOKE)
 using namespace hmh::gi::smoke;
 using hmh::gi::ember::sun;
 #else
@@ -131,7 +137,13 @@ struct Volume {
     glm::vec4 colour(vec3 ray) const {
         const auto edge=1-glm::smoothstep(0.f,span.x,ray.y);
         const auto haze=std::exp(-ray.y/span.y);
-#ifdef HMH_SMOKE
+#if defined(HMH_PEARL)
+        // Long after sunset. A narrow warm horizon under a wider band
+        // of cobalt light. No solar disc in the volume or reflection.
+        const float north=glm::smoothstep(-1.f,1.f,glm::dot(ray,glm::normalize(sun)));
+        const auto blue=mix(clear,anvil+vec3(0,span.z*scatter,scatter),std::sqrt(haze));
+        const auto sky=mix(blue,rim,haze*haze*(diffuse+north*(1-diffuse)));
+#elif defined(HMH_SMOKE)
         const float facing=glm::dot(ray,glm::normalize(sun));
         const auto aureole=std::exp((facing-1)*wavelength);
         const auto sky=mix(clear,rim,haze)+foam*(aureole+std::exp((facing-1)*depth));
@@ -170,7 +182,7 @@ struct Volume {
         }
         const auto tint=mix(sky,scatterLight,span.z);
         const auto rgb=total+access*tint;
-#ifdef HMH_SMOKE
+#if defined(HMH_SMOKE) || defined(HMH_PEARL)
         return glm::vec4(glm::sqrt(rgb/gain),1-access);
 #else
         return glm::vec4(rgb/gain,1-access);
