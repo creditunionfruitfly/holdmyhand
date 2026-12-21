@@ -94,6 +94,35 @@
       "crossings": "Flood Clock choreography. Columns are mechanism, metres from the start and lateral offset. Leave two and a half open bays after the seam. Alternate the clearances with lateral pairs and keep at least seven metres between centres, over four footsteps at the recorded cadence. See docs/references/temple.md."
     }
   },
+  "polar": {
+    "bladeSpan": 1.3,
+    "bladeDepth": 0.78,
+    "fanSpan": 1.3,
+    "fanDepth": 1.3,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["slot", 878, 0],
+      ["blade", 895, -0.65],
+      ["arch", 913, 0],
+      ["column", 931, 0.65],
+      ["slot", 950, 0],
+      ["arch", 970, 0],
+      ["powder", 987, 0.65],
+      ["blade", 1004, -0.65],
+      ["powder", 1021, -0.65],
+      ["fracture", 1048, 0]
+    ],
+    "_source": {
+      "bladeSpan": "Use the one-link splay of the last tripod on the Neva for the blade and column.",
+      "bladeDepth": "Use the tested splayed tripod depth in White Night.",
+      "fanSpan": "Blue Passage. The stopped core of the avalanche reaches one link to the centre line.",
+      "fanDepth": "Square the avalanche footprint on the same link. The drifting powder outside the core has no contacts.",
+      "bandDepth": "Match the 0.6 m flight window of the last jump on the Neva for all three open cracks.",
+      "underside": "Low edge of both ice arches at the measured Neva canvas clearance.",
+      "crossings": "Blue Passage shot list in docs/references/polar.md. Prop, run station and signed centre offset. Alternate the two avalanche tongues. Hold the last jump until after the glacier falls."
+    }
+  },
   "neva": {
     "tripodSpan": 1.3,
     "tripodDepth": 0.78,

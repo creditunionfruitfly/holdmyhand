@@ -1,0 +1,32 @@
+{
+  "join": [850, 870],
+  "sections": [850, 900, 924, 956, 982, 1024, 1038, 1080],
+  "finish": 1070,
+  "_source": {
+    "join": "Two chunks at the end of White Night. Preserve the seven-stage finish on the first frame of the dissolve.",
+    "sections": "docs/references/polar.md one-shot stations along the course. Descent, lower chamber, climb, open shelf, fracture, water contact and one chunk past the finish.",
+    "finish": "Blue Passage. Allow 22 m of spray and recovery after the final crevasse."
+  },
+  "kit": {
+    "ground": 840,
+    "reach": 1170,
+    "joint": 0.0125,
+    "road": 5.2,
+    "edge": 3.25,
+    "water": -2.35,
+    "drop": -1.6,
+    "sides": 12,
+    "ribs": 48,
+    "_source": {
+      "ground": "Keep an extra 10 m chunk behind the first frost as on the quay.",
+      "reach": "Finish plus the 100 m local view from stages.json.",
+      "joint": "Match the 12.5 mm clearance between landing fittings in neva.json.",
+      "road": "Preserve blockout.trackWidth from stages.json.",
+      "edge": "Carry the Neva edge across the seam at five half-links either side of centre.",
+      "water": "Keep the bottom of the path one Neva freeboard above local sea level.",
+      "drop": "Blue Passage shot list. Reuse the 1.6 m step difference between levels of White Night.",
+      "sides": "Repeat the proved shaft resolution on both sides of the dissolve.",
+      "ribs": "Use the curved rim subdivision of neva.json for the close ice tunnel."
+    }
+  }
+}
