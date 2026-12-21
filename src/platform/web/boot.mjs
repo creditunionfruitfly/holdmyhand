@@ -1,3 +1,4 @@
+import { asset } from "./archive.mjs";
 import { budget, run, view, strings, stage, pauseKey, review, game } from "./settings.mjs";
 
 const $ = selector => document.querySelector(selector);
@@ -105,9 +106,7 @@ async function boot() {
       if (sahara) files.push("assets/stages/sahara.pack", "assets/stages/sahara-light.pack");
     }
     await Promise.all(files.map(async path => {
-      const response = await fetch(new URL(path, import.meta.url));
-      if (!response.ok) throw new Error("Missing review file " + path);
-      runtime.FS.writeFile("/" + path, new Uint8Array(await response.arrayBuffer()), { canOwn: true });
+      runtime.FS.writeFile("/" + path, new Uint8Array(await asset(path)), { canOwn: true });
     }));
   }
   const published = location.hostname === "creditunionfruitfly.github.io";

@@ -15,7 +15,7 @@ try {
   const errors = [], prints = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
-  page.on("request", r => { if (r.url().endsWith(".wav")) prints.push(r.url()); });
+  page.on("request", r => { if (/\.wav(?:\.dfl)?$/.test(r.url())) prints.push(r.url()); });
   await page.goto(url + "?scene=lookdev&stage=paris&frame=0&clean=1" + (software ? "&smoke=1" : ""));
   await page.waitForFunction(() => holdMyHand.settled || ["failed","unsupported"].includes(holdMyHand.state),
     undefined, { timeout: 180_000 });

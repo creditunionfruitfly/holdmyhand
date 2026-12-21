@@ -1,3 +1,4 @@
+import { asset } from "./archive.mjs";
 import { arrangement } from "./arrangement.mjs";
 import { run, review } from "./settings.mjs";
 
@@ -15,9 +16,7 @@ const startGain = (context, destination) => {
 };
 
 async function decode(context, file, channels, frames) {
-  const response = await fetch(new URL("./assets/audio/" + file, import.meta.url));
-  if (!response.ok) throw Error("Missing audio print " + file);
-  const buffer = await context.decodeAudioData(await response.arrayBuffer());
+  const buffer = await context.decodeAudioData(await asset("assets/audio/" + file));
   if (buffer.numberOfChannels !== channels || buffer.length !== frames || buffer.sampleRate !== rate)
     throw Error("Unexpected audio format in " + file);
   return buffer;

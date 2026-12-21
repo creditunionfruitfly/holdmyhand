@@ -42,7 +42,7 @@ async function race(hand,prefix) {
   page.on("response",r=>{if(!r.ok())errors.push(r.url());});
   page.on("request",r=>{
     if(!r.url().startsWith(url)) errors.push(r.url());
-    requests.push(r.url().slice(url.length));
+    requests.push(r.url().slice(url.length).replace(/\.dfl$/, ""));
   });
   const step=key=>page.evaluate(k=>window.frame(k),key);
   const capture=async name=>{
