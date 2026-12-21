@@ -8,8 +8,12 @@ sys.path[:0]=[str(here),str(here.parent/'clock')]
 import atelier
 atelier.init('australia')
 import geology
+import pump
+import fences
 
 geology.country()
+pump.build()
+fences.build()
 
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:
