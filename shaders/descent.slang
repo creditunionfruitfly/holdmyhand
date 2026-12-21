@@ -1,0 +1,228 @@
+#include "daybreak.slang"
+
+// All surfaces use the same angular front. The last spray, parachute
+// hoop and pressure shield can pass over very distant backgrounds
+// without imposing their scale on the actors or the nearer structures.
+float arcOpen(float3 ray,float m) {
+    if(m>=arc_leave && m<=arc_home) return 1;
+    bool home=m>arc_home;
+    float t=home ? 1-smoothstep(arc_home,arc_plant,m) : smoothstep(arc_enter,arc_leave,m);
+    float2 st=ray.xy*arc_warp+float2(t,t*arc_warp);
+    float fold=veilNoise(st)+arc_sideLight*veilNoise(st*arc_detail);
+    float threshold=.5+ray.y*arc_rearLight+(fold-.5*(1+arc_sideLight))*arc_gap;
+    return t-clamp(threshold,arc_gap,1-arc_gap);
+}
+float arcStation(float m) {
+    return smoothstep(arc_dock,arc_orbit,m)-smoothstep(arc_entry,arc_clouds,m);
+}
+float arcTemperature(float m) {
+    return smoothstep(arc_entry-arc_wake,arc_entry,m)-smoothstep(arc_entry,arc_clouds+arc_wakeEnd,m);
+}
+float arcPortal(float3 ray,float m) {
+    float radius=length(ray.xy);
+    float wave=veilNoise(ray.xy*arc_warp+m*arc_velocity);
+    float shape=m<arc_orbit ? radius : .5-arc_sideLight*ray.y+(wave-.5)*arc_gap;
+    float edge=clamp(shape+arc_ripple*(wave-.5),arc_gap,1-arc_gap);
+    return arcStation(m)-edge;
+}
+// Project neighbouring rays without taking an implicit derivative
+// inside a material branch. The differential also widens at the limb.
+float2 arcUV(float3 r,float3 right,float3 north,float t) {
+    return (t/arc_earthWidth)*float2(dot(r,right),-dot(r,north));
+}
+float2 arcStep(float3 ray,float3 dr,float3 right,float3 north,float depth,float incidence,float width) {
+    float gain=dot(dr,unit(arc_axis))/max(incidence,width);
+    return arcUV(dr-ray*gain,right,north,depth);
+}
+float3 arcTilt(float3 ray,float c,float s) {
+    return float3(ray.x,c*ray.y+s*ray.z,c*ray.z-s*ray.y);
+}
+float2 arcPlane(float3 ray) {
+    return ray.xz/max(-ray.y,arc_disc);
+}
+
+float3 arcGlow(float3 r,float3 s,float width,float mask) {
+    float3 delta=r-unit(s);
+    float d=length(delta);
+    float core=1-smoothstep(arc_disc-width,arc_disc+width,d);
+    float rays=exp2(-abs(delta.y)/arc_streak-d/arc_gap);
+    float skirt=arc_disc/(d+arc_disc);
+    return arc_edge*mask*(core/arc_streak+arc_gain*skirt+arc_rays*rays);
+}
+
+// Use the near intersection, with the planet centred on 'axis'. The
+// discriminant gives a stable incidence angle at the horizon too.
+float3 arcEarth(float3 ray,float m,float width,float3 dx,float3 dy) {
+    float3 axis=unit(arc_axis);
+    float distance=arc_radius+arc_altitude;
+    float ratio=arc_radius/distance;
+    float tangent=sqrt(1-squareOf(ratio));
+    float a=dot(ray,axis);
+    float edge=a-tangent;
+    float incidence=sqrt(max(0,(a+tangent)*edge));
+    float t=distance*(a-incidence);
+    float3 right=unit(cross(axis,float3(0,0,-1)));
+    float3 north=cross(axis,right);
+    float2 uv=float2(arc_longitude,arc_latitude)+arcUV(ray,right,north,t);
+    uv.y-=arc_drift*(m-arc_dock)/(arc_clouds-arc_dock);
+    float4 terrain=albedo.SampleGrad(wrap,uv,arcStep(ray,dx,right,north,t,incidence,width),
+                                           arcStep(ray,dy,right,north,t,incidence,width));
+    float3 n=unit(t*ray-axis*distance);
+    float sunlit=saturate(dot(n,unit(arc_key))+arc_sideLight);
+    float3 land=terrain.rgb*terrain.rgb*lerp(arc_deep,arc_beam/PI,sunlit);
+    float gloss=saturate(dot(reflect(ray,n),unit(arc_solar)));
+    land+=arc_edge*terrain.a*arc_glint*exp2((gloss-1)/arc_streak);
+    float depth=exp2(-abs(edge)/arc_arc);
+    land=lerp(land,arc_rayleigh,arc_scatter*depth);
+    float3 space=arc_night;
+    // One sparse star field fixed to the sky. Integrate each glint
+    // over the projected pixel instead of turning cells on and off.
+    float2 st=arc_stars*ray.xy;
+    float2 tile=floor(st);
+    float power=clockNoise(float3(tile,1));
+    float2 centre=lerp(arc_gap,1-arc_gap,float2(clockNoise(float3(tile,2)),clockNoise(float3(tile,3))));
+    float2 delta=frac(st)-centre;
+    float blur=squareOf(arc_sharp)+squareOf(width*arc_stars)/12;
+    float star=smoothstep(1-arc_density,1,power)*exp2(-dot(delta,delta)/blur);
+    space+=arc_spark*star*squareOf(arc_sharp)/blur;
+    float disc=smoothstep(-width,width,edge);
+    float3 colour=lerp(space,land,disc);
+    colour+=lerp(arc_rayleigh,arc_horizon,disc)*exp2(-abs(edge)/arc_bloom);
+    colour+=arc_rayleigh*depth*arc_scatter*disc;
+    float ember=exp2(-abs(edge)/arc_bloom-length(ray.xz-unit(arc_solar).xz)/arc_gap);
+    return colour+arc_edge*ember+arcGlow(ray,arc_solar,width,1-disc);
+}
+
+float3 arcLuminance(float4 deck,float back) {
+    float3 beam=deck.r*arc_beamColour;
+    float3 diffuse=squareOf(deck.g)*arc_skyColour+deck.a*arc_shadowColour;
+    // Emphasise the fine, high cumulus fringe at grazing incidence.
+    float rim=back*(deck.b+deck.r)*(1-deck.a);
+    return arc_gain*(beam+diffuse)+rim*arc_edge;
+}
+float3 arcDrift(float3 light,float2 plane,float slope,float index,float phase,
+                float2 offset,float back,float clear,float2 gx,float2 gy) {
+    float distance=(index-phase)*arc_cloudScale+arc_firstDeck;
+    float2 shift=offset+frac(index*float2(arc_rearLight,arc_sideLight));
+    float2 st=plane*max(0,distance)+shift;
+    float2 dx=distance*gx,dy=distance*gy;
+    float4 deck=normalMap.SampleGrad(wrap,st,dx,dy);
+    // Relief displacement follows the first moment of the scattering
+    // integral. Clamp the parallax over a distant band at grazing view.
+    float2 top=plane*arc_blend*deck.b*slope;
+    deck=normalMap.SampleGrad(wrap,st-top,dx,dy);
+    float presence=smoothstep(0,arc_blend,distance)*
+        (1-smoothstep(2*arc_cloudScale,3*arc_cloudScale,distance));
+    float through=exp2(-arc_haze*distance/max(slope,arc_softness));
+    float alpha=presence*clear*smoothstep(0,arc_haze,slope)*through;
+    float3 scatter=arcLuminance(deck,back);
+    return light*(1-alpha*deck.a)+scatter*alpha;
+}
+
+float3 arcDive(float3 ray,float m,float width,float3 dx,float3 dy) {
+    bool home=m>arc_orbit;
+    float drop=saturate((m-arc_clouds)/(arc_plant-arc_clouds));
+    float pitch=radians(lerp(arc_incline,arc_approachTilt,drop));
+    float c=cos(pitch),s=sin(pitch);
+    float3 d=arcTilt(ray,c,s);
+    float east=saturate(dot(d,unit(arc_east)));
+    float back=pow5(east);
+    float3 blue=lerp(arc_middle,arc_top,sqrt(saturate(d.y)));
+    float3 haze=lerp(arc_lower,arc_edge,back);
+    float3 light=lerp(blue,haze,exp2(-abs(d.y)/arc_softness));
+    float slope=saturate(-d.y);
+    float2 floorPlane=arcPlane(d);
+    float2 gx=arcPlane(d+arcTilt(dx,c,s))-floorPlane;
+    float2 gy=arcPlane(d+arcTilt(dy,c,s))-floorPlane;
+    float height=home ? lerp(arc_wide,arc_closeView,drop) : arc_oversea;
+    float2 ground=float2(arc_riverX,arc_riverY)+floorPlane*height;
+    float2 uv=arc_oversea*floorPlane+float2(arc_longitude,arc_latitude);
+    float4 ocean=albedo.SampleGrad(wrap,uv,gx*height,gy*height);
+    float4 city=orm.SampleGrad(wrap,ground,gx*height,gy*height);
+    float4 terrain=home ? city : ocean;
+    float3 tint=lerp(arc_beamColour,arc_riverTint,drop);
+    float3 below=terrain.rgb*terrain.rgb*arc_gain*tint;
+    if(!home) below=lerp(below*arc_middle,arc_deep,arc_shadowGain);
+    float specular=exp2((dot(reflect(d,float3(0,1,0)),unit(arc_east))-1)/arc_softness);
+    below+=terrain.a*arc_glint*arc_edge*specular;
+    float phase=(m-arc_enter)/arc_fall;
+    float2 offset=phase*float2(arc_cross,-arc_pursuit);
+    float clear=1-smoothstep(arc_home-arc_cloudOut,arc_home+arc_delivery,m);
+    float2 shadowUV=offset+floorPlane*height*arc_rearLight;
+    float shadow=normalMap.SampleGrad(wrap,shadowUV,gx*height*arc_rearLight,gy*height*arc_rearLight).a;
+    below*=1-arc_shadowGain*shadow*clear;
+    float fog=exp2(-height*arc_falloff/max(slope,arc_softness));
+    float veil=smoothstep(0,arc_haze,slope);
+    float3 air=lerp(haze,lerp(arc_middle,arc_top,1-drop),arc_shadowGain);
+    below=lerp(air,below,fog);
+    light=lerp(light,below,veil);
+    // Start one bank outside each end of the active interval. Swaps
+    // then always happen at zero contribution, even on fast descent.
+    [unroll] for(int k=3;k>=0;--k)
+        light=arcDrift(light,floorPlane,slope,floor(phase)+k,phase,offset,back,clear,gx,gy);
+    float2 stream=float2(d.x-d.y*arc_east.x,phase*arc_cross);
+    float shaft=veilNoise(stream*arc_breath)+veilNoise(stream*arc_fibres)*arc_powder;
+    light+=arc_rays*back*shaft*arc_edge*smoothstep(-arc_gap,arc_gap,d.y);
+    return light+arcGlow(d,arc_east,width,1);
+}
+
+// Pressure waves trail out towards the rim of the transfer window.
+// The centre stays clear. Rise and decay follow course time, never
+// a frame counter or camera shake.
+float3 arcShield(float3 ray,float m) {
+    float heat=arcTemperature(m);
+    float r=length(ray.xy);
+    float side=smoothstep(arc_core,arc_fringe,r);
+    float2 radial=ray.xy/max(r,arc_disc);
+    float t=(m-arc_entry)*arc_velocity;
+    // Use a continuous circular field rather than a longitude seam.
+    float2 wind=radial*(arc_fibres/(2*PI)+r*arc_warp-t);
+    float curl=veilNoise(ray.xy*arc_warp-t);
+    float streak=veilNoise(wind+arc_warp*curl);
+    float filament=veilNoise(wind*arc_detail+streak);
+    float fold=squareOf(saturate(streak+filament*arc_powder));
+    fold*=fold;
+    float d=r-arc_fringe+arc_ripple*(curl+streak-1);
+    float glow=exp2(-abs(d)/arc_blend);
+    float3 corona=arc_flame*side*fold+arc_ember*glow*(arc_powder+filament);
+    return heat*corona;
+}
+
+float3 arcSky(float3 ray,float m,float3 dx,float3 dy) {
+    float width=max(length(dx),length(dy));
+    float3 colour=0;
+    [branch] if(m<arc_orbit || m>arc_entry) colour=arcDive(ray,m,width,dx,dy);
+    [branch] if(m>arc_dock && m<arc_clouds) {
+        float3 planet=arcEarth(ray,m,width,dx,dy);
+        float wave=arcPortal(ray,m);
+        float t=smoothstep(-arc_blend,arc_blend,wave);
+        colour=lerp(colour,planet,t);
+        colour+=exp2(-abs(wave)/arc_ridge)*lerp(arc_horizon,arc_edge,arcTemperature(m));
+    }
+    if(m>arc_entry-arc_wake && m<arc_clouds+arc_wakeEnd)
+        colour+=arcShield(ray,m);
+    return colour;
+}
+
+float3 arcAmbient(float3 normal,float station,float heat) {
+    float3 daylight=lerp(arc_down,arc_up,.5+.5*normal.y);
+    float reflected=saturate(.5+.5*dot(normal,unit(arc_axis)));
+    float3 spacecraft=lerp(arc_darkSky,arc_earthshine,reflected);
+    return lerp(daylight,spacecraft,station)+heat*arc_ember*(1-abs(normal.z));
+}
+
+float3 arcReturn(float3 ray,float rough,float station,float heat) {
+    float3 day=lerp(arc_lower,arc_middle,saturate(ray.y));
+    float side=dot(ray,unit(arc_axis));
+    float horizon=sqrt(1-squareOf(arc_radius/(arc_radius+arc_altitude)));
+    float3 planet=lerp(arc_night,arc_horizon,smoothstep(horizon-rough,horizon+rough,side));
+    float shutter=saturate(dot(ray,unit(arc_solar)));
+    return lerp(day,planet,station)+arc_metal*pow5(shutter)*(1-rough)+arc_flame*(heat*length(ray.xy));
+}
+
+float3 arcReflection(Surface s,float3 v,float station,float heat) {
+    float3 f=lerp(ice_rime,s.base.rgb,s.metal);
+    float3 lookup=fieldIntegral(saturate(dot(s.n,v)),s.rough);
+    float3 incoming=arcReturn(reflect(-v,s.n),s.rough,station,heat);
+    return incoming*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
+}
