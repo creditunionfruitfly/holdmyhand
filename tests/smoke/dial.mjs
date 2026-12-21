@@ -7,17 +7,18 @@ import { read,hardware } from "../../tools/engine/metrics.mjs";
 import { configure,load } from "./course.mjs";
 import { player } from "./route.mjs";
 
-const inland=process.argv.includes("--australia");
+const river=process.argv.includes("--neva");
+const inland=river || process.argv.includes("--australia");
 const coast=inland || process.argv.includes("--miami"), city=coast || process.argv.includes("--tokyo");
-const scene=inland?"australia":coast?"miami":city?"tokyo":"sahara";
-const previous=inland?"miami":coast?"tokyo":city?"sahara":"temple";
-const approach=inland?"creek":coast?"breaker":city?"canyon":"dial";
+const scene=river?"neva":inland?"australia":coast?"miami":city?"tokyo":"sahara";
+const previous=river?"australia":inland?"miami":coast?"tokyo":city?"sahara":"temple";
+const approach=river?"pier":inland?"creek":coast?"breaker":city?"canyon":"dial";
 const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/"+scene+"/practice";
 mkdirSync(out,{recursive:true});
 const {view}=read("stages"),{practice,join,finish}=read(scene);
 const {sahara}=read("hazards"),{paris,hz}=read("run");
 const {crossings}=read("hazards")[scene];
-const slip=crossings.findIndex(([id])=>id===(inland?"mob":coast?"breaker":"whisker"));
+const slip=crossings.findIndex(([id])=>id===(river?"ball":inland?"mob":coast?"breaker":"whisker"));
 const hold=Math.round(hz*sahara.holdSteps/read("performance").course.cadence);
 const browser=await chromium.launch({args:["--enable-gpu","--mute-audio"]});
 
@@ -52,15 +53,16 @@ async function visit(hand,miss) {
     assert.equal(state.state,"ready");
     if(audible) {
       assert(state.soundReady);
-      const {bed,parts,sources,cityRoute,beachRoute,bushRoute}=await page.evaluate(()=>{
+      const {bed,parts,sources,cityRoute,beachRoute,bushRoute,pierRoute}=await page.evaluate(()=>{
         const bank=window.Module.audioBank;
         return {bed:bank.bed.length,parts:bank.music.map(group=>group.length),
-          sources:bank.samples.length,cityRoute:bank.tokyo,beachRoute:bank.miami,bushRoute:bank.australia};
+          sources:bank.samples.length,cityRoute:bank.tokyo,beachRoute:bank.miami,bushRoute:bank.australia,pierRoute:bank.neva};
       });
       assert.equal(cityRoute,city);
       assert.equal(beachRoute,coast);
       assert.equal(bushRoute,inland);
-      const names=["manifest","temple","sahara",...(city?["tokyo"]:[]),...(coast?["miami"]:[]),...(inland?["australia"]:[])];
+      assert.equal(pierRoute,river);
+      const names=["manifest","temple","sahara",...(city?["tokyo"]:[]),...(coast?["miami"]:[]),...(inland?["australia"]:[]),...(river?["neva"]:[])];
       const readPlan=folder=>names.map(n=>JSON.parse(readFileSync("audio/"+folder+"/"+n+".json")));
       const fx=readPlan("sfx");
       assert.equal(bed,fx.at(-1).stereo.frames);
@@ -88,16 +90,20 @@ async function visit(hand,miss) {
           await page.setViewportSize({width,height});
           const layout=await page.locator("#foyer").evaluate(async menu=>{
             await document.fonts.ready;
-            const links=[...menu.querySelectorAll(".legs a")];
+            const links=[...menu.querySelectorAll(".legs a:not([hidden])")];
             const boxes=links.map(a=>a.getBoundingClientRect());
             const rows=Object.values(Object.groupBy(boxes,b=>b.top)).map(row=>row.length);
             const visible=boxes.every(b=>b.width>0 && b.left>=0 && b.right<=innerWidth && b.bottom<=innerHeight);
             return {rows,visible,scroll:menu.scrollWidth>menu.clientWidth || menu.scrollHeight>menu.clientHeight};
           });
-          assert.deepEqual(layout,{rows:[3,2],visible:true,scroll:false});
+          assert.deepEqual(layout,{rows:river?[3,3]:[3,2],visible:true,scroll:false});
         }
       }
-      const link=new URL(await page.locator("#creek-route").getAttribute("href"));
+      if(river) {
+        assert(state.neva);
+        assert.equal(new URL(await page.locator("#creek-route").getAttribute("href")).searchParams.get("scene"),"miami");
+      }
+      const link=new URL(await page.locator(river?"#pier-route":"#creek-route").getAttribute("href"));
       assert.equal(link.searchParams.get("scene"),previous);
       assert.equal(link.searchParams.get("tour"),scene);
       assert(!link.searchParams.has("practice"));
@@ -142,8 +148,8 @@ async function visit(hand,miss) {
             changes.push([Math.floor(bars[j+4]/pace),Math.floor(bars[j+3]/pace)]);
         return {tier:Module.mix.tier,pace,changes};
       });
-      assert.equal(Math.floor(tier/pace),inland?5:coast?4:city?3:2);
-      assert.deepEqual(changes.at(-1),inland?[4,5]:coast?[3,4]:city?[2,3]:[1,2]);
+      assert.equal(Math.floor(tier/pace),river?6:inland?5:coast?4:city?3:2);
+      assert.deepEqual(changes.at(-1),river?[5,6]:inland?[4,5]:coast?[3,4]:city?[2,3]:[1,2]);
     }
     await image(approach);
     await frame("pause");
@@ -175,6 +181,19 @@ async function visit(hand,miss) {
       assert.equal(waiting.tick,stopped);
       assert.equal((await frame("start")).tick,stopped);
     }
+    if(river) {
+      const {action,surge}=read("neva");
+      for(const [key,z] of [["leaves",action.streak],["splash",action.impact+surge.rise]]) {
+        const part=await play(z);
+        trace.push(...part.rows);
+        await image(key);
+        await frame("pause");
+        const stopped=await settle();
+        assert.equal(stopped.state,"paused");
+        assert.equal(stopped.tick,part.s.tick);
+        assert.equal((await frame("start")).tick,stopped.tick);
+      }
+    }
     const end=await play(finish);
     trace.push(...end.rows);
     const result=await settle();
@@ -188,7 +207,8 @@ async function visit(hand,miss) {
     const held=trace.filter((row,i)=>i>0 && row[5]===trace[i-1][5]).length;
     assert.equal(held,miss&&!city?hold:0);
     const saved=await page.evaluate(()=>JSON.parse(localStorage["holdmyhand-local"]));
-    assert.equal(saved[inland?"creekBest":coast?"breakerBest":city?"canyonBest":"practiceBest"],result.score);
+    assert.equal(saved[river?"pierBest":inland?"creekBest":coast?"breakerBest":city?"canyonBest":"practiceBest"],result.score);
+    assert(!saved.nevaBest && !(river?saved.creekBest:saved.pierBest));
     assert(!saved.australiaBest && !(inland?saved.breakerBest:saved.creekBest));
     if(coast) assert(!saved.miamiBest && !saved.canyonBest);
     assert(!saved.tokyoBest && !saved[city?"practiceBest":"canyonBest"]);

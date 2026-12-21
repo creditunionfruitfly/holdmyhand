@@ -78,6 +78,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   root.classList.toggle("australia",status.australia);
   root.classList.toggle("neva",status.neva);
   const river=status.neva || game.neva || url.searchParams.get("tour")==="neva";
+  root.classList.toggle("tour",river);
   const inland=river || status.australia || game.australia || url.searchParams.get("tour")==="australia";
   const coast=inland || status.miami || game.miami || url.searchParams.get("tour")==="miami";
   if(river) url.searchParams.set("tour","neva");
