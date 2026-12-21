@@ -629,5 +629,47 @@
       "limit": "Vertex-light encoding headroom. Round the strongest 3.5 tube in palette up to a whole step. Reserve zero for unlit vertices and 255 for undisturbed alpha.",
       "prior": "Mix one fifth of the wide street solution from the five-metre shop grid into the local solve. Retain normal-map and directional shadow response at close range."
     }
+  },
+  "studio": {
+    "ratio": 1.5,
+    "bounces": 5,
+    "passes": 48,
+    "diffuser": 48,
+    "spill": 240,
+    "exposure": 0.3,
+    "emissive": 2.5,
+    "wet": 0.19,
+    "guides": {
+      "street": [[0.25, 314.4, 1.65], [0, 342, 3.3], 24, 314.4],
+      "arcade": [[-2.75, 307.81, 1.76], [-6.32, 307.32, 1.55], 28, 307.5],
+      "records": [[-2.75, 313.6, 1.47], [-6.5, 317, 1.4], 38, 315],
+      "violet": [[-1, 315, 1.42], [-5.8, 323.4, 1.84], 24, 318],
+      "toys": [[-2.95, 325.7, 1.42], [-5.88, 327.35, 1.32], 32, 327],
+      "cafe": [[-1.8, 346.8, 1.42], [-5.9, 341.95, 1.45], 29, 342],
+      "florist": [[-3.11, 347.9, 1.95], [-5.5, 347.31, 1.33], 26, 347],
+      "supper": [[-2.82, 336.3, 1.42], [-6.3, 337.67, 1.42], 31, 337],
+      "bottles": [[-3, 330.71, 1.38], [-5.91, 332.25, 1.15], 28, 332.5],
+      "bike": [[-3.45, 341.1, 1.74], [-4.55, 342.62, 0.71], 27, 342],
+      "express": [[2.82, 344.32, 7.4], [8.74, 352.1, 6.26], 37, 350.45],
+      "station": [[3.07, 336.44, 1.76], [6.13, 337.61, 1.38], 26, 338],
+      "commuters": [[8.61, 373.16, 1.26], [12.52, 376.28, 1.26], 30, 375.56],
+      "crossing": [[-1.38, 371.54, 1.08], [2.94, 376.64, 1.47], 28, 368],
+      "rush": [[-2.12, 374, 1.33], [2.04, 375.69, 1.37], 48, 370],
+      "gold": [[2.8, 380.7, 1.28], [-2, 384.61, 1.23], 32, 379],
+      "bell": [[-0.8, 386.83, 1.65], [-2.67, 405, 5.68], 30, 391],
+      "chime": [[4, 397, 4.3], [-1.45, 404.7, 5.87], 28, 393],
+      "rail": [[-6.65, 371.2, 12.4], [0, 380.3, 0.45], 22, 372],
+      "_source": "Original composition sheet. Each camera has a Blender position, aim point in metres, focal length in mm and distance along the simulated run. The street camera follows the street at grid height. Ease to the free lane around each case and crowd, lower the lens a curb below the slide line, and start each motion a half bay before the cue. Give each gate a full link of level travel through contact. Use stationary cameras at a safe distance from both crossing actions and the Rain Bell."
+    },
+    "_source": {
+      "ratio": "Match the Riptide Radio studio. Print one and a half times the 720p review size.",
+      "bounces": "Match the Riptide Radio studio path depth, including returns from the wet road, canvas and windows.",
+      "passes": "One sample per district circle division, matching the Miami study.",
+      "diffuser": "Cycles light study in watts. Give each counter a hidden reflector at one watt per district circle division. Mount it under the lamp at half the awning projection.",
+      "spill": "In the crossing, combine five bays of shop light on each side under a shared diffuser. Give each one the colour of the nearest bank of signs.",
+      "exposure": "AgX night study, raise the midtones by three tenths of a stop to separate wet coats from the road.",
+      "emissive": "Use the advertising panel strength as a multiplier on small luminous parts for the print. The game has a separate pass for these lights.",
+      "wet": "Wet road study. Give the surface coat half the roughness of the Rain Bell pearl."
+    }
   }
 }
