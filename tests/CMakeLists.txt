@@ -388,6 +388,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME ember-layout COMMAND ember-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(frost-tests gi/frost.cpp)
+target_link_libraries(frost-tests PRIVATE transport promenade)
+if(EMSCRIPTEN)
+    target_link_options(frost-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME frost-layout COMMAND frost-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(tide-tests gi/tide.cpp)
 target_link_libraries(tide-tests PRIVATE transport promenade)
 if(EMSCRIPTEN)

@@ -3,7 +3,7 @@
 #include "lookdev.hpp"
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
-#include "gi/white.hpp"
+#include "gi/ice.hpp"
 #include "gi/smoke.hpp"
 #include "gi/squall.hpp"
 #include <engine/render/mesh.hpp>
@@ -60,6 +60,14 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             gi::pearl::bind(track.scene,gi::pearl::load(stages/"neva-sky.pack"));
             review.quayLight=gi::night::bind(track.scene,gi::night::load(review.field,stages/"neva-light.pack"));
         }
+        if(review.ice) {
+            const auto first=track.scene.vertices.size();
+            review.passage.prepareIce(track.scene,stages/"polar.pack");
+            gi::cirrus::bind(track.scene,gi::cirrus::load(stages/"polar-sky.pack"));
+            auto vertices=std::span(track.scene.vertices).subspan(first);
+            review.shelfLight=gi::frost::bind(track.scene,vertices,
+                gi::frost::load(review.field,stages/"polar-light.pack",vertices.size()));
+        }
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;
     }
@@ -86,12 +94,12 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach, bool toCreek, bool toNeva)
-    : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach || toCreek || toNeva),
-      desert(toSahara || toTokyo || toBeach || toCreek || toNeva), city(toTokyo || toBeach || toCreek || toNeva), coast(toBeach || toCreek || toNeva), inland(toCreek || toNeva), river(toNeva),
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach, bool toCreek, bool toNeva, bool toIce)
+    : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach || toCreek || toNeva || toIce),
+      desert(toSahara || toTokyo || toBeach || toCreek || toNeva || toIce), city(toTokyo || toBeach || toCreek || toNeva || toIce), coast(toBeach || toCreek || toNeva || toIce), inland(toCreek || toNeva || toIce), river(toNeva || toIce), ice(toIce),
       take(prepare(*this, folder), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
-      contact(track.scene, take.her), pupil(field,journey,desert,city,coast,inland,river), details(track.scene, take.her),
+      contact(track.scene, take.her), pupil(field,journey,desert,city,coast,inland,river,ice), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
       contours(track.scene),
       guides(folder / "her.hair.bin",live ? stride : hair::cfg::guideStride),
@@ -165,7 +173,9 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         const auto& b=scene.textures.at(dry).bytes;
         const auto shade=[&](vec3 at){
             const auto clay=river && metres>=neva::end ? 0.f : gi::ember::shade(a,b,at,metres);
-            return river ? gi::night::shade(clay,scene.textures.at(quayLight).bytes,at,metres) : clay;
+            const auto june=river && (!ice || metres<polar::end) ?
+                gi::night::shade(clay,scene.textures.at(quayLight).bytes,at,metres) : clay;
+            return ice ? gi::frost::shade(june,scene.textures.at(shelfLight).bytes,at,metres) : june;
         };
         faceShade=shade(transform(take.her.eyes()));
         gripShade=shade(grip);
@@ -206,7 +216,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
             vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
         eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
     }
-    const auto key = river ? gi::night::key(metres) : inland ? gi::ember::key(metres) : coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
+    const auto key = ice ? gi::frost::key(metres) : river ? gi::night::key(metres) : inland ? gi::ember::key(metres) : coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
     // Joint transforms and the camera are known before either mesh is built.
     const auto source = glm::normalize(glm::transpose(glm::mat3(world)) * key);

@@ -8,7 +8,8 @@ namespace hmh {
 void Review::restart(std::uint32_t seed, bool right, bool separate,bool practice) {
     if (!paris) throw std::logic_error("Live motion requires the quay");
     if(practice && !desert) throw std::logic_error("The dial needs the Salt Road");
-    auto& attempt = river ? race.emplace(seed,run::Route::neva) :
+    auto& attempt = ice ? race.emplace(seed,run::Route::polar) :
+                    river ? race.emplace(seed,run::Route::neva) :
                     inland ? race.emplace(seed,run::Route::australia) :
                     coast ? race.emplace(seed,run::Route::miami) : race.emplace(seed,journey,desert,city);
     if(practice) input::approach(attempt);
