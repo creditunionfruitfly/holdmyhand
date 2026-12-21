@@ -1,5 +1,6 @@
 """Four original resort elevations. All return corners have real depth."""
 from deco import *
+import veranda
 
 names=['ORVELA','ZELUNA','MARIVO','SOLIRA']
 
@@ -48,17 +49,9 @@ def lobby(m,k,accent,trim):
         with m.at((x,-2*j,0)):
             top=solid['canopy']
             w=rise-2*lip
-            for sign in (-1,1):
-                m.quad('Glass',(sign*w/4,0,top/2),w/2,top,
-                       lambda n:c('indigo' if n<2 else 'smoke',.25))
-                m.box('Metal',(sign*w/2,-lip,top/2),(lip,3*lip,top),tint=c('trim'))
-                m.box('Enamel',(sign*w/4,-4*j,top/5),(w/2,5*j,top/3),tint=c(trim))
-                if not i:
-                    m.bar('Metal',(sign*lip,-lip,top*.34),(sign*lip,-lip,top*.61),j*2,c('lemon'))
-            m.box('Metal',(0,-j,top/2),(6*j,lip,top),tint=c('trim'))
-            m.box('Enamel',(0,-lip,top*.75),(w,lip,lip),tint=c('shell'))
-            m.box('Lamp',(0,-lip,top*.43),(w,4*j,2*j),tint=c('lemon'))
+            veranda.fanlight(m,i,k,accent,trim)
             if not i:
+                veranda.lobby(m,k,accent,trim)
                 m.slab('Lime',(0,-bay/4,top),(bay+1,bay*.61,lip*4),rail,c(accent))
                 m.sign(names[k],(0,-bay*.55-lip,top+3*lip),rail*.64,trim,material='Enamel')
                 for hand in (-1,1):
@@ -67,21 +60,22 @@ def lobby(m,k,accent,trim):
                     for z in (lip,top-lip*3):
                         m.bar('Metal',(x,-bay/3,z),(x,-bay/3,z+lip),lip*2+j,c('trim'))
                 continue
+            veranda.bar(m,i,k,accent,trim)
             # Stitched alternating runs and a scalloped valance. The ribs
             # recess so they can be seen from below at a grazing angle.
-            strips=9
-            edge=-bay*.42
+            strips=9 if k%2 else 12
+            edge=-bay*(.42 if k%2 else .36)
             band=rise/strips
             for col in range(strips):
                 x=(col-strips//2)*band
                 tint=c(accent if col%2==0 else 'snow')
                 l,r=x-band/2,x+band/2
-                z=top-rail/2
+                z=top-rail/(2 if k%2 else 3)
                 m.poly([(l,0,top),(l,edge,z),(r,edge,z),(r,0,top)],[(0,1,2,3)],'Canvas',tint)
                 hem=[(x+band*.5*cos(u),edge,z-lip-band*.25*sin(u)) for u in line(0,pi,5)]
                 m.poly([(l,edge,z),(r,edge,z),*hem],[tuple(range(len(hem)+2))],'Canvas',tint)
             for side in [-1,1]:
-                m.bar('Metal',(side*w/2,0,top-rail),(side*w/2,edge,top-rail/2),
+                m.bar('Metal',(side*w/2,0,top-rail),(side*w/2,edge,z),
                       2*j,c('trim'),sides=6)
 
 
@@ -91,7 +85,8 @@ def hotel(k):
     w=chunk*2-lip*6
     height=rise*3
     # Repeated projecting slabs with the same return as the glazed wings.
-    m.slab('Lime',(0,bay,height/2),(w,chunk,height),rail*(1+k/3),c(base))
+    m.slab('Lime',(0,bay,(height+rise)/2),(w,chunk,height-rise),rail*(1+k/3),c(base))
+    veranda.hall(m,w,base,bright,trim)
     for z in (rise,height):
         m.slab('Lime',(0,bay,z),(w+lip*3,chunk+rail,lip*4),rail,c(pale))
         m.slab('Enamel',(0,bay,z+lip),(w+lip*4,chunk+rail+lip,lip),rail,c(trim))

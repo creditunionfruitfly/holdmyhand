@@ -231,7 +231,10 @@
       "lobby": [[-2, 430, 1.65], [-6.5, 432, 2.55], 26],
       "square": [[6, 430, 4.4], [-7.5, 430, 5.6], 21],
       "landing": [[0, 524.5, 1.65], [0, 538, 2.25], 21],
-      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow."
+      "_source": "Dossier sight lines. Eye and walk stations use the recorded 1.65 m camera. The 18 mm full width approximates the 60 degree vertical production field on a 16 by 9 image. Each row sets Blender eye position in metres, target and focal length in mm on a 36 mm sensor. Longer lenses isolate the fixtures. Move six metres past the blocked 509 m boat view so the ladder clears the bow. The bar, entry and terrace cameras stand in gaps between the café seating and palm line of the second hotel. Measured positions from the Blender layout, short lenses keep the soffit in view.",
+      "bar": [[-5.45, 427.77, 1.45], [-7.82, 426.3, 1.57], 26],
+      "entry": [[-5.08, 429.3, 1.49], [-7.45, 430.1, 1.65], 22],
+      "terrace": [[-2.72, 432.1, 1.51], [-6.2, 438.1, 1.39], 26]
     },
     "_source": {
       "directions": "Light study. A rising sun over the Atlantic to the right and behind the camera. Set the elevation near the diagonal of a five by five metre bay. X, Y, Z in Blender.",
@@ -414,5 +417,15 @@
       "soft": "Atlantic study two. Feather the twelve-cell centre shelf over roughly one and a half cells.",
       "formations": "Riptide Radio sky blocking. Each ellipsoid gives centre then radii in east, up and back cell coordinates. Keep a hole over the promenade, a cool bank on the right and lit cotton along the seaward edge."
     }
+  },
+  "frontage": {
+    "depth": 2.5,
+    "lantern": 0.24,
+    "counter": 1.025,
+    "apron": 0.825,
+    "slats": 21,
+    "panels": 12,
+    "displays": ["CAFE", "SURF", "ICE", "JUICE"],
+    "_source": "Ocean Drive field study in docs/references/miami.md. Stop the prospect a half bay behind the ventilating doors. The fluted bar is 41 double joints high and reaches 33 double joints into the room. The striped face carries 21 enamel slats, with twelve panes over the porch. Size the opaline pendant to the 24 cm half width of the seat. Bar names are original or generic descriptions."
   }
 }
