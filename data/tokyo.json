@@ -331,5 +331,76 @@
     },
     "orbit": 0.57,
     "crestRadii": 4.5
+  },
+  "commuters": {
+    "speed": 1.25,
+    "stance": 0.16,
+    "steps": 6,
+    "lead": [0, 4, 2, 6, 1, 5],
+    "foot": [0.255, 0.105, 0.078, 0.022],
+    "leg": 0.397,
+    "strideLift": 0.09,
+    "stepRoll": [17, 9],
+    "arm": [0.285, 0.247, 0.174],
+    "coat": [0.108, 0.165, 0.205, 0.218],
+    "face": [0.152, 0.21, 0.222],
+    "signal": [8, 5, 22, 14, 32, 25, 9],
+    "ribs": 8,
+    "reserve": 0.055,
+    "materials": [["Weave", 0.72, 0], ["Face", 0.62, 0], ["Wet", 0.31, 0.08], ["Nickel", 0.28, 0.63], ["Tape", 0.46, 0]],
+    "skin": [
+      [0.66, 0.315, 0.19],
+      [0.39, 0.151, 0.097],
+      [0.8, 0.468, 0.29],
+      [0.19, 0.072, 0.045],
+      [0.51, 0.244, 0.139],
+      [0.76, 0.407, 0.286]
+    ],
+    "hair": [
+      [0.022, 0.012, 0.019],
+      [0.075, 0.026, 0.017],
+      [0.146, 0.076, 0.043],
+      [0.018, 0.023, 0.034],
+      [0.28, 0.245, 0.223],
+      [0.075, 0.039, 0.055]
+    ],
+    "cast": [
+      [
+        ["tram", 1.66, 0, 0, "ruby", "cream", "bob", "satchel", "dome"],
+        ["press", 1.78, 2, 3, "blue", "aqua", "crop", "camera", "hood"],
+        ["garden", 1.6, 3, 1, "gold", "night", "knot", "tote", "band"],
+        ["key", 1.73, 4, 2, "steel", "jade", "cap", "pack", "stripe"],
+        ["prism", 1.68, 5, 0, "lilac", "white", "tail", "tote", "hood"],
+        ["plume", 1.82, 1, 4, "jade", "cream", "crop", "pack", "dome"]
+      ],
+      [
+        ["keyline", 1.75, 4, 3, "gold", "aqua", "crop", "pack", "stripe"],
+        ["letter", 1.63, 5, 1, "jade", "cream", "tail", "satchel", "hood"],
+        ["mono", 1.71, 2, 4, "night", "melon", "bob", "camera", "band"],
+        ["plaza", 1.79, 3, 3, "ruby", "white", "cap", "pack", "dome"],
+        ["light", 1.67, 1, 0, "aqua", "lilac", "knot", "tote", "hood"],
+        ["carbon", 1.74, 0, 5, "blue", "gold", "crop", "satchel", "stripe"]
+      ]
+    ],
+    "_source": {
+      "speed": "Nominal treadmill speed in the walking dataset, https://www.nature.com/articles/s41597-022-01817-1 . Apply to the two half-link steps between alternate heel strikes. These are original keys.",
+      "stance": "16 cm between foot centres, midpoint of the reported 0.15–0.17 m step width interval in https://pmc.ncbi.nlm.nih.gov/articles/PMC10730124/ .",
+      "steps": "Walk in from the sheltered walk at x=4 m. Five advances of a half link carry the first umbrella from 3.9 m to its 0.65 m mark. The sixth step gathers the other foot.",
+      "lead": "Part of the blocking sheet, in ticks. Stagger individual starts over one tenth of a second. Let the lead settle first and allow late commuters to finish at its shoulder.",
+      "foot": "Original commuter design, reference size at 1.62 m. Metres from heel to toe, outsole width, ankle elevation and stacked sole. Set the tread slightly wider than one hand and slightly shorter than three hand widths from tether.standIn.",
+      "leg": "Hip to knee and knee to ankle at reference stature. From the 0.81 m hip centre and the 78 mm ankle, a 0.325 m half stride gives two segments of about 0.4 m. Bend the knee at mid stance.",
+      "strideLift": "Clear one hand width from tether.standIn on the swing before the next foot plant.",
+      "stepRoll": "Walk cycle study in degrees. A seventeen-degree late toe push and the rounded half-angle at the heel.",
+      "arm": "Blender blockout at tether.standIn stature. Shoulder to elbow, elbow to wrist and wrist to fingertips. Two arm segments sum to the distance from shoulder to hip plus the sole thickness. The open hand is just under two of its widths.",
+      "coat": "Original rainwear patterns at reference size in metres. Sleeve opening diameter, half waist, shoulder half width with lining and flare at the coat hem.",
+      "face": "Original synthetic head envelope at reference stature. Width, depth including nose and height of the face before hair. Between seven and eight heads per figure.",
+      "signal": "Angles in degrees on the animator's blocking sheet. Counter-rotation of shoulders, roll at the hips, arm swing, elbow fold, head check, wind at hem and canopy tilt.",
+      "ribs": "Eight original scalloped panels per umbrella. Carry the canopy rhythm through to the seaside parasols.",
+      "reserve": "Hold the umbrella tips clear of the edge of the 1.3 m gate at rest by the width of a rolled cuff, 55 mm. The paired crossing stays open on both seeds.",
+      "materials": "Original linear-response swatches for wet fabric, diffuse skin, shell, trim and reflective tape. Rows are material, roughness and metal factor. Compare under the blue-hour light of the Tokyo set.",
+      "skin": "Synthetic complexion ramp in linear RGB, from the Electric Rain palette under cool and warm shop light. No scans or reference portraits.",
+      "hair": "Original linear RGB values for the six hair swatches. Maintain separation from both the background signs and warm highlights at the crossing.",
+      "cast": "Electric Rain original character sheet. First crossing then second, ordered outwards. Internal pattern code, height in metres, skin and hair swatch indices, coat, accent, hairstyle, hand prop or bag, and rain cover. Scale each costume and anatomical blockout from tether.standIn.stature."
+    }
   }
 }
