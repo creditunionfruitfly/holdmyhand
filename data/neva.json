@@ -861,5 +861,58 @@
       "polish": "M5 film study after the turn. Preserve the dark troughs in a reflected light column.",
       "gilt": "Blue-hour portrait study. Small warm lift on the exposed side of the braid and fingers at the landing."
     }
+  },
+  "studio": {
+    "ratio": 1.5,
+    "passes": 48,
+    "bounces": 5,
+    "sky": 1,
+    "soft": 9,
+    "_source": {
+      "ratio": "Match the 1920 × 1080 cinematic view to the 1280 × 720 reference in stages.json.",
+      "passes": "Match the Ember Creek 48 sample Cycles studio and use one eighth of the samples for camera proofs.",
+      "bounces": "Use five secondary bounces in the linked Cycles studies as in data/australia.json.",
+      "sky": "Unit strength in scene-linear radiance after the WHN1 square root decode, as in the stage solve.",
+      "soft": "White Night studio rig. Match the angular width of the soft key to the 9 degree arc of the illuminated leaves. The sun disc is below the horizon."
+    },
+    "guides": {
+      "approach": [[-0.1, 670, 1.65], [0.17, 716, 2.21], 24, 1, 670],
+      "carriage": [[-0.87, 678.91, 4.39], [-2.29, 682, 5.17], 43, 9, 680],
+      "cameras": [[0.71, 686.48, 1.22], [-0.65, 690, 0.83], 31, 16, 688],
+      "eyepiece": [[0.04, 689.28, 1.74], [-0.65, 689.99, 1.581], 44, 17, 689],
+      "watch": [[-4.69, 692.22, 1.77], [-2.27, 691.71, 1.48], 48, 20, 690],
+      "friends": [[-0.14, 696.64, 1.57], [-2.26, 699, 1.37], 47, 23, 697],
+      "casework": [[-0.74, 699.7, 0.89], [0.51, 703, 0.56], 48, 31, 700],
+      "nameplate": [[0.59, 701.76, 0.528], [0.719, 702.74, 0.474], 41, 34, 701],
+      "concert": [[0.7, 709.9, 1.31], [0, 716, 1.65], 33, 39, 710],
+      "front": [[-23, 705.35, 8.21], [18.8, 736, 13.64], 22, 47, 718],
+      "flight": [[-0.52, 717.9, 1.58], [2.81, 724, 2.12], 44, 55, 720],
+      "lion": [[0.43, 721.52, 2.68], [2.98, 724, 2.625], 38, 63, 722],
+      "arch": [[3.21, 733.65, 1.59], [18.8, 736, 7.76], 24, 71, 734],
+      "columns": [[6.51, 729, 1.91], [15.78, 732, 10.21], 31, 79, 730],
+      "release": [[1.1, 742.3, 0.42], [2.87, 744, 1.14], 43, 87, 737],
+      "first": [[0.71, 740.14, -0.39], [1.054, 744, -1.11], 52, 95, 741.64],
+      "lower": [[-1.51, 741.07, 0.147], [-5.18, 748, -0.6], 26, 103, 749.49],
+      "rings": [[0.59, 753, -0.81], [5.2, 758, -0.61], 42, 106, 754],
+      "mooring": [[-0.67, 762.04, -0.81], [-3.42, 765.5, -1.16], 34, 111, 763],
+      "launch": [[-17.8, 720.74, 1.87], [-39, 729, -0.51], 36, 119, 768],
+      "span": [[-10.56, 769, 0.085], [-117, 905, 9.15], 41, 127, 770],
+      "canopy": [[-5.9, 773, -0.54], [-9.8, 779, 0.026], 34, 135, 776],
+      "hawser": [[-14.73, 788.2, -1.17], [-17.24, 790.92, -1.33], 42, 143, 792],
+      "column": [[-231, 873, 13.5], [-257, 908, 17.5], 22, 151, 785],
+      "harbour": [[-206, 812, 4.31], [-272, 924, 15], 38, 159, 789],
+      "leaves": [[-86, 838, 3.84], [-126, 900, 16.36], 26, 167, 797],
+      "braces": [[-139, 867, 2.83], [-144, 893, 12.46], 21, 175, 800],
+      "lamps": [[-74, 883, 5.962], [-82.88, 897.31, 7.993], 37, 180, 802],
+      "lights": [[-23, 796, 0.22], [-124, 899, 6.8], 49, 183, 802],
+      "streak": [[-23.49, 803, 0.31], [-94, 858, 16.13], 31, 191, 812],
+      "fenders": [[-22.81, 796.79, -0.9], [-23.53, 801.18, -1.12], 37, 192, 813],
+      "fireball": [[-89.42, 823, 0.82], [-95, 851, 7.32], 36, 199, 816.31],
+      "surge": [[-33, 814, -0.12], [-92, 853, 12.1], 27, 207, 824.5],
+      "wave": [[-61, 774, 23.94], [-78, 849, 7.83], 25, 215, 827],
+      "hinge": [[-34.78, 820.35, -0.49], [-37.73, 824, -1.2], 33, 223, 834],
+      "beyond": [[-45.68, 836.67, 0.11], [-129, 902, 10.9], 32, 231, 850],
+      "_source": "Inspection cameras blocked in the exported White Night kit in Blender. Each entry records the eye and aim in metres (+Y upstream), focal length in mm, a unique timeline marker and the distance along the in-game route for posing the two splashes. These stills are separate from the continuous gameplay camera."
+    }
   }
 }
