@@ -71,6 +71,21 @@
     "back": "Return to Paris",
     "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
   },
+  "neva": {
+    "route": "St. Petersburg",
+    "begin": "Run all seven",
+    "practice": "Practice White Night",
+    "crossing": "Start in Australia",
+    "full": "Back to full run",
+    "training": "Practice",
+    "practiceIntro": "Leave the Australian fire line. Watch the lion’s paw, then follow Her down to the river.",
+    "win": "White Night cleared",
+    "intro": "Run from Paris to St. Petersburg. Clear 70 obstacles as Palace Bridge opens over the Neva.",
+    "long": "Continue to St. Petersburg",
+    "short": "End in Australia",
+    "loading": "Loading the route from Paris to St. Petersburg…",
+    "_source": "White Night route card in docs/references/neva.md. Seven sets of ten decisions. Practice starts at the last fire line in Australia."
+  },
   "australia": {
     "route": "Australia",
     "begin": "Run all six",
@@ -165,12 +180,12 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest","Rolling rock","Fallen log","Kangaroos","Low branch","Bushfire"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest","Rolling rock","Fallen log","Kangaroos","Low branch","Bushfire","Tripod","Flight case","Low banner","Copper ball","Mooring posts","Awning","Hawser","Fenders","Brass hinge"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",
     "awards": ["","","Close call","Hit"],
-    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara, Tokyo and Miami enums."
+    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara, Tokyo, Miami, Australia and Neva enums."
   },
   "player": {
     "brand": "Hold My Hand",
