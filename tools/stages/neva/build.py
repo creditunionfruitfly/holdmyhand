@@ -10,7 +10,7 @@ sys.path[:0]=[str(here),str(here.parent/'clock')]
 import atelier
 atelier.init('neva')
 
-steps=['esplanade','drawbridge','lions','admiralty','lamplight']
+steps=['esplanade','drawbridge','lions','admiralty','lamplight','spit']
 for module in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []) or steps:
     importlib.import_module(module).build()
 
