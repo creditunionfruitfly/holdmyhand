@@ -97,23 +97,34 @@ std::vector<Stereo> readStem(const path& file,unsigned frames) {
     return out;
 }
 
-Library::Library(const path& folder,bool journey,bool desert,bool city,bool coast)
-    : bed((journey || desert || city || coast) ? lengthFor(journey,desert,city,coast) : bedLength) {
-    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength && coastLength>cityLength);
+Library::Library(const path& folder,bool journey,bool desert,bool city,bool coast,bool inland)
+    : bed((journey || desert || city || coast || inland) ? lengthFor(journey,desert,city,coast,inland) : bedLength) {
+    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength && coastLength>cityLength && creekLength>coastLength);
     const auto append=[&](const char* name,unsigned length){
         const auto samples=load(folder/name,length,1);
         std::ranges::transform(samples,std::back_inserter(bank),[](auto n){return n*decode;});
     };
-    append(bankFile,sharedFrames);
-    if (journey || desert || city || coast) append(lockFile,lockFrames);
-    if (desert || city || coast) append(sandFile,sandFrames);
-    if (city || coast) append(streetFile,streetFrames);
-    if (coast) append(motionFile,motionFrames);
-    add(bed,folder/(coast ? coastFile : city ? rainFile : desert ? windFile : journey ? waterFile : bedFile));
-    constexpr const Tier* parts[]{tiers,templeTiers,roadTiers,cityTiers,coastTiers};
-    static_assert(std::size(parts)==scoreCount(true,true,true,true));
-    for (unsigned i=0;i<scoreCount(journey,desert,city,coast)*paceCount;++i) {
-        const auto& tier=parts[i/paceCount][i%paceCount];
+    // Each route uses all preceding cues and scores and just its own
+    // stereo print. Keep the mono banks in the generated clip order.
+    struct Bank {
+        const Tier* music;
+        const char *cues, *air;
+        unsigned frames;
+    };
+    constexpr Bank banks[]{
+        {tiers,bankFile,bedFile,sharedFrames},
+        {templeTiers,lockFile,waterFile,lockFrames},
+        {roadTiers,sandFile,windFile,sandFrames},
+        {cityTiers,streetFile,rainFile,streetFrames},
+        {coastTiers,motionFile,coastFile,motionFrames},
+        {creekTiers,crossingFile,bushFile,crossingFrames}
+    };
+    static_assert(std::size(banks)==scoreCount(true,true,true,true,true));
+    const unsigned count=scoreCount(journey,desert,city,coast,inland);
+    for(unsigned i=0;i<count;++i) append(banks[i].cues,banks[i].frames);
+    add(bed,folder/banks[count-1].air);
+    for(unsigned i=0;i<count*paceCount;++i) {
+        const auto& tier=banks[i/paceCount].music[i%paceCount];
         music[i].resize(tier.bar*bars);
         for (const auto name:tier.files) add(music[i],folder/name);
     }

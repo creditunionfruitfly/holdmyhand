@@ -178,6 +178,25 @@ int main() try {
             if(p==midpoint) found=b.first==fourth && b.crossing() && b.number==splash.number;
         });
         require(found,"lost the brass pickup after a pause");
+        Clock creek(previous+4*paceCount,true,true,true,true,true);
+        const auto fifth=creek.request(next+5*paceCount,duration*5);
+        const auto wire=creek.at(fifth);
+        require(creek.limit()==creekLength && fifth>fourth && wire.crossing(),"missing stock route");
+        require(wire.previous==4*paceCount+previous && wire.outgoing()==4*paceCount+next,
+                "missing Miami pickup");
+        require(wire.fade()==tiers[next].bar && wire.end<=creekLength,"Creek fade");
+        require(creek.at(creekLength-1).tier==next+5*paceCount,"lost the slide guitar");
+        validate(creek);
+        Stream pump(true,true,true,true,true);
+        pump.seek(0,previous+4*paceCount);
+        pump.fill(fifth-lookahead,next+5*paceCount,[](const Bar&,unsigned){});
+        const auto held=fifth+wire.fade()/2;
+        pump.seek(held,next+5*paceCount);
+        found=false;
+        pump.fill(held,next+5*paceCount,[&](const Bar& b,unsigned p){
+            if(p==held) found=b.first==fifth && b.crossing() && b.number==wire.number;
+        });
+        require(found,"lost the steel pickup after a pause");
         stream.seek(0,previous);
         stream.fill(0,previous,[&](const Bar& item,unsigned from){
             require(!from && !item.crossing() && item.tier==previous && !item.number,"failed reset");
