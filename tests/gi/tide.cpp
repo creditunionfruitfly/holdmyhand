@@ -65,7 +65,12 @@ int main(int argc,char** argv) {
     check(std::ranges::find(seen,false)==seen.end());
     field.rgba16f=before;
     auto plane=tide::load(field,root/"miami-light.pack");
-    check(plane.size()==4*tide::area);
+    check(plane.solar.size()==4*tide::area);
+    check(plane.reflections.size()==tide::bytesPerMirrorSheet);
+    auto signature=tide::header(block,plane);
+    plane.reflections.front()^=1;
+    check(signature!=tide::header(block,plane));
+    plane.reflections.front()^=1;
     for(unsigned z=0;z<tide::nz;z++) {
         const auto centre=tide::address(0,z,tide::nx+tide::nx/2);
         for(unsigned k=0;k<3;k++) check(field.rgba16f[centre+k]>0);
@@ -79,6 +84,8 @@ int main(int argc,char** argv) {
     const auto slot=tide::bind(kit,std::move(plane));
     const auto& map=kit.textures.at(slot);
     check(map.width==tide::across && map.height==tide::along && map.levels==1);
+    const auto& portraits=kit.textures.at(slot+1);
+    check(portraits.width==tide::mirrorWidth && portraits.height==tide::mirrorHeight);
     for(auto& m:kit.materials)
         check((m.orm==int(slot))==tide::receiver(m.name) && m.roughness>0);
     check(tide::phase(hmh::miami::start)==0 && tide::phase(hmh::miami::end)==1);

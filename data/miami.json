@@ -480,5 +480,11 @@
     "mist": 210,
     "chine": 0.14,
     "_source": "Riptide Radio boat study at 515 m. Paint the last two year digits of each fictional racing hull as fleet marks. Fit three elliptical ports between the railing and engine. Seven bars over the intake. The radar dome radius is one eighth of the measured 1.38 m width of the deck antenna. Match the eight bolt holes to the eight sectors of the canopy. Per side, model ten spray filaments per station, each with four separating droplets, after the three entry stations. Bring the bow sheet forward to fourteen percent along the keel, aligned with the graphic."
+  },
+  "mirror": {
+    "tile": 128,
+    "_source": {
+      "tile": "One ten-metre chunk fills a view. Sample every two 39.0625 mm solar cells. Each imposter uses the shaft's twelve azimuths, four subrays per pixel and the same linear range as the cloud sheet."
+    }
   }
 }

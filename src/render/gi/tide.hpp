@@ -83,33 +83,40 @@ inline void install(Environment& field,const Environment& block) {
 }
 
 using Plane=std::vector<std::uint8_t>;
-using Header=std::array<std::uint32_t,6>;
-inline Header header(const Environment& light,const Plane& plane) {
-    return {0x31444954,total,across,along, // TID1
+constexpr unsigned mirrorWidth=mirrorTile*mirrorViews, mirrorHeight=mirrorTile*mirrorRows;
+constexpr unsigned bytesPerMirrorSheet=mirrorWidth*mirrorHeight*4;
+static_assert(std::size(mirrors)==mirrorRows && mirrorViews>1);
+struct Layers { Plane solar, reflections; };
+using Header=std::array<std::uint32_t,9>;
+inline Header header(const Environment& light,const Layers& layers) {
+    return {0x32444954,total,across,along, // TID2
         ibl::checksum(std::as_bytes(std::span(light.rgba16f))),
-        ibl::checksum(std::as_bytes(std::span(plane)))};
+        ibl::checksum(std::as_bytes(std::span(layers.solar))),mirrorWidth,mirrorHeight,
+        ibl::checksum(std::as_bytes(std::span(layers.reflections)))};
 }
-inline void save(const Environment& light,const Plane& plane,const std::filesystem::path& path) {
-    const auto h=header(light,plane);
+inline void save(const Environment& light,const Layers& layers,const std::filesystem::path& path) {
+    const auto h=header(light,layers);
     std::ofstream file(path,std::ios::binary);
     file.write(reinterpret_cast<const char*>(h.data()),sizeof(h));
     file.write(reinterpret_cast<const char*>(light.rgba16f.data()),std::streamsize(total*8));
-    file.write(reinterpret_cast<const char*>(plane.data()),std::streamsize(plane.size()));
+    for(auto plane:{&layers.solar,&layers.reflections})
+        file.write(reinterpret_cast<const char*>(plane->data()),std::streamsize(plane->size()));
     file.close();
     if(!file) throw std::runtime_error("Could not write beach transport");
 }
-inline Plane load(Environment& field,const std::filesystem::path& path) {
+inline Layers load(Environment& field,const std::filesystem::path& path) {
     Header h{};
     std::ifstream file(path,std::ios::binary|std::ios::ate);
-    if(!file || file.tellg()!=std::streamoff(sizeof(h)+total*8+4*area))
+    if(!file || file.tellg()!=std::streamoff(sizeof(h)+total*8+4*area+bytesPerMirrorSheet))
         throw std::runtime_error("Missing or incomplete beach light");
     auto light=allocate();
-    Plane plane(4*area);
+    Layers layers{Plane(4*area),Plane(bytesPerMirrorSheet)};
     file.seekg(0).read(reinterpret_cast<char*>(h.data()),sizeof(h));
     file.read(reinterpret_cast<char*>(light.rgba16f.data()),std::streamsize(total*8));
-    file.read(reinterpret_cast<char*>(plane.data()),std::streamsize(plane.size()));
-    if(!file || h!=header(light,plane)) throw std::runtime_error("Damaged beach light");
+    for(auto plane:{&layers.solar,&layers.reflections})
+        file.read(reinterpret_cast<char*>(plane->data()),std::streamsize(plane->size()));
+    if(!file || h!=header(light,layers)) throw std::runtime_error("Damaged beach light");
     install(field,light);
-    return plane;
+    return layers;
 }
 } // namespace hmh::gi::tide

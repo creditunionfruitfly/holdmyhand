@@ -559,7 +559,7 @@ miamiConfig();
 // Miami fills zero-visibility regions above and beside the Tokyo strips.
 // Keep the traced sun separate so it can retain its full ground resolution.
 {
-  const {field,mean,join:[enter,leave],finish,solar,look,squares,studio,kit,boat}=read("miami");
+  const {field,mean,join:[enter,leave],finish,solar,look,squares,studio,kit,boat,mirror,cloud}=read("miami");
   const {counts:[nx,ny,nz],bias,start,steps,sun,direct,skyTop,skyBase,capture,
     patchA,patchB,patchC,patchD,gloss}=field;
   const {across,along,from,extent,height,sub,spread}=solar;
@@ -572,14 +572,24 @@ miamiConfig();
     throw Error("Check the Riptide Radio probe, channel and caster bounds");
   const locations={A:patchA,B:patchB,C:patchC,D:patchD,gloss};
   const points=Object.fromEntries(Object.entries(locations).flatMap(([k,[x,y]])=>[[k+"x",x],[k+"y",y]]));
-  const size={nx,ny,nz,...points,across,along,sub,samples:solar.disc,contact:solar.sky};
-  const floats={bias,reach:kit.rise,bank:kit.reef,left:from[0],back:from[1],height,spread,sx:extent[0],sz:extent[1]};
+  const launches=read("hazards").miami.crossings.filter(([kind])=>kind==="breaker").length;
+  const piers=kit.towers.map(([x,z],i)=>({x,z,i})).filter(t=>t.z>channel);
+  const size={nx,ny,nz,...points,across,along,sub,samples:solar.disc,contact:solar.sky,
+              launches,mirrorViews:shaftSides,mirrorTile:mirror.tile,mirrorRows:launches+piers.length};
+  const floats={bias,reach:kit.rise,bank:kit.reef,left:from[0],back:from[1],height,spread,sx:extent[0],sz:extent[1],
+                mirrorSpan:chunk_m,mirrorGain:cloud.gain,bridge:boat.freeboard,deck:kit.towerDeck};
   const vectors={start,steps,sun,direct,skyTop,skyBase,capture};
   header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::tide {"];
   constants("unsigned",size);
   constants("float",floats);
   constants("glm::vec3",vectors);
-  header.push("inline constexpr flood::Return paint[]{");
+  header.push("struct Mirror { const char* node; const char* extra; float lateral, centre, elevation; };",
+              "inline constexpr Mirror mirrors[]{");
+  for(let i=0;i<launches;i++)
+    header.push(`    {"Boat-${i}", "", ${boat.abscissa.toFixed(6)}f, bridge, ${(run.eye_height_m-look.waterLine).toFixed(6)}f + bridge},`);
+  for(const {x,i} of piers)
+    header.push(`    {"Rescue-${i}", "Post-${i}", ${x.toFixed(6)}f, deck, ${(run.eye_height_m-2*look.waterLine).toFixed(6)}f + deck},`);
+  header.push("};","inline constexpr flood::Return paint[]{");
   for (const [key,value] of Object.entries(mean)) if(key!=="_source"){
     if(!/^[A-Za-z]+$/.test(key) || value.length!==3 || !value.every(n=>n>=0 && n<=1))
       throw Error("Invalid beach material mean");
