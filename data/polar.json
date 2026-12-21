@@ -15,8 +15,8 @@
     "edge": 3.25,
     "water": -2.35,
     "drop": -1.6,
-    "sides": 12,
-    "ribs": 48,
+    "shaftSides": 12,
+    "divisions": 48,
     "_source": {
       "ground": "Keep an extra 10 m chunk behind the first frost as on the quay.",
       "reach": "Finish plus the 100 m local view from stages.json.",
@@ -25,8 +25,164 @@
       "edge": "Carry the Neva edge across the seam at five half-links either side of centre.",
       "water": "Keep the bottom of the path one Neva freeboard above local sea level.",
       "drop": "Blue Passage shot list. Reuse the 1.6 m step difference between levels of White Night.",
-      "sides": "Repeat the proved shaft resolution on both sides of the dissolve.",
-      "ribs": "Use the curved rim subdivision of neva.json for the close ice tunnel."
+      "shaftSides": "Repeat the proved shaft resolution on both sides of the dissolve.",
+      "divisions": "Use the curved rim subdivision of neva.json for the close ice tunnel."
     }
+  },
+  "smoke": {
+    "ticks": 11185,
+    "score": 28500,
+    "_source": "Clean CPU and web replay 379f9b2a in tests/sim/polar.cpp. All eighty gates."
+  },
+  "practice": {
+    "start": 8751,
+    "ticks": 2434,
+    "score": 3600,
+    "_source": "Practice e95f5777 on both presets, at the first clear tick on the brass hinge. Score restarts here."
+  },
+  "squares": {
+    "Firn": [1024, 2.5, "a6c5d2", "e1ecef", "fffef9", 0.69, 0],
+    "Glaze": [1024, 2.5, "4a809c", "a0d2e1", "f8fcff", 0.24, 0],
+    "Blue": [1024, 5, "105080", "48a9cf", "e7f8ff", 0.29, 0],
+    "Rime": [1024, 5, "416882", "b3d5df", "fffdf6", 0.42, 0],
+    "Andesite": [1024, 5, "101d24", "3a4548", "b3b0a0", 0.58, 0],
+    "Plumage": [512, 0.625, "788d96", "d7e1ee", "f9f7ec", 0.56, 0],
+    "Duck": [512, 0.625, "8d8a7f", "ddd6c4", "faf9e8", 0.78, 0],
+    "Spume": [512, 2.5, "26394e", "9bc3dc", "f8faf9", 0.81, 0],
+    "_source": "Original Blue Passage colour strips from the studies in docs/references/polar.md. Entries give tile side in texels, period in metres, dark, body and light sRGB, perceptual roughness and metal fraction. Match the quay texel densities up close. Double the period on crags and tall ice."
+  },
+  "recipe": {
+    "layers": [3, 8, 16, 32, 72, 160, 384],
+    "weights": [0.36, 0.22, 0.16, 0.1, 0.08, 0.05, 0.03],
+    "depth": [0.011, 0.003, 0.016, 0.019, 0.042, 0.00052, 0.00024, 0.008],
+    "flutes": 7,
+    "cleavage": 9,
+    "thread": 128,
+    "barbs": 32,
+    "_source": {
+      "layers": "Octave stops of the seven-layer Neva paint recipe, limited to half the current image side.",
+      "weights": "The unit-sum amplitude envelope of the same paint recipe.",
+      "depth": "Blue Passage relief tests, metres. Keep wind flutes below one joint, scuffed ice below a quarter joint, ice seams one to two joints and cleaved rock just over three. Lay feathers at twice the relief of Neva cloth. Reuse the foam depth.",
+      "flutes": "Firn drawing. Seven wind lips across the approach tile, less than one third of the slide height apart.",
+      "cleavage": "Rime drawing. Nine displaced cleavages across a half chunk.",
+      "thread": "Canvas thread pitch from Neva.",
+      "barbs": "Plumage study. Four warp threads between feather shafts."
+    }
+  },
+  "palette": {
+    "Firn": [
+      "Firn",
+      [1, 1, 1],
+      0,
+      1,
+      false
+    ],
+    "Glaze": [
+      "Glaze",
+      [1, 1, 1],
+      0,
+      1,
+      false
+    ],
+    "Blue": [
+      "Blue",
+      [1, 1, 1],
+      0,
+      1,
+      false
+    ],
+    "Rime": [
+      "Rime",
+      [1, 1, 1],
+      0,
+      1,
+      false
+    ],
+    "Andesite": [
+      "Andesite",
+      [1, 1, 1],
+      0,
+      1,
+      false
+    ],
+    "Plumage": [
+      "Plumage",
+      [1, 1, 1],
+      0,
+      1,
+      false
+    ],
+    "Duck": [
+      "Duck",
+      [1, 1, 1],
+      0,
+      1,
+      true
+    ],
+    "Spume": [
+      "Spume",
+      [1, 1, 1],
+      0,
+      1,
+      true
+    ],
+    "Fjord": [
+      null,
+      [0.015, 0.067, 0.113],
+      0,
+      0.13,
+      false
+    ],
+    "Eye": [
+      null,
+      [1, 1, 1],
+      0,
+      0.15,
+      false
+    ],
+    "Needle": [
+      null,
+      [0.59, 0.88, 1],
+      0,
+      0.18,
+      false
+    ],
+    "Plume": [
+      null,
+      [0.94, 0.975, 1],
+      0,
+      0.93,
+      true
+    ],
+    "Metal": [
+      null,
+      [1, 1, 1],
+      0,
+      0.32,
+      false
+    ],
+    "Bamboo": [
+      null,
+      [1, 1, 1],
+      0,
+      0.51,
+      false
+    ],
+    "_source": "Blue Passage material cards. Tile, linear base, emission, roughness and two-sided flag. Keep the frost lit by the sky and bounced light, and separate the polished icicles from the broken faces."
+  },
+  "ink": {
+    "coal": [0.018, 0.029, 0.043],
+    "indigo": [0.037, 0.066, 0.098],
+    "flesh": [0.87, 0.206, 0.052],
+    "bill": [1, 0.269, 0.016],
+    "white": [0.98, 0.993, 1],
+    "blue": [0.26, 0.57, 0.85],
+    "mint": [0.47, 0.86, 0.97],
+    "teal": [0.095, 0.425, 0.58],
+    "honey": [0.73, 0.405, 0.108],
+    "red": [1, 0.04, 0.009],
+    "amber": [1, 0.45, 0.015],
+    "steel": [0.37, 0.426, 0.508],
+    "_source": "Original linear swatches for the birds, glacier, red markers and bamboo hardware in docs/references/polar.md. Keep the flipper closer to blue than the crown."
   }
 }
