@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { checkFolder } from "../provenance/check.mjs";
-import { checkTake, checkRain, checkCoast, checkCreek, checkNeva } from "./bends.mjs";
+import { checkTake, checkRain, checkCoast, checkCreek, checkNeva, checkPolar } from "./bends.mjs";
 import { pcm, measure, audio } from "./meter.mjs";
 
 const notes = "audio/score/";
@@ -49,7 +49,8 @@ export function checkScore(score = manifest) {
     if(score.stage==="miami") checkCoast(song,score);
     if(score.stage==="australia") checkCreek(song,score);
     if(score.stage==="neva") checkNeva(song,score);
-    const parts={neva:["balcony","bows","lift"],australia:["steel","stringband","wheels"],miami:["coral","tumbao","clave"],tokyo:["prism","current","machine"],paris:["reeds","strings","pulse"],temple:["hide","brass","copper"],sahara:["steel","ground","hands"]};
+    if(score.stage==="polar") checkPolar(song,score);
+    const parts={polar:["glints","current","pressure"],neva:["balcony","bows","lift"],australia:["steel","stringband","wheels"],miami:["coral","tumbao","clave"],tokyo:["prism","current","machine"],paris:["reeds","strings","pulse"],temple:["hide","brass","copper"],sahara:["steel","ground","hands"]};
     assert.deepEqual(stems.map(x => x.part),parts[score.stage]);
     for (const stem of stems) {
       assert.equal(stem.file, [score.stage,id,stem.part].join("-") + ".wav");
@@ -112,7 +113,9 @@ if (import.meta.main) {
   pair(manifest,sixth,"australia");
   const seventh=JSON.parse(readFileSync(notes+"neva.json"));
   pair(manifest,seventh,"neva");
-  console.table([manifest,second,third,fourth,fifth,sixth,seventh].flatMap(s=>checkScore(s)));
+  const eighth=JSON.parse(readFileSync(notes+"polar.json"));
+  pair(manifest,eighth,"polar");
+  console.table([manifest,second,third,fourth,fifth,sixth,seventh,eighth].flatMap(s=>checkScore(s)));
   console.log(checkSounds());
   const water=JSON.parse(readFileSync("audio/sfx/temple.json"));
   const wind=JSON.parse(readFileSync("audio/sfx/sahara.json"));

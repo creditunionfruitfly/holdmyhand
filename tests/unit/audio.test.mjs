@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
 import { inspectStem, checkScore, checkSounds, pair } from "../../tools/audio/check.mjs";
 
-import { checkRain, checkCoast, checkCreek, checkNeva } from "../../tools/audio/bends.mjs";
+import { checkRain, checkCoast, checkCreek, checkNeva, checkPolar } from "../../tools/audio/bends.mjs";
 
 const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
 
@@ -169,4 +169,17 @@ test("the copper skip, splash, streak, impact, crest and hinge can each be spott
     "line","buoy","streak","asteroid","whitewater","hinge","cadence"];
   assert.deepEqual(bank.mono.clips.map(c=>c.name),[...props,...shoes]);
   assert.equal(checkSounds(bank,"neva").clips,props.length+shoes.length);
+});
+
+test("the glass pickup and reversing pressure rhythm stay on the shared loop",()=>{
+  const score=JSON.parse(readFileSync("audio/score/polar.json"));
+  pair(source(),score,"polar");
+  for(const take of score.tiers) {
+    const song=readFileSync("audio/score/"+take.midi);
+    checkPolar(song,score);
+    const mute=Buffer.from(song);
+    mute.write("Off",mute.lastIndexOf("Rim"));
+    assert.throws(()=>checkPolar(mute,score),/missing Rim/);
+    assert.throws(()=>checkPolar(song.subarray(0,song.length-1),score));
+  }
 });
