@@ -47,6 +47,13 @@ int main(int argc,char** argv) {
             } else check(std::equal(&before[i],&before[i]+4,&field.rgba16f[i]));
         }
     check(std::ranges::find(seen,false)==seen.end());
+    field.rgba16f=before;
+    const auto plane=tide::load(field,root/"miami-light.pack");
+    check(plane.size()==4*tide::area);
+    for(unsigned z=0;z<tide::nz;z++) {
+        const auto centre=tide::address(0,z,tide::nx+tide::nx/2);
+        for(unsigned k=0;k<3;k++) check(field.rgba16f[centre+k]>0);
+    }
     engine::materials::validateEnvironment(field);
     std::cout<<seen.size()<<" beach radiances in an undisturbed four-stage field\n";
 }
