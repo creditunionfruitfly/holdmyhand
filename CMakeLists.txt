@@ -131,7 +131,8 @@ if(HMH_PLAYER)
         "${generated}/ember.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/creek.slang"
         "${generated}/night.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/white.slang"
         "${CMAKE_CURRENT_SOURCE_DIR}/shaders/channel.slang" "${generated}/frost.slang"
-        "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shelf.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/inlet.slang")
+        "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shelf.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/inlet.slang"
+        "${generated}/daybreak.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/descent.slang")
     # Keep the stock resolve for the capsule via the non-motion branch.
     # Compile each texture type separately, including the temporal presets.
     engine_shader(temporal "${profile}" physical-resolve-ps
