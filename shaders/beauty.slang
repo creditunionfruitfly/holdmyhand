@@ -19,6 +19,7 @@ float smoothCosine(float x,float r) {
 #include "neon.slang"
 #include "tide.slang"
 #include "ember.slang"
+#include "night.slang"
 #include "daylight.slang"
 #include "chambers.slang"
 #include "sahara.slang"
@@ -197,6 +198,8 @@ uint areaMask(float2 uv, float2 dx, float2 dy, uint roll, float density) {
 
 #include "miami.slang"
 #include "creek.slang"
+#include "white.slang"
+#include "channel.slang"
 
 struct Sample {
     float4 hdr : SV_Target0;
