@@ -574,7 +574,7 @@ australiaConfig();
 
 function nevaConfig() {
   const {neva:n,australia:a}=read("hazards");
-  const {join,kit,action,sections}=read("neva");
+  const {join,kit,action,sections,bridge,lion,pier}=read("neva");
   const clear=a.crossings.at(-1)[1]+a.bandDepth/2+tether.link_m;
   const stand=[n.tripodSpan,n.tripodDepth], box=[n.chestSpan,n.chestDepth];
   const {crossings,last}=crossingConfig("neva",clear,{
@@ -582,17 +582,24 @@ function nevaConfig() {
     canopy:"slide", hawser:"jump", fenders:stand, hinge:"jump"
   });
   const [first,steps,landing,straight,impact]=sections;
-  const [photo,,,other,lion,bitts,,,,hinge]=crossings;
+  const [photo,,,other,sphere,bitts,,,,hinge]=crossings;
   if (join[0]!==read("australia").finish || first!==kit.ground+chunk_m ||
       kit.road!==blockout.trackWidth || kit.reach!==last+view.farClip ||
       !(kit.water<kit.landing && kit.landing<0 && kit.bend>0 && kit.bend<90) ||
       photo[0]!=="tripod" || other[0]!=="tripod" || photo[2]!==-other[2] ||
-      lion[0]!=="ball" || !(steps<lion[1] && lion[1]<landing && bitts[1]<straight) ||
+      sphere[0]!=="ball" || !(steps<sphere[1] && sphere[1]<landing && bitts[1]<straight) ||
       hinge[0]!=="hinge" || hinge[1]!==action.crest || action.impact!==impact ||
-      !(straight<action.streak && action.streak<impact && impact<action.crest))
+      !(straight<action.streak && action.streak<impact && impact<action.crest) ||
+      lion.at[1]!==sphere[1] ||
+      (action.crest-straight)%pier.raft || kit.landing!==-pier.risers*blockout.kerb ||
+      pier.turnSegments!==straight-landing || !(bridge.length>bridge.opening && bridge.opening>0 &&
+      bridge.sweep>0 && bridge.openingAngle+bridge.sweep<90 && bridge.centre>last))
     throw Error("White Night needs a clear run from the lion to a single impact");
   constants("double",{steps,landing,straight,drop:kit.landing,bend:kit.bend,water:kit.water,
-    joint:kit.joint,road:kit.road,scenery:kit.reach,...action});
+    joint:kit.joint,road:kit.road,scenery:kit.reach,...action,
+    raft:pier.raft,rail:kit.rail,bridge:bridge.centre,span:bridge.opening,leaf:bridge.openingAngle,
+    lift:bridge.sweep,ball:lion.ball,seat:lion.seat,wind:lion.wind,paw:lion.lift,
+    ledge:lion.plinth+lion.stand,toss:lion.toss,skip:lion.skip});
   header.push("}");
   writeFileSync(out+"/neva-config.hpp",header.join("\n")+"\n");
 }
