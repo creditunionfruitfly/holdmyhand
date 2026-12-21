@@ -4,6 +4,8 @@
 #include "ui/board.hpp"
 #include <iostream>
 #include <source_location>
+#include <stdexcept>
+#include <string>
 
 using namespace hmh;
 using namespace hmh::run;
