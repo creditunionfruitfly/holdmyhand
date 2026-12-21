@@ -7,6 +7,7 @@
 #include "sahara-config.hpp"
 #include "tokyo-config.hpp"
 #include "miami-config.hpp"
+#include "australia-config.hpp"
 #include <algorithm>
 
 namespace hmh::run {
@@ -18,7 +19,7 @@ struct Turn {
     Reaction kind{Reaction::forward};
     double start{};
 };
-enum class Route { paris, temple, sahara, tokyo, miami };
+enum class Route { paris, temple, sahara, tokyo, miami, australia };
 enum class Finish { live, lost, won };
 
 struct Input {
@@ -46,6 +47,7 @@ struct State {
     std::array<Mark, sahara::gates.size()> desertMarks{};
     std::array<Mark, tokyo::gates.size()> streetMarks{};
     std::array<Mark, miami::gates.size()> beachMarks{};
+    std::array<Mark, australia::gates.size()> creekMarks{};
     unsigned stuck{};
     const Mark& mark(unsigned i) const {
         if (i < marks.size()) return marks[i];
@@ -55,7 +57,9 @@ struct State {
         if (i < desertMarks.size()) return desertMarks[i];
         i -= unsigned(desertMarks.size());
         if (i < streetMarks.size()) return streetMarks[i];
-        return beachMarks.at(i - streetMarks.size());
+        i -= unsigned(streetMarks.size());
+        if (i < beachMarks.size()) return beachMarks[i];
+        return creekMarks.at(i - beachMarks.size());
     }
     Motion move;
     Turn glance;
@@ -86,8 +90,10 @@ class Race {
     double fraction{};
     Action queued{};
     double latched{};
-    std::array<bool,temple::gates.size()+sahara::gates.size()+tokyo::gates.size()+miami::gates.size()> flipped{};
+    std::array<bool,temple::gates.size()+sahara::gates.size()+tokyo::gates.size()+miami::gates.size()+
+                    australia::gates.size()> flipped{};
     Mark& current() {
+        if (now.next>=creek) return now.creekMarks.at(now.next-creek);
         if (now.next>=shore) return now.beachMarks.at(now.next-shore);
         if (now.next>=streets) return now.streetMarks.at(now.next-streets);
         if (now.next>=dunes) return now.desertMarks.at(now.next-dunes);
@@ -104,7 +110,7 @@ class Race {
 public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
-    const bool mirrored, journey, desert, city, coast;
+    const bool mirrored, journey, desert, city, coast, inland;
     bool practice{};
     explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false, bool toTokyo = false)
         : Race(seed,toTokyo ? Route::tokyo : toSahara ? Route::sahara : through ? Route::temple : Route::paris) {}
@@ -113,12 +119,15 @@ public:
     static constexpr unsigned dunes = boundary + unsigned(temple::gates.size());
     static constexpr unsigned streets = dunes + unsigned(sahara::gates.size());
     static constexpr unsigned shore = streets + unsigned(tokyo::gates.size());
-    unsigned count() const { return coast ? shore+unsigned(miami::gates.size()) : city ? shore :
+    static constexpr unsigned creek = shore + unsigned(miami::gates.size());
+    unsigned count() const { return inland ? creek+unsigned(australia::gates.size()) :
+                                    coast ? creek : city ? shore :
                                     desert ? streets : journey ? dunes : boundary; }
-    unsigned practiceGate() const { return coast ? shore : city ? streets : dunes; }
+    unsigned practiceGate() const { return inland ? creek : coast ? shore : city ? streets : dunes; }
     unsigned firstGate() const { return practice ? practiceGate() : 0; }
-    double finish() const { return coast ? miami::finishFrame : city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
+    double finish() const { return inland ? australia::finishFrame : coast ? miami::finishFrame : city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
     double at(unsigned i) const {
+        if (i>=creek) return australia::gates.at(i-creek).frame;
         if (i>=shore) return miami::gates.at(i-shore).frame;
         if (i>=streets) return tokyo::gates.at(i-streets).frame;
         if (i>=dunes) return sahara::gates.at(i-dunes).frame;
