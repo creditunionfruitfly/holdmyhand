@@ -1,3 +1,17 @@
+#include "squall.slang"
+
+// The hemisphere is shared between the dome and the water. A ray
+// falls below the marine horizon wherever the near plane runs out.
+float3 atlantic(float3 ray,float travel) {
+    float drift=max(0,travel-tide_enter)*squall_drift;
+    float u=.5+(atan2(ray.x,-ray.z)+drift)/(2*PI);
+    float v=2*asin(saturate(ray.y))/PI;
+    float2 uv=float2(u,clamp(v,.5*squall_inv,1-.5*squall_inv));
+    float3 sky=orm.SampleLevel(wrap,uv,0).rgb*squall_gain;
+    float line=smoothstep(-squall_inv,squall_inv,ray.y);
+    return lerp(tide_skyline,sky,line);
+}
+
 // One ocean front for near walls, the distant skyline and the sky.
 // A single direction maps to the same point at every scene depth.
 // Keep the actors in metres so the light passes smoothly over the grip.
@@ -16,7 +30,7 @@ float beachFront(float3 p,float travel,bool scenery) {
 
 float3 beachSky(float3 d) {
     float edge=1-saturate(d.y);
-    return lerp(tide_skyTop,tide_skyBase,edge*edge*edge);
+    return lerp(tide_skyTop,tide_skyline,edge*edge*edge);
 }
 
 float3 beachIrradiance(float3 p,float3 n) {
@@ -98,7 +112,7 @@ float2 beachAccess(float3 p,float3 n,float2 dx,float2 dy) {
     return float2(1-blocked*saturate(min(pad.x,pad.y)/tide_reach),1);
 }
 
-float3 beachWater(float3 p,float3 v,float3 n,float3 l,float3 c,float3 light,float time,float width,float rough) {
+float3 beachWater(float3 p,float3 v,float3 n,float3 l,float3 c,float3 light,float time,float width,float rough,float travel) {
     float2 uv=float2(p.x,p.z)/tide_swell;
     float frequency=sqrt(gravity*2*PI/tide_swell);
     float wave=veilNoise(uv+time*frequency/(2*PI));
@@ -112,6 +126,7 @@ float3 beachWater(float3 p,float3 v,float3 n,float3 l,float3 c,float3 light,floa
     float3 r=reflect(-v,n);
     float f0=squareOf((waterIndex-1)/(waterIndex+1));
     float f=f0+(1-f0)*pow5(1-saturate(dot(n,v)));
-    float3 body=lerp(under,beachSky(r),f)+light*specular(n,v,l,max(tide_waterRough,rough),waterIndex);
+    float3 incoming=atlantic(r,travel);
+    float3 body=lerp(under,lerp(tide_sea,incoming,tide_storm),f)+light*specular(n,v,l,max(tide_waterRough,rough),waterIndex);
     return lerp(body,tide_foam,foam);
 }

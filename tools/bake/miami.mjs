@@ -9,15 +9,16 @@ import {digest} from "./fingerprint.mjs";
 
 const source="assets/stages/miami.pack",daylight="assets/stages/paris-light.pack";
 const field="assets/stages/miami-light.pack",note=field+".prov.yaml";
+const sky="assets/stages/miami-sky.pack";
 const read=name=>JSON.parse(readFileSync("data/"+name+".json"));
 
-export function signature(){
+export function signature(atmosphere=sky){
   const {seed,sfc32}=read("run");
   const {field,mean,solar,kit:{reef,rise,kerb}}=read("miami");
   const {levels,side}=read("world").field;
   const data={seed,sfc32,mean,field,solar,levels,side,reef,rise,kerb,gi:read("gi")};
   const settings=JSON.stringify(data,(k,v)=>k==="_source"?undefined:v);
-  return {stage:digest(readFileSync(source)),daylight:digest(readFileSync(daylight)),settings:digest(settings)};
+  return {sky:digest(readFileSync(atmosphere)),stage:digest(readFileSync(source)),daylight:digest(readFileSync(daylight)),settings:digest(settings)};
 }
 
 export function validate(bytes){
@@ -55,7 +56,20 @@ function sidecar(){
   return info;
 }
 
+function cloudStamp(bytes) {
+  const {seed,sfc32}=read("run"),{field:{sun},cloud}=read("miami");
+  const settings=JSON.stringify({seed,sfc32,sun,cloud},(k,v)=>k==="_source"?undefined:v);
+  assert.equal(bytes.subarray(0,4).toString("ascii"),"SQL1");
+  assert.equal(bytes.readUInt32LE(4),cloud.width);
+  assert.equal(bytes.readUInt32LE(8),cloud.width/4);
+  assert.equal(bytes.length,cloud.width**2+16);
+  assert.equal(bytes.readUInt32LE(12),crc32(bytes.subarray(16)),"sky checksum");
+  return {settings:digest(settings),image:digest(bytes)};
+}
 export function current(){
+  const stamp=parseDocument(readFileSync(sky+".prov.yaml","utf8"));
+  assert.deepEqual(stamp.get("bake_sha256")?.toJSON(),cloudStamp(readFileSync(sky)),
+    "stale cloud bank, run pnpm bake --stage 5");
   const bytes=readFileSync(field);
   assert.deepEqual(sidecar().get("bake_sha256")?.toJSON(),
     {...signature(),field:digest(bytes)},"stale Miami light, run pnpm bake --stage 5");
@@ -63,20 +77,31 @@ export function current(){
 }
 
 export function bake(){
-  const inputs=signature(), info=sidecar();
+  const info=sidecar();
   checkMiami(readFileSync(source));
   const jobs=process.env.HMH_BAKE_JOBS ?? Math.max(1,Math.floor(availableParallelism()/2));
   mkdirSync("out/bake",{recursive:true});
   const out="out/bake/miami-light.pack";
-  execFileSync("cmake",["--build","out/cpu","--target","bake-miami"],{stdio:"inherit"});
+  execFileSync("cmake",["--build","out/cpu","--target","bake-miami","bake-squall"],{stdio:"inherit"});
+  const atmosphere="out/bake/miami-sky.pack";
+  const noteSky=parseDocument(readFileSync(sky+".prov.yaml","utf8"));
+  execFileSync("out/cpu/bake-squall"+(process.platform==="win32"?".exe":""),
+    [atmosphere,String(jobs)],{stdio:"inherit"});
+  const stamp=cloudStamp(readFileSync(atmosphere));
+  noteSky.set("bake_sha256",stamp);
+  const inputs=signature(atmosphere);
   execFileSync("out/cpu/bake-miami"+(process.platform==="win32"?".exe":""),
-    [source,daylight,out,String(jobs)],{stdio:"inherit"});
-  assert.deepEqual(signature(),inputs,"stage changed during the solve");
+    [source,daylight,out,String(jobs),atmosphere],{stdio:"inherit"});
+  assert.deepEqual(signature(atmosphere),inputs,"stage changed during the solve");
   const block=readFileSync(out);
   validate(block);
   info.set("bake_sha256",{...inputs,field:digest(block)});
   writeFileSync(out+".prov.yaml",info.toString({lineWidth:0}));
-  renameSync(out,field);
+  assert.deepEqual(stamp,cloudStamp(readFileSync(atmosphere)),"clouds changed during the solve");
+  writeFileSync(atmosphere+".prov.yaml",noteSky.toString({lineWidth:0}));
+  renameSync(atmosphere,sky);
+  renameSync(atmosphere+".prov.yaml",sky+".prov.yaml");
+    renameSync(out,field);
   renameSync(out+".prov.yaml",note);
 }
 

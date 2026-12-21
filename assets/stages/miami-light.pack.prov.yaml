@@ -6,7 +6,8 @@ license: original
 author_role: rendering
 derived_from_photos: false
 bake_sha256:
+  sky: 3fff21170e9e3e49512914417ae4a064e76e86045f77a9d456326928ebe17335
   stage: 1b74c4b42d2f68db9a227f4aef3145765ae54e0f4977a22e43fe1fd8fd6c98e4
   daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
   settings: d9a8004c2b196c4fb09b5a696b479f6ac5c8b18c773bfa0229daec1c8af2f258
-  field: 4c38bf428bf8afd6a0040fc0b319bf1efdc9363aea3431542dbfd1edfe00d22a
+  field: c4a24e650a590f7f0d0724a8daebec2cb7b6f07fe75deeda3863b770ca84404d

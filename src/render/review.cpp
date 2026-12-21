@@ -4,6 +4,7 @@
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
 #include "gi/coastal.hpp"
+#include "gi/squall.hpp"
 #include <engine/render/mesh.hpp>
 #include <engine/render/primitives.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -35,6 +36,7 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
         }
         if (review.coast) {
             review.passage.prepareBeach(track.scene,stages/"miami.pack");
+            gi::squall::bind(track.scene,gi::squall::load(stages/"miami-sky.pack"));
             review.solar=gi::tide::bind(track.scene,gi::tide::load(review.field,stages/"miami-light.pack"));
         }
         review.ground.prepare(track.scene,review.quay,&review.passage);
