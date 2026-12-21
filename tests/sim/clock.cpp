@@ -159,6 +159,25 @@ int main() try {
             if(p==resume) found=b.first==third && b.crossing();
         });
         require(found,"resumed on a different bar");
+        Clock beach(previous+paceCount*3,true,true,true,true);
+        const auto fourth=beach.request(next+paceCount*4,duration*4);
+        const auto splash=beach.at(fourth);
+        require(beach.limit()==coastLength && fourth>third && splash.crossing(),"missing shoreline");
+        require(splash.previous==paceCount*3+previous && splash.outgoing()==paceCount*3+next,
+                "missing Tokyo lead-in");
+        require(splash.fade()==tiers[next].bar && splash.end<=coastLength,"Miami Beach fade");
+        require(beach.at(coastLength-1).tier==next+paceCount*4,"dropped the coda");
+        validate(beach);
+        Stream boardwalk(true,true,true,true);
+        boardwalk.seek(0,previous+paceCount*3);
+        boardwalk.fill(fourth-lookahead,next+paceCount*4,[](const Bar&,unsigned){});
+        const auto midpoint=fourth+splash.fade()/2;
+        boardwalk.seek(midpoint,next+4*paceCount);
+        found=false;
+        boardwalk.fill(midpoint,next+4*paceCount,[&](const Bar& b,unsigned p){
+            if(p==midpoint) found=b.first==fourth && b.crossing() && b.number==splash.number;
+        });
+        require(found,"lost the brass pickup after a pause");
         stream.seek(0,previous);
         stream.fill(0,previous,[&](const Bar& item,unsigned from){
             require(!from && !item.crossing() && item.tier==previous && !item.number,"failed reset");
