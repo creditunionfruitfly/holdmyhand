@@ -573,7 +573,7 @@ miamiConfig();
   const locations={A:patchA,B:patchB,C:patchC,D:patchD,gloss};
   const points=Object.fromEntries(Object.entries(locations).flatMap(([k,[x,y]])=>[[k+"x",x],[k+"y",y]]));
   const size={nx,ny,nz,...points,across,along,sub,samples:solar.disc,contact:solar.sky};
-  const floats={bias,reach:kit.rise,left:from[0],back:from[1],height,spread,sx:extent[0],sz:extent[1]};
+  const floats={bias,reach:kit.rise,bank:kit.reef,left:from[0],back:from[1],height,spread,sx:extent[0],sz:extent[1]};
   const vectors={start,steps,sun,direct,skyTop,skyBase,capture};
   header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::tide {"];
   constants("unsigned",size);
