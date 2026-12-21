@@ -184,3 +184,36 @@ test("a Miami finish isolates Tokyo, the breaker dissolve and the promenade",()=
   assert.match(doc,/Miami Beach in ms/);
   assert.throws(()=>district(frames.slice(0,-beach.count),"miami"),/Incomplete city/);
 });
+
+test("Australia times both ends of the dust front separately from the two roads",()=>{
+  const scene="australia";
+  const {number,smoke,crossings,route,stage}=routeInfo(scene);
+  const {join,finish}=read(scene), {hz,paris}=read("run");
+  const {takeSpeed,rampSteps,cadence}=read("performance").course;
+  assert.equal(number,routeInfo("miami").number+1);
+  assert.equal(crossings,routeInfo("miami").crossings+read("hazards").australia.crossings.length);
+  const at=m=>hz*(m/takeSpeed+rampSteps/(2*cadence));
+  const step=at(finish)/smoke.ticks;
+  let ms=0;
+  const rows=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=step*(i+1);
+    const slow=join.some(m=>i*step<at(m) && tick>=at(m)) || i===smoke.ticks-1;
+    ms+=1000/hz*(slow?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const header="D3D12 adapter=Test device tracing=false\nAustralia window=1280x720\n";
+  const log=header+rows.join("\n")+"\n"+route+" complete ticks="+smoke.ticks+" passed="+crossings+
+    " hearts="+paris.hearts+" score="+smoke.score+" hand=right";
+  const {frames}=windowsResult(log,"balanced",stage);
+  assert.throws(()=>summarize(frames,"miami"),/Invalid frame/);
+  const report=summarize(frames,stage),squall=crossing(frames,report,stage);
+  const beach=district(frames,"miami",true),creek=district(frames,stage);
+  assert.equal(beach.end,join[0]);
+  assert.equal(creek.start,join[1]);
+  assert.deepEqual([beach.long,squall.long,creek.long],[0,2,1]);
+  const doc=markdown({scene,report,beach,squall,creek});
+  assert.match(doc,/## Australia/);
+  assert.match(doc,/Australia in ms/);
+  assert.match(doc,/Ember Creek/);
+  assert.throws(()=>district(frames.slice(0,-creek.count),stage),/Incomplete city/);
+});
