@@ -57,23 +57,18 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
     const float x = style::left+indent, rightEdge = style::left+w-indent;
     box(style::left,top,w,height-2*top,dark);
     box(style::left,top,w,meter,gold);
-    const auto practice=race.ice ? copy::shelf : race.river ? copy::pier : race.inland ? copy::creek : race.coast ? copy::breaker : race.city ? copy::canyon : copy::practice;
-    const string divide=race.coast ? " / " : "    /    ";
-    string ticket=copy::place;
-    ticket+=divide+(race.journey ? copy::destination : copy::route);
-    if(race.desert) ticket+=divide+copy::desert;
-    if(race.city) ticket+=divide+copy::rain;
-    if(race.coast) ticket+=divide+copy::shore;
-    if(race.inland) ticket+=divide+copy::inland;
-    if(race.river) ticket+=divide+copy::neva;
-    if(race.ice) ticket+=divide+copy::polar;
-    const auto ticketText=race.practice ? string(practice) : ticket;
+    const auto stage=unsigned(race.origin);
+    const auto last=unsigned(race.destination);
+    const string ticketText=race.practice ? string(copy::repeatStage)+" / "+copy::arrivals[stage] :
+        stage ? string(copy::startAt)+" / "+copy::arrivals[stage] :
+        string(copy::place)+" / "+(last ? copy::arrivals[last] : copy::route);
     float widthUsed=0;
     for(unsigned char glyph:ticketText) widthUsed+=advances[glyph];
     text(ticketText,x,top+line,std::min(float(small),em*(rightEdge-x)/std::max(1.f,widthUsed)),gold);
-    const auto titleText = !home ? (buttons ? copy::controls : copy::settings) :
+    const auto titleText=m.panel==Panel::map ? copy::startAt :
+        !home ? (buttons ? copy::controls : copy::settings) :
         m.screen==Screen::ready ? copy::brand : m.screen==Screen::paused ? copy::paused :
-        m.screen==Screen::won ? (race.ice ? copy::passage : race.river ? copy::night : race.inland ? copy::ridge : race.coast ? copy::landed : race.city ? copy::cleared : race.desert ? copy::oasis : race.journey ? copy::arrived : copy::win) : copy::lose;
+        m.screen==Screen::won ? (race.practice ? copy::trainingClear : copy::cheer) : copy::lose;
     float advance=0;
     for(unsigned char glyph:std::string_view(titleText)) advance+=advances[glyph];
     const float fit=std::min(float(title),em*(rightEdge-x)/std::max(1.f,advance));
@@ -84,31 +79,40 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
         return yes ? ink : paper;
     };
     const auto help = m.connected ? copy::padHelp : copy::keyHelp;
-    if (home) {
+    if (m.panel==Panel::map) {
+        text(m.review ? copy::review : copy::earn,x,y,small,gold);
+        for (unsigned i=0;i<m.last;++i) {
+            y+=line;
+            const bool allowed=p.journal.open(i+1,m.last,m.review);
+            const auto color=selected(i==m.row);
+            text(copy::arrivals[i],x,y,normal,allowed || i==m.row ? color : quiet);
+            if (!allowed) text(copy::locked,rightEdge,y,small,color,1);
+            else if (i) text(string(copy::from)+" "+copy::arrivals[i-1],rightEdge,y,small,color,1);
+        }
+    } else if (home) {
         const auto info = m.screen==Screen::ready ?
-            string(copy::best)+"    "+to_string(p.best) : string(copy::score)+"    "+to_string(s.score)+
+            string(copy::best)+"    "+to_string(p.journal.records.at(stage)) : string(copy::score)+"    "+to_string(s.score)+
             "      "+copy::streak+"    "+to_string(s.best)+"      "+copy::closeCalls+"    "+to_string(s.narrow);
         text(info,x,y,small,paper);
         y += line;
         for(unsigned i=0; i<unsigned(Row::count); ++i) {
             const auto id = Row(i);
             if (!m.available(id)) continue;
-            auto label = copy::home[i];
+            auto label = copy::tourRows[i];
             string value;
             switch(id) {
             case Row::run:
                 if (m.screen==Screen::paused) label=copy::resume;
+                else if (m.victory()) label=copy::goOn;
+                else if (m.screen==Screen::won && race.practice) label=copy::endRun;
                 else if (m.screen!=Screen::ready) label=copy::again;
-                else if (race.practice) label=practice;
-                else if (race.ice) label=copy::eight;
-                else if (race.river) label=copy::seven;
-                else if (race.inland) label=copy::six;
-                else if (race.coast) label=copy::coast;
-                else if (race.city) label=copy::tour;
-                else if (race.desert) label=copy::across;
-                else if (race.journey) label=copy::through;
+                else if (race.practice) label=copy::repeatStage;
+                else if (stage) label=copy::arrivals[stage];
                 value=key(m,start);
                 break;
+            case Row::skip: value=toggle(p.journal.skip); break;
+            case Row::practice: value=copy::arrivals[p.journal.failed-1]; break;
+            case Row::map: value=copy::arrivals[stage]; break;
             case Row::grip: value=string(copy::hands[p.right])+"    "+key(m,swap); break;
             case Row::retry: value=key(m,restart); break;
             case Row::sound: value=m.muted ? copy::unavailable : toggle(p.audible); break;
@@ -121,6 +125,7 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
             y+=line;
         }
         y+=indent;
+        if (y+2*line>=height-top-line) return text(help,x,height-top-line,small,gold);
         text(key(m,left)+" / "+key(m,right)+"    "+copy::keys[0],x,y,normal,paper);
         text(key(m,jump)+"    "+copy::keys[1]+"      "+key(m,slide)+"    "+copy::keys[2],x,y+line,normal,paper);
     } else if (buttons) {
@@ -153,7 +158,7 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
             const auto id=Setting(i);
             const auto v=p.value(id);
             const auto value=id==Setting::fov ? to_string(int(v))+" deg" :
-                id==Setting::fringe || id==Setting::shutter ? toggle(v!=0) :
+                id==Setting::fringe || id==Setting::shutter || id==Setting::celebrate ? toggle(v!=0) :
                 to_string(int(std::lround(v*100)))+"%";
             const auto color=selected(i==m.row);
             text(copy::settingsList[i],x,y,normal,color);
@@ -181,7 +186,7 @@ void PanelArt::action(const run::Race& race) {
     box(left,top+line+meter,route,meter,quiet);
     box(left,top+line+meter,route*float(s.meter()),meter,gold);
     box((width-route)/2-indent,top,route+2*indent,line+line/2,dark);
-    text(string(b.inPolar ? copy::polar : b.inNeva ? copy::neva : b.inAustralia ? copy::inland : b.inMiami ? copy::shore : b.inTokyo ? copy::rain : b.inSahara ? copy::desert : b.inTemple ? copy::destination : copy::place)+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
+    text(string(copy::arrivals[b.stage-1])+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
     for (unsigned i=0;i<count;++i)
         box((width-route+gap)/2+i*segment,top+line+meter,segment-gap,meter,
             s.mark(race.firstGate()+i).result==run::Result::hit ? danger : i<b.passed ? gold : quiet);

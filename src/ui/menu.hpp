@@ -3,9 +3,9 @@
 
 namespace hmh::ui {
 enum class Screen { ready, running, paused, won, lost };
-enum class Panel { home, settings, bindings };
-enum class Row { run, retry, grip, reduce, sound, settings, keys, quit, count };
-enum class Intent { none, play, restart, swap, exit };
+enum class Panel { home, settings, bindings, map };
+enum class Row { run, skip, retry, map, practice, home, grip, reduce, sound, settings, keys, quit, count };
+enum class Intent { none, play, restart, swap, exit, home, lap };
 enum class Nav { up, down, left, right, accept, back };
 struct Menu {
     Preferences prefs;
@@ -13,6 +13,9 @@ struct Menu {
     Panel panel{};
     unsigned row{}, column{};
     bool binding{}, clean{}, connected{}, muted{};
+    unsigned entry{1}, last{1};
+    bool review{}, practice{}, finale{};
+    bool victory() const { return finale && screen==Screen::won && !practice; }
     bool active() const { return screen == Screen::running; }
     void show(Screen next);
     bool available(Row id) const;
