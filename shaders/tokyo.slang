@@ -73,7 +73,7 @@ float4 reflectedSample(uint id,float2 slope) {
     float2 guard=.5/float2(city_cols,city_rows);
     float2 cell=float2(id%city_columns,id/city_columns);
     float2 pos=(cell+clamp(uv,guard,1-guard))/float2(city_columns,city_tiles/city_columns);
-    return orm.SampleLevel(wrap,pos,0);
+    return orm.SampleLevel(wrap,float2(pos.x,pos.y*.5),0);
 }
 
 float3 reflectedEye(uint id,float3 p,float2 slope) {
@@ -123,14 +123,59 @@ float3 lampFilm(float3 origin,float2 slope,uint id) {
     return city_tube*lamp;
 }
 
-float3 wetStreet(Surface s,float3 p,float3 v,float3 geometric,float travel,bool stripe,uint lamps) {
+
+// The lower half of the street sheet holds the two walking lines.
+// Reproject the floor ray to the crossing, in the moving frame of the
+// first hip. Never interpolate an ambient shadow into the canopy image.
+float4 castTile(uint id,float2 uv,bool foot) {
+    const float height=float(city_rows/city_streams);
+    const float contact=float(city_contactRows);
+    float2 span=float2(city_cols,foot ? contact : height-contact);
+    float2 at=clamp(uv*span,.5,span-.5);
+    at+=float2(id%city_columns,id/city_columns)*float2(city_cols,height);
+    if(foot) at.y+=height-contact;
+    float2 sheet=float2(city_cols*city_columns,city_rows*(city_tiles/city_columns));
+    float2 coord=at/sheet;
+    return orm.SampleLevel(wrap,float2(coord.x,(1+coord.y)*.5),0);
+}
+
+void castFilm(float3 p,float2 slope,float3 marker,uint stream,inout float3 glow,inout float access) {
+    float distance=p.z-marker.z;
+    [branch] if(marker.y>=0 && distance>=-city_spacing && distance<city_horizon) {
+        float poseIndex=marker.y*float(city_walkFrames-1);
+        uint a=min(uint(poseIndex),city_walkFrames-2);
+        float w=poseIndex-float(a);
+        uint tile=stream*city_walkFrames+a;
+        float side=sign(marker.x);
+        float start=(side*(p.x-marker.x)+1.5*city_spacing)/city_spread;
+        float2 impact=float2(start,distance/city_spacing+.5);
+        [branch] if(all(impact>0) && all(impact<1)) {
+            float shadow=lerp(castTile(tile,impact,true).a,castTile(tile+1,impact,true).a,w);
+            access*=1-saturate(shadow);
+        }
+        float2 hit=float2(start+side*distance*slope.x/city_spread,
+                          (p.y+distance*slope.y)/(2*city_spacing));
+        [branch] if(distance>0 && all(hit>0) && all(hit<1)) {
+            float4 shape=lerp(castTile(tile,hit,false),castTile(tile+1,hit,false),w);
+            float fade=1-smoothstep(city_front,city_horizon,distance);
+            glow=glow*(1-fade*shape.a)+fade*shape.rgb;
+        }
+    }
+}
+
+float3 wetStreet(Surface s,float3 p,float3 v,float3 geometric,float travel,bool stripe,uint lamps,float3 base) {
     float3 n=unit(lerp(geometric,s.n,city_pool));
     float3 ray=reflect(-v,n);
     float2 slope=ray.xy/max(-ray.z,city_blur);
     float station=clamp((travel-frame.eyeTime.z-city_zero)/city_stride,0,city_tiles-1);
     uint a=min(uint(station),city_tiles-2);
     float3 glow=lerp(reflectedEye(a,p,slope),reflectedEye(a+1,p,slope),station-a);
-    glow+=lampFilm(p+float3(0,0,travel),slope,lamps);
+    float3 local=p+float3(0,0,travel);
+    glow+=lampFilm(local,slope,lamps);
+    float access=1;
+    // Back to front. The near party can mask the more distant one.
+    castFilm(local,slope,instances[lamps+5].world.w.xyz,1,glow,access);
+    castFilm(local,slope,instances[lamps+4].world.w.xyz,0,glow,access);
     float3 lookup=fieldIntegral(saturate(dot(v,n)),s.rough);
     float f0=squareOf((waterIndex-1)/(waterIndex+1));
     float gloss=f0*(lookup.x-lookup.y)+lookup.y;
@@ -138,7 +183,7 @@ float3 wetStreet(Surface s,float3 p,float3 v,float3 geometric,float travel,bool 
     // A second, rougher lobe follows the mineral colour under the film.
     float wet=1-smoothstep(city_blur,city_pool,s.base.b);
     float strength=lerp(gloss,city_shine,wet*city_shine);
-    return glow*(strength*gain*s.ao*saturate(geometric.y));
+    return (base+glow*(strength*gain*s.ao*saturate(geometric.y)))*access;
 }
 
 // Colour from the two banks of shop windows. The lamps are fixed to

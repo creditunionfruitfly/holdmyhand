@@ -33,7 +33,9 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
         if (review.city) {
             review.passage.prepareCity(track.scene,stages/"tokyo.pack");
             Walkers::removeProxies(track.scene,review.passage);
-            gi::neon::bind(track.scene,gi::neon::load(review.field,stages/"tokyo-light.pack"));
+            auto road=gi::neon::load(review.field,stages/"tokyo-light.pack");
+            gi::neon::attach(road,stages/"scramble-light.pack");
+            gi::neon::bind(track.scene,std::move(road));
         }
         if (review.coast) {
             review.passage.prepareBeach(track.scene,stages/"miami.pack");
@@ -76,7 +78,7 @@ Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, b
       contours(track.scene),
       guides(folder / "her.hair.bin",live ? stride : hair::cfg::guideStride),
       cards(track.scene, guides, take.her.actor.node) {
-    if (city) walkers.load(track.scene,folder.parent_path() / "stages");
+    if (city) walkers.load(track.scene,folder.parent_path() / "stages",ground.firstCrossing());
     if (paris) ground.bind(track.scene, take.her.actor);
     if (!live) guides.load(folder / "sway.pack");
     place(0, {}, float(width) / height);

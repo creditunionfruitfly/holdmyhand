@@ -16,7 +16,7 @@ class Walkers {
     struct Line {
         engine::animation::Actor actor;
         engine::animation::Player player;
-        unsigned gate{};
+        unsigned gate{},lead{},mirror=UINT32_MAX;
         double last=-1;
         bool moving{};
         void sample(Scene& scene,double seconds) {
@@ -50,7 +50,7 @@ public:
         });
     }
 
-    void load(Scene& scene,const std::filesystem::path& directory) {
+    void load(Scene& scene,const std::filesystem::path& directory,unsigned firstMirror=UINT32_MAX) {
         unsigned i=0;
         for(unsigned k=0;k<tokyo::gates.size();++k) {
             if(tokyo::gates[k].hazard!=tokyo::Hazard::crowd) continue;
@@ -61,6 +61,17 @@ public:
             if(rig.clips.size()!=1 || rig.clip("Cross "+std::to_string(i))!=0 ||
                !line.player.bind(rig) || !line.player.play(0,false))
                 throw std::runtime_error("Unexpected scramble take");
+            if(!line.player.seek(rig.clips.front().duration))
+                throw std::runtime_error("Missing planted pose");
+            line.lead=UINT32_MAX;
+            for(unsigned j=0;j<rig.bones.size();++j)
+                if(rig.bones[j].name.ends_with(".Hip") &&
+                   std::abs(line.player.joints()[j][3].z)<tokyo::joint) line.lead=j;
+            if(line.lead==UINT32_MAX) throw std::runtime_error("Missing leading hip");
+            if(firstMirror!=UINT32_MAX) {
+                line.mirror=scene.draws.at(firstMirror+i).node;
+                scene.nodes.at(line.mirror).local[3].y=-1;
+            }
             auto& node=scene.nodes[line.actor.node];
             node.name=rig.clips.front().name;
             node.visible=false;
@@ -77,7 +88,10 @@ public:
             const auto& gate=tokyo::gates[line.gate];
             const auto d=distanceAt(frame);
             node.visible=d>=tokyo::start && d<=gate.metres+config::link+gate.halfDepth;
-            if(!node.visible) continue;
+            if(!node.visible) {
+                if(line.mirror!=UINT32_MAX) scene.nodes[line.mirror].local[3].y=-1;
+                continue;
+            }
             const double duration=line.actor.rig.clips.front().duration;
             const double plant=gate.frame-(1-tokyo::brace)*gate.signal.frames;
             const double t=std::clamp(duration-1+(frame-plant)/config::hz,0.,duration);
@@ -88,6 +102,11 @@ public:
             if(frame<plant) m[3].x=float(race.lateral(run::Race::streets+line.gate));
             if(m[3].x*gate.x<0) m[0]=-m[0]; // keep the glance toward the player
             node.local=m;
+            if(line.mirror!=UINT32_MAX) {
+                auto& marker=scene.nodes[line.mirror].local;
+                const auto hip=m*line.player.joints()[line.lead][3];
+                marker[3]={hip.x,float(t/duration),m[3].z,1};
+            }
         }
     }
 

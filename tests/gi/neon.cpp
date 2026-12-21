@@ -57,6 +57,15 @@ int main(int argc,char** argv) {
     auto road=neon::load(field,root/"tokyo-light.pack");
     check(road.width==neon::width && road.height==neon::lines &&
           road.format==engine::render::Format::rgba16f && road.bytes.size()==neon::width*neon::lines*8);
+    auto copy=road.bytes;
+    neon::attach(road,root/"scramble-light.pack");
+    check(road.height==2*neon::lines && road.bytes.size()==copy.size()*2);
+    check(std::equal(copy.begin(),copy.end(),road.bytes.begin()));
+    check(std::ranges::any_of(std::span(road.bytes).subspan(copy.size()),[](auto b){return b!=0;}));
+    bool duplicate=false;
+    try { neon::attach(road,root/"scramble-light.pack"); }
+    catch(const std::runtime_error&) { duplicate=true; }
+    check(duplicate);
     for(unsigned z=0;z<neon::nz;++z) {
         const auto pos=neon::address(neon::left+z,neon::top+neon::nx+neon::nx/2);
         for(unsigned k=0;k<3;++k) check(field.rgba16f[pos+k]>0);
