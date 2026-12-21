@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
 import { inspectStem, checkScore, checkSounds, pair } from "../../tools/audio/check.mjs";
 
-import { checkRain, checkCoast, checkCreek } from "../../tools/audio/bends.mjs";
+import { checkRain, checkCoast, checkCreek, checkNeva } from "../../tools/audio/bends.mjs";
 
 const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
 
@@ -147,4 +147,17 @@ test("Tin Sky separates both sides of the fire and the two runners on gravel",()
     ...series("bound",hop.coats.length),...series("clay",shoes),...series("grit",shoes)];
   assert.deepEqual(bank.mono.clips.map(c=>c.name),names);
   assert.equal(checkSounds(bank,"australia").clips,names.length);
+});
+
+test("The Second Splash alternates two and three on the same bar clock",()=>{
+  const score=JSON.parse(readFileSync("audio/score/neva.json"));
+  pair(source(),score,"neva");
+  for(const take of score.tiers) {
+    const song=readFileSync("audio/score/"+take.midi);
+    checkNeva(song,score);
+    const mute=Buffer.from(song);
+    mute.write("Muted",mute.lastIndexOf("Hinge"));
+    assert.throws(()=>checkNeva(mute,score),/missing Hinge/);
+    assert.throws(()=>checkNeva(song.subarray(0,song.length-1),score));
+  }
 });

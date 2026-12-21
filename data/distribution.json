@@ -379,6 +379,42 @@
     [
       "stages/neva-light.pack",
       "05ec4f8a19d984e4a56c153d9cdb165b7e547cb6ae8a4404d54390ef0ef7b6db"
+    ],
+    [
+      "audio/neva-run-balcony.wav",
+      "e8dc334c561dd95a791e66597b84aa3147e26a47bb33df549d0e08a1f28ced9b"
+    ],
+    [
+      "audio/neva-run-bows.wav",
+      "9e9f4383e557ba30f926b630effc90d996aadfab6b687eb7e698ea11eafd3e9a"
+    ],
+    [
+      "audio/neva-run-lift.wav",
+      "ceadc9512f0cd1ec3223462ebd7b55213a5b10e86c33758740ca542bb8b62349"
+    ],
+    [
+      "audio/neva-rush-balcony.wav",
+      "07f84a1a89553f9a0e3eac729900e31ccb2e487744ebfc719facd78c374ca2ff"
+    ],
+    [
+      "audio/neva-rush-bows.wav",
+      "3f2f23526fa10596aa664425743e55a33ed3cbbe7ad6b6b7c88d57dc6d7197b2"
+    ],
+    [
+      "audio/neva-rush-lift.wav",
+      "300017435443900a62134b9598af36058030fbe54dbdfa1855f493c9bb3b870c"
+    ],
+    [
+      "audio/neva-stroll-balcony.wav",
+      "b76b10558041718b1e5125c0e69d026c789055b661d708024674aa9af0e7610a"
+    ],
+    [
+      "audio/neva-stroll-bows.wav",
+      "796abc46640c24348a3d572c9a022402344dd7d00af15a793c8f347b165a8981"
+    ],
+    [
+      "audio/neva-stroll-lift.wav",
+      "6d03786542fd9de584da091e653f9d9f96eead0251791a276df4c091c472a7cf"
     ]
   ],
   "full": [
@@ -386,7 +422,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs. The Tokyo music stems, exact loop lengths and digests are in audio/score/tokyo.json. The 96-second room print and moving effects use the measurements in audio/sfx/tokyo.json. Miami Beach adds the original Riptide Radio set to the five-stage review. The fifth light pack carries coastal irradiance, specular capture, sun and ambient access. Riptide Radio sky integrated over an original cloud field. Include the three isolated Riptide Radio prints at each pace. Miami Beach stereo shoreline and 23 single-channel effects from the Riptide Radio session, measured at print. The red and gold takes include the geometry, bindings and animation for both Tokyo crossings from tools/stages/tokyo/people.py and actors.mjs. Puddle reflections and contact visibility for the commuters are traced in tools/bake/umbrellas.cpp from both approved rigs. White Night adds the original river set, ten obstacles, synthetic crowd and a single strike checked by tools/stages/neva/check.mjs. White Night’s dome, probe and reflection fields are traced and validated by tools/bake/neva.mjs.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs. The Tokyo music stems, exact loop lengths and digests are in audio/score/tokyo.json. The 96-second room print and moving effects use the measurements in audio/sfx/tokyo.json. Miami Beach adds the original Riptide Radio set to the five-stage review. The fifth light pack carries coastal irradiance, specular capture, sun and ambient access. Riptide Radio sky integrated over an original cloud field. Include the three isolated Riptide Radio prints at each pace. Miami Beach stereo shoreline and 23 single-channel effects from the Riptide Radio session, measured at print. The red and gold takes include the geometry, bindings and animation for both Tokyo crossings from tools/stages/tokyo/people.py and actors.mjs. Puddle reflections and contact visibility for the commuters are traced in tools/bake/umbrellas.cpp from both approved rigs. White Night adds the original river set, ten obstacles, synthetic crowd and a single strike checked by tools/stages/neva/check.mjs. White Night’s dome, probe and reflection fields are traced and validated by tools/bake/neva.mjs. The Second Splash stems use the White Night 48 kHz stereo prints measured in audio/score/neva.json.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }
