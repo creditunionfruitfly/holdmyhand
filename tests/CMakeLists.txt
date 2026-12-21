@@ -198,6 +198,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME portrait-contours COMMAND contour-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(crossing-tests visual/walkers.cpp)
+target_link_libraries(crossing-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(crossing-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME pedestrian-takes COMMAND crossing-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(chamber-tests visual/chambers.cpp)
 target_link_libraries(chamber-tests PRIVATE review)
 if(EMSCRIPTEN)

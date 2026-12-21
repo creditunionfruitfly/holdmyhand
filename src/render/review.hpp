@@ -13,6 +13,7 @@
 #include "weave.hpp"
 #include "gi/grids.hpp"
 #include "ground.hpp"
+#include "walkers.hpp"
 #include "world/paris.hpp"
 #include "world/streaming.hpp"
 #include "world/track.hpp"
@@ -46,6 +47,7 @@ struct Review {
     Contours contours;
     hair::Guides guides;
     hair::Cards cards;
+    Walkers walkers;
     glm::vec3 grip{};
     std::optional<run::Race> race;
     std::optional<audio::Live> sound;

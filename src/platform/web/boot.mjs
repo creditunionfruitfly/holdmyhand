@@ -91,7 +91,8 @@ async function boot() {
       runtime.FS.mkdirTree("/assets/stages");
       files.push("assets/stages/paris.pack", "assets/stages/paris-light.pack");
       if (journey) files.push("assets/stages/temple.pack", "assets/stages/temple-light.pack");
-      if (tokyo) files.push("assets/stages/tokyo.pack", "assets/stages/tokyo-light.pack");
+      if (tokyo) files.push("assets/stages/tokyo.pack", "assets/stages/tokyo-light.pack",
+                            "assets/stages/scramble-red.rig", "assets/stages/scramble-gold.rig");
       if (miami) files.push("assets/stages/miami.pack", "assets/stages/miami-light.pack", "assets/stages/miami-sky.pack");
       if (sahara) files.push("assets/stages/sahara.pack", "assets/stages/sahara-light.pack");
     }

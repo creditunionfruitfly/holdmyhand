@@ -282,7 +282,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool woven = kind==SURFACE_poplin || kind==SURFACE_chambray || kind==SURFACE_indigo;
     float fold = woven ? saturate(tint.r) : 1;
     float visibility = 1;
-    if (motionPacked(i.id) && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
+    if (motionPacked(i.id) && zone!=5 && !fibre && kind!=SURFACE_eye && kind!=SURFACE_iris) {
         // The inside normal of a folded cuff can be fully occluded by its
         // outer shell. Treat both sides as cloth in open air there.
         if (kind==SURFACE_face || hand || kind==SURFACE_enamel || kind==SURFACE_mouth ||
@@ -470,7 +470,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     [branch] if(city>0 && !vault) {
         // The studio cards stay above black. Feed the two coloured sills
         // into the diffuse lobe only, preserving pores and nail roughness.
-        bool actor=zone==3;
+        bool actor=zone==3 || (zone==5 && motionPacked(i.id));
         bool flesh=hand || kind==SURFACE_face;
         float level=flesh ? city_skinFill : actor ? city_fillLevel : city_stoneLevel;
         float3 card=shopCard(p,n);
@@ -679,7 +679,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result=result*city_lampHalo+a.emissive.rgb*phosphor*city_backlight;
     } else result+=a.emissive.rgb;
     [branch] if(city>0 && !vault) {
-        if(zone==3 && (fibre || hand || woven || kind==SURFACE_face))
+        if((zone==3 && (fibre || hand || woven || kind==SURFACE_face)) || (zone==5 && motionPacked(i.id)))
             result+=city*shopEdge(p,geometric,v,colour,fibre)*cavity*
                     (woven ? 1 : fibre ? city_skinFill : city_fillLevel);
         if(kind==SURFACE_fluke) result+=opal(p,n,v,colour);
