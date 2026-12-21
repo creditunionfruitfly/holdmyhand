@@ -4,6 +4,8 @@
 #include "grasp.hpp"
 #include <iostream>
 #include <source_location>
+#include <stdexcept>
+#include <string>
 
 namespace {
 using namespace hmh;
