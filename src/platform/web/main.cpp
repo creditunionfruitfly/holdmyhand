@@ -3,6 +3,7 @@
 #include "ui/panel.hpp"
 #include "density.hpp"
 #include "audio/clock.hpp"
+#include "journey.hpp"
 #include <emscripten/emscripten.h>
 
 namespace {
@@ -117,7 +118,9 @@ EMSCRIPTEN_KEEPALIVE int parisCamera(float fov, float pull, float bob, float sha
 }
 
 EMSCRIPTEN_KEEPALIVE int parisStart(unsigned seed, int right, int motion, int practice) try {
-    player->restart(seed,right != 0,motion != 0,practice != 0);
+    if (available && !selectEntry(entry,practice)) throw std::invalid_argument("Unavailable start");
+    player->restart(seed,right != 0,motion != 0,practice != 0,
+        available ? std::optional(hmh::run::Route(entry-1)) : std::nullopt);
     EM_ASM({ Module['scoreData']=null; });
     return 0;
 } catch (const std::exception& error) {
@@ -154,6 +157,7 @@ EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsign
     const auto& race = player->race();
     const auto& s = race.now;
     const auto b = ui::Board(race);
+    if (available && journal.observe(race,b.stage)) publishJourney();
     const run::Pose pose(race,race.alpha());
     EM_ASM({
         Module['board'] = ({tick:$0, course:$1, metres:$2, outcome:$3, hearts:$4, score:$5,
@@ -170,7 +174,7 @@ EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsign
        int(b.ready),int(b.positioned),int(b.award),b.age,int(race.mirrored),pose.impact,b.timing,b.count);
     EM_ASM({
         Object.assign(Module['board'], {poseTick:$0, x:$1, runnerX:$2, herX:$3, actionWeight:$4, stageIndex:$5, stage:$5===8?"polar":$5===7?"neva":$5===6?"australia":$5===5?"miami":$5===4?"tokyo":$5===3?"sahara":$5===2?"temple":"paris"});
-    }, race.before.tick+race.alpha(),pose.his,s.tether.his.x,s.tether.her.x,pose.action.weight,b.inPolar ? 8 : b.inNeva ? 7 : b.inAustralia ? 6 : b.inMiami ? 5 : b.inTokyo ? 4 : b.inSahara ? 3 : b.inTemple ? 2 : 1);
+    }, race.before.tick+race.alpha(),pose.his,s.tether.his.x,s.tether.her.x,pose.action.weight,b.stage);
     return 0;
 } catch (const std::exception& error) {
     failure = error.what();

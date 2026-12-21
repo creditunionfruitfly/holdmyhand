@@ -4,7 +4,7 @@ import { options } from "./preferences.mjs";
 import { configure, profile, caption } from "./bindings.mjs";
 import { game, strings, run } from "./settings.mjs";
 
-const { player: brand, quay: t, bindings:l } = strings;
+const { player: brand, quay: t, bindings:l, tour } = strings;
 const button = (name,id,shortcut) =>
   `<button type="button" id="${id}"><span>${name}</span><kbd>${shortcut}</kbd></button>`;
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 3 13C-4 5 6-2 12 5 18-2 28 5 21 13Z"/></svg>';
@@ -12,7 +12,7 @@ const logo = `<svg viewBox="0 0 52 32" aria-hidden="true"><g fill="none" stroke=
  <rect x="2" y="9" width="29" height="14" rx="7" transform="rotate(-38 16 16)"/>
  <rect x="21" y="9" width="29" height="14" rx="7" transform="rotate(-38 36 16)"/></g></svg>`;
 
-function mount(route) {
+function mount() {
   const css = document.createElement("link");
   css.rel = "stylesheet";
   css.href = new URL("./play.css",import.meta.url);
@@ -27,6 +27,11 @@ function mount(route) {
       <table><thead><tr><th>${l.action}</th><th>${l.keys}</th><th>${l.pad}</th></tr></thead><tbody></tbody></table>
       <div class="row"><small>${l.stick}</small><button type="button" id="restore">${l.defaults}</button></div>
     </form></dialog>
+    <dialog id="stops" aria-labelledby="stop-title" aria-describedby="access">
+      <form method="dialog"><div class="row"><h3 id="stop-title">${tour.chapter}</h3>
+        <button>${tour.back}</button></div><p id="access"></p>
+        <div id="destinations"></div></form>
+    </dialog>
     <div id="foyer">
       <div class="mast">${logo}${brand.edition}
         <label id="video" title="${strings.renderer.hint}">
@@ -39,9 +44,11 @@ function mount(route) {
         <h2 id="headline" aria-live="polite"></h2>
         <p id="copy"></p>
         <div id="totals"></div>
-        <div class="choices">${button(route.begin,"go","↵")} ${button(t.again,"restart","R")}
-          <button type="button" id="practice" hidden><strong></strong><span></span></button>
-          <span class="legs"><a id="change-route"></a><a id="more-route"></a><a id="city-route" hidden></a><a id="coast-route" hidden></a><a id="creek-route" hidden></a><a id="pier-route" hidden></a><a id="shelf-route" hidden></a></span></div>
+        <div class="choices">${button(tour.journey,"go","↵")} ${button(t.again,"restart","R")}
+          <button type="button" id="choose">${tour.chapter} <span aria-hidden="true">›</span></button>
+          <button type="button" id="home">${tour.toMenu}</button>
+          <button type="button" id="practice" hidden><b></b><span></span></button>
+        </div>
         <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
           <button id="adjust">${strings.camera.title}</button></div>
         <div class="checks"><label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
@@ -64,64 +71,104 @@ function mount(route) {
   return root;
 }
 
+// Use the same ordered arrivals and save policy as the native player.
+// The local review can audition every stop. Production never reads an
+// unlock from the URL and stale links always return to the Paris opening.
+function itinerary(root,prefs,status,runtime,query,begin) {
+  const el=id=>root.querySelector("#"+id);
+  const ids=["paris","temple","sahara","tokyo","miami","australia","neva","polar"];
+  const last=ids.findLastIndex((id,i)=>i===0 || status[i===1?"journey":id])+1;
+  const places=[t.place,strings.journey.route,...ids.slice(2).map(id=>strings[id].route)].slice(0,last);
+  const open=!game.finale && ["127.0.0.1","localhost","[::1]"].includes(location.hostname) &&
+    query.get("progress")!=="earned";
+  const key=open ? "reviewJourney" : "journey";
+  runtime.journal=prefs.values[key];
+  runtime._loadJourney(last,+open);
+  let current=runtime.journal;
+  const picker=el("stops"), list=el("destinations");
+  const approach=i=>i===1 ? tour.opening : tour.from+" "+places[i-2];
+  const accessible=i=>i>0 && i<=last && (open || i<=current.reached);
+  function select(i,practice=false) {
+    if(!accessible(i) || !runtime._selectEntry(i,+practice)) return false;
+    Object.assign(status,{origin:i,practice,startAt:ids[i-1]});
+    const url=new URL(location.href);
+    for(const name of ["practice","start","tour"]) url.searchParams.delete(name);
+    if(practice || i>1) url.searchParams.set(practice?"practice":"start",ids[i-1]);
+    if (location.href!==url.href) history.replaceState(null,"",url);
+    return true;
+  }
+  function save() {
+    if(current===runtime.journal) return;
+    prefs.values[key]=current=runtime.journal;
+    Object.assign(status,{reached:current.reached,failedStage:current.failed,personalBest:current.records[status.origin-1]});
+    prefs.save();
+  }
+  function focus(step) {
+    const zone=picker.open ? list : el("foyer");
+    const buttons=[...zone.querySelectorAll("button:not(:disabled),input")].filter(b=>b.getClientRects().length);
+    const origin=buttons.indexOf(document.activeElement);
+    buttons[(Math.max(0,origin)+buttons.length+step)%buttons.length]?.focus();
+  }
+  function pick() {
+    list.replaceChildren();
+    el("access").textContent=open?tour.review:current.reached<last ? tour.earn : tour.travel;
+    places.forEach((name,index)=>{
+      const i=index+1;
+      const b=document.createElement("button");
+      b.type="button";
+      b.disabled=!accessible(i);
+      b.dataset.start=ids[index];
+      const best=current.records[index];
+      b.innerHTML='<b>'+String(i).padStart(2,"0")+'</b><span>'+name+
+        '<small>'+(b.disabled ? tour.locked : approach(i))+'</small></span>';
+      if(!b.disabled && best) b.title=t.best+" · "+best.toLocaleString("en");
+      if(i===status.origin) b.setAttribute("aria-current","true");
+      b.onclick=()=>{
+        if(select(i)) {
+          picker.close();
+          begin(true);
+        }
+      };
+      list.append(b);
+    });
+    picker.showModal();
+    list.querySelector('[aria-current="true"]:enabled')?.focus();
+  }
+  const retry=query.has("practice");
+  if(!select(ids.indexOf(query.get(retry?"practice":"start"))+1,retry)) select(1);
+  el("choose").onclick=pick;
+  el("practice").onclick=()=>{ if(select(current.failed,true)) begin(true); };
+  function show(phase) {
+    const {origin,practice}=status;
+    const paused=phase==="paused", ready=phase==="ready", won=phase==="won";
+    const retry=el("practice");
+    retry.hidden=paused || practice || !accessible(current.failed);
+    if(!retry.hidden) {
+      retry.firstElementChild.textContent=tour.practice+" · "+places[current.failed-1];
+      retry.lastElementChild.textContent=tour.only;
+    }
+    el("choose").hidden=paused || last===1;
+    el("home").hidden=ready && !practice && origin===1 || won && practice;
+    const mode=practice ? tour.practice : origin===1 ? tour.journey : tour.chapter;
+    const title=places[origin-1];
+    root.querySelector(".ticket").textContent=practice || origin>1 ?
+      mode+"  /  "+title : t.place+"   —   "+places.at(-1);
+    el("copy").textContent=ready ? practice ? tour.only : origin>1 ? approach(origin)+". "+tour.separate+"." :
+      last===1 ? t.intro : open ? tour.review+". "+tour.travel : tour.introduction : paused ? t.tip : "";
+    el("go").firstChild.textContent=paused?t.resume:won && practice?tour.toMenu:
+      !ready ? tour.replay : practice || origin>1 ? mode+" · "+title : tour.journey;
+    const best=current.records[origin-1];
+    el("record").textContent=!practice && best ? t.best+" · "+best.toLocaleString("en") : "";
+    Object.assign(status,{reached:current.reached,failedStage:current.failed,personalBest:best,reviewStarts:open});
+  }
+  return {show,select,picker,focus,places,save};
+}
+
 export function compete({status, canvas, query, size, runtime, stop, seed}) {
-  const routes=[t,strings.journey,strings.sahara,strings.tokyo,strings.miami,strings.australia,strings.neva,strings.polar];
-  const index=status.polar ? 7 : status.neva ? 6 : status.australia ? 5 : status.miami ? 4 : status.tokyo ? 3 : status.sahara ? 2 : status.journey ? 1 : 0;
-  const route=routes[index], approach=status.polar ? "shelf" : status.neva ? "pier" : status.australia ? "creek" : status.miami ? "breaker" : status.tokyo ? "canyon" : "dial";
-  status.practice=status.sahara && query.get("practice")===approach;
-  const root = mount(route);
-  root.classList.toggle("journey",status.journey);
-  root.classList.toggle("sahara",status.sahara);
-  root.classList.toggle("tokyo",status.tokyo);
-  const url=new URL(location.href);
-  root.classList.toggle("miami",status.miami);
-  root.classList.toggle("australia",status.australia);
-  root.classList.toggle("neva",status.neva);
-  root.classList.toggle("polar",status.polar);
-  const ice=status.polar || game.polar || url.searchParams.get("tour")==="polar";
-  const river=ice || status.neva || game.neva || url.searchParams.get("tour")==="neva";
-  root.classList.toggle("tour",river);
-  const inland=river || status.australia || game.australia || url.searchParams.get("tour")==="australia";
-  const coast=inland || status.miami || game.miami || url.searchParams.get("tour")==="miami";
-  if(ice) url.searchParams.set("tour","polar");
-  else if(river) url.searchParams.set("tour","neva");
-  else if(inland) url.searchParams.set("tour","australia");
-  else if(coast) url.searchParams.set("tour","miami");
-  else if(status.tokyo) url.searchParams.set("tour","tokyo");
-  url.searchParams.delete("practice");
-  url.searchParams.set("scene",status.journey ? "play" : "journey");
-  Object.assign(root.querySelector("#change-route"),{href:url.href,
-    textContent:status.journey ? strings.journey.short : strings.journey.long});
-  url.searchParams.set("scene",status.sahara ? "journey" : "sahara");
-  Object.assign(root.querySelector("#more-route"),{href:url.href,
-    textContent:status.sahara ? strings.sahara.short : strings.sahara.long});
-  if(coast || game.tokyo || url.searchParams.get("tour")==="tokyo") {
-    url.searchParams.set("scene",status.tokyo ? "sahara" : "tokyo");
-    Object.assign(root.querySelector("#city-route"),{href:url.href,hidden:false,
-      textContent:status.tokyo ? strings.tokyo.short : strings.tokyo.long});
-  }
-  if(coast) {
-    url.searchParams.set("scene",status.miami ? "tokyo" : "miami");
-    Object.assign(root.querySelector("#coast-route"),{href:url.href,hidden:false,
-      textContent:status.miami ? strings.miami.short : strings.miami.long});
-  }
-  if(inland) {
-    url.searchParams.set("scene",status.australia ? "miami" : "australia");
-    Object.assign(root.querySelector("#creek-route"),{href:url.href,hidden:false,
-      textContent:status.australia ? strings.australia.short : strings.australia.long});
-  }
-  if(river) {
-    url.searchParams.set("scene",status.neva ? "australia" : "neva");
-    Object.assign(root.querySelector("#pier-route"),{href:url.href,hidden:false,
-      textContent:status.neva ? strings.neva.short : strings.neva.long});
-  }
-  if(ice) {
-    url.searchParams.set("scene",status.polar ? "neva" : "polar");
-    Object.assign(root.querySelector("#shelf-route"),{href:url.href,hidden:false,
-      textContent:status.polar ? strings.polar.short : strings.polar.long});
-  }
+  const root=mount();
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
+  const trip=itinerary(root,prefs,status,runtime,query,start);
   const display = chooser(root,status,strings.renderer,prefs);
   const screens = {ready:0,running:1,paused:2,won:3,lost:4}; // ui::Screen
   let phase = "ready", dirty = true, reset = true;
@@ -149,20 +196,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (playing()) feel.start(); else feel.stop();
     const ready = next === "ready", paused = next === "paused";
     const {practice}=status;
-    const record=status.polar ? (practice ? "shelfBest" : "polarBest") :
-        status.neva ? (practice ? "pierBest" : "nevaBest") :
-        status.australia ? (practice ? "creekBest" : "australiaBest") :
-        status.miami ? (practice ? "breakerBest" : "miamiBest") :
-        status.tokyo ? (practice ? "canyonBest" : "tokyoBest") :
-        practice ? "practiceBest" : status.sahara ? "saharaBest" : status.journey ? "journeyBest" : "best";
-    el("practice").hidden=!status.sahara || (paused && !practice);
-    el("practice").firstElementChild.textContent=practice ? route.full : route.practice;
-    el("practice").lastElementChild.textContent=practice ? route.begin : route.crossing;
-    const ticket=root.querySelector(".ticket");
-    const places=practice ? [route.training,routes[index-1].route,route.route] :
-      [t.place,...routes.slice(1,index+1).map(r=>r.route)];
-    if(!index) places.push(t.route);
-    ticket.innerHTML=places.join(" <i></i> ");
+    trip.show(next);
     binding.held.clear();
     edge = tap = 0;
     if (paused) runtime._parisRelease();
@@ -173,27 +207,25 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     el("race").hidden = !playing();
     el("video").hidden = paused;
     el("headline").innerHTML = ready ? "Hold My<br><em>Hand</em>" :
-      paused ? t.paused : phase === "won" ? route.win : t.lose;
-    el("copy").textContent = ready ? (practice ? route.practiceIntro : route.intro) : paused ? t.tip : "";
-    el("go").firstChild.textContent = ready ? (practice ? route.practice : route.begin) : paused ? t.resume : t.again;
+      paused ? t.paused : phase === "won" ? (practice ? tour.cleared : tour.won) : t.lose;
     el("restart").hidden = !paused;
-    root.querySelector(".legs").hidden=paused;
     el("side").hidden = paused;
     el("side").firstChild.textContent = t.grip + " · " + t.hands[+right];
     el("totals").innerHTML = !board || ready || playing() ? "" :
       [[t.score,board.score],[t.streak,board.best],[t.near,board.nearMisses]]
         .map(([name,n])=>`<div><b>${n}</b><small>${name}</small></div>`).join("");
-    if ((next==="won" || next==="lost") && board.score > (prefs.values[record] || 0)) {
-      prefs.values[record] = board.score;
-      prefs.save();
-    }
-    el("record").textContent = Number.isSafeInteger(prefs.values[record]) ?
-      t.best+" · "+prefs.values[record].toLocaleString("en") : "";
     if (board) status.state = reset ? "loading" : phase;
     status.settled = false;
     dirty = true;
   }
+  function home() {
+    reset=true;
+    trip.select(1);
+    menu("ready");
+    el("go").focus();
+  }
   function start(fresh = false) {
+    if (phase==="won" && status.practice) return home();
     if (phase !== "paused" || fresh) reset = true;
     menu("running");
     document.activeElement?.blur();
@@ -201,23 +233,11 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const pause = () => playing() ? menu("paused") : phase === "paused" && start();
   el("go").onclick = () => start();
   el("restart").onclick = () => start(true);
-  el("practice").onclick = () => {
-    if(!status.sahara || playing()) return;
-    status.practice=!status.practice;
-    const here=new URL(location.href);
-    if(status.practice) here.searchParams.set("practice",approach);
-    else here.searchParams.delete("practice");
-    history.replaceState(null,"",here);
-    reset=true;
-    if (status.practice) start(true);
-    else {
-      menu("ready");
-      el("go").focus();
-    }
-  };
+  el("home").onclick=home;
   el("break").onclick = pause;
   function swap() {
     if (playing() || phase === "paused") return;
+    if (phase==="won" && status.practice) trip.select(1);
     prefs.values.right = right = !right;
     prefs.save();
     reset = true;
@@ -241,6 +261,12 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   addEventListener("keydown", e => {
     if (!board || modal.open || panel.open || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.matches?.("select")) return;
+    if (!playing() && ["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      trip.focus(e.key==="ArrowDown" || e.key==="ArrowRight" ? 1 : -1);
+      return;
+    }
+    if (trip.picker.open) return;
     if (e.target.matches?.("button,input,a") && (e.key === "Enter" || e.key === " ")) return;
     const action = binding.down(e.code);
     if (!action) return;
@@ -257,11 +283,13 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     for (const [i,h] of [...el("lives").children].entries()) h.classList.toggle("empty",i>=s.hearts);
     el("points").textContent = s.score.toLocaleString("en");
     el("multiple").textContent = "×"+s.multiplier;
-    el("locale").textContent = s.stageIndex===1 ? t.place : routes[s.stageIndex-1].route;
+    el("locale").textContent = trip.places[s.stageIndex-1];
     el("progress").textContent = s.passed+" / "+s.count;
     root.style.setProperty("--chaos",percent(s.chaos));
     const beads = el("beads");
-    if (!beads.childElementCount) beads.innerHTML = "<i></i>".repeat(s.count);
+    if (!beads.childElementCount) {
+      beads.innerHTML = "<i></i>".repeat(s.count);
+    }
     if (s.passed) beads.children[s.passed-1].className = s.award === 3 ? "miss" : "done";
     const call = el("call");
     call.hidden = !s.visible;
@@ -293,6 +321,14 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (panel.open) return;
     if (modal.open) {
       for (const i of binding.pressed) if (!old.has(i)) listen(i);
+    } else if (!playing() && pad) {
+      const press=i=>binding.pressed.has(i) && !old.has(i);
+      if (press(12)||press(14)) trip.focus(-1);
+      else if (press(13)||press(15)) trip.focus(1);
+      else if (trip.picker.open && press(1)) trip.picker.close();
+      else if (actions.includes("start") && root.contains(document.activeElement) &&
+               document.activeElement.matches("button,input")) document.activeElement.click();
+      else if (!trip.picker.open) for(const a of actions) trigger(a);
     } else {
       for (const a of actions) trigger(a);
     }
@@ -335,6 +371,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       if (!dirty) {
         if (!board) canvas.style.visibility = "";
         board = runtime.board;
+        trip.save();
         document.querySelector("main").hidden = true;
         root.hidden = hidden;
         Object.assign(status,board,{hand:right?"right":"left",state:phase,
