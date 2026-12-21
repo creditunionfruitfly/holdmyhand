@@ -94,6 +94,35 @@
       "crossings": "Flood Clock choreography. Columns are mechanism, metres from the start and lateral offset. Leave two and a half open bays after the seam. Alternate the clearances with lateral pairs and keep at least seven metres between centres, over four footsteps at the recorded cadence. See docs/references/temple.md."
     }
   },
+  "neva": {
+    "tripodSpan": 1.3,
+    "tripodDepth": 0.78,
+    "chestSpan": 1.04,
+    "chestDepth": 0.65,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["tripod", 690, -0.65],
+      ["casework", 703, 0.52],
+      ["banner", 716, 0],
+      ["tripod", 729, 0.65],
+      ["ball", 744, 0],
+      ["bitts", 766, -0.52],
+      ["canopy", 781, 0],
+      ["hawser", 795, 0],
+      ["fenders", 808, 0.65],
+      ["hinge", 834, 0]
+    ],
+    "_source": {
+      "tripodSpan": "White Night. Give the splayed tripod and paired fenders a single link of width, the same as Miami parasols.",
+      "tripodDepth": "Use the planted canopy depth in Miami. The two splayed feet and two fender rings stay within this envelope.",
+      "chestSpan": "Copy the Miami cooler's tested collision width for the touring case and twin mooring posts.",
+      "chestDepth": "The case wheels and the mooring feet fit the same half-link depth as a Miami chest.",
+      "bandDepth": "Jump band along the track, metres. Same measured flight clearance as the wake and fallen timber.",
+      "underside": "Use the measured curtain hem from the bow under Miami's banner.",
+      "crossings": "White Night, docs/references/neva.md. Type, station in metres along the running line and signed centre offset. Repeat tripods on opposite sides. A clear 22 m after the ball allows the laugh and turn. The last 26 m between cues lets the streak arrive before the wave."
+    }
+  },
   "australia": {
     "stoneRadius": 0.65,
     "mobSpan": 1.3,

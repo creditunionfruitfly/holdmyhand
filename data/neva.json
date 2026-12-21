@@ -1,0 +1,42 @@
+{
+  "join": [660, 680],
+  "sections": [660, 724, 748, 778, 818, 860],
+  "finish": 850,
+  "_source": {
+    "join": "White Night handoff. Two 10 m chunks from the ridge at the end of the six-stage run.",
+    "sections": "docs/references/neva.md. Start, granite descent, foot of the steps, end of the turn, impact and one run-out chunk.",
+    "finish": "White Night shot list. Leave 16 m for the landing after the last hinge."
+  },
+  "kit": {
+    "ground": 650,
+    "reach": 950,
+    "joint": 0.0125,
+    "road": 5.2,
+    "shaftSides": 12,
+    "divisions": 48,
+    "rail": 1,
+    "edge": 3.25,
+    "water": -2.35,
+    "landing": -1.6,
+    "bend": 32,
+    "_source": {
+      "ground": "Start one 10 m chunk before the fade as in Ember Creek.",
+      "reach": "Set roots end one local 100 m view.farClip beyond the finish. The full optical far plane in paris.json includes the opposite bank.",
+      "joint": "Keep the same 12.5 mm assembly clearance as the cast fittings in Ember Creek.",
+      "road": "Use blockout.trackWidth in stages.json between hard edges.",
+      "shaftSides": "Match the post and stem sections in the preceding set.",
+      "divisions": "Use Miami's 48 sections for close curved rims.",
+      "rail": "Run the one-metre parapet of stages.json in granite.",
+      "edge": "Ember Creek shoulder, metres. Start the granite exactly where the fence drops.",
+      "water": "Pier section for White Night. Set the river three quarters of the rail height under the lower walk.",
+      "landing": "Original landing study. Drop sixteen 100 mm risers between the two lions. Keep the central path flush for the feet.",
+      "bend": "Camera blocking in degrees. Turn left over three chunks so the central lift and its reflection can pass beside Her shoulder."
+    }
+  },
+  "action": {
+    "impact": 818,
+    "streak": 802,
+    "crest": 834,
+    "_source": "White Night blocking sheet. Cue one streak just before the last fenders. Space the strike and the advancing hinge by sixteen metres of running line each."
+  }
+}
