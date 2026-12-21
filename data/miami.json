@@ -242,5 +242,105 @@
       "bounces": "Trace one diffuse segment for each of the five stages in this review, including the shell tiles, wall and underside of the eyebrows.",
       "ratio": "At full quality use three halves of the 1280 by 720 review canvas, yielding 1920 by 1080."
     }
+  },
+  "field": {
+    "counts": [7, 4, 54],
+    "start": [-3.75, 0.1, 400],
+    "steps": [1.25, 1.25, 2.6],
+    "patchA": [348, 255],
+    "patchB": [435, 255],
+    "patchC": [402, 311],
+    "patchD": [466, 311],
+    "gloss": [256, 424],
+    "bias": 2,
+    "capture": [0, 1.65, 443],
+    "skyTop": [0.052, 0.39, 0.98],
+    "skyBase": [1.4, 1.57, 1.69],
+    "sun": [1, 1, 0.625],
+    "direct": [4, 3.65, 3.15],
+    "_source": {
+      "counts": "Seven lateral samples across the street on four levels, as in Tokyo. Fit 54 stations per strip in the measured zero regions of the Paris river map. Test the border as well as every probe before install.",
+      "start": "Inherit the Tokyo kerb and starting lane. Begin on the first slab at 400 m.",
+      "steps": "Tokyo cross section. Place one sample per two tether lengths, to reach 537.8 m beyond the trailing camera at the finish.",
+      "patchA": "Measured in paris-light.pack, tile 9. Columns 348–401, rows 255–366. Four stacked 54 by 28 strips with two extra zero texels checked around the block.",
+      "patchB": "Measured in the same tile. Two more strips in columns 435–488, rows 255–310. Two zero texels of guard.",
+      "patchC": "Measured in the same tile. Two lower strips in columns 402–455, rows 311–366. Touches A on the left. Verify both before writing.",
+      "patchD": "Measured in the same tile. Transpose the last band into columns 466–493, rows 311–364. The previous river has zero solar visibility throughout.",
+      "gloss": "Measured in the same tile. Four 30 by 30 interiors in a square at columns 256–315, rows 424–483, outside the Tokyo region.",
+      "bias": "Keep the Paris signed irradiance bias and fail on underflow.",
+      "capture": "Original eye at the midpoint of the terrace view, between the first palm shadows and the second tower.",
+      "skyTop": "Riptide Radio sky key in linear RGB. A cooler blue than the desert zenith over the white plaster.",
+      "skyBase": "Riptide Radio white squall palette in linear RGB. Raise the horizon one stop from the seafoam trim.",
+      "sun": "Transform the studio sun from Blender X Y Z to the player X Z minus Y.",
+      "direct": "Match the four-unit sun from the Cycles front camera. Warm the white key toward the shell swatch, sustaining the cyan sky in the shadow."
+    }
+  },
+  "solar": {
+    "across": 512,
+    "along": 4096,
+    "from": [-10, 390],
+    "extent": [20, 160],
+    "height": 30,
+    "sub": 2,
+    "spread": 0.01257,
+    "_source": {
+      "across": "Cover the promenade at the 512 sample width of one Paris light tile.",
+      "along": "Eight times as many longitudinal samples for eight times the distance. Square cells of 39.0625 mm.",
+      "from": "Begin a whole chunk to the west of the path and one chunk before the first slab.",
+      "extent": "Two chunks across and sixteen down the shore, through the sun arch.",
+      "height": "Three chunks above the promenade. Covers crowns, flags and roofs of all four hotel variants.",
+      "sub": "Split each cell twice along each axis as in the Tokyo mirror projection.",
+      "spread": "Tangent of the 0.72 degree solar half angle in the Cycles study, rounded to five decimal places.",
+      "disc": "Trace eight sectors on the hazy disc per receiver. Repeat the eight-fold canopy division for angular coverage.",
+      "sky": "Trace one cosine direction per spoke of the 12-sided lamp pedestal on the walk. Use the same one-metre local range as a rail."
+    },
+    "disc": 8,
+    "sky": 12
+  },
+  "weather": {
+    "crosswind": 2.6,
+    "sway": 3,
+    "flagYaw": 14,
+    "bank": 9,
+    "pitch": 4,
+    "turn": 25,
+    "beats": 2,
+    "fromWater": 6.5,
+    "_source": {
+      "crosswind": "Two link lengths per second in the hair solver. Double Tokyo rain drift with the same drag cap.",
+      "sway": "Offset a long crown tip by one palm radius. The angle with 0.2 m of motion at 3.75 m is about three degrees.",
+      "flagYaw": "Keep the free end within the 4 to 1 wind slope, atan(1/4) in degrees.",
+      "bank": "Launch roll study. Lift one chine by one palm radius over its 1.25 m half beam.",
+      "pitch": "Launch trim. One quarter metre of bow lift over the 3.75 m half length.",
+      "turn": "The bow swings offshore. Two 2.5 m beams per 10 m chunk, rounded to the five-degree pose grid.",
+      "beats": "Take one full stride for a wind ripple, two foot plants.",
+      "fromWater": "Lift the canopies from five link lengths to the right of the landing plane. Drift in the same direction for either seeded opening."
+    }
+  },
+  "look": {
+    "front": 5,
+    "edge": [0.085, 0.88, 0.72],
+    "horizon": 100,
+    "sea": [0.011, 0.55, 0.59],
+    "foam": [0.78, 1, 0.98],
+    "cloud": [0.82, 0.92, 1],
+    "skyline": [0.27, 0.51, 0.67],
+    "fill": 0.74,
+    "waterLine": -0.15,
+    "storm": 0.56,
+    "veil": 0.58,
+    "_source": {
+      "front": "Move a half chunk about the seam, matching the length of a terrace bay.",
+      "edge": "An original turquoise wave separating the Tokyo street from the beach.",
+      "horizon": "The 100 m review lens in stages.json.",
+      "sea": "Reef swatch below the sun in the fourth station study.",
+      "foam": "Paint study of the wet edge. Near-white with a slight cyan cast.",
+      "cloud": "Riptide Radio cloud highlight colour relative to white.",
+      "skyline": "An original blue-grey cloud shadow over the ocean.",
+      "fill": "Skin exposure study starting point from the fourth station. Preserve contrast in the shadow of the hair.",
+      "waterLine": "The water surface in walk.py is one and a half kerb heights below the paving.",
+      "storm": "Riptide Radio composition. Hold the right edge in shadow and leave the centre of the run in direct light.",
+      "veil": "Original salt haze strength for surfaces at one far clip."
+    }
   }
 }
