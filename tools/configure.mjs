@@ -540,7 +540,18 @@ function australiaConfig() {
     throw Error("Ember Creek motion marks");
   constants("double",{scenery:kit.reach,hopSpeed:hop.speed,turn:station.turn,
     joint:kit.joint,breeze:motion.breeze,beats:motion.beat,fireline:motion.fireline});
-  constants("unsigned",{period:hop.ticks,plant:hop.planted});
+  const stops=hop.mobs.map(cast=>cast.map(([,colour,size,y,z,first,n],i)=>{
+    if(!(hop.coats[colour] && size>0 && size<=hop.body && (i ? y>blockout.trackWidth/2 : y===0 && z===0) &&
+         first>=0 && Number.isInteger(first) && Number.isInteger(n) && n>0))
+      throw Error("Ember Creek cast marks");
+    return first+n*hop.ticks+hop.planted;
+  }));
+  if(stops.length!==fronts.length || !stops.every(mob=>mob[0]===Math.max(...mob) &&
+      mob[0]===stops[0][0] && mob.length===stops[0].length) || !(hop.ready>0 && hop.ready<1))
+    throw Error("Ember Creek crossing timing");
+  constants("double",{ready:hop.ready});
+  constants("unsigned",{period:hop.ticks,plant:hop.planted,landing:stops[0][0],
+    hold:hop.hold,members:stops[0].length});
   header.push("}");
   writeFileSync(out+"/australia-config.hpp",header.join("\n")+"\n");
 }
