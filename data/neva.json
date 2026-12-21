@@ -942,5 +942,19 @@
       "roof": "White Night panorama study, docs/references/neva.md. Low varied roof heights in multiples of the embankment at the far bank. Keep clear water below the spire and a brief break to its left.",
       "dim": "White Night window study. Five brightnesses relative to the warm glazing in the quay. Keep most windows dark in the distance."
     }
+  },
+  "fortress": {
+    "levels": [0.11, 0.245, 0.334, 0.415, 0.489, 0.565, 0.594, 0.632, 1],
+    "widths": [0.126, 0.111, 0.102, 0.092, 0.074, 0.051, 0.048, 0.025, 0.0033],
+    "domes": [0.404, 0.332, 0.71, 0.212, 1.03, 0.565],
+    "wall": [0.121, 0.146, 0.173, 0.67],
+    "torch": [1.32, 0.319, 0.093],
+    "_source": {
+      "levels": "Estimate tiers as fractions of the 122.5 m sky landmark in city.needle. Compare the changes of silhouette above the trees in the two fortress photographs linked from docs/references/neva.md. Camera perspective is compressed for the running view.",
+      "widths": "Fractions of tower height at the same stops in the skyline sketch. The bottom stages span about one tenth of the visible tower. Keep a thin highlight on the finial.",
+      "domes": "Apparent offset and heights of the adjacent cupola, next lantern and signal mast relative to the main landmark height. Oblique skyline studies in docs/references/neva.md.",
+      "wall": "Perspective sketch for the far bank. Lower silhouette, bastion height and projection, and bastion width in fractions of landmark height from the White Night photograph. No walkable geometry at that distance.",
+      "torch": "Lighting block in metres. Give the coping a narrow illuminated edge, the cornice a finer return and the post a dark outline. Compare the bridge view and the evening photograph in docs/references/neva.md."
+    }
   }
 }
