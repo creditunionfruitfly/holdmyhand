@@ -11,6 +11,52 @@ using namespace config;
 // Source positions are functions of the same rigid transforms as the
 // moving set. Schedule on the course clock and play on the output clock.
 namespace {
+constexpr double shore=(miami::start+miami::end)/2;
+void beachGates(std::vector<Cue>& schedule) {
+    constexpr auto tempo=1+run::rules::speedup;
+    const auto post=[&](Sound id,unsigned gate,double position,double lead,double db,double nearField,unsigned boat=0) {
+        const double seconds=miami::finishFrame/hz+(position-miami::last)/takeSpeed-tempo*lead;
+        if (!(seconds>=0 && seconds*rate<coastLength)) throw std::logic_error("Cue off the boardwalk");
+        schedule.push_back({id,Anchor::obstacle,unsigned(std::lround(seconds*rate)),gain(db),
+                            float(nearField),run::Race::shore+gate,boat});
+    };
+    constexpr auto lane=config::link*spot::propLinks;
+    constexpr auto bar=config::link*spot::beamLinks;
+    constexpr auto end=unsigned(miami::gates.size());
+    post(Sound::seaair,end,shore,spot::seabreeze,level::seaair,temple::bay);
+    unsigned boat=0;
+    for(unsigned i=0;i<end;++i) {
+        const auto& g=miami::gates[i];
+        const double at=g.metres, settle=at-(1-miami::brace)*g.signal.frames*takeSpeed/hz;
+        using enum miami::Hazard;
+        switch(g.hazard) {
+        case parasol: post(Sound::shade,i,settle,spot::parasol,level::shade,lane); break;
+        case cooler: post(Sound::icebox,i,settle,spot::cooler,level::icebox,lane); break;
+        case boards: post(Sound::timber,i,at,spot::splinter,level::timber,lane); break;
+        case banner: post(Sound::banner,i,at,spot::pennant,level::banner,bar); break;
+        case breaker:
+            post(boat ? Sound::turbine : Sound::outboard,i,at-miami::runup,spot::motor,
+                 boat ? level::turbine : level::outboard,miami::abscissa,boat);
+            post(boat ? Sound::breaker : Sound::surf,i,at,spot::spray,
+                 boat ? level::breaker : level::surf,lane);
+            ++boat;
+            break;
+        }
+    }
+}
+
+vec3 beachPosition(const run::Race& race,const Cue& cue,double frame,double metres) {
+    if(cue.sound==Sound::seaair) return {0,float(config::eyeHeight),-float(shore)};
+    const auto engine=cue.sound==Sound::outboard || cue.sound==Sound::turbine;
+    const auto m=engine ? world::Passage::launch(cue.flight,frame) :
+        world::Passage::gust(race,cue.crossing-run::Race::shore,frame);
+    const auto centre=cue.sound==Sound::shade ? miami::parasolSpan/2 :
+                      cue.sound==Sound::icebox ? miami::chestDepth/2 : 0.;
+    vec3 p=m*glm::vec4(0,float(centre),engine ? -float(miami::length/2) : 0.f,1);
+    p.z-=float(metres);
+    return p;
+}
+
 constexpr double entrance=(tokyo::start+tokyo::end)/2;
 void cityGates(std::vector<Cue>& schedule) {
     // Offsets in the authored prints are real seconds. Convert them
@@ -154,6 +200,9 @@ vec3 moving(const run::Race& race,const Cue& cue,double frame,double metres) {
     }
     if(cue.sound==Sound::sunwheel)
         return {0,float(config::eyeHeight),-float((sahara::start+sahara::end)/2)};
+    // The train and Rain Bell carry the one-past-Tokyo sentinel,
+    // also the first beach gate. Dispatch by bank before gate number.
+    if(cue.sound>=Sound::seaair) return beachPosition(race,cue,frame,metres);
     if(cue.crossing>=run::Race::streets) return cityPosition(race,cue,frame,metres);
     if(cue.crossing>=run::Race::dunes) {
         const auto m=world::Passage::crossing(race,cue.crossing-run::Race::dunes,frame);
@@ -187,11 +236,13 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     // plant a shoe. Keep the opening contact silent and accent recovery.
     const auto& s = race.now;
     const auto distance=rig::course(pose.course).metres;
-    const bool rain=race.city && distance>=entrance;
-    const bool sand=race.desert && !rain && distance>=(sahara::start+sahara::end)/2;
+    const bool coast=race.coast && distance>=shore;
+    const bool rain=!coast && race.city && distance>=entrance;
+    const bool sand=!coast && race.desert && !rain && distance>=(sahara::start+sahara::end)/2;
     const bool final=race.desert && s.next==race.count();
     if(final && s.hearts && race.before.next<s.next)
-        add(rain ? Sound::links : Sound::arch,hands,rain ? level::links : level::arch);
+        add(coast ? Sound::landfall : rain ? Sound::links : Sound::arch,hands,
+            coast ? level::landfall : rain ? level::links : level::arch);
     const bool caught=s.stuck && !race.before.stuck;
     const auto pool=[&](Sound id,double db) {
         history.push_back({id,obstacle,sample,gain(db),float(config::link),s.next-1});
@@ -204,7 +255,8 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     const auto plant = footPlant[unsigned(legs.frame)];
     if (acting && airborne == run::Action::stride && pose.move == slide) {
         add(Sound::land, hisRight, level::sit);
-        if(rain) add(Sound::runnel, skid, level::runnel);
+        if(coast) add(Sound::sweep, skid, level::sweep);
+        else if(rain) add(Sound::runnel, skid, level::runnel);
         else if(sand) add(Sound::furrow, skid, level::furrow);
         else add(Sound::skid, skid, level::skid);
         airborne = slide;
@@ -212,7 +264,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     if (acting && pose.move == jump && !plant && pose.action.frame <= run::rules::leap.peak)
         airborne = jump;
     if (started && plant && plant != foot) {
-        stepPair(history, sample, plant, step++, airborne == jump, airborne == slide,sand,rain);
+        stepPair(history, sample, plant, step++, airborne == jump, airborne == slide,sand,rain,coast);
         airborne = run::Action::stride;
     }
     foot = plant;
@@ -257,6 +309,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
 void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
     const run::Pose pose(race, 1);
     if(!started && race.journey) {
+        if(race.coast) beachGates(scheduled);
         if(race.city) cityGates(scheduled);
         if(race.desert) desertGates(scheduled);
         gates(scheduled);
@@ -298,7 +351,8 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     const auto source = [&](const Cue& cue) -> vec3 {
         using enum Anchor;
         // The finish chime follows the listener at a fixed distance.
-        if(cue.sound==Sound::arch || cue.sound==Sound::links) return ear-vec3(0,0,float(config::link));
+        if(cue.sound==Sound::arch || cue.sound==Sound::links || cue.sound==Sound::landfall)
+            return ear-vec3(0,0,float(config::link));
         switch (cue.source) {
         case jaw: return world(take.her.joint("jaw")[3]);
         case hands: return world(hold.centre);

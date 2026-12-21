@@ -14,7 +14,10 @@
     "rainstart": -4.09, "arcade0": -7.14, "arcade1": -7.09, "tins": -7.27, "flap": -7.9,
     "vending": -7.06, "umbrella": -9.02, "express": -4.49, "cars": -10.02, "herald": -3.63,
     "barbel": -5.51, "glide": -5.44, "wake": -4.57, "runnel": -10.06, "links": -3.62,
-    "_source": "Electric Rain faders in dB. Subtract the measured LUFS in audio/sfx/tokyo.json from these isolation targets. −24 for the herald and finish, −25 express and wake, −26 entrance and barbel, −27 machines and glide, −28 tins and awning, −30 umbrellas, −32 passing coaches and slide. Retain the original heel and sole faders on the damp street. Second Salt Road pass. Subtract the measured crossair, catchair, downair and arch integrated levels in audio/sfx/sahara.json from their respective isolation targets of −32, −30, −33 and −24 LUFS. Use the existing impact time for dropping the band at the last pull and the master fade duration to land exactly on the arch. Salt Road first mix in dB. Subtract the mono readings in audio/sfx/sahara.json from the dry isolation targets in LUFS. Match the rock and opening to the first lock at −28. Canvas at −29 and silt at −31 leave room for a slide at −32 and a wet catch at −25. Release drops back to −28. Retain the Paris shoe accents for both sand banks. Flood Clock first mix in dB. Subtract the five LUFS readings in audio/sfx/temple.json from the isolation targets. Rock and lock at −28, blade at −27, fracture at −25, and one of five overlapping bolts at −33. Paris mix 2. Monitor keys sample the same 0–1 linear Web Audio slider at each quartile. Fader readings in dB relative to the printed PCM before listener distance. Combined take measured −20.37 LUFS, −4.85 dBFS sample peak before print gain. Voice and case automation are relative to the score and street faders."
+    "seaair": -4.60, "shade": -6.17, "timber": -7.11, "banner": -7.17, "icebox": -6.12,
+    "outboard": -4.47, "turbine": -4.56, "surf": -3.96, "breaker": -4.21,
+    "sweep": -9.10, "landfall": -3.73,
+    "_source": "Riptide Radio isolation targets in LUFS minus measured audio/sfx/miami.json values. −26 entrance, −27 parasol and cooler, −28 boards and pennants, −25 engines and wakes, −32 skids and −24 arrival. The dry boardwalk keeps the Paris sole gains. Electric Rain faders in dB. Subtract the measured LUFS in audio/sfx/tokyo.json from these isolation targets. −24 for the herald and finish, −25 express and wake, −26 entrance and barbel, −27 machines and glide, −28 tins and awning, −30 umbrellas, −32 passing coaches and slide. Retain the original heel and sole faders on the damp street. Second Salt Road pass. Subtract the measured crossair, catchair, downair and arch integrated levels in audio/sfx/sahara.json from their respective isolation targets of −32, −30, −33 and −24 LUFS. Use the existing impact time for dropping the band at the last pull and the master fade duration to land exactly on the arch. Salt Road first mix in dB. Subtract the mono readings in audio/sfx/sahara.json from the dry isolation targets in LUFS. Match the rock and opening to the first lock at −28. Canvas at −29 and silt at −31 leave room for a slide at −32 and a wet catch at −25. Release drops back to −28. Retain the Paris shoe accents for both sand banks. Flood Clock first mix in dB. Subtract the five LUFS readings in audio/sfx/temple.json from the isolation targets. Rock and lock at −28, blade at −27, fracture at −25, and one of five overlapping bolts at −33. Paris mix 2. Monitor keys sample the same 0–1 linear Web Audio slider at each quartile. Fader readings in dB relative to the printed PCM before listener distance. Combined take measured −20.37 LUFS, −4.85 dBFS sample peak before print gain. Voice and case automation are relative to the score and street faders."
   },
   "steps": {
     "dynamics": [0, -0.83, -1.72, -0.26, -1.08, 0.13, 0.45, -0.52],
@@ -34,6 +37,8 @@
     "gust": 1.026, "bubbles": 0.62,
     "cabinet": 0.5, "spill": 0.761, "fabric": 0.598, "slot": 0.496,
     "pedestrian": 0.803, "rail": 1.23, "wheels": 0.094, "call": 1.02,
+    "seabreeze": 1.23, "parasol": 0.758, "splinter": 0.594, "pennant": 0.756,
+    "cooler": 0.776, "motor": 2.46, "spray": 0.96,
     "bell": 0.872, "wash": 0.841, "tailLift": 1.071,
     "open": 1.18, "roll": 1.0, "swoop": 0.838, "split": 0.164,
     "_source": {
@@ -53,6 +58,13 @@
       "call": "Seconds to the lowest of the three pendant chimes in herald. Start the chimes at the beginning of the whisker stroke.",
       "bell": "Seconds to the bass attack in barbel. Pass the whisker at ear level.",
       "wash": "Seconds to the 71 Hz displacement in wake. Align with the jump cue.",
+      "seabreeze": "Riptide Radio cue sheet. Seconds to the high D in seaair over the midpoint of the dissolve.",
+      "parasol": "Seconds to the first double knock on the ferrule in shade when the parasol braces.",
+      "splinter": "Seconds to the centre of the timber roll at the board seam.",
+      "pennant": "Seconds to the low snap in banner as the runner passes under it.",
+      "cooler": "Seconds to the icebox latch striking the ground.",
+      "motor": "Seconds to the turn in outboard and turbine. The listener is abeam of the launch at this point.",
+      "spray": "Seconds to the crest in both surf and breaker as the pair jumps.",
       "tailLift": "Seconds to the first broad low peak in glide. The head clears the pair one crown radius ahead of the wake.",
       "gust": "Strongest air displacement in the Salt Road canvas print, seconds to the ear passing under the seam.",
       "bubbles": "Centre of the near turbulence in the first wide band of the silt print, seconds to the leading foot.",
