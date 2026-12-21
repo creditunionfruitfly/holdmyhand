@@ -288,6 +288,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME neon-layout COMMAND neon-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(tide-tests gi/tide.cpp)
+target_link_libraries(tide-tests PRIVATE transport)
+if(EMSCRIPTEN)
+    target_link_options(tide-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME tide-layout COMMAND tide-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(grid-tests gi/grids.cpp)
 target_link_libraries(grid-tests PRIVATE transport)
 if(EMSCRIPTEN)
