@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hardware, percentiles, summarize, crossing, district, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
+import { routeInfo, hardware, percentiles, summarize, crossing, district, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
 const budget = read("performance-budget");
 
 test("timing refuses unverified or fallback adapters", () => {
@@ -151,4 +151,36 @@ test("the canyon and final district are timed at course positions on a four-stag
   assert.equal(region.count,frames.filter(f=>f.tick>=at(join[1])).length);
   assert.throws(()=>district(frames.slice(0,-region.count)),/Incomplete city/);
   assert.match(markdown({scene:"tokyo",report,canyon,district:region}),/Tokyo in ms/);
+});
+
+test("a Miami finish isolates Tokyo, the breaker dissolve and the promenade",()=>{
+  const {smoke,stage,crossings,route}=routeInfo("miami");
+  const {finish,join}=read("miami");
+  const {hz,paris}=read("run"),{takeSpeed,rampSteps,cadence}=read("performance").course;
+  assert.equal(stage,"miami");
+  assert.equal(crossings,routeInfo("tokyo").crossings+read("hazards").miami.crossings.length);
+  let ms=0;
+  const at=m=>hz*(m/takeSpeed+rampSteps/(2*cadence));
+  const step=at(finish)/smoke.ticks;
+  const header="D3D12 adapter=Test device tracing=false\nMiami Beach window=1280x720\n";
+  const rows=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=step*(i+1);
+    const slow=join.some(m=>i*step<at(m) && tick>=at(m)) || i===smoke.ticks-1;
+    ms+=1000/hz*(slow?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const log=header+rows.join("\n")+"\n"+route+" complete ticks="+smoke.ticks+" passed="+crossings+
+    " hearts="+paris.hearts+" score="+smoke.score+" hand=left";
+  const {frames}=windowsResult(log,"balanced","miami");
+  assert.throws(()=>summarize(frames,"tokyo"),/Invalid frame/);
+  const report=summarize(frames,"miami");
+  const breaker=crossing(frames,report,"miami");
+  const city=district(frames,"tokyo",true),beach=district(frames,"miami");
+  assert.equal(city.end,join[0]);
+  assert.equal(beach.start,join[1]);
+  assert.deepEqual([city.long,breaker.long,beach.long],[0,2,1]);
+  const doc=markdown({scene:stage,report,breaker,district:city,beach});
+  assert.match(doc,/Tokyo in ms/);
+  assert.match(doc,/Miami Beach in ms/);
+  assert.throws(()=>district(frames.slice(0,-beach.count),"miami"),/Incomplete city/);
 });
