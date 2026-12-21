@@ -54,7 +54,7 @@ int main(int argc,char** argv) {
     if (still.size()!=1 || still.quads()[0].source!=engine::gpu::HudQuad::feed) return 2;
     menu.clean=false;
     if (panel.draw(menu,race,config::width,config::height,true).batches()!=2) return 3;
-    for(auto route:{run::Route::temple,run::Route::sahara,run::Route::tokyo,run::Route::miami,run::Route::australia}) {
+    for(auto route:{run::Route::temple,run::Route::sahara,run::Route::tokyo,run::Route::miami,run::Route::australia,run::Route::neva}) {
         const auto stages=unsigned(route)+1;
         run::Race trip(config::seed,route);
         menu.show(Screen::ready);
@@ -64,6 +64,8 @@ int main(int argc,char** argv) {
             if (overlay.batches()!=1) throw std::runtime_error("Unexpected second HUD atlas");
             for (const auto& item : overlay.quads()) {
                 const auto& r=item.rect;
+                if (r.w==style::meter && r.y==style::top+style::line+style::meter && r.x>=config::width/3 && r.z<=0)
+                    throw std::runtime_error("Invisible gate segment");
                 if (r.x<0 || r.y<0 || r.x+r.z>config::width || r.y+r.w>config::height)
                     throw std::runtime_error("Route HUD outside window");
             }
@@ -74,8 +76,8 @@ int main(int argc,char** argv) {
         while (trip.now.finish==run::Finish::live) {
             trip.step(journey::clean(trip));
             auto board=Board(trip);
-            if (int(board.inAustralia)+int(board.inMiami)+int(board.inTokyo)+int(board.inSahara)+int(board.inTemple)>1) return 4;
-            const unsigned next=board.inAustralia ? 6 : board.inMiami ? 5 : board.inTokyo ? 4 : board.inSahara ? 3 : board.inTemple ? 2 : 1;
+            if (int(board.inNeva)+int(board.inAustralia)+int(board.inMiami)+int(board.inTokyo)+int(board.inSahara)+int(board.inTemple)>1) return 4;
+            const unsigned next=board.inNeva ? 7 : board.inAustralia ? 6 : board.inMiami ? 5 : board.inTokyo ? 4 : board.inSahara ? 3 : board.inTemple ? 2 : 1;
             if(next<stage || next>stage+1) return 5;
             stage=next;
             if (board.visible && board.prop>=std::size(copy::props)) return 6;
@@ -88,7 +90,7 @@ int main(int argc,char** argv) {
             run::Race practice(config::seed,route);
             input::approach(practice);
             menu.show(Screen::ready);
-            if(!(stages==6 ? Board(practice).inMiami : stages==5 ? Board(practice).inTokyo : Board(practice).inSahara) || panel.draw(menu,practice,config::width,config::height).batches()!=1)
+            if(!(stages==7 ? Board(practice).inAustralia : stages==6 ? Board(practice).inMiami : stages==5 ? Board(practice).inTokyo : Board(practice).inSahara) || panel.draw(menu,practice,config::width,config::height).batches()!=1)
                 return 8;
         }
     }
