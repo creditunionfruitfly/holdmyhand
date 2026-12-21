@@ -35,13 +35,13 @@ function mount(route) {
         </label>
       </div>
       <div class="bill">
-        <div class="ticket">${t.place} <i></i> ${route===strings.tokyo || route===strings.sahara ? strings.journey.route+" <i></i> " : ""}${route===strings.tokyo ? strings.sahara.route+" <i></i> " : ""}${route.route}</div>
+        <div class="ticket"></div>
         <h2 id="headline" aria-live="polite"></h2>
         <p id="copy"></p>
         <div id="totals"></div>
         <div class="choices">${button(route.begin,"go","↵")} ${button(t.again,"restart","R")}
           <button type="button" id="practice" hidden><strong></strong><span></span></button>
-          <span class="legs"><a id="change-route"></a><a id="more-route"></a><a id="city-route" hidden></a></span></div>
+          <span class="legs"><a id="change-route"></a><a id="more-route"></a><a id="city-route" hidden></a><a id="coast-route" hidden></a></span></div>
         <div class="setup">${button(t.grip,"side","M")}<button id="controls">${l.controls}</button>
           <button id="adjust">${strings.camera.title}</button></div>
         <div class="checks"><label class="tick"><input type="checkbox" id="reduce">${strings.camera.reduce}</label>
@@ -65,15 +65,19 @@ function mount(route) {
 }
 
 export function compete({status, canvas, query, size, runtime, stop, seed}) {
-  const route=status.tokyo ? strings.tokyo : status.sahara ? strings.sahara : status.journey ? strings.journey : t;
-  const approach=status.tokyo ? "canyon" : "dial";
+  const routes=[t,strings.journey,strings.sahara,strings.tokyo,strings.miami];
+  const index=status.miami ? 4 : status.tokyo ? 3 : status.sahara ? 2 : status.journey ? 1 : 0;
+  const route=routes[index], approach=status.miami ? "breaker" : status.tokyo ? "canyon" : "dial";
   status.practice=status.sahara && query.get("practice")===approach;
   const root = mount(route);
   root.classList.toggle("journey",status.journey);
   root.classList.toggle("sahara",status.sahara);
   root.classList.toggle("tokyo",status.tokyo);
   const url=new URL(location.href);
-  if(status.tokyo) url.searchParams.set("tour","tokyo");
+  root.classList.toggle("miami",status.miami);
+  const coast=status.miami || game.miami || url.searchParams.get("tour")==="miami";
+  if(coast) url.searchParams.set("tour","miami");
+  else if(status.tokyo) url.searchParams.set("tour","tokyo");
   url.searchParams.delete("practice");
   url.searchParams.set("scene",status.journey ? "play" : "journey");
   Object.assign(root.querySelector("#change-route"),{href:url.href,
@@ -81,10 +85,15 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   url.searchParams.set("scene",status.sahara ? "journey" : "sahara");
   Object.assign(root.querySelector("#more-route"),{href:url.href,
     textContent:status.sahara ? strings.sahara.short : strings.sahara.long});
-  if(game.tokyo || url.searchParams.get("tour")==="tokyo") {
+  if(coast || game.tokyo || url.searchParams.get("tour")==="tokyo") {
     url.searchParams.set("scene",status.tokyo ? "sahara" : "tokyo");
     Object.assign(root.querySelector("#city-route"),{href:url.href,hidden:false,
       textContent:status.tokyo ? strings.tokyo.short : strings.tokyo.long});
+  }
+  if(coast) {
+    url.searchParams.set("scene",status.miami ? "tokyo" : "miami");
+    Object.assign(root.querySelector("#coast-route"),{href:url.href,hidden:false,
+      textContent:status.miami ? strings.miami.short : strings.miami.long});
   }
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
@@ -115,17 +124,17 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (playing()) feel.start(); else feel.stop();
     const ready = next === "ready", paused = next === "paused";
     const {practice}=status;
-    const record=status.tokyo ? (practice ? "canyonBest" : "tokyoBest") :
+    const record=status.miami ? (practice ? "breakerBest" : "miamiBest") :
+        status.tokyo ? (practice ? "canyonBest" : "tokyoBest") :
         practice ? "practiceBest" : status.sahara ? "saharaBest" : status.journey ? "journeyBest" : "best";
     el("practice").hidden=!status.sahara || (paused && !practice);
     el("practice").firstElementChild.textContent=practice ? route.full : route.practice;
     el("practice").lastElementChild.textContent=practice ? route.begin : route.crossing;
     const ticket=root.querySelector(".ticket");
-    if(status.tokyo) {
-      const places=practice ? [route.training,strings.sahara.route,route.route] :
-        [t.place,strings.journey.route,strings.sahara.route,route.route];
-      ticket.innerHTML=places.join(" <i></i> ");
-    } else ticket.firstChild.textContent=practice ? strings.sahara.training : t.place;
+    const places=practice ? [route.training,routes[index-1].route,route.route] :
+      [t.place,...routes.slice(1,index+1).map(r=>r.route)];
+    if(!index) places.push(t.route);
+    ticket.innerHTML=places.join(" <i></i> ");
     binding.held.clear();
     edge = tap = 0;
     if (paused) runtime._parisRelease();
@@ -220,7 +229,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     for (const [i,h] of [...el("lives").children].entries()) h.classList.toggle("empty",i>=s.hearts);
     el("points").textContent = s.score.toLocaleString("en");
     el("multiple").textContent = "×"+s.multiplier;
-    el("locale").textContent = s.stageIndex===4 ? strings.tokyo.route : s.stageIndex===3 ? strings.sahara.route : s.stageIndex===2 ? strings.journey.route : t.place;
+    el("locale").textContent = s.stageIndex===1 ? t.place : routes[s.stageIndex-1].route;
     el("progress").textContent = s.passed+" / "+s.count;
     root.style.setProperty("--chaos",percent(s.chaos));
     const beads = el("beads");
