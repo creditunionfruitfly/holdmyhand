@@ -1,0 +1,274 @@
+{
+  "stereo": {
+    "file": "polar-shelf.wav",
+    "sha256": "008921e5b0d07bb038974b611f90b8271949845045a05ce0c0f77d1deaed96c4",
+    "frames": 10752000,
+    "lufs": -32.36
+  },
+  "mono": {
+    "file": "polar-floes.wav",
+    "sha256": "cc6ece1969d408ae1c26e16690da960afdff10678f17540037a48754963957a9",
+    "clips": [
+      {
+        "name": "glacier",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 197760,
+        "lufs": -21.82
+      },
+      {
+        "name": "gentoo0",
+        "bus": "effects",
+        "offset": 197760,
+        "frames": 80160,
+        "lufs": -21.61
+      },
+      {
+        "name": "gentoo1",
+        "bus": "effects",
+        "offset": 277920,
+        "frames": 80160,
+        "lufs": -22.41
+      },
+      {
+        "name": "melt",
+        "bus": "effects",
+        "offset": 358080,
+        "frames": 95040,
+        "lufs": -22.14
+      },
+      {
+        "name": "spine",
+        "bus": "effects",
+        "offset": 453120,
+        "frames": 91200,
+        "lufs": -22.01
+      },
+      {
+        "name": "vault",
+        "bus": "effects",
+        "offset": 544320,
+        "frames": 91200,
+        "lufs": -21.98
+      },
+      {
+        "name": "slide",
+        "bus": "effects",
+        "offset": 635520,
+        "frames": 59088,
+        "lufs": -22.73
+      },
+      {
+        "name": "powder0",
+        "bus": "effects",
+        "offset": 694608,
+        "frames": 219360,
+        "lufs": -20.76
+      },
+      {
+        "name": "powder1",
+        "bus": "effects",
+        "offset": 913968,
+        "frames": 219360,
+        "lufs": -20.78
+      },
+      {
+        "name": "cleave",
+        "bus": "effects",
+        "offset": 1133328,
+        "frames": 156480,
+        "lufs": -19.56
+      },
+      {
+        "name": "plunge",
+        "bus": "effects",
+        "offset": 1289808,
+        "frames": 229440,
+        "lufs": -19.51
+      },
+      {
+        "name": "runup",
+        "bus": "effects",
+        "offset": 1519248,
+        "frames": 162240,
+        "lufs": -19.88
+      },
+      {
+        "name": "summit",
+        "bus": "effects",
+        "offset": 1681488,
+        "frames": 164160,
+        "lufs": -20.66
+      },
+      {
+        "name": "firn0",
+        "bus": "effects",
+        "offset": 1845648,
+        "frames": 17568,
+        "lufs": -21.96
+      },
+      {
+        "name": "firn1",
+        "bus": "effects",
+        "offset": 1863216,
+        "frames": 17568,
+        "lufs": -21.96
+      },
+      {
+        "name": "firn2",
+        "bus": "effects",
+        "offset": 1880784,
+        "frames": 17568,
+        "lufs": -22.06
+      },
+      {
+        "name": "firn3",
+        "bus": "effects",
+        "offset": 1898352,
+        "frames": 17568,
+        "lufs": -21.98
+      },
+      {
+        "name": "firn4",
+        "bus": "effects",
+        "offset": 1915920,
+        "frames": 17568,
+        "lufs": -21.98
+      },
+      {
+        "name": "firn5",
+        "bus": "effects",
+        "offset": 1933488,
+        "frames": 17568,
+        "lufs": -22.23
+      },
+      {
+        "name": "snow0",
+        "bus": "effects",
+        "offset": 1951056,
+        "frames": 17568,
+        "lufs": -21.72
+      },
+      {
+        "name": "snow1",
+        "bus": "effects",
+        "offset": 1968624,
+        "frames": 17568,
+        "lufs": -21.68
+      },
+      {
+        "name": "snow2",
+        "bus": "effects",
+        "offset": 1986192,
+        "frames": 17568,
+        "lufs": -21.65
+      },
+      {
+        "name": "snow3",
+        "bus": "effects",
+        "offset": 2003760,
+        "frames": 17568,
+        "lufs": -22.04
+      },
+      {
+        "name": "snow4",
+        "bus": "effects",
+        "offset": 2021328,
+        "frames": 17568,
+        "lufs": -21.74
+      },
+      {
+        "name": "snow5",
+        "bus": "effects",
+        "offset": 2038896,
+        "frames": 17568,
+        "lufs": -21.67
+      },
+      {
+        "name": "mirror0",
+        "bus": "effects",
+        "offset": 2056464,
+        "frames": 21168,
+        "lufs": -21.93
+      },
+      {
+        "name": "mirror1",
+        "bus": "effects",
+        "offset": 2077632,
+        "frames": 21168,
+        "lufs": -21.91
+      },
+      {
+        "name": "mirror2",
+        "bus": "effects",
+        "offset": 2098800,
+        "frames": 21168,
+        "lufs": -21.91
+      },
+      {
+        "name": "mirror3",
+        "bus": "effects",
+        "offset": 2119968,
+        "frames": 21168,
+        "lufs": -21.92
+      },
+      {
+        "name": "mirror4",
+        "bus": "effects",
+        "offset": 2141136,
+        "frames": 21168,
+        "lufs": -21.92
+      },
+      {
+        "name": "mirror5",
+        "bus": "effects",
+        "offset": 2162304,
+        "frames": 21168,
+        "lufs": -21.96
+      },
+      {
+        "name": "steel0",
+        "bus": "effects",
+        "offset": 2183472,
+        "frames": 21168,
+        "lufs": -21.53
+      },
+      {
+        "name": "steel1",
+        "bus": "effects",
+        "offset": 2204640,
+        "frames": 21168,
+        "lufs": -21.61
+      },
+      {
+        "name": "steel2",
+        "bus": "effects",
+        "offset": 2225808,
+        "frames": 21168,
+        "lufs": -21.52
+      },
+      {
+        "name": "steel3",
+        "bus": "effects",
+        "offset": 2246976,
+        "frames": 21168,
+        "lufs": -21.62
+      },
+      {
+        "name": "steel4",
+        "bus": "effects",
+        "offset": 2268144,
+        "frames": 21168,
+        "lufs": -21.68
+      },
+      {
+        "name": "steel5",
+        "bus": "effects",
+        "offset": 2289312,
+        "frames": 21168,
+        "lufs": -21.61
+      }
+    ]
+  },
+  "_source": "Below the Blue. Fourteen 135 BPM loops cover the slowest route plus the full recovery allowance. Preserve White Night through the Practice start. The ambience follows the rise and fall of the cave in the clean replay in data/polar.json. Cue lengths and offsets in 48 kHz PCM frames. BS.1770-5 integrated LUFS and SHA-256 measured on the final print."
+}
