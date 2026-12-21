@@ -8,7 +8,7 @@ namespace hmh::world {
 // All requested stages are decoded before the Pipeline receives the scene.
 // No scene topology or asset IO changes between finish lines.
 class Passage {
-    enum class Part { stone, mechanism, regulator, orbit, streamer, train, person, shoe, animal, crown, flag, launch, trail };
+    enum class Part { stone, mechanism, regulator, orbit, streamer, train, person, shoe, animal, crown, flag, launch, trail, sail };
     enum class Set { clock, canyon, district, strand };
     struct Attachment {
         unsigned node;
