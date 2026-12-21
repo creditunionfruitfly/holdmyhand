@@ -28,6 +28,7 @@ export function checkMarket({count,ids}) {
       assert(Math.abs(id.x)-id.high[2]>kit.walk);
       assert(Math.max(-id.low[0],id.high[0])<=bay/2);
       assert(id.high[1]>kit.awning && id.low[2]<=-late.inside);
+      if(slot==="Noodles" || slot==="Roast") assert(id.parts.has("Cedar"));
       for(const part of ["Screen","Metal","Office","Ray","Tube"]) assert(id.parts.has(part),slot+" lacks "+part);
       ++total;
       if(pavement.parking[row][i]!=="gap") ++kerbs;
@@ -117,7 +118,7 @@ export function checkTokyo(bytes,gates=tokyo.crossings) {
   assert(rings.parts.has("Tube") && rings.parts.has("Ray"));
   near(rings.z,kit.arrival);
   assert(roots.some(r=>r.key.startsWith("Terminus-") && Math.abs(r.z-kit.terminal)<kit.joint));
-  const market=count('Unit') ? checkMarket({count,ids}) : {};
+  const market=checkMarket({count,ids});
   return {...stats,...market,train:rail.cars,
     crossings:gates.length,walkers:count("Foot")/2,plates:count("Spine")};
 }

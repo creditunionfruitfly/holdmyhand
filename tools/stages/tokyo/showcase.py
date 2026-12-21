@@ -144,7 +144,7 @@ def garden(m):
                 m.oval('Jacket',(0,cup,0),(pitch,cup,post),leaf,6,4)
                 with m.at((0,single,0),pitch=pi/3):
                     daisy(m,'petal' if i%2 else 'gold')
-    m.slats(depth-gutter,ledge,wall*2,ledge*2,radial*2,copper)
+    m.slats(depth-gutter,ledge,wall*2,ledge*2,radial*2,m.lamp,'Cedar')
     m.box('Cabinet',(0,depth-gutter-cup,ledge+unit),(unit+cup,cup,unit+cup),post,m.frame)
     m.tag('花',(0,depth-gutter-cup*2,ledge+unit),unit,'petal')
     for s in (-1,1):

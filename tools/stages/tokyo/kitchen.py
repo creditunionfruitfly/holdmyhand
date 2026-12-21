@@ -80,9 +80,9 @@ def place_setting(m,soup):
 
 
 def counter(m,soup):
-    m.box('Cabinet',(0,cup,table/2),(wall*2-post,shelf*2,table),post,timber)
-    m.slats(front_edge+gutter,table/2,(wall-cup)*2,ledge-cup,radial*3,brass)
-    m.box('Cabinet',(0,0,table-post),(2*wall,shelf*2,2*post),post,cover('gold',.66))
+    m.box('Cedar',(0,cup,table/2),(wall*2-post,shelf*2,table),post,timber)
+    m.slats(front_edge+gutter,table/2,(wall-cup)*2,ledge-cup,radial*3,porcelain,'Cedar')
+    m.box('Cedar',(0,0,table-post),(2*wall,shelf*2,2*post),post,m.lamp)
     m.box('Ray',(0,front_edge+joint,table-gutter),(wall*2-cup,post,post),tint=m.lamp)
     m.bar('Metal',(-wall,front_edge,shelf),(wall,front_edge,shelf),post,brass)
     for i in range(-3,4):

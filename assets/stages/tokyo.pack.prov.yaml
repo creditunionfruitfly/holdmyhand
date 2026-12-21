@@ -1,6 +1,8 @@
 source: >-
   Electric Rain. A fictional shopping street, crossing, original elevated
-  express, original Rain Bell creature and hand-drawn signage. Modelled
+  express, original Rain Bell creature, street deliveries, Moonlight station,
+  waiting crowd, 32 furnished shops and hand-drawn signage. Nine original
+  material sets include brushed steel, wood grain and woven twill. Modelled
   procedurally from data/tokyo.json and data/hazards.json using the stage
   generators in tools/stages/tokyo and the shared Blender and BC7 export in
   tools/stages/clock. No borrowed logos, models, fonts, scans or photographs.

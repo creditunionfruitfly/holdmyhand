@@ -170,7 +170,7 @@ def cones(m):
 def crate(m):
     for k in (-1,1):
         with m.at((k*r,0,0)):
-            m.box('Cabinet',(0,0,cup),(unit,unit,cup*2),joint,m.frame)
+            m.box('Cedar',(0,0,cup),(unit,unit,cup*2),joint,m.lamp)
             for j in (1,2):
                 m.led((0,-unit/2-joint,j*gutter),unit-cup,m.stripe)
             with m.at((0,0,cup*2)):

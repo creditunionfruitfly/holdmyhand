@@ -72,29 +72,38 @@
   },
   "squares": {
     "Rain": [1024, 5, "141829", "333c52", "7b8392", 0.29, 0],
-    "Tile": [512, 2.5, "1f273b", "6b7180", "9eacc4", 0.45, 0],
-    "Fin": [512, 2.5, "071c35", "105e7a", "42c5bc", 0.34, 0.12],
+    "Tile": [1024, 2.5, "1f273b", "6b7180", "9eacc4", 0.45, 0],
+    "Fin": [1024, 2.5, "071c35", "105e7a", "42c5bc", 0.34, 0.12],
     "Panel": [1024, 5, "080f27", "3041bf", "ffffff", 0.26, 0],
-    "_source": "Electric Rain art sheet. Wet tarmac and the art sheet share the 1024 square of the Salt Road terrain. One 5 m bay per repeat and a half bay on glazed tile and fish scales. Each entry sets side, period, three original sRGB pigments, roughness and metalness."
+    "Cedar": [1024, 2.5, "562719", "c5814a", "f8d39b", 0.39, 0],
+    "Twill": [1024, 1.25, "93827b", "ebe7e6", "fffdf3", 0.72, 0],
+    "Lacquer": [1024, 1.25, "726971", "e3e0dc", "fffcf9", 0.36, 0.045],
+    "Walk": [1024, 2.5, "30313c", "888799", "c6c4b9", 0.34, 0],
+    "Steel": [512, 0.625, "4b4d5a", "aaaeb3", "e2e5ec", 0.32, 0.81],
+    "_source": "Electric Rain surface study. One 1024 px square for each primary surface at the Paris and Miami playtest density. Cedar and setts repeat on a half bay, twill and enamel on a quarter bay. Brushed steel repeats on an eighth bay, also at 819 texels per metre. Entries set side, period, three original sRGB pigments, roughness and metalness before tint."
   },
   "recipe": {
     "layers": [3, 8, 16, 32, 72, 160, 384],
     "weights": [0.36, 0.22, 0.16, 0.1, 0.08, 0.05, 0.03],
-    "depth": [0.00125, 0.003125, 0.0125],
+    "depth": [0.00125, 0.003125, 0.0125, 0, 0.000625, 0.0003125, 0.000078125, 0.003125, 0.000078125],
     "tiles": [5, 10],
     "scales": [8, 8],
     "cells": 4,
     "samples": 2,
     "letters": 12,
+    "stripes": [8, 96, 192, 256],
+    "pavers": [8, 4],
     "_source": {
       "layers": "Sahara material frequencies carried over to the city.",
       "weights": "Electric Rain pigment study. Same octave distribution as the Salt Road, with one unit in total.",
-      "depth": "One tenth of a joint in wet gravel, one quarter at a glazed joint and one joint per overlapping scale.",
+      "depth": "Expressed as fractions of the 12.5 mm tile joint. A tenth in rain pits, one quarter at the glazed joint and a full joint per scale. Printed panels stay flat. Use one twentieth for cedar grain, one fortieth for twill, one hundred and sixtieth for lacquer and steel and a quarter for recessed outdoor paving.",
       "tiles": "Ten thin joint lines across one half bay and five rows.",
       "scales": "Eight rows, eight arched scales per row. Hold the scalloped outline of the moving fish at a distance.",
       "cells": "Four across and four down, one 256 px cell per original design.",
       "samples": "Render the poster sheet at double pitch on each axis before the mip chain.",
-      "letters": "Use a twelve by twelve square as the stroke grid of each sign."
+      "letters": "Use a twelve by twelve square as the stroke grid of each sign.",
+      "stripes": "Original Blender material swatches. Eight 312.5 mm cedar boards with twelve dark rings across each plank. Reserve five texels across a thread and two texels across a brushed scratch at the playtest density.",
+      "pavers": "Eight staggered pairs of rectangular pavers across 2.5 m with a row offset of half a stone. Keep paired grout widths constant at both sides of the corner."
     }
   },
   "palette": {
@@ -103,16 +112,18 @@
     "Tile": ["Tile", [1, 1, 1], 0, 1, false],
     "Jacket": ["", [1, 1, 1], 0, 0.54, true],
     "Glass": ["", [0.028, 0.05, 0.12], 0, 0.16, false],
-    "Metal": ["", [0.71, 0.78, 0.9], 0, 0.33, false],
-    "Cabinet": ["", [1, 1, 1], 0, 0.38, false],
+    "Metal": ["Steel", [1, 1, 1], 0, 1, false],
+    "Cabinet": ["Lacquer", [1, 1, 1], 0, 1, false],
     "Screen": ["Panel", [1, 1, 1], 2.5, 1, true],
     "Tube": ["", [1, 1, 1], 3.5, 0.22, true],
     "Office": ["", [1, 1, 1], 0.65, 0.29, true],
-    "Fabric": ["Tile", [1, 1, 1], 0, 1, true],
+    "Fabric": ["Twill", [1, 1, 1], 0, 1, true],
     "Scale": ["Fin", [1, 1, 1], 0, 1, false],
     "Ray": ["", [1, 1, 1], 1.5, 0.29, true],
     "Pearl": ["", [0.87, 0.625, 0.36], 0, 0.38, false],
-    "_source": "Original Electric Rain colour keys. Entries are square, linear multiplier, painted emissive gain in the player, roughness fallback, two-sided. Reserve the brightest shapes for the sign edges, use a lower gain for imagery and amber offices. The Rain Bell carries half the power of the tube signs plus a warm scale highlight."
+    "Cedar": ["Cedar", [1, 1, 1], 0, 1, false],
+    "Walk": ["Walk", [1, 1, 1], 0, 1, false],
+    "_source": "Original Electric Rain colour keys. Entries are square, linear multiplier, painted emissive gain in the player, roughness fallback, two-sided. Reserve the brightest shapes for the sign edges, use a lower gain for imagery and amber offices. The Rain Bell carries half the power of the tube signs plus a warm scale highlight. Dress the steel, enamel, fabric, cedar and sidewalk with their own calibrated texture triples."
   },
   "ink": {
     "night": [0.012, 0.018, 0.045],
@@ -190,9 +201,14 @@
   },
   "mean": {
     "Rain": [0.0269438, 0.0364227, 0.0696076],
-    "Tile": [0.1601709, 0.1852744, 0.2474945],
-    "Fin": [0.0064207, 0.0822142, 0.1261745],
+    "Tile": [0.1657059, 0.1922688, 0.2570991],
+    "Fin": [0.0065539, 0.0835764, 0.127887],
     "Panel": [0.1555433, 0.1335093, 0.1861376],
+    "Cedar": [0.6624718, 0.3584552, 0.153288],
+    "Twill": [0.8163276, 0.7826802, 0.7655927],
+    "Lacquer": [0.7688309, 0.7458326, 0.7196411],
+    "Walk": [0.2421756, 0.2385971, 0.2786323],
+    "Steel": [0.09651, 0.1005881, 0.1077408],
     "_source": "Measured by tools/stages/tokyo/surfaces.py on the exported 8-bit textures in linear light with occlusion and one minus metalness applied."
   },
   "motion": {
