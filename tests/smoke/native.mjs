@@ -28,11 +28,11 @@ try {
   await page.goto(url+"?scene="+scene+"&quality=balanced&hud=native&audio=0");
   await page.addStyleTag({content:"#quay {opacity:0}"});
   await wait("window.holdMyHand?.settled");
-  const shot=async id=>PNG.sync.read(await page.screenshot({path:out+"/"+id+".png"}));
+  const shot=id=>page.screenshot({path:out+"/"+id+".png"});
   const home=async (width,mode="menu")=>{
     await page.setViewportSize({width,height:width*view.height/view.width});
     await wait("holdMyHand.width==="+width+" && holdMyHand.settled");
-    const picture=await shot(mode+"-"+width);
+    const picture=PNG.sync.read(await shot(mode+"-"+width));
     const {palette,layout}=read("lettering");
     const y=Math.round((layout.top+layout.meter/2)*width/view.width);
     const index=4*(y*picture.width+Math.round((layout.left+layout.indent)*width/view.width));
@@ -50,14 +50,25 @@ try {
     await shot(coast?"breaker":"canyon");
   }
   await wait("holdMyHand.visible && holdMyHand.tick>0");
-  await shot("crossing");
-  const cue=await page.evaluate(()=>holdMyHand.cue);
+  const {cue,hearts,passed}=await page.evaluate(()=>holdMyHand);
+  assert.equal(passed,0);
   assert(cue===0 || cue===1);
   const key=cue===0 ? "a" : "d";
+  // The clock keeps running while Chromium encodes the crossing image.
+  // Steer on the cue and observe the first gate during that capture.
   await page.keyboard.down(key);
-  await wait("holdMyHand.positioned");
-  await shot("safe");
+  const checkSteering=async()=>{
+    await wait("holdMyHand.positioned || holdMyHand.passed || holdMyHand.state!=='running'");
+    const s=await page.evaluate(()=>holdMyHand);
+    assert(s.positioned && s.passed===0 && s.cue===cue,"Missed the first steering window");
+    await shot("safe");
+  };
+  await Promise.all([shot("crossing"),checkSteering()]);
+  await wait("holdMyHand.passed || holdMyHand.state!=='running'");
   await page.keyboard.up(key);
+  const result=await page.evaluate(()=>holdMyHand);
+  assert.equal(result.passed,1);
+  assert.equal(result.hearts,hearts);
   await page.locator("#break").evaluate(el=>el.click());
   await wait("holdMyHand.state==='paused' && holdMyHand.settled");
   await home(widths.balanced,"paused");
