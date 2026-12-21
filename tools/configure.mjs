@@ -518,7 +518,7 @@ miamiConfig();
 
 function australiaConfig() {
   const {australia:a,miami,sahara}=read("hazards");
-  const {kit,hop,join,motion,station}=read("australia");
+  const {kit,hop,join,motion,station,look}=read("australia");
   const clear=miami.crossings.at(-1)[1]+miami.bandDepth/2+tether.link_m;
   const diameter=2*a.stoneRadius;
   const {crossings,last}=crossingConfig("australia",clear,{
@@ -539,7 +539,8 @@ function australiaConfig() {
       motion.flameHeight<a.underside || motion.breathe<=0 || motion.beat<=0)
     throw Error("Ember Creek motion marks");
   constants("double",{scenery:kit.reach,hopSpeed:hop.speed,turn:station.turn,
-    joint:kit.joint,breeze:motion.breeze,beats:motion.beat,fireline:motion.fireline});
+    joint:kit.joint,breeze:motion.breeze,beats:motion.beat,fireline:motion.fireline,
+    crosswind:look.crosswind,updraft:look.updraft,reach:look.range});
   const stops=hop.mobs.map(cast=>cast.map(([,colour,size,y,z,first,n],i)=>{
     if(!(hop.coats[colour] && size>0 && size<=hop.body && (i ? y>blockout.trackWidth/2 : y===0 && z===0) &&
          first>=0 && Number.isInteger(first) && Number.isInteger(n) && n>0))
@@ -675,7 +676,7 @@ australiaConfig();
 // Two half-length strips per probe row share one station at the join.
 // The last three rows stack in a single verified column beyond Sahara.
 {
-  const {field,join:[enter,leave],finish,mean,kit,solar,squares,cloud}=read("australia");
+  const {field,join:[enter,leave],finish,mean,kit,solar,squares,cloud,look,ink,motion}=read("australia");
   const {counts:[nx,ny,nz],start,steps,sun,direct,capture,bias,strips,rows,threshold,gloss}=field;
   const {across,along,from,extent,height,sub,spread}=solar;
   const side=read("gi").quay.atlasSize-2;
@@ -716,8 +717,14 @@ australiaConfig();
   }
   header.push("};","}");
   writeFileSync(out+"/ember-config.hpp",header.join("\n")+"\n");
-  const defs={...ints,...floats,...vectors,enter,leave,depthColumn:strips[cut],gain:cloud.gain,inv:4/cloud.width,
-              clear:cloud.clear,rim:cloud.rim,wet:cloud.wet,grain:kit.joint};
+  const {_source,...air}=look;
+  const {australia:{flameSpan,bandDepth}}=read("hazards");
+  const defs={...ints,...floats,...vectors,...air,enter,leave,depthColumn:strips[cut],gain:cloud.gain,inv:4/cloud.width,
+              clear:cloud.clear,rim:cloud.rim,wet:cloud.wet,grain:kit.joint,
+              drift:look.crosswind/(performance.course.takeSpeed*chunk_m*cloud.depth/2),
+              horizon:view.farClip,dust:ink.sun,coal:ink.char,heart:ink.heart,span:flameSpan,
+              rail:kit.rail,band:bandDepth,plume:motion.flameHeight,outer:motion.fireline,
+              sparks:motion.sparkCount,period:motion.breathe*performance.course.takeSpeed/performance.course.cadence};
   const shader=Object.entries(defs).map(([key,v])=>{
     const type=Array.isArray(v)?"float"+v.length:key in ints?"uint":"float";
     return "static const "+type+" ember_"+key+" = "+type+"("+[v].flat().join(", ")+");";
