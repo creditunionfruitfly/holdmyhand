@@ -1,0 +1,10 @@
+source: >-
+  Original summer sky over the inlet. Integrate skylight and direct transmission through the stretched density field in data/polar.json. No external images.
+tool: "pnpm bake --stage 8, tools/bake/squall.cpp"
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  settings: 8c06f1e6ad68d30d9e7ef0704ae2aca0e039414b33bb647b43f2dffe3d0f7099
+  image: 1cd01cc5590f29f01e37e3755689345a1c384fc11ea5dcb39cf258895685e71d
