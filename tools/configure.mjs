@@ -945,9 +945,15 @@ polarConfig();
        [hidden,burst,cool,views].every(Number.isInteger) && hide>=entry && show<=mouth &&
        show>hide && rapid<split && tail>impact && tail<finish && cloud.width===read("neva").cloud.width))
     throw Error("Invalid Blue Passage lighting bounds");
-  const ints={nx,ny,nz,face,across,along,disc,sky,columns,lines,views,sub};
+  // Unwrap the vault at the same station pitch as the ground solve.
+  const [ceilingStart,ceilingEnd]=vault.span;
+  const lining=Math.ceil((ceilingEnd-ceilingStart)*across/span);
+  if(lining<=0 || along+lining>8192 || ceilingEnd>turn.begin)
+    throw Error("Blue Passage ceiling atlas must fit on a straight section");
+  const ints={nx,ny,nz,face,across,along,disc,sky,columns,lines,views,sub,lining};
   const floats={bias,span,from,height,spread,reach,base,arc,elevation,gain,range,hide,show,rapid,tail,
-    hidden,emerge,burst,cool,spacing,recovery,chunk:chunk_m};
+    hidden,emerge,burst,cool,spacing,recovery,chunk:chunk_m,ceilingStart,ceilingEnd,
+    barrel:vault.width,loft:vault.crown};
   const vectors={start,steps,sun,direct,capture,inside};
   header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::frost {"];
   constants("unsigned",ints);
