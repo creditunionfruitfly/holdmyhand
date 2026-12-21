@@ -24,7 +24,7 @@ struct Cue {
 unsigned sampleAt(double seconds);
 float gain(double db);
 Sound cycle(Sound first, Sound last, unsigned n);
-enum class Footing { paving, sand, water, boards, gravel };
+enum class Footing { paving, sand, water, boards, gravel, granite, jetty };
 void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned step,
               bool landing, bool rising,Footing ground=Footing::paving);
 std::vector<Cue> spotTake();
