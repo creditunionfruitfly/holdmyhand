@@ -1,5 +1,7 @@
+#include "config.hpp"
 #include "render/gi/erg.hpp"
-#include "render/gi/tide.hpp"
+#include "render/gi/coastal.hpp"
+#include <engine/assets/pack.hpp>
 #include <iostream>
 
 using namespace hmh::gi;
@@ -48,12 +50,35 @@ int main(int argc,char** argv) {
         }
     check(std::ranges::find(seen,false)==seen.end());
     field.rgba16f=before;
-    const auto plane=tide::load(field,root/"miami-light.pack");
+    auto plane=tide::load(field,root/"miami-light.pack");
     check(plane.size()==4*tide::area);
     for(unsigned z=0;z<tide::nz;z++) {
         const auto centre=tide::address(0,z,tide::nx+tide::nx/2);
         for(unsigned k=0;k<3;k++) check(field.rgba16f[centre+k]>0);
     }
+    auto kit=engine::assets::loadScene(root/"miami.pack",{.validateSurface=true});
+    const auto slot=tide::bind(kit,std::move(plane));
+    const auto& map=kit.textures.at(slot);
+    check(map.width==tide::across && map.height==tide::along && map.levels==1);
+    for(auto& m:kit.materials)
+        check((m.orm==int(slot))==tide::receiver(m.name) && m.roughness>0);
+    check(tide::phase(hmh::miami::start)==0 && tide::phase(hmh::miami::end)==1);
+    check(glm::length(tide::key(hmh::miami::end)-glm::normalize(tide::sun))<hmh::config::floorLimit);
+    float high=0,low=1;
+    for(double d=hmh::miami::end;d<hmh::miami::last;d+=hmh::config::takeSpeed/hmh::config::hz) {
+        const auto pose=vec3(0,tide::capture.y,-float(d));
+        const auto access=tide::blocked(map.bytes,pose);
+        high=std::max(access,high);
+        low=std::min(access,low);
+        const auto value=tide::shade(map.bytes,vec3(0),d);
+        check(value==float(unsigned(value)) && (unsigned(value)>>16)==unsigned(access*255+.5f));
+    }
+    check(high>low && low==0);
+    auto copy=map.bytes;
+    std::ranges::fill(copy,255);
+    check(tide::shade(copy,vec3(0),hmh::miami::end)==float(0xffffff));
+    check(tide::shade(copy,vec3(0),hmh::miami::start-1)==0);
+    std::cout<<"Palm shade "<<low<<" to "<<high<<"\n";
     engine::materials::validateEnvironment(field);
     std::cout<<seen.size()<<" beach radiances in an undisturbed four-stage field\n";
 }

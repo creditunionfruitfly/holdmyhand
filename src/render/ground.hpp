@@ -21,7 +21,7 @@ class GroundLight {
         unsigned node;
         float half, radius, lift;
     };
-    std::vector<Source> rigid, district;
+    std::vector<Source> rigid, district, coast;
     // The wet film reads these four poses after the contact volumes.
     // Keep the actual world objects free to use any material or LOD.
     std::vector<unsigned> lamps;
@@ -38,6 +38,14 @@ class GroundLight {
         }
     }
     const Source& source(const Scene& scene,unsigned i) const {
+        // During the dissolve only the nearer source in a shared
+        // slot can touch the runner. The previous set has passed.
+        if(i<coast.size() && scene.nodes[coast[i].node].visible) {
+            const auto& next=coast[i];
+            if(i>=district.size() || !scene.nodes[district[i].node].visible ||
+               std::abs(scene.nodes[next.node].local[3].z)<
+               std::abs(scene.nodes[district[i].node].local[3].z)) return next;
+        }
         if(i<district.size() && scene.nodes[district[i].node].visible) return district[i];
         return rigid[i];
     }
@@ -81,6 +89,16 @@ class GroundLight {
         for (unsigned i=0;i<scene.nodes.size();++i) {
             const auto& name=scene.nodes[i].name;
             if (!name.starts_with("Gate-")) continue;
+            if (passage && passage->beach(i)) {
+                for(unsigned j=0;j<miami::gates.size();++j) {
+                    if(name!="Gate-"+std::to_string(j)) continue;
+                    const auto& g=miami::gates[j];
+                    if(g.hazard==miami::Hazard::banner || g.hazard==miami::Hazard::breaker) continue;
+                    const auto radius=float(g.halfDepth/2);
+                    coast.push_back({i,float(g.halfWidth),radius,radius});
+                }
+                continue;
+            }
             if (passage && passage->city(i)) {
                 for(unsigned j=0;j<tokyo::gates.size();++j)
                     if(name=="Gate-"+std::to_string(j)) streetContact(i,tokyo::gates[j].hazard);
@@ -103,7 +121,7 @@ class GroundLight {
             if(i>=rigid.size() || passage->sand(rigid[i].node))
                 throw std::runtime_error("Overlapping contact volumes");
         // The per-chunk mask makes a round trip through a shader float.
-        if (count() > std::numeric_limits<float>::digits)
+        if (coast.size()>rigid.size() || count() > std::numeric_limits<float>::digits)
             throw std::runtime_error("Too many moving contacts");
         if(passage && passage->four()) streetLights(scene,*passage);
         Draw slot = scene.draws.at(0);

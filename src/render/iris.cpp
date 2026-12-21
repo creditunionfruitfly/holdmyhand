@@ -1,6 +1,6 @@
 #include "iris.hpp"
 #include "gi/flood.hpp"
-#include "gi/blue.hpp"
+#include "gi/coastal.hpp"
 #include "temple-config.hpp"
 #include <glm/packing.hpp>
 #include <cstring>
@@ -93,26 +93,32 @@ float luminance(vec3 p) {
 // Read L0 (spherical mean of cosine-convolved incident light) along
 // the same route and in the same atlas as the skin shader. A gaze
 // change or one specular glint must not pump the pupil.
-float ambient(const gi::grid::Environment& atlas, vec3 at,bool inside,bool outside=false,bool city=false) {
+enum class Region { river, clock, desert, city, beach };
+float ambient(const gi::grid::Environment& atlas, vec3 at,Region area) {
+    const bool inside=area==Region::clock, outside=area==Region::desert;
+    const bool city=area==Region::city, coast=area==Region::beach;
+    namespace beach=gi::tide;
     namespace quay=gi::grid;
     namespace lock=gi::flood;
     namespace sand=gi::erg;
     namespace rain=gi::neon;
-    const glm::uvec3 count=city ? glm::uvec3(rain::nx,rain::ny,rain::nz) :
+    const glm::uvec3 count=coast ? glm::uvec3(beach::nx,beach::ny,beach::nz) :
+                            city ? glm::uvec3(rain::nx,rain::ny,rain::nz) :
                             outside ? glm::uvec3(sand::nx,sand::ny,sand::nz) : inside ? glm::uvec3(lock::nx,lock::ny,lock::nz)
                                   : glm::uvec3(quay::nx,quay::ny,quay::nz);
-    const auto offset=city ? rain::start : outside ? sand::start : inside ? lock::start : quay::start;
-    const auto pitch=city ? rain::steps : outside ? sand::steps : inside ? lock::steps : vec3(quay::stepMetres);
+    const auto offset=coast ? beach::start : city ? rain::start : outside ? sand::start : inside ? lock::start : quay::start;
+    const auto pitch=coast ? beach::steps : city ? rain::steps : outside ? sand::steps : inside ? lock::steps : vec3(quay::stepMetres);
     const auto r=glm::clamp((at-offset)/pitch,vec3(0),vec3(count-1u));
     const auto a=glm::min(glm::uvec3(r),count-2u);
     const auto f=r-vec3(a);
     const auto mean=[&](unsigned x,unsigned y,unsigned z) {
-        if(!inside && !outside && !city) return quay::read(atlas,x,y,z)[0];
-        const auto i=city ? rain::address(rain::left+z,rain::top+x+y*rain::nx) :
+        if(area==Region::river) return quay::read(atlas,x,y,z)[0];
+        const auto i=coast ? beach::address(0,z,x+y*beach::nx) :
+            city ? rain::address(rain::left+z,rain::top+x+y*rain::nx) :
             outside ? sand::address(0,z,x+y*sand::nx) : lock::address(lock::bandColumn(0)+z,x+y*lock::nx);
         vec3 colour;
         for(unsigned c=0;c<3;++c) colour[c]=glm::unpackHalf2x16(atlas.rgba16f.at(i+c)).x;
-        return (city || outside) ? colour : colour*lock::dayGain;
+        return inside ? colour*lock::dayGain : colour;
     };
     const auto row=[&](unsigned y,unsigned z) { return glm::mix(mean(a.x,y,z),mean(a.x+1,y,z),f.x); };
     const auto plane=[&](unsigned z) { return glm::mix(row(a.y,z),row(a.y+1,z),f.y); };
@@ -136,8 +142,9 @@ vec2 focus(vec2 p, float opening) {
         return p * (bind / inner);
     return p * (glm::mix(bind, outer, (r - inner) / (outer - inner)) / r);
 }
-Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool desert,bool city)
-    :byFrame(city ? unsigned(tokyo::finishFrame)+2 : desert ? unsigned(sahara::finishFrame)+2 : journey ? unsigned(temple::finishFrame)+2 : config::lastFrame+1) {
+Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool desert,bool city,bool coast)
+    :byFrame(coast ? unsigned(miami::finishFrame)+2 :
+             city ? unsigned(tokyo::finishFrame)+2 : desert ? unsigned(sahara::finishFrame)+2 : journey ? unsigned(temple::finishFrame)+2 : config::lastFrame+1) {
     using namespace studio::pupil;
     if (field.rgba16f.empty()) {
         std::ranges::fill(byFrame,rest);
@@ -158,13 +165,15 @@ Adaptation::Adaptation(const gi::grid::Environment& field,bool journey,bool dese
         // Integrate the broad entrance light. The narrow ripple in the
         // paving is deliberately excluded from the adaptation stimulus.
         const float weight=journey ? glm::smoothstep(float(temple::start),float(temple::end),eye.z) : 0.f;
-        const float street=weight<1 ? ambient(field,eye,false) : 0.f;
-        const float chamber=weight>0 ? ambient(field,eye,true) : 0.f;
+        const float street=weight<1 ? ambient(field,eye,Region::river) : 0.f;
+        const float chamber=weight>0 ? ambient(field,eye,Region::clock) : 0.f;
         const float sand=desert ? gi::erg::phase(eye.z) : 0.f;
         const auto flux=glm::mix(glm::mix(street,chamber,weight),
-                                 sand>0 ? ambient(field,eye,false,true) : 0.f,sand);
+                                 sand>0 ? ambient(field,eye,Region::desert) : 0.f,sand);
         const auto rain=city ? gi::neon::phase(eye.z) : 0.f;
-        const auto totalFlux=rain>0 ? glm::mix(flux,ambient(field,eye,false,false,true),rain) : flux;
+        const auto dusk=rain>0 ? glm::mix(flux,ambient(field,eye,Region::city),rain) : flux;
+        const auto tide=coast ? gi::tide::phase(eye.z) : 0.f;
+        const auto totalFlux=tide>0 ? glm::mix(dusk,ambient(field,eye,Region::beach),tide) : dusk;
         target[i] = diameter(totalFlux / reference);
         float total = 0;
         for (int delay = lag; delay <= end; ++delay)
