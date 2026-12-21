@@ -607,5 +607,37 @@
       "drain": "Allow a further fourteen links of spreading water beyond the last crack.",
       "lip": "Keep the top of the foamy side spray below one link above the running surface."
     }
+  },
+  "acting": {
+    "sway": 0.31,
+    "heave": 0.13,
+    "wingRest": 0.36,
+    "wingTilt": 0.27,
+    "wingBeat": 0.41,
+    "scatterPeriod": 4,
+    "toss": 0.34,
+    "skip": 0.09,
+    "fill": 0.23,
+    "froth": 0.54,
+    "loft": 0.26,
+    "windUp": 0.27,
+    "funnel": 0.69,
+    "swell": 0.67,
+    "_source": {
+      "sway": "Gentoo pose study at 873 m. Carry just under a third of the full walking roll while standing.",
+      "heave": "Raise the breast by the stride fraction of the roll on each planted foot in the same study.",
+      "wingRest": "Fold the wing to 36 percent of a beat at rest as in the 873 m study.",
+      "wingTilt": "Standing spread measured from the flipper arc in the same study.",
+      "wingBeat": "Extra extension on single support to open the silhouette in the 873 m view.",
+      "scatterPeriod": "Avalanche pose at 982.6 m. Stagger each successive particle knot four radians to avoid a straight row.",
+      "toss": "Start the lowest block a third of the way up the tongue in the side view at 982.6 m.",
+      "skip": "Advance each successive block another nine percent of the lip height in that study.",
+      "fill": "Open the powder across the first 23 percent of travel at 978–983 m.",
+      "froth": "Just over half the lip and fan height keeps the centre of gravity low in the 982.6 m view.",
+      "loft": "Separate the puffs in height by a fifth of a link as seen at 982.6 m.",
+      "windUp": "Retain 27 percent linear motion at the initial break to make the tip visible from the last blade. See the 1036 m study.",
+      "funnel": "Impact study at 1042.8 m. Pinch the base of the first jet to 69 percent of its peak footprint.",
+      "swell": "Increase the width by two thirds of the original breadth over the full flight in the same study."
+    }
   }
 }
