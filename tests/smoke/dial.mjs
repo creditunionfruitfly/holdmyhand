@@ -41,7 +41,7 @@ async function visit(hand,miss) {
   try {
     await configure(page,read);
     await player(page,read,true);
-    const audible=!miss && !coast;
+    const audible=!miss;
     const state=await load(page,url+"?scene="+scene+"&hand="+hand+
       (miss?"&practice="+approach:"")+(audible?"&preload=audio&audio=1":"&audio=0"));
     assert.equal(state.practice,miss);
@@ -50,13 +50,14 @@ async function visit(hand,miss) {
     assert.equal(state.state,"ready");
     if(audible) {
       assert(state.soundReady);
-      const {bed,parts,sources,cityRoute}=await page.evaluate(()=>{
+      const {bed,parts,sources,cityRoute,beachRoute}=await page.evaluate(()=>{
         const bank=window.Module.audioBank;
         return {bed:bank.bed.length,parts:bank.music.map(group=>group.length),
-          sources:bank.samples.length,cityRoute:bank.tokyo};
+          sources:bank.samples.length,cityRoute:bank.tokyo,beachRoute:bank.miami};
       });
       assert.equal(cityRoute,city);
-      const names=["manifest","temple","sahara",...(city?["tokyo"]:[])];
+      assert.equal(beachRoute,coast);
+      const names=["manifest","temple","sahara",...(city?["tokyo"]:[]),...(coast?["miami"]:[])];
       const readPlan=folder=>names.map(n=>JSON.parse(readFileSync("audio/"+folder+"/"+n+".json")));
       const fx=readPlan("sfx");
       assert.equal(bed,fx.at(-1).stereo.frames);
@@ -116,8 +117,8 @@ async function visit(hand,miss) {
             changes.push([Math.floor(bars[j+4]/pace),Math.floor(bars[j+3]/pace)]);
         return {tier:Module.mix.tier,pace,changes};
       });
-      assert.equal(Math.floor(tier/pace),city?3:2);
-      assert.deepEqual(changes.at(-1),city?[2,3]:[1,2]);
+      assert.equal(Math.floor(tier/pace),coast?4:city?3:2);
+      assert.deepEqual(changes.at(-1),coast?[3,4]:city?[2,3]:[1,2]);
     }
     await image(approach);
     await frame("pause");
