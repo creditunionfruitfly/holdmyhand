@@ -275,6 +275,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME inland-shot COMMAND inland-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(landing-tests visual/landing.cpp)
+target_link_libraries(landing-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(landing-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME landing-shot COMMAND landing-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(beach-tests visual/beach.cpp)
 target_link_libraries(beach-tests PRIVATE promenade)
 if(EMSCRIPTEN)
