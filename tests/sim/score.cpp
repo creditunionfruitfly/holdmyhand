@@ -15,6 +15,52 @@ void verify(bool ok, int line) {
     if (!ok) throw std::runtime_error("Invalid running mix at line " + std::to_string(line));
 }
 
+void passage(rig::Performance& take,bool right,bool practice) {
+    run::Race race(config::seed+unsigned(right),run::Route::polar);
+    if(practice) input::approach(race);
+    Live mix;
+    std::map<Sound,unsigned> hits;
+    unsigned serial=0,front=0,fracture=0,impact=0,shore=0;
+    for(;;) {
+        mix.advance(race,take,rig::follow(take,run::Pose(race,1),right));
+        const auto m=distanceAt(race.now.course);
+        if(m>=polar::start) check(mix.tier==7*paceCount+race.now.tier());
+        check(mix.sample==race.now.tick*stride && mix.sample<shelfLength);
+        for(const auto& point:mix.points) {
+            check(std::isfinite(point.knot.cursor) && point.knot.ratio>0);
+            if(point.serial<=serial) continue;
+            serial=point.serial;
+            const auto s=point.sound;
+            ++hits[s];
+            const auto p=point.knot.relative;
+            const unsigned delay=unsigned(std::lround(glm::length(p)*rate/timing::air));
+            check(point.arrival==mix.sample+delay && !point.knot.cursor);
+            if(s==Sound::gentoo0 || s==Sound::gentoo1) check(p.x<0 && p.z<0);
+            if(s==Sound::powder0 || s==Sound::powder1) {
+                while(polar::gates.at(front).hazard!=polar::Hazard::powder) ++front;
+                check(race.lateral(run::Race::shelf+front)*p.x>0 && p.y>0 && p.z<0);
+                ++front;
+            }
+            if(s==Sound::cleave || s==Sound::plunge) {
+                check(p.x<0 && p.z<0 && point.arrival>mix.sample);
+                if(s==Sound::cleave) fracture=point.arrival;
+                else { check(p.y<0); impact=point.arrival; }
+            }
+            if(s==Sound::runup) { check(p.x<0 && p.y<0); shore=point.arrival; }
+        }
+        if(race.now.finish!=run::Finish::live) break;
+        race.step(journey::clean(race));
+    }
+    check(race.now.finish==run::Finish::won && mix.levels.master==0);
+    check(fracture && fracture<impact && impact<shore);
+    check(hits[Sound::melt]==2 && hits[Sound::spine]==3);
+    check(hits[Sound::vault]==2 && hits[Sound::slide]==2);
+    for(auto s:{Sound::glacier,Sound::gentoo0,Sound::gentoo1,Sound::powder0,Sound::powder1,
+                Sound::cleave,Sound::plunge,Sound::runup,Sound::summit}) check(hits[s]==1);
+    for(auto s:{Sound::firn0,Sound::snow0,Sound::mirror0,Sound::steel0}) check(hits[s]>0);
+    check(!hits[Sound::cadence] && hits[Sound::streak]==unsigned(!practice));
+}
+
 void rehearse(rig::Performance& take,bool right) {
     run::Race race(config::seed,run::Route::neva);
     input::approach(race);
@@ -260,6 +306,8 @@ int main(int argc, char** argv) try {
     engine::render::Scene scene;
     rig::Performance take(scene,argv[1]);
     for (bool right : {false,true}) {
+        passage(take,right,false);
+        passage(take,right,true);
         rehearse(take,right);
         trace(take,right,false);
         trace(take,right,true);
