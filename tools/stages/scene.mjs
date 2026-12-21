@@ -57,12 +57,19 @@ export function scene(bytes,config,format,half,near) {
     assert(slot<vertices,"missing vertex");
     return mesh+64*slot;
   };
+  function* positions(start,size) {
+    for(let i=start;i<start+size;i++) {
+      const v=vertex(i);
+      yield [value(v),value(v,1),value(v,2)];
+    }
+  }
   for(let j=0;j<draws;j++){
     const at=table+40*j;
     const [node,id,start,size]=[0,1,2,3].map(k=>bytes.readUInt32LE(at+4*k));
     assert(node<nodes && id<materials && size && size%3===0 && start+size<=indices,"broken draw");
     const root=roots[node];
     root.parts.add(parts[id]);
+    format.inspect?.(root,parts[id],positions(start,size));
     for(let i=0;i<3;i++){
       root.low[i]=Math.min(root.low[i],value(at,4+i));
       root.high[i]=Math.max(root.high[i],value(at,7+i));

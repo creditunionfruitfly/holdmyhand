@@ -9,8 +9,28 @@ const {miami,barrel}=read("hazards");
 const {chunk_m,blockout}=read("stages");
 const near=(a,b)=>assert(Math.abs(a-b)<kit.joint/2,"Miami dimensions changed at "+a+" / "+b);
 
+// The hotel paving meets the back of the limestone strip. Inspect the
+// indexed vertices, since the overall bounds also fit two overlapping boxes.
+function sidewalk(root,material,positions) {
+  if(!root.key.startsWith("West-")) return;
+  const edge=Math.fround(-kit.reef), seam=Math.fround(-kit.reef-2*kit.kerb);
+  let low=Infinity,high=-Infinity;
+  for(const [x] of positions) {
+    low=Math.min(low,root.x+x);
+    high=Math.max(high,root.x+x);
+  }
+  if(material==="Pavers") {
+    assert(high<=seam,"sidewalk overlaps the curb on "+root.key);
+    assert.equal(high,seam,"gap behind the curb on "+root.key);
+  } else {
+    assert.equal(material,"Lime");
+    assert.equal(low,seam,"misplaced curb seam on "+root.key);
+    assert.equal(high,edge,"misplaced curb face on "+root.key);
+  }
+}
+
 export function checkMiami(bytes,gates=miami.crossings) {
-  const format={tag:"Tide ",runway:"Beachwalk-",paving:"Pavers"};
+  const format={tag:"Tide ",runway:"Beachwalk-",paving:"Pavers",inspect:sidewalk};
   const {count,ids,stats}=scene(bytes,config,format,kit.promenade/2,near);
   assert.equal(count("Gate"),gates.length);
   let boats=0;
@@ -123,7 +143,14 @@ export function checkMiami(bytes,gates=miami.crossings) {
     for(const [x1,z1] of sailing.anchorage.slice(i+1))
       assert(Math.hypot(x1-x,z1-z)>config.boat.length,"overlapping keels");
   }
-  assert.equal(count("Beachwalk"),Math.ceil((kit.reach-kit.ground)/chunk_m));
+  const chunks=Math.ceil((kit.reach-kit.ground)/chunk_m);
+  assert.equal(count("Beachwalk"),chunks);
+  assert.equal(count("West"),chunks);
+  for(let i=0;i<chunks;i++) {
+    const side=ids.get("West-"+i);
+    assert(side?.parts.has("Pavers") && side.parts.has("Lime"),"missing sidewalk or curb");
+    near(side.z,ids.get("Beachwalk-"+i).z);
+  }
   return {...stats,boats,sails:count("Reef"),lookouts:count("Lookout"),counters:count("Counter"),canopies:count("Cabana"),towers:count("Rescue"),crossings:gates.length};
 }
 if(import.meta.main) console.log("Riptide Radio",checkMiami(readFileSync("assets/stages/miami.pack")));

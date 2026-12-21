@@ -19,8 +19,16 @@ def courseway():
     length=solid['deep']
     side=Deco()
     west=solid['front']+chunk
-    side.box('Pavers',(-(curb+west)/2,0,-lip),(west-curb,chunk,lip*4),tint=c('sunset'))
-    side.box('Lime',(-curb-lip,0,lip/2),(lip*2,chunk,lip*2),tint=c('snow'))
+    # Extrude only the exposed profile. The paving ends at the back
+    # of the stone, leaving a single riser facing the running lane.
+    seam=curb+2*lip
+    crown=lip+lip/2
+    def strip(section,material,colour):
+        points=[(-x,y,z) for x,z in section for y in (-bay,bay)]
+        faces=[(i,i+2,i+3,i+1) for i in range(0,len(points)-2,2)]
+        side.poly(points,faces,material,c(colour))
+    strip([(west,lip),(seam,lip)],'Pavers','sunset')
+    strip([(seam,lip),(seam,crown),(curb,crown),(curb,0)],'Lime','snow')
     walkway=side.make('WestWalk')
     sand=Deco()
     sand.box('Sand',((curb+solid['ocean'])/2,0,-lip*2),

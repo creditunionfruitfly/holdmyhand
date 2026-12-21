@@ -44,3 +44,20 @@ test("read back the lobby counters, shade pairs and distinct lookout plates",()=
     assert.throws(()=>checkMiami(copy),problem);
   }
 });
+
+test("the hotel paving cannot extend into the limestone curb",()=>{
+  const {kit}=JSON.parse(readFileSync("data/miami.json"));
+  const {chunk_m}=JSON.parse(readFileSync("data/stages.json"));
+  // Move the up-facing edge back to the old overlapping position. Leave
+  // the draw bounds intact so this exercises the actual indexed mesh.
+  const copy=Buffer.from(stage);
+  for(const end of [-1,1]) {
+    const point=[-kit.reef-2*kit.kerb,kit.kerb,end*chunk_m/2,0,1,0];
+    const key=Buffer.alloc(point.length*4);
+    point.forEach((v,i)=>key.writeFloatLE(v,i*4));
+    const at=copy.indexOf(key);
+    assert(at>=0);
+    copy.writeFloatLE(-kit.reef,at);
+  }
+  assert.throws(()=>checkMiami(copy),/sidewalk overlaps the curb/);
+});
