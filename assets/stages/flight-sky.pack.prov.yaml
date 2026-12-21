@@ -1,0 +1,12 @@
+source: >-
+  Original fictional coast, lit cloud field and aerial Paris with the river, bridges and courtyard rooftops. Generated in linear light from data/atmosphere.json and the run seed. No downloaded materials, imagery or photo textures.
+tool: "pnpm bake --stage 9, tools/bake/cloudbank.cpp and tools/bake/flight.py with NumPy 2.5.5 and SciPy 1.18.1"
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  settings: 309c21de4c2950fd45d8c1d7045dc21ab410faba5cd53bbf8635251afe29fa6a
+  volume: f5e69af1a6fcd25fe37256e037e1d4e10cb9dce28ad35667fb093f590216ff5e
+  atlas: 2acba52803e27a605b0b53a235c7780f1b4ba34b6df6dbea174ed673d13db106
+  image: 4bf883a55cb8b0fd3017646b673b36a94306183baf3cac6609530498a7ec8e6b
