@@ -99,6 +99,14 @@ void Passage::prepareBeach(r::Scene& scene,const std::filesystem::path& file) {
     horizon=unsigned(scene.nodes.size());
 }
 
+void Passage::prepareCreek(r::Scene& scene,const std::filesystem::path& file) {
+    if(!five() || six() || scene.nodes.size()!=horizon)
+        throw std::logic_error("Prepare Ember Creek immediately after Miami Beach");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    stage(scene,set,Set::inland);
+    ridge=unsigned(scene.nodes.size());
+}
+
 namespace {
 constexpr auto wakes=[] {
     constexpr auto count=std::ranges::count(miami::gates,miami::Hazard::breaker,&miami::Gate::hazard);
@@ -112,11 +120,14 @@ constexpr auto wakes=[] {
 
 void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
     const bool desert=kind==Set::canyon, urban=kind==Set::district, shore=kind==Set::strand;
+    const bool inland=kind==Set::inland;
     std::array<unsigned,wakes.size()> fleet{};
     const auto base=unsigned(scene.nodes.size());
-    std::vector<unsigned> found(shore?miami::gates.size():urban?tokyo::gates.size():desert?sahara::gates.size():temple::gates.size());
+    std::vector<unsigned> found(inland?australia::gates.size():
+        shore?miami::gates.size():urban?tokyo::gates.size():desert?sahara::gates.size():temple::gates.size());
     std::array<bool,RainBell::size> joints{};
-    const auto range=shore?miami::scenery:urban?tokyo::scenery:desert?sahara::scenery:temple::last+temple::scenery;
+    const auto range=inland?australia::scenery:
+        shore?miami::scenery:urban?tokyo::scenery:desert?sahara::scenery:temple::last+temple::scenery;
     for (unsigned j=0;j<set.nodes.size();++j) {
         auto& node=set.nodes[j];
         if (node.parent>=0) throw std::runtime_error("Expected independent stage transforms");
@@ -138,7 +149,9 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
             part.part=Part::mechanism;
             part.number=parseIndex(label);
             double at;
-            if (shore) {
+            if (inland) {
+                at=australia::gates.at(part.number).metres;
+            } else if (shore) {
                 at=miami::gates.at(part.number).metres;
             } else if (urban) {
                 at=tokyo::gates.at(part.number).metres;
@@ -153,6 +166,10 @@ void Passage::stage(r::Scene& scene,r::Scene& set,Set kind) {
                 (found[part.number] & (1u<<part.lane)) || std::abs(metres-at)>temple::joint)
                 throw std::runtime_error("Unexpected stage attachment");
             found[part.number]|=1u<<part.lane;
+        } else if (inland && label.starts_with("Pump-")) {
+            part.part=Part::pump;
+        } else if (inland && label.starts_with("Crown-")) {
+            part.part=Part::gum;
         } else if (shore && (label.starts_with("Boat-") || label.starts_with("Spray-"))) {
             const bool craft=label.starts_with("Boat-");
             part.part=craft ? Part::launch : Part::trail;
@@ -328,6 +345,45 @@ glm::mat4 Passage::launch(unsigned number,double frame,bool foam) {
     return glm::rotate(m,float(-glm::radians(bank)*(offset+std::sin(wave)/2)),glm::vec3(0,0,1));
 }
 
+glm::mat4 Passage::creek(const run::Race& race,unsigned gate,double frame) {
+    using namespace australia;
+    const auto& item=gates.at(gate);
+    const auto i=run::Race::creek+gate;
+    const auto& mark=race.now.mark(i);
+    const auto elapsed=(frame-mark.frame)*config::takeSpeed/config::hz;
+    const auto release=mark.result==run::Result::hit ? glm::smoothstep(0.,run::rules::front,elapsed) : 0.;
+    double x=race.lateral(i), y=0, z=distanceAt(frame)-item.metres, angle=0;
+    glm::vec3 axis(1,0,0);
+    switch(item.hazard) {
+    case Hazard::stone: {
+        // Match the relative velocity in Race::mechanism. Stop the
+        // distant prop short of the following obstacle.
+        const auto roll=std::clamp(z*quay::rollFraction,-config::chunkMetres/2,config::chunkMetres/2);
+        x+=std::copysign(config::link*release,x);
+        y=stoneRadius;
+        z+=roll;
+        angle=roll/y;
+        break;
+    }
+    case Hazard::bough:
+        y=underside+config::link*release;
+        break;
+    case Hazard::log:
+        y=-bandDepth*release;
+        break;
+    case Hazard::mob:
+        // The prints stay at the landing point. Orient their toes
+        // inwards, including when the run mirrors this gate.
+        if(x<0) {angle=std::numbers::pi;axis={0,1,0};}
+        break;
+    case Hazard::fire:
+        x+=std::copysign(flameSpan*release,x);
+        break;
+    }
+    auto base=glm::translate(glm::mat4(1),glm::vec3(x,y,z));
+    return glm::rotate(base,float(angle),axis);
+}
+
 glm::mat4 Passage::gust(const run::Race& race,unsigned gate,double frame) {
     using namespace miami;
     const auto& item=gates.at(gate);
@@ -469,7 +525,8 @@ glm::mat4 pedestrian(const run::Race& race,unsigned gate,unsigned lane,bool foot
 }
 
 void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
-    if (!resident() || !race.journey || race.desert!=three() || race.city!=four() || race.coast!=five()) throw std::logic_error("Journey missing resident sets");
+    if (!resident() || !race.journey || race.desert!=three() || race.city!=four() || race.coast!=five() ||
+        race.inland!=six()) throw std::logic_error("Journey missing resident sets");
     const auto metres=distanceAt(frame);
     if (arrived!=(metres>=temple::end)) {
         arrived=!arrived;
@@ -491,7 +548,9 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
             const auto desert=sand(part.node);
             const auto urban=city(part.node);
             const auto shore=beach(part.node);
-            node.visible=shore ? metres>=miami::start :
+            const auto inland=bush(part.node);
+            node.visible=inland ? metres>=australia::start :
+                shore ? metres>=miami::start && (!six() || metres<australia::end) :
                 urban ? metres>=tokyo::start && (!five() || metres<miami::end) :
                 desert ? metres>=sahara::start && (!four() || metres<tokyo::end) :
                 metres>=temple::start && (!three() || metres<sahara::end);
@@ -505,13 +564,24 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
                 continue;
             }
             if (part.part==Part::mechanism) {
-                node.local=shore ? gust(race,part.number,frame) : urban ? street(race,part.number,frame) :
+                node.local=inland ? creek(race,part.number,frame) :
+                    shore ? gust(race,part.number,frame) : urban ? street(race,part.number,frame) :
                     desert ? crossing(race,part.number,frame) :
                     mechanism(race,part.number,part.lane,frame);
                 continue;
             }
             node.local=part.local;
             node.local[3].z+=z;
+            if (part.part==Part::pump) {
+                // Spin in the yawed plane of this hub, preserving its scale.
+                const double a=frame/config::hz*2*std::numbers::pi/australia::turn;
+                node.local=glm::rotate(node.local,float(a),glm::vec3(0,0,1));
+            }
+            if (part.part==Part::gum) {
+                const double a=frame/config::hz*config::cadence/australia::beats+
+                               (node.local[3].z-metres)/config::chunkMetres;
+                node.local=rotate(node.local,float(glm::radians(australia::breeze)*std::sin(2*std::numbers::pi*a)));
+            }
             if (part.part==Part::sail) {
                 // Follow the broad swell in beachWater. Ignore the
                 // short capillary ripples under these longer keels.
