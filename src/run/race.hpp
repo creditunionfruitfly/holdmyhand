@@ -8,6 +8,7 @@
 #include "tokyo-config.hpp"
 #include "miami-config.hpp"
 #include "australia-config.hpp"
+#include "neva-config.hpp"
 #include <algorithm>
 
 namespace hmh::run {
@@ -19,7 +20,7 @@ struct Turn {
     Reaction kind{Reaction::forward};
     double start{};
 };
-enum class Route { paris, temple, sahara, tokyo, miami, australia };
+enum class Route { paris, temple, sahara, tokyo, miami, australia, neva };
 enum class Finish { live, lost, won };
 
 struct Input {
@@ -48,6 +49,7 @@ struct State {
     std::array<Mark, tokyo::gates.size()> streetMarks{};
     std::array<Mark, miami::gates.size()> beachMarks{};
     std::array<Mark, australia::gates.size()> creekMarks{};
+    std::array<Mark, neva::gates.size()> pierMarks{};
     unsigned stuck{};
     const Mark& mark(unsigned i) const {
         if (i < marks.size()) return marks[i];
@@ -59,7 +61,9 @@ struct State {
         if (i < streetMarks.size()) return streetMarks[i];
         i -= unsigned(streetMarks.size());
         if (i < beachMarks.size()) return beachMarks[i];
-        return creekMarks.at(i - beachMarks.size());
+        i -= unsigned(beachMarks.size());
+        if (i < creekMarks.size()) return creekMarks[i];
+        return pierMarks.at(i - creekMarks.size());
     }
     Motion move;
     Turn glance;
@@ -91,8 +95,9 @@ class Race {
     Action queued{};
     double latched{};
     std::array<bool,temple::gates.size()+sahara::gates.size()+tokyo::gates.size()+miami::gates.size()+
-                    australia::gates.size()> flipped{};
+                    australia::gates.size()+neva::gates.size()> flipped{};
     Mark& current() {
+        if (now.next>=pier) return now.pierMarks.at(now.next-pier);
         if (now.next>=creek) return now.creekMarks.at(now.next-creek);
         if (now.next>=shore) return now.beachMarks.at(now.next-shore);
         if (now.next>=streets) return now.streetMarks.at(now.next-streets);
@@ -110,7 +115,7 @@ class Race {
 public:
     EventBus<Approach, Passed, Pull, Level, End, Advanced> events;
     State before, now;
-    const bool mirrored, journey, desert, city, coast, inland;
+    const bool mirrored, journey, desert, city, coast, inland, river;
     bool practice{};
     explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false, bool toTokyo = false)
         : Race(seed,toTokyo ? Route::tokyo : toSahara ? Route::sahara : through ? Route::temple : Route::paris) {}
@@ -120,13 +125,15 @@ public:
     static constexpr unsigned streets = dunes + unsigned(sahara::gates.size());
     static constexpr unsigned shore = streets + unsigned(tokyo::gates.size());
     static constexpr unsigned creek = shore + unsigned(miami::gates.size());
-    unsigned count() const { return inland ? creek+unsigned(australia::gates.size()) :
+    static constexpr unsigned pier = creek + unsigned(australia::gates.size());
+    unsigned count() const { return river ? pier+unsigned(neva::gates.size()) : inland ? pier :
                                     coast ? creek : city ? shore :
                                     desert ? streets : journey ? dunes : boundary; }
-    unsigned practiceGate() const { return inland ? creek : coast ? shore : city ? streets : dunes; }
+    unsigned practiceGate() const { return river ? pier : inland ? creek : coast ? shore : city ? streets : dunes; }
     unsigned firstGate() const { return practice ? practiceGate() : 0; }
-    double finish() const { return inland ? australia::finishFrame : coast ? miami::finishFrame : city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
+    double finish() const { return river ? neva::finishFrame : inland ? australia::finishFrame : coast ? miami::finishFrame : city ? tokyo::finishFrame : desert ? sahara::finishFrame : journey ? temple::finishFrame : config::lastFrame; }
     double at(unsigned i) const {
+        if (i>=pier) return neva::gates.at(i-pier).frame;
         if (i>=creek) return australia::gates.at(i-creek).frame;
         if (i>=shore) return miami::gates.at(i-shore).frame;
         if (i>=streets) return tokyo::gates.at(i-streets).frame;
