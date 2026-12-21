@@ -77,11 +77,16 @@ int main(int argc, char** argv) try {
         if (outback.bank.size()!=clips[unsigned(Sound::riverside)].offset ||
             outback.bed.size()!=creekLength || !outback.music[6*paceCount].empty()) return 13;
     }
-    const Library session(root / "audio",true,true,true,true,true,true);
+    {
+        const Library pier(root/"audio",true,true,true,true,true,true);
+        if(pier.bank.size()!=clips[unsigned(Sound::glacier)].offset ||
+           pier.bed.size()!=pierLength || !pier.music[7*paceCount].empty()) return 14;
+    }
+    const Library session(root / "audio",true,true,true,true,true,true,true);
     if (session.bank.size() != clips[std::size(clips)-1].offset + clips[std::size(clips)-1].frames ||
-        session.bed.size()!=pierLength) return 5;
-    for (unsigned from:{0u,paceCount,paceCount*2,paceCount*3,paceCount*4,paceCount*5}) for (unsigned old=0;old<paceCount;++old) for (unsigned next=0;next<paceCount;++next) {
-        Clock both(old+from,true,true,true,true,true,true);
+        session.bed.size()!=shelfLength) return 5;
+    for (unsigned from:{0u,paceCount,paceCount*2,paceCount*3,paceCount*4,paceCount*5,paceCount*6}) for (unsigned old=0;old<paceCount;++old) for (unsigned next=0;next<paceCount;++next) {
+        Clock both(old+from,true,true,true,true,true,true,true);
         const auto at=both.request(next+paceCount+from,duration*(1+from/paceCount));
         const auto bar=both.at(at);
         std::vector<Stereo> fade(bar.end-at);
