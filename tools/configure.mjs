@@ -676,7 +676,7 @@ australiaConfig();
 // Two half-length strips per probe row share one station at the join.
 // The last three rows stack in a single verified column beyond Sahara.
 {
-  const {field,join:[enter,leave],finish,mean,kit,solar,squares,cloud,look,ink,motion}=read("australia");
+  const {field,join:[enter,leave],finish,mean,kit,solar,squares,cloud,look,ink,motion,palette,combustion}=read("australia");
   const {counts:[nx,ny,nz],start,steps,sun,direct,capture,bias,strips,rows,threshold,gloss}=field;
   const {across,along,from,extent,height,sub,spread}=solar;
   const side=read("gi").quay.atlasSize-2;
@@ -719,12 +719,22 @@ australiaConfig();
   writeFileSync(out+"/ember-config.hpp",header.join("\n")+"\n");
   const {_source,...air}=look;
   const {australia:{flameSpan,bandDepth}}=read("hazards");
+  const {_source:card,layers,...fire}=combustion;
+  if(layers%2!==1 || layers<1 || !(motion.fireline>flameSpan) || !(motion.sparkCount>0) ||
+     !(motion.plumes>=1) || !(fire.rise>0 && fire.rise<=motion.flameHeight) ||
+     ![fire.curl,fire.veil,fire.nap,fire.escape,...fire.vermilion].every(x=>x>=0 && x<=1) ||
+     !(fire.returnGain>=0) || motion.fronts.length!==2)
+    throw Error("Invalid Ember Creek plume study");
+  ints.layers=layers;
   const defs={...ints,...floats,...vectors,...air,enter,leave,depthColumn:strips[cut],gain:cloud.gain,inv:4/cloud.width,
               clear:cloud.clear,rim:cloud.rim,wet:cloud.wet,grain:kit.joint,
               drift:look.crosswind/(performance.course.takeSpeed*chunk_m*cloud.depth/2),
               horizon:view.farClip,dust:ink.sun,coal:ink.char,heart:ink.heart,span:flameSpan,
               rail:kit.rail,band:bandDepth,plume:motion.flameHeight,outer:motion.fireline,
-              sparks:motion.sparkCount,period:motion.breathe*performance.course.takeSpeed/performance.course.cadence};
+              ...fire,hearth:palette.Wick[2],sparkStep:2*motion.fireline/motion.sparkCount,
+              spacing:flameSpan/motion.plumes,layerDepth:bandDepth/layers,
+              wind:look.crosswind*motion.breathe/performance.course.cadence,
+              period:motion.breathe*performance.course.takeSpeed/performance.course.cadence};
   const shader=Object.entries(defs).map(([key,v])=>{
     const type=Array.isArray(v)?"float"+v.length:key in ints?"uint":"float";
     return "static const "+type+" ember_"+key+" = "+type+"("+[v].flat().join(", ")+");";
