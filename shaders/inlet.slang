@@ -89,9 +89,10 @@ float3 icePlume(float3 p,float3 dye,float3 v,float3 n,float3 direct,float3 diffu
     float grains=veilNoise(st/ice_vein);
     float filterWidth=smoothstep(ice_flake,ice_vein,pitch);
     float clean=lerp(grains,.5,filterWidth);
-    float3 milky=lerp(dye,ice_cap,ice_bubble);
+    float cloud=veilNoise(st/ice_period+clean*ice_slip);
+    float3 milky=lerp(dye,ice_cap,ice_bubble*clean);
     float rim=1-abs(dot(n,v));
-    return milky*(ice_grain*(clean+ice_slip)+ice_streak*rim+diffuse*ice_scatter+
+    return milky*(ice_grain*(clean+cloud*ice_slip)+ice_grain*rim+diffuse*ice_scatter+
         direct*ice_scatter*saturate(dot(n,frame.direction.xyz))/PI);
 }
 
@@ -102,7 +103,7 @@ float3 iceDrift(float3 colour,float3 ray,float travel,float limit,float pixel) {
     if(air<=0) return colour;
     float3 eye=iceCentre(travel)+iceAxis(frame.eyeTime.xyz,travel);
     float dist=ice_depth;
-    float time=(travel-ice_enter)/ice_road;
+    float time=(travel-ice_enter)/ice_speed;
     float2 st=(eye+ray*dist).xy+float2(-ice_crosswind,ice_updraft)*time;
     float2 q=st/ice_period;
     float wind=veilNoise(q);

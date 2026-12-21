@@ -140,12 +140,39 @@ float3 iceShafts(float3 p,float3 v,float limit,float travel) {
     return ice_cap*(beam/6)*cave*ice_veil*extent/ice_period;
 }
 
+// A shallow film follows the low reach. Accumulated rime covers both
+// sides of the material join in the same survey coordinates. Fade the
+// print of the substrate to zero right over the join, normals included.
+void polarSurface(inout Surface s,float3 p,float3 axis,float pitch) {
+    float2 u=p.xz;
+    float loose=veilNoise(u/ice_period);
+    float2 gust=float2(u.x-ice_slip*u.y,u.y+ice_slip*u.x);
+    float streak=veilNoise(gust/float2(ice_period,ice_vein)+loose);
+    float thread=veilNoise(gust/float2(ice_vein,ice_flake)+streak);
+    float d=min(u.y-ice_deep,ice_climb-u.y);
+    float side=ice_road*.5-abs(u.x);
+    float resolve=1-smoothstep(0,ice_flake,2*pitch);
+    float scour=streak+ice_scatter*(thread-.5)*resolve;
+    float fall=2*loose+scour-1;
+    float margin=min(d/ice_edge,side/ice_period);
+    float glass=smoothstep(-ice_rime,1,margin+ice_slip*fall);
+    float seam=smoothstep(0,ice_period,abs(d))*smoothstep(0,ice_vein,abs(side));
+    float3 packed=lerp(ice_snow,ice_cap,1-loose)*(1-ice_scatter*scour);
+    float3 clear=ice_mint*(ice_scatter+ice_slip*loose);
+    float3 mixColour=lerp(packed,clear,glass);
+    float keep=seam*(1-ice_scatter*glass);
+    s.base.rgb=lerp(mixColour,s.base.rgb,keep);
+    s.base.rgb*=1-squareOf(scour)*ice_scatter;
+    s.rough=lerp(lerp(ice_dry,ice_slick,glass),s.rough,keep);
+    s.n=unit(lerp(axis,s.n,keep));
+}
+
 // Air bubbles lift thin edges towards white. Deep fractures keep the
 // attenuated red channel and a cool forward-scattering lobe.
 float3 iceReturn(float3 lit,float3 dye,float3 n,float3 v,float3 l,float3 diffuse,uint kind,
-                 float3 grid,float travel,float pitch) {
+                 float3 grid,float shadow,float pitch) {
     bool deep=kind==SURFACE_blue || kind==SURFACE_needle;
-    bool stone=deep || kind==SURFACE_rime || kind==SURFACE_glaze;
+    bool stone=deep || kind==SURFACE_rime;
     float rim=squareOf(1-saturate(dot(n,v)));
     float clear=1-caveWeight(grid.z);
     if(stone) {
@@ -161,7 +188,7 @@ float3 iceReturn(float3 lit,float3 dye,float3 n,float3 v,float3 l,float3 diffuse
         float scale=ice_flake;
         float resolved=1-smoothstep(0,scale,2*pitch);
         float crystal=veilNoise(grid.xz/scale);
-        lit+=ice_ribbon*resolved*ice_scatter*pow5(crystal)*(rim+ice_rime);
+        lit+=ice_ribbon*resolved*ice_scatter*pow5(crystal)*(rim+ice_rime)*shadow;
     }
     return lit;
 }
