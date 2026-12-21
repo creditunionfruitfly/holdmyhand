@@ -9,7 +9,7 @@ sys.path[:0]=[str(here),str(here.parent/'clock')]
 
 import atelier
 atelier.init('polar')
-steps=['apron','grotto','arches','ranges','cascades','gentoo','glacier','brash']
+steps=['apron','grotto','arches','ranges','cascades','gentoo','glacier','brash','avalanche','calving']
 for part in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []) or steps:
     importlib.import_module(part).build()
 
