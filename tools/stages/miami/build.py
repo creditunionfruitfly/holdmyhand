@@ -9,6 +9,7 @@ import atelier
 atelier.init('miami')
 import walk
 import hotels
+import market
 import garden
 import towers
 import launch
@@ -17,6 +18,7 @@ import seating
 import shore
 walk.courseway()
 hotels.row()
+market.displays()
 garden.garden()
 towers.row()
 launch.fleet()
