@@ -184,5 +184,50 @@
     "amber": [1, 0.45, 0.015],
     "steel": [0.37, 0.426, 0.508],
     "_source": "Original linear swatches for the birds, glacier, red markers and bamboo hardware in docs/references/polar.md. Keep the flipper closer to blue than the crown."
+  },
+  "mean": {
+    "Firn": [0.7332758, 0.8154661, 0.8341957],
+    "Glaze": [0.3567226, 0.6006514, 0.7048222],
+    "Blue": [0.0992262, 0.3945888, 0.5979543],
+    "Rime": [0.4871615, 0.630598, 0.6782292],
+    "Andesite": [0.0473467, 0.0624091, 0.0628343],
+    "Plumage": [0.7700907, 0.7961033, 0.7742006],
+    "Duck": [0.7084975, 0.6819387, 0.571369],
+    "Spume": [0.3217271, 0.4366421, 0.5287659],
+    "_source": "tools/stages/polar/surfaces.py. Mean linear diffuse multiplied by cavity access and non-metallic fraction after byte quantisation for the bounce bake."
+  },
+  "apron": {
+    "rows": 20,
+    "columns": 16,
+    "stride": 5,
+    "scar": 0.18,
+    "flank": 0.42,
+    "height": 1.85,
+    "depth": 3.65,
+    "slotRibs": 52,
+    "poles": [852, 862, 876, 885, 897, 908, 918, 928, 941, 948, 960, 973, 982, 997, 1010, 1032, 1046, 1064, 1082, 1102],
+    "tip": 1.6,
+    "cloth": [0.39, 0.26],
+    "reed": 0.023,
+    "whip": 8,
+    "wind": 2.35,
+    "flutter": 0.17,
+    "_source": {
+      "rows": "Running survey. Sample each 10 m chunk at 0.5 m spacing like the descent on the Neva.",
+      "columns": "Apron study. Sixteen bays between shoulders are each a quarter of the link.",
+      "stride": "Divide each chunk into a pair of wind drifts.",
+      "scar": "Maximum sweep of either outer lip in metres at the jagged 600 mm gap. Keep the central running width straight.",
+      "flank": "Nominal shoulder radius. Leave a bamboo pole clear of the hard edge.",
+      "height": "Outer blade blocking study from the 1.65 m eye. Let the tallest blade just break the horizon.",
+      "depth": "Fracture drawing. Allow an extra link below the water line for the blue cross section.",
+      "slotRibs": "A 100 mm step along the edge of the fissure, matching the kerb in stages.json.",
+      "poles": "Marker placement drawing in metres. Put pairs before each crack and thin them out at the calving.",
+      "tip": "Red marker height at the top of the bamboo. One Neva stair flight, just below the eye.",
+      "cloth": "Bunting pattern. Three tenths of a link on the top line and two tenths along the staff.",
+      "reed": "Marker drawing, bamboo radius in metres. Keep two joints of metal at the foot and taper from there.",
+      "whip": "Eight segments along the fly to match the small silhouette at the cave mouth.",
+      "wind": "Original marker animation, radians per course second. Turn the cloth through one slow oscillation over the first two flags.",
+      "flutter": "Flag deflection, radians. Keep the root fixed and push the trailing edge less than one hand width."
+    }
   }
 }
