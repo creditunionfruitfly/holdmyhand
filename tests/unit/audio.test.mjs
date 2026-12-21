@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { measure, pcm, audio } from "../../tools/audio/meter.mjs";
 import { inspectStem, checkScore, checkSounds, pair } from "../../tools/audio/check.mjs";
 
-import { checkRain } from "../../tools/audio/bends.mjs";
+import { checkRain, checkCoast } from "../../tools/audio/bends.mjs";
 
 const source = () => JSON.parse(readFileSync("audio/score/manifest.json"));
 
@@ -95,5 +95,18 @@ test("Electric Rain ships the two shoe banks and distinct passing, dive and wake
       .filter(c=>c.name.startsWith("heel")).length;
     const expected=Array.from({length:count},(_,i)=>shoe+i);
     assert.deepEqual(names.filter(n=>n.startsWith(shoe)),expected);
+  }
+});
+
+test("Riptide Radio keeps the brass response and twenty-three clave strokes in each tempo",()=>{
+  const score=JSON.parse(readFileSync("audio/score/miami.json"));
+  pair(source(),score,"miami");
+  for(const take of score.tiers) {
+    const song=readFileSync("audio/score/"+take.midi);
+    checkCoast(song,score);
+    const mute=Buffer.from(song);
+    mute.write("Muted",mute.indexOf("Clave"));
+    assert.throws(()=>checkCoast(mute,score),/missing Clave/);
+    assert.throws(()=>checkCoast(song.subarray(0,song.length-1),score));
   }
 });
