@@ -809,7 +809,7 @@ nevaConfig();
 
 {
   const {field,cloud,kit,access,reflection,pier,mean,squares,join,sections,finish,quay,
-    action,strike,surge,bridge,look}=read("neva");
+    action,strike,surge,bridge,look,facade,glints}=read("neva");
   const {counts:[nx,ny,nz],start,steps,bias,capture,sun,direct,rim,face,gloss}=field;
   const {across,along,span,from,height,disc,sky,reach,spread}=access;
   const {across:columns,rows:lines,views,base,arc,elevation,gain,range,sub}=reflection;
@@ -825,7 +825,11 @@ nevaConfig();
     throw Error("Invalid Neva probe, reflection or soft light bounds");
   const ints={nx,ny,nz,strip,rim,face,gloss,across,along,disc,sky,columns,lines,views,sub};
   const floats={bias,span,from,height,spread,reach,base,arc,elevation,gain,range};
-  const vectors={start,steps,sun,direct,capture};
+  const {_source:facadeNotes,...accents}=facade;
+  const {_source:glintNotes,...shimmer}=glints;
+  if(Object.values(accents).some(v=>v.length!==3 || !v.every(x=>x>0 && x<=gain)))
+    throw Error("White Night accent out of reflection range");
+  const vectors={start,steps,sun,direct,capture,...accents};
   header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::night {"];
   constants("unsigned",ints);
   constants("float",floats);
@@ -848,8 +852,10 @@ nevaConfig();
   const [dx,dy,dz]=strike.drift;
   const {_source,...grade}=look;
   if(Object.values(grade).flat().some(v=>!Number.isFinite(v)||v<=0)) throw Error("Invalid June grade");
-  const defs={...grade,...ints,...floats,...vectors,enter,leave,stairs,landing,straight,
+  const defs={...shimmer,...grade,...ints,...floats,...vectors,enter,leave,stairs,landing,straight,
     sink:strike.submerge,step:performance.course.takeSpeed,reachSet:kit.reach,
+    bridgeExtent:bridge.length,halfSpan:bridge.opening/2,pivot:bridge.base,deckWidth:bridge.width,
+    skew:bridge.skew,datum:bridge.elevation,parapet:bridge.post,brace:bridge.halo,
     glass:quay.lamp-4.4*quay.globe,amber:quay.second[0],gapA:quay.second[5],gapB:quay.second[6],
     water,bend,joint,edge,rail,drop,chunk:chunk_m,road:kit.road,wall:pier.seaWall,
     balance:cloud.gain,inv:4/cloud.width,clear:cloud.clear,haze:cloud.rim,wet:cloud.wet,
