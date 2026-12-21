@@ -116,7 +116,7 @@ def bamboos():
     for i,s in enumerate(poles):
         for side in (-1,1):
             code=str(i*2+int(side>0))
-            at=station(s,side*(edge-flank))
+            at=station(s,side*edge)
             place(shaft,'Staff-'+code,at)
             place(flag,'Fly-'+code,at+Vector((0,0,tip-drop/2)),sin(i)*apron['flutter'])
 
