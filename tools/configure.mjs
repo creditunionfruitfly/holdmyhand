@@ -604,6 +604,29 @@ miamiConfig();
   writeFileSync(out+"/tide.slang",shader.join("\n")+"\n");
 }
 
+{
+  const {cloud,weather}=read("miami");
+  const {width,depth,levels,grain,origin,top,clear,rim,wet,anvil,foam,span,formations,lobes,...curve}=cloud;
+  if (!(width%4===0 && depth%2===0 && top<levels && origin>0 && origin<top && curve.radius>=2 && origin<depth/2 && curve.wavelength>0 && curve.soft>0 && Number.isInteger(Math.log2(grain))
+        && Math.abs(lobes.reduce((a,b)=>a+b,0)-1)<Number.EPSILON*lobes.length &&
+        formations.every(v=>v.length===6 && v.every(Number.isInteger) && v.slice(3).every(n=>n>0))))
+    throw Error("Invalid Atlantic cloud profile");
+  header=["#pragma once","#include <glm/vec3.hpp>","namespace hmh::gi::squall {"];
+  constants("unsigned",{width,depth,levels,grain,origin,top});
+  constants("float",curve);
+  constants("glm::vec3",{clear,rim,wet,anvil,foam,span});
+  header.push("inline constexpr float weights[]{"+lobes.map(n=>Number(n).toFixed(6)+"f").join(",")+"};",
+              "struct Mass { glm::vec3 centre,radii; };","inline constexpr Mass banks[]{");
+  for(const v of formations) header.push("    {{"+v.slice(0,3)+"},{"+v.slice(3)+"}},");
+  header.push("};","}");
+  writeFileSync(out+"/squall-config.hpp",header.join("\n")+"\n");
+  writeFileSync(out+"/squall.slang",[
+    "static const float squall_gain="+curve.gain+";",
+    "static const float squall_drift="+weather.crosswind/(performance.course.takeSpeed*chunk_m*depth/2)+";",
+    "static const float squall_inv="+4/width+";"
+  ].join("\n")+"\n");
+}
+
 
 // The third projected shadow tile also has a constant-depth region
 // wide enough for a filtered environment capture.
