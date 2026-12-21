@@ -229,5 +229,46 @@
       "wind": "Original marker animation, radians per course second. Turn the cloth through one slow oscillation over the first two flags.",
       "flutter": "Flag deflection, radians. Keep the root fixed and push the trailing edge less than one hand width."
     }
+  },
+  "vault": {
+    "span": [898, 981],
+    "steps": 264,
+    "width": 5.85,
+    "crown": 7.8,
+    "skin": 3.25,
+    "shift": 1.04,
+    "scoop": 0.39,
+    "windows": [
+      [0.746, 909, 0.047, 3.35],
+      [0.32, 922, 0.084, 2.6],
+      [0.82, 939, 0.079, 6.5],
+      [0.75, 954, 0.118, 2.34],
+      [0.32, 964, 0.052, 3.9],
+      [0.71, 976, 0.105, 1.56]
+    ],
+    "eaves": [904, 918, 922, 934, 937, 944, 962, 974, 977],
+    "bell": 5.2,
+    "chip": 0.325,
+    "teeth": 68,
+    "levels": [0, 0.13, 0.39, 0.78, 1.56, 3.12, 5.2],
+    "blade": 1.69,
+    "spire": 2.86,
+    "_source": {
+      "span": "The opening starts two metres before the survey drops. Reach daylight one metre before the lip of the climb. Keep both avalanches outdoors.",
+      "steps": "Tunnel drawing. Divide the longer axis at about the same 310 mm pitch as one of the 48 rib facets.",
+      "width": "Grotto drawing, mean inner radius of four and a half links. Hold a clear shoulder beyond the markers.",
+      "crown": "Chamber section, six links to the mean soffit. Vary it with the clearance survey.",
+      "skin": "Use one exposed shoulder radius as the thickness of the fractured shell.",
+      "shift": "Ice cave study. Sweep the crown to either side over four fifths of a link. Keep the route straight.",
+      "scoop": "Mean half-width of an ice scallop in metres, three tenths of a link.",
+      "windows": "Six skylights in the roof drawing. Across-arch fraction measured from the right wall, course station, fractional radius and half-length. Orient the four larger left reveals towards the sun.",
+      "eaves": "Hanging icicle clusters at sheltered stations inside the portal and the skylights. Keep the underside clear of the two slide checks.",
+      "bell": "Run a 5.2 m deep curtain up from each tested slide height to meet the crown.",
+      "chip": "Offshoot and icicle module, a quarter of a link.",
+      "teeth": "Low arch silhouette. Keep four notches per apron cell and two into each shoulder.",
+      "levels": "Bell cross section sampled from the low edge in metres. Sweep up in tenths of a link and double each course above the flare.",
+      "blade": "Ice fins reach one and three tenths of a link. Keep the near edge close to eye level.",
+      "spire": "The broken indoor column reaches two links plus the hem of a flag."
+    }
   }
 }
