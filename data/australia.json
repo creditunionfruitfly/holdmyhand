@@ -523,5 +523,27 @@
       "soft": "Ember Creek smoke sketch. Taper the filament over a single cell at base wavelength.",
       "formations": "Ember Creek panorama sketch in voxel units. Raise a bank to the left of the cutting, leave a clear notch over the road and sweep the wisps to the right above the next two fires. Centre and three radii for each body."
     }
+  },
+  "look": {
+    "edge": [1, 0.614, 0.224],
+    "front": 5,
+    "fill": 0.76,
+    "mist": 0.84,
+    "flame": [1, 0.227, 0.037],
+    "smoke": [0.104, 0.059, 0.068],
+    "crosswind": 2.6,
+    "updraft": 0.65,
+    "range": 5,
+    "_source": {
+      "edge": "Spray turning to red sand. Use a golden rim between the burnt earth and the Atlantic foam.",
+      "front": "Use the Miami five metre angular projection, crossing from the left instead of the sea side.",
+      "fill": "Ember Creek sleeve pass. Keep the face and joined hands just above the Miami shoulder fill while the rising sun moves to the side.",
+      "mist": "Outback contrast board. Retain slightly more than half the mesa contrast at the far plane, with maximum clarity near the crossing.",
+      "flame": "Ember Creek hearth key. Saturated orange diffuse and specular return below the steady yellow hearts of the two fronts.",
+      "smoke": "Original mulberry ash layer seen against the orange flame. Tie the dust to the shadow colour in the sky volume.",
+      "crosswind": "Match the magnitude of the Miami shore breeze. Two link lengths per second toward screen right in the dry wash.",
+      "updraft": "Station air study. Half a link of rise per second in the heated strip above each firebreak.",
+      "range": "Taper the fire return and updraft over one half chunk either side. Neither can reach a second hazard."
+    }
   }
 }
