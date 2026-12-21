@@ -22,7 +22,7 @@ Sound cycle(Sound first, Sound last, unsigned n) {
 }
 
 void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned step,
-              bool landing, bool rising,bool sand,bool rain,bool coast) {
+              bool landing, bool rising,Footing ground) {
     using enum Anchor;
     const auto her = foot == 1 ? herLeft : herRight;
     const auto him = foot == 1 ? hisLeft : hisRight;
@@ -35,12 +35,17 @@ void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned
     const auto add = [&](Sound sound, Anchor where, double level) {
         result.push_back({sound, where, sample, gain(level), float(config::link), 0});
     };
-    add(cycle(coast ? Sound::shell0 : rain ? Sound::splash0 : sand ? Sound::track0 : Sound::heel0,
-              coast ? Sound::shell5 : rain ? Sound::splash5 : sand ? Sound::track5 : Sound::heel5,
-              variant+steps::offsetHim),him,level::heel+accent);
-    add(cycle(coast ? Sound::coral0 : rain ? Sound::drip0 : sand ? Sound::grain0 : Sound::rubber0,
-              coast ? Sound::coral5 : rain ? Sound::drip5 : sand ? Sound::grain5 : Sound::rubber5,
-              variant+steps::offsetHer),her,level::rubber+accent);
+    struct Pair { Sound him, lastHim, her, lastHer; };
+    constexpr Pair banks[]{
+        {Sound::heel0,Sound::heel5,Sound::rubber0,Sound::rubber5},
+        {Sound::track0,Sound::track5,Sound::grain0,Sound::grain5},
+        {Sound::splash0,Sound::splash5,Sound::drip0,Sound::drip5},
+        {Sound::shell0,Sound::shell5,Sound::coral0,Sound::coral5},
+        {Sound::grit0,Sound::grit5,Sound::clay0,Sound::clay5}
+    };
+    const auto& bank=banks[unsigned(ground)];
+    add(cycle(bank.him,bank.lastHim,variant+steps::offsetHim),him,level::heel+accent);
+    add(cycle(bank.her,bank.lastHer,variant+steps::offsetHer),her,level::rubber+accent);
     if (landing)
         add(Sound::land, her, level::landing);
 }
