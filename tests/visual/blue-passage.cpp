@@ -25,6 +25,9 @@ int main(int argc,char** argv) {
     check(argc==2);
     const std::filesystem::path dir(argv[1]);
     engine::render::Scene scene;
+    // The original quay is dormant in the middle and comes back, with its
+    // original draw IDs, underneath the last flight.
+    scene.nodes.push_back({"Quay"});
     world::Passage course;
     course.prepare(scene,dir/"temple.pack");
     course.prepareSand(scene,dir/"sahara.pack");
@@ -132,5 +135,16 @@ int main(int argc,char** argv) {
     check(!spray.visible && !find("Swash-0").visible && !find("Lace-0").visible);
     place(impact+pose::rise);
     check(peak==spray.local && scene.nodes.data()==storage && scene.draws.data()==draws);
+    const run::Race journey(config::seed,run::Route::returnDive);
+    course.place(scene,journey,at(flight::start));
+    check(!scene.nodes.front().visible && slab.visible);
+    course.place(scene,journey,at(flight::orbit));
+    check(!scene.nodes.front().visible && !slab.visible);
+    course.place(scene,journey,at(flight::acting::brake));
+    check(scene.nodes.front().visible && !slab.visible);
+    course.place(scene,journey,0);
+    check(scene.nodes.front().visible && !slab.visible);
+    place(impact+pose::rise);
+    check(!scene.nodes.front().visible && peak==spray.local && spray.visible);
     std::cout<<"Blue Passage · mirrored powder, tangent, planted strides, calving and rewind verified\n";
 }
