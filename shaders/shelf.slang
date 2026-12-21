@@ -1,0 +1,167 @@
+// Project the frost front onto a common sphere for the two distant
+// scenes. At arm's length the light crosses the actual grip in metres.
+float iceFront(float3 pos,float travel,bool scenery) {
+    float t=(travel-ice_enter)/(ice_leave-ice_enter);
+    if(t<=0) return -ice_horizon;
+    if(t>=1) return ice_horizon;
+    float3 ray=pos-frame.eyeTime.xyz;
+    float3 p=scenery ? unit(ray)*ice_edge : ray;
+    float threshold=ice_edge*(1-2*t)/(2*t*(1-t));
+    float2 st=p.xy/ice_vein+float2(0,t*ice_edge);
+    float vein=veilNoise(st/ice_edge);
+    float2 axis=float2(.5,sqrt(.75));
+    float3 tri=abs(frac(float3(st.x,dot(st,axis),dot(st,axis*float2(-1,1)))+vein)-.5);
+    float branches=min(tri.x,min(tri.y,tri.z));
+    float needle=veilNoise(st*ice_edge);
+    return -p.y+p.x*ice_scatter-threshold+ice_period*(vein-.5)+
+        ice_vein*(2*branches+needle-1);
+}
+
+float iceAngle(float s) {
+    return radians(ice_bend)*saturate((s-ice_curve)/(ice_tangent-ice_curve));
+}
+float3 iceAxis(float3 ray,float s) {
+    float a=iceAngle(s);
+    return float3(cos(a)*ray.x+sin(a)*ray.z,ray.y,-sin(a)*ray.x+cos(a)*ray.z);
+}
+float iceGrade(float s) {
+    return ice_drop*(smoothstep(ice_entry,ice_deep,s)-smoothstep(ice_climb,ice_mouth,s));
+}
+float3 iceCentre(float s) {
+    float a=iceAngle(s);
+    float r=(ice_tangent-ice_curve)/radians(ice_bend);
+    float extra=max(0,s-ice_tangent);
+    return float3(r*(cos(a)-1)-extra*sin(a),iceGrade(s),
+        -min(ice_curve,s)-r*sin(a)-extra*cos(a));
+}
+float3 iceGrid(float3 p) {
+    float bend=radians(ice_bend);
+    float r=(ice_tangent-ice_curve)/bend;
+    float u=p.x+r,v=-p.z-ice_curve;
+    float a=clamp(atan2(v,u),0,bend);
+    float s=v<0 ? -p.z : ice_curve+a*r+max(0,v*cos(a)-u*sin(a));
+    float x=v<0 ? p.x : u*cos(a)+v*sin(a)-r;
+    return float3(x,p.y-iceGrade(s),s);
+}
+float caveWeight(float s) {
+    return smoothstep(ice_begin,ice_begin+ice_depth,s)*
+        (1-smoothstep(ice_end-ice_depth,ice_end,s));
+}
+
+float3 iceSky(float3 ray) {
+    float u=.5+atan2(ray.x,-ray.z)/(2*PI);
+    float v=clamp(2*asin(saturate(ray.y))/PI,.5*ice_inv,1-.5*ice_inv);
+    float3 rgb=normalMap.SampleLevel(wrap,float2(u,(2+v)/3),0).rgb;
+    return lerp(ice_wet,rgb*rgb*ice_balance,smoothstep(-ice_spread,0,ray.y));
+}
+
+// See gi/frost.hpp. The bridge retains R. One pair of RGB
+// coefficients occupies three GB strips. Bilinear filtering follows
+// the run and traverses the strip, then we interpolate in height.
+static const uint ice_stride=ice_nx*ice_ny;
+float2 iceGB(float2 uv,uint k) {
+    return fieldSample(8,uv+float2(2*ice_nz+k*ice_stride,3*ice_nz)).gb;
+}
+float2 iceTap(float2 uv,uint k,float f) {
+    return lerp(iceGB(uv,k),iceGB(uv+float2(ice_nx,0),k),f);
+}
+float3 iceIrradiance(float3 grid,float3 n,out float open) {
+    float3 c=clamp((grid-ice_start)/ice_steps,0,float3(ice_nx,ice_ny,ice_nz)-1);
+    float lo=min(floor(c.y),ice_ny-2);
+    float2 uv=float2(c.x+lo*ice_nx,c.z);
+    float f=c.y-lo;
+    float poly[9]={1,n.x,n.y,n.z,n.x*n.y,n.y*n.z,n.z*n.x,
+                   n.x*n.x-n.y*n.y,3*n.z*n.z-1};
+    float3 sum=0;
+    [unroll] for(uint j=0;j<4;j++) {
+        float2 a=iceTap(uv,3*j,f),b=iceTap(uv,3*j+1,f),d=iceTap(uv,3*j+2,f);
+        sum+=poly[2*j]*(float3(a,b.x)-(j>0 ? ice_bias : 0));
+        sum+=poly[2*j+1]*(float3(b.y,d)-ice_bias);
+    }
+    float2 left=iceTap(uv,12,f),right=iceTap(uv,13,f);
+    open=right.y;
+    return max(0,sum+poly[8]*(float3(left,right.x)-ice_bias))/PI;
+}
+
+float2 iceGloss(float2 uv,uint k) {
+    float2 tile=float2(k%2,k/2)*ice_face;
+    return fieldSample(8,uv+tile+float2(2*ice_nz+14*ice_stride,3*ice_nz)).gb;
+}
+float3 iceRoom(float2 uv,uint k,float cover) {
+    float2 a=iceGloss(uv,3*k),b=iceGloss(uv,3*k+1),c=iceGloss(uv,3*k+2);
+    return lerp(float3(a,b.x),float3(b.y,c),cover);
+}
+float3 iceRadiance(float3 ray,float rough,float cover) {
+    float level=3*saturate(rough);
+    uint k=min(uint(level),2u);
+    float2 uv=clamp(envOctahedron(ray)*ice_face-.5,0,ice_face-1);
+    return lerp(iceRoom(uv,k,cover),iceRoom(uv,k+1,cover),level-k);
+}
+float3 iceReflection(Surface s,float3 v,float travel,float cover) {
+    float3 lookup=fieldIntegral(saturate(dot(s.n,v)),s.rough);
+    float3 f=lerp(ice_rime,s.base.rgb,s.metal);
+    float3 c=iceRadiance(iceAxis(reflect(-v,s.n),travel),s.rough,cover);
+    return c*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
+}
+
+float2 iceUV(float x,float s) {
+    return float2(.5+x/ice_span,(s-ice_from)*ice_across/(ice_span*ice_along));
+}
+float2 iceAccess(float3 grid,float3 n) {
+    float2 uv=iceUV(grid.x,grid.z);
+    if(any(uv<=0) || any(uv>=1)) return 1;
+    float2 edge=.5/float2(ice_across,ice_along);
+    float4 c=orm.SampleLevel(wrap,clamp(uv,edge,1-edge),0);
+    float h=2*saturate(grid.y/ice_height);
+    float access=h<1 ? lerp(c.x,c.z,h) : lerp(c.z,c.w,h-1);
+    float ground=(1-smoothstep(ice_joint,ice_vein,abs(grid.y)))*saturate(n.y);
+    return float2(lerp(access,1,smoothstep(ice_height,ice_depth,grid.y)),
+        lerp(1,lerp(ice_cutoff,1,c.y),ground));
+}
+
+// Project the receiver back to the illuminated floor. Reproject once
+// through the slope so the shafts line up with the six actual openings.
+float3 iceShafts(float3 p,float3 v,float limit,float travel) {
+    float cave=caveWeight(travel);
+    if(cave<=0) return 0;
+    float extent=min(ice_road*2,limit);
+    float3 sun=ice_sun/ice_sun.y;
+    float beam=0;
+    [unroll] for(int j=0;j<6;j++) {
+        float f=(j+.5)/6;
+        float3 q=frame.eyeTime.xyz-f*extent*v;
+        float s=travel-q.z;
+        float h=iceGrade(travel)+q.y-iceGrade(s);
+        h=iceGrade(travel)+q.y-iceGrade(s+sun.z*h);
+        float2 uv=iceUV(q.x-h*sun.x,s+h*sun.z);
+        float lit=orm.SampleLevel(wrap,saturate(uv),0).r;
+        beam+=lit*saturate(1-abs(q.x)/ice_edge)*(1-smoothstep(ice_depth,ice_road*2,h));
+    }
+    return ice_cap*(beam/6)*cave*ice_veil*extent/ice_period;
+}
+
+// Air bubbles lift thin edges towards white. Deep fractures keep the
+// attenuated red channel and a cool forward-scattering lobe.
+float3 iceReturn(float3 lit,float3 dye,float3 n,float3 v,float3 l,float3 diffuse,uint kind,
+                 float3 grid,float travel,float pitch) {
+    bool deep=kind==SURFACE_blue || kind==SURFACE_needle;
+    bool stone=deep || kind==SURFACE_rime || kind==SURFACE_glaze;
+    float rim=squareOf(1-saturate(dot(n,v)));
+    float clear=1-caveWeight(grid.z);
+    if(stone) {
+        float through=saturate(dot(-v,l));
+        float3 pass=lerp(ice_crystal,ice_ribbon,saturate(dye.g+rim));
+        float3 under=(deep ? ice_self : ice_rime)*pass;
+        lit+=under*(sqrt(max(0,dye))+rim+clear*pow5(through));
+        lit+=ice_scatter*dye*diffuse*(rim+smoothCosine(-dot(n,l),ice_scatter));
+    }
+    if(kind==SURFACE_glaze || kind==SURFACE_firn) {
+        // Stable world-space sparkle. Fade the unresolved facets before
+        // they fall below the Nyquist limit of the projected surface.
+        float scale=ice_flake;
+        float resolved=1-smoothstep(0,scale,2*pitch);
+        float crystal=veilNoise(grid.xz/scale);
+        lit+=ice_ribbon*resolved*ice_scatter*pow5(crystal)*(rim+ice_rime);
+    }
+    return lit;
+}
