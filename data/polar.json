@@ -374,5 +374,78 @@
       "lacuna": "Binary subdivision of the relief profile.",
       "reach": "Centre the water beyond all three curtains. Keep the front edge within the 1600 m sky radius in paris.json."
     }
+  },
+  "rookery": {
+    "ledge": [-6.44, 884.3, 0.56],
+    "radii": [2.08, 5.46],
+    "talus": 41,
+    "height": 0.75,
+    "pivot": [0, -0.127, 0.788],
+    "wings": [0.162, -0.063, 0.605],
+    "foot": [0.087, 0.014, 0.042],
+    "eye": 0.017,
+    "flipper": 0.34,
+    "claws": 3,
+    "knots": [
+      [0.052, 0.061, 0.078, 0.073, 0.08],
+      [0.11, 0.049, 0.128, 0.137, 0.17],
+      [0.19, 0.032, 0.162, 0.18, 0.26],
+      [0.31, 0.004, 0.184, 0.205, 0.35],
+      [0.43, -0.017, 0.193, 0.219, 0.406],
+      [0.55, -0.038, 0.183, 0.212, 0.398],
+      [0.65, -0.071, 0.154, 0.188, 0.363],
+      [0.76, -0.103, 0.128, 0.143, 0.306],
+      [0.81, -0.124, 0.114, 0.126, 0.124],
+      [0.86, -0.146, 0.103, 0.101, 0]
+    ],
+    "hood": [
+      [-0.068, 0.043, 0.098, 0.096],
+      [-0.009, 0.014, 0.116, 0.114],
+      [0.055, -0.014, 0.13, 0.151],
+      [0.107, -0.031, 0.129, 0.147],
+      [0.164, -0.027, 0.099, 0.108],
+      [0.195, -0.023, 0.064, 0.078],
+      [0.211, -0.023, 0.029, 0.048]
+    ],
+    "birds": [
+      [-1.24, -1.64, 69, 1.05, 0],
+      [0.28, -2.85, 19, 0.94, 0],
+      [1.04, -1.4, 7, 1, 1],
+      [0.09, -0.39, 34, 1.05, 1],
+      [-1.06, 0.33, 98, 0.95, 0],
+      [1.19, 0.55, 58, 1.06, 0],
+      [0.54, 1.78, 98, 1, 0],
+      [0.22, 3.48, 3, 0.98, 1],
+      [-0.88, 2.77, 25, 1.03, 0]
+    ],
+    "crossing": [861, 884],
+    "steps": 8,
+    "stride": 0.13,
+    "lift": 0.038,
+    "roll": 0.105,
+    "beat": 0.73,
+    "turn": 0.64,
+    "_source": {
+      "ledge": "Rock island sketch in metres. Place it to the left, just beyond the first jump, and raise it above the level of the snow. Clear the apron under all poses.",
+      "radii": "Half-width and half-length of the island. Keep a visible channel beyond the shoulder.",
+      "talus": "Outcrop dressing count. About one block per half metre of water edge.",
+      "height": "British Antarctic Survey, Antarctic Penguins table, 75 cm approximate gentoo height. https://www.bas.ac.uk/wp-content/uploads/2015/05/Public-information-leaflet_PENGUINS_2017.pdf",
+      "pivot": "Original shape study in units of adult height from the DORIS profiles. Local -Y points towards the bill, Z up. Neck centre at the dark collar.",
+      "wings": "Same sketch, paired flipper sockets above the high point of the white bib.",
+      "foot": "Web centres at neutral stance as fractions of adult height. Use the frontal walking study in docs/references/polar.md.",
+      "eye": "Iris radius in the head sketch, fraction of height.",
+      "flipper": "Span of a single flipper in the forward view as a fraction of body height.",
+      "claws": "Three forward toes spread in the walking reference.",
+      "knots": "Original torso contours, bottom up. Z, fore-aft centre, half breadth, half depth and the white frontal sector as a fraction of pi. Measurements from the proportion drawing in adult heights.",
+      "hood": "Original head contour drawing in the same scale relative to the neck. Height, fore-aft shift, half breadth and half depth.",
+      "birds": "Blocking from the frost entrance. Lateral and longitudinal offsets in metres, facing in degrees from -Y, scale and walking cast flag. Keep orange bills distinct from the red course flags.",
+      "crossing": "Puppetry sheet. Start walking during the freeze and plant both feet at the last rock.",
+      "steps": "Four alternating pairs over the short walk. Hold the head and flippers on independent clocks.",
+      "stride": "One tenth of the held link per advancement of the body in metres.",
+      "lift": "Foot roll study. Lift about a twentieth of adult height in metres to show the web.",
+      "roll": "Side rock in radians at full step, about six degrees.",
+      "beat": "Maximum flipper excursion from the down position in radians, following the walking pose.",
+      "turn": "Outer head turn in radians on the watching birds, within the width of the shoulders."
+    }
   }
 }
