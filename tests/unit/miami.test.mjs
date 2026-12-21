@@ -22,3 +22,21 @@ test("reject an offset gate, damaged hull or incomplete material",()=>{
   assert.throws(()=>checkMiami(broken));
   assert.throws(()=>checkMiami(stage.subarray(0,-1)),/truncated/);
 });
+
+test("read back the lobby counters, shade pairs and distinct lookout plates",()=>{
+  const {kit,cabana}=JSON.parse(readFileSync("data/miami.json"));
+  const {counters,canopies}=checkMiami(stage);
+  assert.equal(counters,4*kit.hotels.length);
+  assert.equal(canopies,cabana.stations.length);
+  for(const [name,problem] of [["Counter-0--1",/display/],["Cabana-1",/furniture|Expected/],["Post-2",/number/]]) {
+    const copy=Buffer.from(stage);
+    // A suffix alone also matches LinePost-2. Locate the full node name.
+    const key=Buffer.alloc(4+name.length);
+    key.writeUInt32LE(name.length);
+    key.write(name,4);
+    const at=copy.indexOf(key);
+    assert(at>0);
+    copy[at+4]^=1;
+    assert.throws(()=>checkMiami(copy),problem);
+  }
+});

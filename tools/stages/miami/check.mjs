@@ -49,12 +49,43 @@ export function checkMiami(bytes,gates=miami.crossings) {
   assert.equal(count("Boat"),boats);
   assert.equal(count("Spray"),boats);
   assert.equal(count("Hotel"),kit.hotels.length);
+  // Open hotel counters sit inside real recesses. The side of every
+  // counter faces the running path and the stock sits above the stone.
+  for(const [i,back] of kit.setback.entries()) {
+    const hotel=ids.get("Hotel-"+i);
+    near(hotel.x,-kit.front-back);
+    assert(hotel.parts.has("Lamp") && hotel.parts.has("Glass"));
+    for(const q of [-2,-1,1,2]) {
+      const stand=ids.get("Counter-"+i+"-"+q);
+      assert(stand?.parts.has("Lamp") && stand.parts.has("Glass"),"display missing");
+      near(stand.x,hotel.x);
+      near(stand.z,hotel.z+q*kit.storey);
+      assert(stand.low[1]>=config.frontage.counter && stand.high[1]<kit.canopy);
+      // The espresso handles project beyond the wall line, over the two-lip stone top.
+      assert(stand.low[2]>=-config.frontage.depth && stand.high[2]<=2*kit.kerb);
+    }
+  }
+  assert.equal(count("Counter"),kit.hotels.length*4);
+  assert.equal(count("Cabana"),config.cabana.stations.length);
+  for(const [i,[x,z]] of config.cabana.stations.entries()) {
+    const shade=ids.get("Cabana-"+i);
+    assert(shade?.parts.has("Canvas") && shade.parts.has("Metal"),"beach furniture missing");
+    near(shade.x,x);
+    near(shade.z,z);
+    assert(shade.x-config.cabana.radius>kit.reef && shade.z-shade.low[2]<kit.channel);
+    assert(shade.high[1]>config.cabana.rise && shade.low[1]<=0);
+  }
+  assert(count("Oats")>0);
   assert.equal(count("Bark"),flora.trees.length);
   assert.equal(count("Crown"),flora.trees.length);
   assert.equal(count("Rescue"),kit.towers.length);
   assert.equal(count("Flag"),kit.towers.length);
   for(const [k,[x,z]] of kit.towers.entries()){
     const station=ids.get("Rescue-"+k);
+    const plate=ids.get("Post-"+k);
+    assert(plate?.parts.has("Lamp") && plate.parts.has("Metal"),"number missing");
+    near(plate.x,x);
+    near(plate.z,z);
     near(x,station.x);
     near(z,station.z);
     assert(station.parts.has("Timber") && station.parts.has("Glass"));
@@ -62,6 +93,6 @@ export function checkMiami(bytes,gates=miami.crossings) {
   }
   near(ids.get("SunGate").z,kit.arch);
   assert.equal(count("Beachwalk"),Math.ceil((kit.reach-kit.ground)/chunk_m));
-  return {...stats,boats,towers:count("Rescue"),crossings:gates.length};
+  return {...stats,boats,counters:count("Counter"),canopies:count("Cabana"),towers:count("Rescue"),crossings:gates.length};
 }
 if(import.meta.main) console.log("Riptide Radio",checkMiami(readFileSync("assets/stages/miami.pack")));
