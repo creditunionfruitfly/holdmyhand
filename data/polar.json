@@ -842,5 +842,52 @@
       "slip": "One cloth length of side travel in the wind trail.",
       "flake": "One twentieth of a link per blunted snow eddy as seen in the calving proof."
     }
+  },
+  "studio": {
+    "ratio": 1.5,
+    "passes": 48,
+    "bounces": 5,
+    "sky": 1,
+    "soft": 3.2,
+    "ior": 1.311,
+    "radius": [0.06, 0.27, 0.55],
+    "scale": 0.59,
+    "stride": 5,
+    "_source": {
+      "ratio": "Match the 1920 × 1080 cinematic view to the 1280 × 720 reference in stages.json.",
+      "passes": "Use the 48-sample Cycles studies from White Night. Proofs use one eighth of the samples.",
+      "bounces": "Same indirect path budget as the White Night studio.",
+      "sky": "The BLU1 sky already stores scene radiance. Apply unit gain after decoding.",
+      "soft": "The 873 m lighting proof gave a soft shadow just narrower than a penguin foot. Keep the 3.2 degree source for all studies.",
+      "ior": "Warren and Brandt 2008, real index of ice Ih at 0.55 micrometres. See docs/references/polar.md.",
+      "radius": "Red, green and blue mean path ratios from the 922 m studio proof. An artistic approximation of the USGS absorption reference.",
+      "scale": "Scale the 922 m subsurface proof in metres to match the light stripe on the entrance wall.",
+      "stride": "Block the movement at twelve samples per second, one every five simulation ticks. Add the exact camera marks for inspection.",
+      "origin": "Full replay 379f9b2a at tick 8901. The first full step on the seam.",
+      "step": "Distance from tick 8901 to tick 8902 in full replay 379f9b2a. Constant after the last speed change until the clamped finish."
+    },
+    "guides": {
+      "inlet": [867, 0, 1.65, 0, 10, 0, 18],
+      "promontory": [873, -0.4, 1.65, -4.7, 10, -0.43, 31],
+      "gentoo": [879.4, -3.65, 1.18, -2.34, 4.46, -0.32, 55],
+      "cleats": [884, -2.73, 1.14, -2.55, 0.99, -0.22, 37],
+      "forecourt": [890, 0.4, 1.44, -0.12, 10, 0.86, 20],
+      "shaft": [900, -0.8, 1.55, 1.18, 9, 0.25, 17],
+      "vault": [909.5, 0.52, 0.76, -0.65, 10, 0.31, 17],
+      "chamber": [922, 0, 1.65, 0, 10, 0, 18],
+      "flutes": [933.5, 0.8, 1.25, -2.94, 7.32, 1.9, 19],
+      "underneath": [942.5, -0.31, 1.42, 0.87, 10, 0.16, 17],
+      "fault": [945.4, -1.57, 1.77, 0.77, 8, -1.51, 19],
+      "outlet": [956, 0.42, 1.45, -0.55, 10, 1.44, 23],
+      "fan": [981, -1.99, 3.75, 4.26, 6.65, -0.25, 21],
+      "headland": [1002.4, -1.4, 1.83, -1.3, 10, 1.11, 26],
+      "powder": [1015.1, 1.78, 1.23, -4.32, 7.2, 1.36, 21],
+      "hinge": [1036, 0.28, 1.69, -2.7, 10, 1.27, 24],
+      "impact": [1042.8, -0.48, 1.6, -3.63, 10, 0.71, 22],
+      "wash": [1050, -1.35, 3.5, -6.3, 7.4, -0.61, 19],
+      "_source": "Blue Passage camera notebook. Each row records station, lateral offset and eye height above the local track in metres, view vector in the local running frame and lens in mm. Surveyed against the player poses in tools/stages/polar/poses.py. These are inspection angles only."
+    },
+    "origin": 850.0628561586036,
+    "step": 0.0962962962962963
   }
 }
