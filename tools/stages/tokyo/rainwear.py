@@ -90,7 +90,7 @@ class Costume(a.Form):
             assert all(k+tag in touched for k in ('Thigh','Shin','Foot','Toe','Arm','Sleeve'))
         return obj
 
-    def cloth(self,rows,colour,crumple,mat='Weave',n=None):
+    def cloth(self,rows,colour,crumple,mat='Weave',n=None,cap=True):
         n=n or self.n
         rings=[]
         for i,(x,y,z,w,d) in enumerate(rows):
@@ -104,7 +104,7 @@ class Costume(a.Form):
         # Interior folds under seams are darker even against a neon sign.
         def colour_at(j):
             return shade(colour,.86+.09*sin(j%n*tau/n*3)+.05*cos(j//n*pi/2))
-        self.loft(rings,mat,colour_at,smooth=True)
+        self.loft(rings,mat,colour_at,smooth=True,cap=cap)
 
 
 def trainers(m,sign,tag):
@@ -193,8 +193,9 @@ def coat(m):
             m.pipe('Wet',[(sign*.14,-.092,hip+palm),(sign*.09,-.142,hip-palm*.38)],
                    J,shade(m.coat,.5),n=5)
     with m.bind('Collar'):
-        m.cloth([(0,0,top-J,rib,.137),(0,.02,top+J,.164,.117),
-                 (0,0,neck+J,.12,.115),(0,0,neck+3*J,.12,.11)],m.trim,.6)
+        m.cloth([(0,0,top-J,rib,.141),(0,.012,top+J,.166,.14),
+                 (0,0,neck+J,.112,.124),(0,0,neck+J*1.5,.102,.112),
+                 (0,0,neck+J,.092,.092),(0,0,neck-J,.089,.084)],m.trim,.41,cap=False)
         if m.actor.roof!='hood':
             m.oval('Wet',(0,palm,top-J),(.172,.091,.107),shade(m.coat,.58),m.n,6)
         if m.near:
