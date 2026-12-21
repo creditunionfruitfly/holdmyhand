@@ -65,7 +65,8 @@ int main(int argc,char** argv) {
     if (still.size()!=1 || still.quads()[0].source!=engine::gpu::HudQuad::feed) return 2;
     menu.clean=false;
     if (panel.draw(menu,race,config::width,config::height,true).batches()!=2) return 3;
-    for(auto route:{run::Route::temple,run::Route::sahara,run::Route::tokyo,run::Route::miami,run::Route::australia,run::Route::neva,run::Route::polar}) {
+    for(auto route:{run::Route::temple,run::Route::sahara,run::Route::tokyo,run::Route::miami,run::Route::australia,run::Route::neva,run::Route::polar,
+                   run::Route::sky,run::Route::station,run::Route::returnDive}) {
         const auto stages=unsigned(route)+1;
         run::Race trip(config::seed,route);
         menu.show(Screen::ready);
