@@ -17,6 +17,7 @@ import launch
 import gusts
 import seating
 import shore
+import pier
 walk.courseway()
 hotels.row()
 market.displays()
@@ -30,6 +31,8 @@ seating.lamps()
 shore.skyline()
 shore.finale()
 shore.inlets()
+pier.promenades()
+pier.skyline()
 
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:
