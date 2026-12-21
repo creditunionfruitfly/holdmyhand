@@ -1,0 +1,13 @@
+source: >-
+  Original Ember Creek bush set and sky. Nine diffuse coefficients per probe, four roughness views, graded ground contact, area sky access and projected depth for moving receivers. No external lighting captures or photographs.
+tool: "pnpm bake --stage 6, tools/bake/ember.cpp"
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  sky: 6e30d651cfb9557ace846aee7d266c583366343a33e79022282b686f54c1cd3e
+  stage: b823d577b031c3b595c02873647573ba17dde7ba6f0c42dcec0624562180f081
+  daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
+  settings: 2b5c1abadc8ce64b2dc06a6adf392274e5bae8aa9fee5f9a3273362cbea60e81
+  field: be1e00940a50e4c80a8537941ef6a1af8e31f0f1a664161155ea418be3e49689
