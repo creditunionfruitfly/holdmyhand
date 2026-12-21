@@ -1,6 +1,7 @@
 #include "render/follower.hpp"
 #include "../sim/journey.hpp"
 #include "lookdev.hpp"
+#include "core/course.hpp"
 #include <iostream>
 #include <limits>
 
@@ -100,6 +101,46 @@ void measure(const std::filesystem::path& assets, bool right, bool full) {
               << " nearest=" << closest << '\n';
 }
 
+void returnView(const std::filesystem::path& assets,bool right) {
+    engine::render::Scene scene;
+    rig::Performance pair(scene,assets);
+    run::Race race(config::seed,run::Route::returnDive);
+    input::approach(race,run::Route::returnDive,false);
+    Follower camera;
+    camera.calibrate(pair,right);
+    constexpr float aspect=float(config::width)/config::height;
+    float top=1,bottom=0;
+    unsigned samples=0;
+    Comfort still;
+    still.reduce();
+    while(race.now.finish==run::Finish::live) {
+        race.step(journey::clean(race));
+        const run::Pose pose(race,1);
+        const auto z=distanceAt(pose.course);
+        if(z<flight::flare) continue;
+        const auto h=rig::follow(pair,pose,right);
+        const auto view=camera.view(pair.runner.eyes(),h,pose,right,aspect,{});
+        const auto reduced=camera.view(pair.runner.eyes(),h,pose,right,aspect,still);
+        check(reduced.up==vec3(0,1,0) && std::abs(reduced.fovY-glm::radians(lens::base)) <
+              config::floorLimit && std::abs(reduced.forward.y/reduced.forward.z+studio::quaySlope) <
+              config::floorLimit,"Motion in reduced landing");
+        for(auto p:{pair.her.eyes(),h.centre}) for(auto& lens:{view,reduced}) {
+            const auto q=lens.project(p);
+            check(q && q->inside,"Face or grip missing on approach");
+        }
+        if(z<flight::acting::plant || z>flight::acting::compression) continue;
+        top=std::min(top,view.project(pair.her.eyes())->uv.y);
+        for(auto bone:{"foot_l","foot_r","ball_l","ball_r"}) {
+            const auto q=view.project(vec3(pair.her.joint(bone)[3]));
+            check(q && q->inside,"Clipped shoe at touchdown");
+            bottom=std::max(bottom,q->uv.y);
+        }
+        ++samples;
+    }
+    std::cout<<"Contact frames "<<samples<<" eye "<<top<<" toe "<<bottom<<'\n';
+    check(samples>0 && race.now.finish==run::Finish::won,"Missing contact");
+}
+
 void impact() {
     run::Race race;
     Follower camera;
@@ -127,6 +168,7 @@ void impact() {
 int main(int argc, char** argv) try {
     if (argc < 2) return 1;
     for (bool right : {false,true}) measure(argv[1],right,argc>2);
+    for (bool right:{false,true}) returnView(argv[1],right);
     impact();
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
