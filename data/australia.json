@@ -1,0 +1,38 @@
+{
+  "join": [530, 550],
+  "sections": [530, 575, 605, 635, 670],
+  "finish": 660,
+  "_source": {
+    "join": "Ember Creek blocking sheet, docs/references/australia.md. Start at the first full chunk beyond both partners' landing from Miami's 525 m wake. Two chunks to complete the sweep.",
+    "sections": "Ember Creek blocking sheet. Seaward edge, creek bridge, stock yards, firebreak and one chunk of run-out behind the ridge.",
+    "finish": "One full chunk beyond the second opening in the fire front, at 650 m."
+  },
+  "kit": {
+    "ground": 520,
+    "reach": 760,
+    "joint": 0.0125,
+    "road": 5.2,
+    "_source": {
+      "ground": "Begin the gravel one chunk behind the dissolve to cover the lower frustum.",
+      "reach": "Finish plus the 100 m far clip in stages.json.",
+      "joint": "Reuse the 12.5 mm tool clearance from the Miami kit for sheet metal and fence fittings.",
+      "road": "Match blockout.trackWidth in stages.json up to the edge of the shoulders."
+    }
+  },
+  "hop": {
+    "speed": 6,
+    "ticks": 28,
+    "planted": 9,
+    "body": 1.4,
+    "doe": 1.1,
+    "tail": 1,
+    "_source": {
+      "speed": "Ember Creek crossing plan. Use a moderate 6 m/s within Kram and Dawson 1998, figure 2, 4.3 to 9.7 m/s.",
+      "ticks": "Ember Creek movement study. Two synchronous hind-foot plants are 2.8 m apart, or 28 ticks at the planned speed.",
+      "planted": "Kram and Dawson 1998 figure 2A, round (0.218 - 0.012 * 6) seconds to the nearest tick at 60 Hz.",
+      "body": "Australian Museum red kangaroo profile. Adult male body length upper bound, metres.",
+      "doe": "Australian Museum red kangaroo profile. Adult female body length upper bound, metres.",
+      "tail": "Australian Museum red kangaroo profile. Tail length upper bound, metres."
+    }
+  }
+}

@@ -226,7 +226,7 @@ header.push("};");
 constants("int",{dead:input.stick.dead,range:input.stick.range});
 header.push("}");
 writeFileSync(`${out}/commands.hpp`,header.join("\n")+"\n");
-const controls = { keys, pad, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
+const controls = { keys, pad, australia:read("flags").australia, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
 const { _source: standardNotes, ...normal } = standard;
 const { _source: stillNotes, ...reduced } = comfort.reduced_motion;
 controls.comfort = {standard:normal,reduced,fov:fovStops};
@@ -426,7 +426,7 @@ function saharaConfig() {
 }
 saharaConfig();
 
-// Both of these sets have moving props that settle on an authored
+// These sets have moving props that settle on an authored
 // footprint before the first shoulder can enter it.
 function crossingConfig(name, clear, layouts) {
   const {join:[start,end],finish:last,sections}=read(name);
@@ -515,6 +515,31 @@ function miamiConfig() {
   writeFileSync(out+"/miami-config.hpp",header.join("\n")+"\n");
 }
 miamiConfig();
+
+function australiaConfig() {
+  const {australia:a,miami,sahara}=read("hazards");
+  const {kit,hop,join}=read("australia");
+  const clear=miami.crossings.at(-1)[1]+miami.bandDepth/2+tether.link_m;
+  const diameter=2*a.stoneRadius;
+  const {crossings,last}=crossingConfig("australia",clear,{
+    stone:[diameter,diameter], log:"jump", mob:[a.mobSpan,a.mobDepth],
+    bough:"slide", fire:[a.flameSpan,a.bandDepth]
+  });
+  if(join[0]>read("miami").finish || kit.road!==blockout.trackWidth ||
+     kit.ground+chunk_m!==join[0] || kit.reach!==last+view.farClip ||
+     a.stoneRadius!==sahara.stoneRadius || hop.planted<=0 || hop.ticks<=hop.planted)
+    throw Error("Bad floodway, stone or gait in Ember Creek");
+  for(const type of ["mob","fire"]) {
+    const pair=crossings.filter(([kind])=>kind===type);
+    if(pair.length!==2 || pair[0][2]!==-pair[1][2])
+      throw Error("Ember Creek needs opposing "+type+" lanes");
+  }
+  constants("double",{scenery:kit.reach,hopSpeed:hop.speed});
+  constants("unsigned",{period:hop.ticks,plant:hop.planted});
+  header.push("}");
+  writeFileSync(out+"/australia-config.hpp",header.join("\n")+"\n");
+}
+australiaConfig();
 
 // A guarded region of zero river visibility holds a 3 by 3 array of
 // coefficient strips. Keep the virtual eyes in the street's material.
