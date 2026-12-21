@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 
 const read = id=>JSON.parse(readFileSync("data/"+id+".json"));
+import {inspect,path,streams} from "./actors.mjs";
 import {scene} from "../scene.mjs";
 const config=read("tokyo");
 const {kit,rail,fish,sections}=config;
@@ -58,4 +59,7 @@ export function checkTokyo(bytes,gates=tokyo.crossings) {
   return {...stats,train:rail.cars,
     crossings:gates.length,walkers:count("Foot")/2,plates:count("Spine")};
 }
-if(import.meta.main) console.log("Electric Rain",checkTokyo(readFileSync("assets/stages/tokyo.pack")));
+if(import.meta.main) {
+  console.log("Electric Rain",checkTokyo(readFileSync("assets/stages/tokyo.pack")));
+  for(const [i,name] of streams.entries()) console.log(name,inspect(readFileSync(path(name)),i));
+}
