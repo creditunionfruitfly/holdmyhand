@@ -63,8 +63,14 @@ export function verify(folder) {
     if (!lstatSync(join(folder, path)).size) throw new Error(`Empty player file ${path}`);
 }
 
-// Extract only named, regular player files. Never restore a symlink or traverse outside a gate.
 export function restore(zip, channel, tag, commit, destination) {
+  const entries = run("unzip", ["-Z1", zip]).split("\n");
+  const read = entry => execFileSync("unzip", ["-p", zip, entry], { maxBuffer: 1_000_000_000 });
+  return restoreEntries(entries, read, channel, tag, commit, destination);
+}
+
+// Validate each entry before reading its bytes. Only write regular files inside the gate.
+export function restoreEntries(entries, read, channel, tag, commit, destination) {
   const folder = join(destination, channel);
   const allowed = new Set([...publicFiles, "version.json"]);
   for (const key of inventory().keys()) {
@@ -72,7 +78,7 @@ export function restore(zip, channel, tag, commit, destination) {
     allowed.add("assets/" + key + ".dfl");
   }
   const extracted = new Set();
-  for (const entry of run("unzip", ["-Z1", zip]).split("\n")) {
+  for (const entry of entries) {
     if (entry.endsWith("/")) continue;
     if (!allowed.has(entry)) throw new Error(`Unexpected archive entry ${entry}`);
     const name = entry.replace(/\.dfl$/, "");
@@ -80,8 +86,7 @@ export function restore(zip, channel, tag, commit, destination) {
     extracted.add(name);
     const file = join(folder, entry);
     mkdirSync(dirname(file), { recursive: true });
-    const bytes = execFileSync("unzip", ["-p", zip, entry], { maxBuffer: 1_000_000_000 });
-    writeFileSync(file, bytes, { flag: "wx" });
+    writeFileSync(file, read(entry), { flag: "wx" });
   }
   verify(folder);
   const version = JSON.parse(readFileSync(join(folder, "version.json"), "utf8"));
