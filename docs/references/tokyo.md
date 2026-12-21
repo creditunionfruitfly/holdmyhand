@@ -23,6 +23,12 @@ All distances are metres from the Paris start. Follow the [stage grid](../../dat
 | 370–390 | Two opposing flows of umbrellas on the diagonal crossings. Take the opening in each crowd. The people make room on a miss. |
 | 390–410 | The Rain Bell sounds. Duck the trailing whisker and jump the luminous wave. Run under its climbing tail into clear air. |
 
+## The scramble
+
+Give the two opposing lines six adults apiece. Use the original cast in [the stage sheet](../../data/tokyo.json). The first group follows a red dome, the second a striped gold umbrella. Keep the people closest to the gap legible in profile, with separate collars, lids, brows, cheek planes, hairlines and shoe welts. Alternate folding handles with hands carrying bags, a camera and backpack straps. Let the fabric wrinkle around the moving elbow. On the approach the legs should separate clearly on the wet paint.
+
+Start at the outer kerb and advance five half links, then gather the trailing foot. Key the shoulders against the hips, check the street and brake before the open lane. Use the [nominal walking trial](https://www.nature.com/articles/s41597-022-01817-1) to set pace and the [step width interval](https://pmc.ncbi.nlm.nih.gov/articles/PMC10730124/) to space the feet. Author the poses in Blender. Keep the sole on the road through stance, including frames between keys. The rig is a visual layer on the crossing. The existing gate determines the cue, score, clearance and the step back on a miss.
+
 ## The Rain Bell
 
 An original, airborne river catfish. Its broad blunt head carries twin inset amber eyes, an enormous downturned lower jaw, two sweeping whiskers and a fan of translucent-looking enamel fins. The belly carries three bright bell shapes with a swinging tongue in each. Dark blue overlapping scales and turquoise edges give the silhouette a clear top and bottom. Bend the spine in sequence from skull to split tail. Fold the near fin into the bank and let the two whiskers trail the head by different amounts. The danger travels with the bright pendant at the end of the long whisker.
