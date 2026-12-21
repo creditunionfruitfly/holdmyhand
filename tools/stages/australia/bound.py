@@ -117,9 +117,12 @@ class Roo:
         y=foot+move
         # Smooth height between successive toe planes without moving a
         # planted foot on the gravel. A parabolic free flight between them.
-        surface=ground(foot)*(1-ease(flight))+ground(foot+stride)*ease(flight)
-        level=hop['crouch']-gravity*air*(plant/hz)*u*(1-u)/2
-        height=P.z+(level-P.z)*push+gravity*air*air*flight*(1-flight)/2
+        surface=ground(foot)*(1-flight)+ground(foot+stride)*flight
+        # Poses use model coordinates. Undo the actor scale for gravity
+        # so both sizes fall at the same acceleration in world metres.
+        g=gravity/self.scale
+        level=hop['crouch']-g*air*(plant/hz)*u*(1-u)/2
+        height=P.z+(level-P.z)*push+g*air*air*flight*(1-flight)/2
         arc=sin(pi*flight)**2
         # Match the advancing hip as the toes leave the soil. Recover
         # the additional distance swept during contact while airborne.

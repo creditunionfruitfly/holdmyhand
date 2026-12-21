@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compileRig} from "../../../extern/raysynapse/engine/animation/gltf.mjs";
 
+import {readAction} from "../clock/cast.mjs";
+
 const read=id=>JSON.parse(readFileSync("data/"+id+".json"));
 const city=read("tokyo");
 const {commuters:cast,motion,kit}=city;
@@ -16,49 +18,8 @@ export const path=name=>"assets/stages/scramble-"+name+".rig";
 // Inspect the same SKIN0001 prefix and SCENE001 geometry the two players load.
 // In particular a rig can be valid but point the entire queue away from the road.
 export function inspect(bytes,line) {
-  let pos=0;
-  const take=size=>{
-    const start=pos;
-    pos+=size;
-    assert(pos<=bytes.length,"truncated crossing");
-    return start;
-  };
-  const u=()=>bytes.readUInt32LE(take(4));
-  const f=()=>bytes.readFloatLE(take(4));
-  const many=(n,fn)=>Array.from({length:n},()=>fn());
-  const word=(n=u())=>bytes.toString("utf8",take(n),pos);
-  assert.equal(word(8),"SKIN0001");
-  const [nodes,bindings,vertices,morphs,clips]=many(5,u);
-  assert.equal(clips,1);
-  assert.equal(morphs,0);
-  const names=many(nodes,()=>{const key=word();take(44);return key});
-  const joints=many(bindings,()=>names[bytes.readUInt32LE(take(68))]);
-  const linked=new Set(),blended=new Set();
-  for(let k=0;k<vertices;++k) {
-    const start=take(64);
-    let sum=0;
-    for(let j=0;j<8;++j) {
-      const weight=bytes.readFloatLE(start+32+4*j);
-      if(!weight) continue;
-      const bone=joints[bytes.readUInt32LE(start+4*j)];
-      assert(bone && weight>0 && weight<=1,"broken joint index or weight");
-      linked.add(bone);
-      if(weight<1) blended.add(bone);
-      sum+=weight;
-    }
-    assert(Math.abs(sum-1)<=2**-23,"incomplete weights");
-  }
-  assert.equal(word(),"Cross "+line,"misdirected crossing");
-  assert.equal(f(),Math.fround(last/hz));
-  const tracks=u(),keys=new Map();
-  for(let k=0;k<tracks;++k) {
-    const [kind,idx,mode,size]=many(4,u);
-    assert(mode<=1);
-    if(size===last+1) {
-      for(let t=0;t<size;++t) assert.equal(f(),Math.fround(t/hz),"misaligned key");
-      keys.set(kind+"/"+names[idx],take(16*size));
-    } else take(20*size);
-  }
+  const {u,word,take,many,keys,linked,blended,bindings,vertices,position}=
+    readAction(bytes,"Cross "+line,hz,last);
   const group=cast.cast[line];
   assert.equal(group.length,motion.walkers);
   for(const [slot,[id,,,,,,,,roof]] of group.entries()) {
@@ -93,7 +54,7 @@ export function inspect(bytes,line) {
     assert(match,"missing coat dye for "+id);
   }
   take(4*indices);
-  assert.equal(pos,bytes.length);
+  assert.equal(position(),bytes.length);
   return {walkers:group.length,vertices,bindings,triangles:indices/3,frames:last+1};
 }
 
