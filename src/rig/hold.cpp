@@ -126,11 +126,11 @@ void fly(Performer& her,const run::Pose& pose,float sign) {
     // broad V in free fall, closing as the pressure pod takes the load.
     for (float side : {-1.f,1.f}) {
         const float split=side*sign;
-        const auto leg=pelvis*rz(side*key(&Key::spread))*rx(gust*split*gusting);
+        const auto leg=pelvis*rz(side*key(&Key::spread))*ry(side*cant)*rx(gust*split*gusting-fold);
         const auto lower=leg*rx(key(&Key::shin)+fins*split*rudder);
         set(side>0?"thigh_l":"thigh_r",leg);
         set(side>0?"calf_l":"calf_r",lower);
-        set(side>0?"foot_l":"foot_r",lower*rx(-key(&Key::toe)));
+        set(side>0?"foot_l":"foot_r",lower*rx(key(&Key::toe)));
     }
     const auto spine=[&](float k){return pelvis*rx(k*curve)*ry(-turn*k);};
     set("spine_01",spine(1.f/3));
@@ -156,7 +156,26 @@ void fly(Performer& her,const run::Pose& pose,float sign) {
     const auto wrist=direction(lower,palm,key(&Key::wrist)+fins*rudder,float(f.dive)*sweep);
     upper.orient(arm,w);
     lower.orient(wrist,w);
-    palm.orient(wrist*rz(sign*gust*gusting),w);
+    // Release the closed stride fist. The arm aims into the relative
+    // wind and the palm fans across it. Use the real knuckle plane of
+    // the opposite hand, preserving chirality for the mirrored take.
+    const auto& rest=character::fit::joints[0][left];
+    const auto across=rest[4].rest-rest[13].rest;
+    const auto neutral=frame(rest[7].rest-rest[0].rest,across);
+    const auto wind=rz(sign*gust*gusting)*glm::normalize(palm.position()-lower.position());
+    const auto forward=frame(wind,sign*glm::cross(vec3(0,0,1),wind));
+    const auto fan=glm::quat_cast(forward*glm::transpose(neutral));
+    palm.orient(fan,w);
+    for (unsigned finger=0;finger<5;++finger) {
+        const float splay=(2.f-float(finger))*gust*(1-float(f.dive));
+        auto digit=rz(sign*splay)*fan;
+        for (unsigned joint=0;joint<3;++joint) {
+            const auto& bone=rest[1+finger*3+joint];
+            const auto axis=glm::normalize(digit*across);
+            digit=glm::angleAxis(glm::radians(sign*(gust+fins*float(f.dive))),axis)*digit;
+            Bone(her,bone.name).orient(digit,w);
+        }
+    }
 }
 
 void glance(Performer& her, vec3 viewer) {
