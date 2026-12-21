@@ -243,6 +243,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME creek-boundary COMMAND outback-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(mob-tests visual/mob.cpp)
+target_link_libraries(mob-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(mob-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME kangaroo-takes COMMAND mob-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(beach-tests visual/beach.cpp)
 target_link_libraries(beach-tests PRIVATE promenade)
 if(EMSCRIPTEN)
