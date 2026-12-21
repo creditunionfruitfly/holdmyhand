@@ -256,11 +256,68 @@
 #quay.neva .ticket:has(i:nth-of-type(6)) i:nth-of-type(3) {flex-basis:auto;height:1px}
 #quay.neva .ticket:has(i:nth-of-type(6)) i:nth-of-type(4) {flex-basis:100%;height:0}
 #quay.neva #practice {padding-inline:10px}
-#quay.neva .legs:has(#pier-route:not([hidden])) {gap:8px clamp(9px,1.2vw,16px)}
-@media(max-width:870px) {
-  #quay.neva #practice strong {font-size:13px}
-  #quay.neva .legs a {font-size:12px}
+/* Keep all six destination links available from the shorter routes too.
+   The two actions and the start of the course share the same left edge. */
+#quay.tour .legs:has(#pier-route:not([hidden])) {
+    display:grid;grid-template-columns:repeat(3,max-content);flex-basis:100%;gap:8px clamp(9px,1.2vw,16px)}
+#quay.tour .legs a {margin:0;font-size:13px}
+#quay.tour .legs[hidden]:has(#pier-route:not([hidden])) {display:none}
+#quay.tour .bill {width:min(100%,clamp(392px,34vw,456px))}
+#quay.tour #headline {font-size:min(8vw,11.8vh,115px);margin-block:16px}
+#quay.tour #headline:not(:has(br)) {font-size:min(6vw,10vh,82px)}
+#quay.tour #copy {text-wrap:balance}
+#quay.tour .choices {align-items:stretch}
+@media(max-width:1200px) {
+  #quay.tour #practice strong {font-size:14px}
+  #quay.tour .legs a {font-size:12px}
+  #quay.tour #go {min-width:0;padding-inline:12px}
 }
-@media(max-width:670px) {
-  #quay.neva .legs:has(#pier-route:not([hidden])) {grid-template-columns:repeat(2,max-content);gap:5px 10px}
+@media(max-height:760px) {
+  #quay.tour #foyer {padding-block:12px}
+  #quay.tour .bill {margin-block:8px}
+  #quay.tour #headline {margin-block:10px}
+  #quay.tour .choices {margin-top:12px;gap:7px}
+}
+@media(max-height:580px) {
+  #quay.tour #headline {font-size:min(9vw,10.5vh);margin-block:6px}
+  #quay.tour #copy {max-width:41ch;line-height:1.36}
+  #quay.tour #practice {padding-block:6px}
+  #quay.tour .setup {margin-block:0}
+  #quay.tour #side {padding-block:8px}
+}
+@media(max-width:600px) {
+  #quay.tour #practice strong {font-size:13px}
+  #quay.tour #headline {font-size:min(16vw,10vh)}
+  #quay.tour .legs:has(#pier-route:not([hidden])) {grid-template-columns:repeat(2,max-content);gap:5px 10px}
+}
+@media(max-height:490px) and (min-width:560px) {
+  #quay.tour #foyer {padding-block:5px}
+  #quay.tour .bill {margin-block:3px}
+  #quay.tour #headline br {display:none}
+  #quay.tour #headline em {margin-left:.22em}
+  #quay.tour .choices {margin-top:6px;row-gap:4px}
+  #quay.tour #video,#quay.tour #go,#quay.tour #practice {padding-block:2px}
+  #quay.tour #controls,#quay.tour #adjust,#quay.tour #side {padding-block:4px}
+  #quay.tour .legs:has(#pier-route:not([hidden])) {row-gap:4px}
+}
+@media(max-width:510px) {
+  #quay.tour .ticket {white-space:normal;flex-wrap:wrap;font-size:9px;gap:4px;letter-spacing:.06em}
+  #quay.tour .ticket i {width:7px}
+  #quay.tour .ticket:has(i:nth-of-type(4)) i:nth-of-type(2) {flex-basis:100%;height:0}
+  #quay.tour .ticket:has(i:nth-of-type(5)) i:nth-of-type(2) {flex-basis:auto;height:1px}
+  #quay.tour #renderer {max-width:62vw}
+  #quay.tour .setup {gap:8px}
+  #quay.tour .setup button {padding-inline:6px;font-size:13px}
+  #quay.tour .setup #side {padding-left:0;gap:5px}
+  #quay.tour .checks {column-gap:10px}
+}
+@media(max-width:360px) {
+  #quay.tour {--edge:12px}
+  #quay.tour #headline {font-size:12vw}
+  #quay.tour #headline br {display:none}
+  #quay.tour #headline em {margin-left:.22em}
+  #quay.tour .mast {gap:5px}
+  #quay.tour .legs a {font-size:11px}
+  #quay.tour #go,#quay.tour #practice {padding:5px 6px;gap:4px}
+  #quay.tour .bill .tick {padding-block:5px}
 }
