@@ -95,3 +95,9 @@ use integer addressing and exact reads. All four edges and the opaque channels
 still pass RaySynapse's environment checks. No extra sampler or upload at the
 join. Run `erg-layout` to compare every reconstructed word with both packets.
 The sidecar pins the preceding fields, stage, layout and solve settings.
+
+## The Long Way Home
+
+Configure the CPU preset and run `pnpm bake --stage 9`. Stage 10 uses the same sky so either number invokes the same bake. Set `HMH_PYTHON` to a Python 3 executable with NumPy and SciPy. The original proof used Python 3.13, NumPy 2.5.5 and SciPy 1.18.1. The 3D periodic cloud volume uses the project's seeded generator. Weather details and the city use an offline NumPy generator with the same seed. Neither consumes gameplay draws.
+
+The `ARC1` header stores side, bytes per chain, then three CRCs as little-endian 32-bit words. Each chain runs from the base image to a single texel. Planet and city use square-root-encoded linear colour with water coverage in alpha. The deck stores direct, scattered and first height moment weighted by opacity, then opacity. All four channels filter linearly. Relight the deck in the player. Keep the returned Paris pack for ground-level detail.

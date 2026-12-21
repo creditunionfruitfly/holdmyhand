@@ -8,6 +8,11 @@ import { bakeInputs, digest } from "./fingerprint.mjs";
 import { checkPack } from "../stages/check.mjs";
 
 const args = process.argv.slice(2).filter(arg => arg !== "--");
+if (["--stage 9","--stage 10"].includes(args.join(" "))) {
+  const {bake} = await import("./flight.mjs");
+  bake();
+  process.exit(0);
+}
 if (args.join(" ") === "--stage 8") {
   const {bake} = await import("./polar.mjs");
   bake();
@@ -45,7 +50,7 @@ if (args.join(" ") === "--stage 2") {
   bake();
   process.exit(0);
 }
-if (args.join(" ") !== "--stage 1") throw Error("Select --stage 1, 2, 3, 4, 5, 6, 7 or 8");
+if (args.join(" ") !== "--stage 1") throw Error("Select --stage 1, 2, 3, 4, 5, 6, 7, 8, 9 or 10");
 const stage = "assets/stages/paris.pack";
 const scene = readFileSync(stage);
 checkPack(scene);
