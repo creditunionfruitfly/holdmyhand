@@ -11,10 +11,12 @@ import walk
 import hotels
 import garden
 import towers
+import launch
 walk.courseway()
 hotels.row()
 garden.garden()
 towers.row()
+launch.fleet()
 
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:
