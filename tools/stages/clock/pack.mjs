@@ -8,7 +8,8 @@ import {ALL_EXTENSIONS} from "@gltf-transform/extensions";
 import {compileScene} from "../../../extern/raysynapse/engine/assets/gltf.mjs";
 import {transcoder,texture} from "../../../extern/raysynapse/engine/assets/textures.mjs";
 
-const stage = process.argv.includes("--neva") ? "neva" :
+const stage = process.argv.includes("--polar") ? "polar" :
+  process.argv.includes("--neva") ? "neva" :
   process.argv.includes("--australia") ? "australia" :
   process.argv.includes("--miami") ? "miami" :
   process.argv.includes("--tokyo") ? "tokyo" : process.argv.includes("--sahara") ? "sahara" : "temple";
