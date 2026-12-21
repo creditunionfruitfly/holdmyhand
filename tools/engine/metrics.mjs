@@ -34,7 +34,8 @@ const regions = {
   sahara: {...read("sahara"),stage:"sahara",route:"Sahara"},
   tokyo: {...read("tokyo"),stage:"tokyo",route:"Tokyo"},
   miami: {...read("miami"),stage:"miami",route:"Miami Beach"},
-  australia: {...read("australia"),stage:"australia",route:"Australia"}
+  australia: {...read("australia"),stage:"australia",route:"Australia"},
+  neva: {...read("neva"),stage:"neva",route:"St. Petersburg"}
 };
 const order=Object.keys(regions);
 
@@ -44,7 +45,7 @@ export function routeInfo(scene) {
   const hazards=read("hazards");
   const crossings=stages.slice(1).reduce((sum,key)=>sum+hazards[regions[key].stage].crossings.length,
     hazards.placements.length);
-  return {australia:stages.includes("australia"),miami:stages.includes("miami"),tokyo:stages.includes("tokyo"),
+  return {neva:stages.includes("neva"),australia:stages.includes("australia"),miami:stages.includes("miami"),tokyo:stages.includes("tokyo"),
     desert:stages.includes("sahara"),journey:stages.includes("journey"),
     stage,route,smoke,crossings,number:stages.length};
 }
@@ -69,7 +70,15 @@ export function crossing(frames,report,scene="journey") {
 // Give the last stretch before each handoff to the incoming dissolve.
 export function district(frames,scene="tokyo",through=false) {
   const region=regions[scene],next=regions[order[order.indexOf(scene)+1]];
-  const start=region.join[1],end=through?next.join[0]:region.finish;
+  return section(frames,scene,region.join[1],through?next.join[0]:region.finish,through);
+}
+
+export function finale(frames) {
+  const {action,finish}=regions.neva;
+  return section(frames,"neva",action.streak,finish,false);
+}
+
+function section(frames,scene,start,end,through) {
   const entry=at(start/chunk_m), i=frames.findIndex(r=>r.tick>=entry);
   const j=through?frames.findIndex(r=>r.tick>=at(end/chunk_m)):frames.length;
   assert(i>0 && j>i && frames[j-1].tick>=at((end-chunk_m)/chunk_m),"Incomplete city");
@@ -109,7 +118,7 @@ export function windowsResult(output,quality,scene="play") {
   const name = hardware({adapter,isFallbackAdapter:false}); // D3D12 skips software devices.
   let viewport;
   if(quality){
-    const match=output.match(new RegExp("^"+route+" window=(\\d+)x(\\d+)$","m"));
+    const match=output.match(new RegExp("^"+RegExp.escape(route)+" window=(\\d+)x(\\d+)$","m"));
     const {hearts}=read("run").paris;
     assert(match && output.includes(route+" complete ticks="+smoke.ticks+" passed="+crossings+
       " hearts="+hearts+" score="+smoke.score+" hand="),"Missing "+route+" finish");
@@ -138,7 +147,7 @@ export function markdown(entry) {
   const mode = audio ? "sound enabled" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
   return [
-    "## "+(entry.squall?"Australia":entry.breaker?"Miami Beach":entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
+    "## "+(entry.quay?"St. Petersburg":entry.squall?"Australia":entry.breaker?"Miami Beach":entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
     "",
     [commit,view,adapter,machine,width+"×"+height,scene,entry.quality??"cinematic",mode].join(" · "),
     "",
@@ -149,7 +158,7 @@ export function markdown(entry) {
     "| --- | ---: | ---: | ---: |",
     ...Object.entries(r.data).map(row),
     "",
-    ...[entry.sweep,entry.dial,entry.canyon,entry.breaker,entry.squall].filter(Boolean).flatMap(sweep=>[
+    ...[entry.sweep,entry.dial,entry.canyon,entry.breaker,entry.squall,entry.quay].filter(Boolean).flatMap(sweep=>[
       "From "+sweep.start+" to "+sweep.end+" m the transition ran at "+sweep.fps.toFixed(1)+
       " fps. The worst interval was "+sweep.worst.toFixed(2)+" ms. "+
       sweep.long+" exceeded twice the full run median ("+sweep.limit.toFixed(2)+" ms).",
@@ -160,7 +169,8 @@ export function markdown(entry) {
       ""
     ]),
     ...[["Electric Rain","Tokyo",entry.district],["Riptide Radio","Miami Beach",entry.beach],
-        ["Ember Creek","Australia",entry.creek]]
+        ["Ember Creek","Australia",entry.creek],["White Night","St. Petersburg",entry.pier],
+        ["Asteroid and hinge","Neva finale",entry.impact]]
       .flatMap(([name,place,area])=>area ? [
         name+" from "+area.start+" to "+area.end+" m averaged "+
           area.fps.toFixed(1)+" fps with "+area.long+" long intervals.",

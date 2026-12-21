@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { routeInfo, hardware, percentiles, summarize, crossing, district, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
+import { routeInfo, hardware, percentiles, summarize, crossing, district, finale, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
 const budget = read("performance-budget");
 
 test("timing refuses unverified or fallback adapters", () => {
@@ -216,4 +216,34 @@ test("Australia times both ends of the dust front separately from the two roads"
   assert.match(doc,/Australia in ms/);
   assert.match(doc,/Ember Creek/);
   assert.throws(()=>district(frames.slice(0,-creek.count),stage),/Incomplete city/);
+});
+
+test("White Night times the dissolve, the full quay and the closing wave independently",()=>{
+  const scene="neva";
+  const {number,smoke,crossings,route,stage}=routeInfo(scene);
+  const {join,finish,action}=read(scene), {hz,paris}=read("run");
+  const {takeSpeed,rampSteps,cadence}=read("performance").course;
+  assert.equal(number,routeInfo("australia").number+1);
+  assert.equal(crossings,routeInfo("australia").crossings+read("hazards").neva.crossings.length);
+  const at=m=>hz*(m/takeSpeed+rampSteps/(2*cadence));
+  const step=at(finish)/smoke.ticks;
+  let ms=0;
+  const rows=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=step*(i+1);
+    const slow=[...join,action.impact,action.crest].some(m=>i*step<at(m) && tick>=at(m));
+    ms+=1000/hz*(slow?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const header="D3D12 adapter=Test device tracing=false\nSt. Petersburg window=1280x720\n";
+  const log=header+rows.join("\n")+"\n"+route+" complete ticks="+smoke.ticks+" passed="+crossings+
+    " hearts="+paris.hearts+" score="+smoke.score+" hand=left";
+  const {frames}=windowsResult(log,"balanced",stage);
+  assert.throws(()=>windowsResult(log.replace("St.","StX"),"balanced",stage));
+  const report=summarize(frames,stage),quay=crossing(frames,report,stage);
+  const creek=district(frames,"australia",true),pier=district(frames,stage),impact=finale(frames);
+  assert.deepEqual([creek.end,pier.start,impact.start,impact.end],[...join,action.streak,finish]);
+  assert.deepEqual([creek.long,quay.long,pier.long,impact.long],[0,2,2,2]);
+  const doc=markdown({scene,report,creek,quay,pier,impact});
+  assert(doc.includes("## St. Petersburg") && doc.includes("White Night") && doc.includes("Neva finale"));
+  assert.throws(()=>finale(frames.slice(0,-impact.count)),/Incomplete city/);
 });
