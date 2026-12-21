@@ -54,8 +54,9 @@ int main(int argc,char** argv) {
     if (still.size()!=1 || still.quads()[0].source!=engine::gpu::HudQuad::feed) return 2;
     menu.clean=false;
     if (panel.draw(menu,race,config::width,config::height,true).batches()!=2) return 3;
-    for(unsigned stages:{2u,3u,4u}) {
-        run::Race trip(config::seed,true,stages>=3,stages==4);
+    for(auto route:{run::Route::temple,run::Route::sahara,run::Route::tokyo,run::Route::miami}) {
+        const auto stages=unsigned(route)+1;
+        run::Race trip(config::seed,route);
         menu.show(Screen::ready);
         unsigned stage=1;
         const auto verify=[&]{
@@ -73,8 +74,8 @@ int main(int argc,char** argv) {
         while (trip.now.finish==run::Finish::live) {
             trip.step(journey::clean(trip));
             auto board=Board(trip);
-            if (int(board.inTokyo)+int(board.inSahara)+int(board.inTemple)>1) return 4;
-            const unsigned next=board.inTokyo ? 4 : board.inSahara ? 3 : board.inTemple ? 2 : 1;
+            if (int(board.inMiami)+int(board.inTokyo)+int(board.inSahara)+int(board.inTemple)>1) return 4;
+            const unsigned next=board.inMiami ? 5 : board.inTokyo ? 4 : board.inSahara ? 3 : board.inTemple ? 2 : 1;
             if(next<stage || next>stage+1) return 5;
             stage=next;
             if (board.visible && board.prop>=std::size(copy::props)) return 6;
@@ -83,11 +84,11 @@ int main(int argc,char** argv) {
         if (stage!=stages || trip.now.finish!=run::Finish::won) return 7;
         menu.show(Screen::won);
         verify();
-        if(stages==4) {
-            run::Race practice(config::seed,true,true,true);
+        if(stages>=4) {
+            run::Race practice(config::seed,route);
             input::approach(practice);
             menu.show(Screen::ready);
-            if(!Board(practice).inSahara || panel.draw(menu,practice,config::width,config::height).batches()!=1)
+            if(!(stages==5 ? Board(practice).inTokyo : Board(practice).inSahara) || panel.draw(menu,practice,config::width,config::height).batches()!=1)
                 return 8;
         }
     }
