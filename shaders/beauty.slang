@@ -391,6 +391,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         s.metal=a.surface.y;
         s.ao=1;
     }
+    float3 dx=ddx(p),dy=ddy(p);
+    float pitch=max(length(dx),length(dy));
+    [branch] if(frozen && !baked && (kind==SURFACE_firn || kind==SURFACE_glaze) &&
+                abs(iceAt.y)<ice_joint && abs(iceAt.x)<ice_edge) {
+        polarSurface(s,iceAt,unit(i.normal)*(front?1:-1),pitch);
+    }
     if(landing) s.rough=lerp(s.rough,wn_threshold,wn_submerge);
     bool stripe=kind==SURFACE_stripe;
     bool wet=kind==SURFACE_wet || stripe;
@@ -427,7 +433,6 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 n = s.n;
     float3 colour = s.base.rgb;
     float2 dpdx=ddx(p.xz), dpdy=ddy(p.xz);
-    float3 dx=ddx(p),dy=ddy(p);
     [branch] if (foldAmount > 1./255) {
         // Convolve the measured dorsal grooves with a pixel box of
         // equal variance. Its physical footprint expands on a bend.
@@ -596,6 +601,16 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float fill=1+beach*(tide_fill-1)+bush*(ember_fill-1)+night*(wn_fill-1)+frost*(ice_fill-1);
         direct*=fill;
         diffuse*=fill;
+    }
+    [branch] if(frozen && !spindrift) {
+        // Keep detail in high-albedo neve. In the blue chamber, return
+        // scattered light to both faces of the cloth and thin ice blades.
+        float shelter=caveWeight(iceAt.z);
+        float gain=lerp(ice_grain,1,shelter);
+        diffuse*=gain;
+        direct*=gain;
+        if(!baked && (kind==SURFACE_polar || kind==SURFACE_blue || kind==SURFACE_rime))
+            diffuse+=shelter*lerp(ice_ribbon,ice_snow,ice_slip)*ice_scatter;
     }
     // Open solid angle on both sides of a lock. The secondary return
     // passes through the fibres twice and preferentially loses blue.
@@ -776,7 +791,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(bush>0) result+=bush*creekReflection(s,v);
         [branch] if(night>0) result+=night*nevaReflection(s,v,travel);
         [branch] if(frost>0) result+=frost*iceReflection(s,v,travel,cover);
-        [branch] if(frozen) result=iceReturn(result,colour,n,v,l,diffuse,kind,iceAt,travel,max(length(dx),length(dy)));
+        [branch] if(frozen) result=iceReturn(result,colour,n,v,l,diffuse,kind,iceAt,shadow,pitch);
         if (kind==SURFACE_mud) result+=sink*erg_gold*erg_shelf;
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
