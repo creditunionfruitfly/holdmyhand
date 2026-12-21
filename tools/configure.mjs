@@ -574,7 +574,8 @@ australiaConfig();
 
 function nevaConfig() {
   const {neva:n,australia:a}=read("hazards");
-  const {join,kit,action,sections,bridge,lion,pier}=read("neva");
+  const {join,kit,action,sections,bridge,lion,pier,harbour,audience,
+    strike,surge,props}=read("neva");
   const clear=a.crossings.at(-1)[1]+a.bandDepth/2+tether.link_m;
   const stand=[n.tripodSpan,n.tripodDepth], box=[n.chestSpan,n.chestDepth];
   const {crossings,last}=crossingConfig("neva",clear,{
@@ -600,6 +601,15 @@ function nevaConfig() {
     raft:pier.raft,rail:kit.rail,bridge:bridge.centre,span:bridge.opening,skew:bridge.skew,leaf:bridge.openingAngle,
     lift:bridge.sweep,ball:lion.ball,seat:lion.seat,wind:lion.wind,paw:lion.lift,
     ledge:lion.plinth+lion.stand,toss:lion.toss,skip:lion.skip});
+  const [bob,phase,heel]=harbour.motion, [dx,dy,dz]=strike.drift;
+  constants("double",{bob,phase,heel,glance:audience.turn,raise:audience.raise,
+    hitX:strike.x,hitY:strike.y,rock:strike.radius,dx,dy,dz,spin:strike.spin,
+    tail:strike.trail,sink:strike.submerge,heat:strike.heat,
+    rise:surge.rise,hang:surge.hang,jet:surge.throw,collar:surge.collar,spread:surge.spread,
+    surge:surge.reach,travel:surge.travel,buoy:surge.buoy,spill:surge.spill,
+    opening:props.opening,sole:props.sole,release:props.release,wing:pier.wing,
+    cabinet:props.caseTop});
+  constants("unsigned",{plumes:surge.plumes,viewers:audience.poses.length,boats:harbour.skiffs.length});
   header.push("}");
   writeFileSync(out+"/neva-config.hpp",header.join("\n")+"\n");
 }

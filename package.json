@@ -11,7 +11,7 @@
     "check": "node tools/check.mjs && node tools/assets.mjs --tier playtest && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node tools/audio/check.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
     "character:check": "node tools/character/check.mjs",
     "hair:check": "node tools/hair/check.mjs",
-    "stages:check": "node tools/stages/check.mjs && node tools/stages/detail.mjs && node tools/stages/clock/check.mjs && node tools/stages/sahara/check.mjs && node tools/stages/tokyo/check.mjs && node tools/stages/miami/check.mjs && node tools/stages/australia/check.mjs && node tools/stages/australia/actors.mjs --check && node tools/bake/temple.mjs && node tools/bake/sahara.mjs && node tools/bake/tokyo.mjs && node tools/bake/umbrellas.mjs && node tools/bake/miami.mjs && node tools/bake/australia.mjs",
+    "stages:check": "node tools/stages/check.mjs && node tools/stages/detail.mjs && node tools/stages/clock/check.mjs && node tools/stages/sahara/check.mjs && node tools/stages/tokyo/check.mjs && node tools/stages/miami/check.mjs && node tools/stages/australia/check.mjs && node tools/stages/australia/actors.mjs --check && node tools/stages/neva/check.mjs && node tools/bake/temple.mjs && node tools/bake/sahara.mjs && node tools/bake/tokyo.mjs && node tools/bake/umbrellas.mjs && node tools/bake/miami.mjs && node tools/bake/australia.mjs",
     "bake": "node tools/bake/build.mjs",
     "audio:check": "node tools/audio/check.mjs",
     "assets": "node tools/assets.mjs",
