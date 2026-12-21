@@ -12,12 +12,14 @@ import pump
 import fences
 import gums
 import tussocks
+import station
 
 geology.country()
 pump.build()
 fences.build()
 gums.build()
 tussocks.build()
+station.build()
 
 atelier.bpy.context.view_layer.update()
 for item in atelier.bpy.context.scene.objects:

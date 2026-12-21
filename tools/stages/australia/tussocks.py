@@ -126,8 +126,13 @@ def build():
         for hand in (-1,1):
             a=pi if hand<0 else 0
             k=(i+hand)%len(bank)
-            place(bank[k],f'Border-{i}-{hand}',(0,y+bay,0),a)
-            for p in range(3):
+            length,width,*_=yard['building']
+            at_shed=any(hand==side and abs(station-y-bay)<length/2+bay
+                        for _,station,side in yard['sheds'])
+            # The loading apron and machinery stand in a swept dirt yard.
+            if not at_shed:
+                place(bank[k],f'Border-{i}-{hand}',(0,y+bay,0),a)
+            for p in range(1 if at_shed else 0,3):
                 x=hand*(apron+chunk*p)
                 z=grade(x,y+bay)-j-p*rail/8
                 place(low,f'Dry-{i}-{hand}-{p}',(x,y+bay,z),a+rng.uniform(-pi,pi))
