@@ -333,7 +333,11 @@ glm::mat4 Passage::gust(const run::Race& race,unsigned gate,double frame) {
     const auto& status=race.now.mark(i);
     const auto z=distanceAt(frame)-item.metres;
     const auto fraction=1+(frame-item.frame)/item.signal.frames;
-    const auto air=1-glm::smoothstep(0.,brace,fraction);
+    // Approach from beyond the frame, retaining lateral velocity
+    // through the warning. Brake to rest at the advertised footprint.
+    const auto a=std::min(fraction/brace,1.);
+    const auto air=a<=0 ? 1-2*a : (1-a)*(1-a);
+    const auto settle=std::min(air,1.);
     const auto after=(frame-status.frame)*config::takeSpeed/config::hz;
     const auto freed=status.result==run::Result::ahead ? 0. :
                      glm::smoothstep(0.,run::rules::front,after);
@@ -345,27 +349,27 @@ glm::mat4 Passage::gust(const run::Race& race,unsigned gate,double frame) {
         pivot=parasolSpan/2;
         roll=2*std::numbers::pi*air;
         tilt=glm::radians(turn)*std::sin(roll);
-        y=air*fromWater*(2-air)/2;
+        y=settle*fromWater*(2-settle)/2;
         x+=(fromWater-x)*air;
         break;
     case Hazard::cooler:
         x+=(fromWater-x)*air;
-        y=air*beam*(1-air);
-        roll=air*glm::radians(bank);
+        y=beam*settle*(1-settle)+(1-glm::smoothstep(-brace,0.,fraction))*water;
+        roll=settle*glm::radians(bank);
         break;
     case Hazard::boards:
         x=air*fromWater;
-        y=air*beam*(1-air)-freed*bandDepth;
-        roll=-air*glm::radians(pitch);
+        y=beam*settle*(1-settle)-freed*bandDepth+(1-glm::smoothstep(-brace,0.,fraction))*water;
+        roll=-settle*glm::radians(pitch);
         break;
     case Hazard::banner:
         x=air*fromWater;
-        y=underside+air*beam+freed*config::link;
+        y=underside+settle*beam+freed*config::link;
         tilt=glm::radians(bank)*std::sin(std::numbers::pi*z/config::link);
         break;
     case Hazard::breaker:
         x=air*fromWater;
-        y=-bandDepth*(air+freed);
+        y=-bandDepth*(settle+freed);
         break;
     }
     if(item.x!=0) {

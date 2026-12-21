@@ -52,7 +52,15 @@ int main(int argc,char** argv) {
             const auto& gate=miami::gates[i];
             const auto& prop=lookup("Gate-"+std::to_string(i));
             const double x=race.lateral(run::Race::shore+i);
-            path.place(scene,race,gate.frame-gate.signal.frames);
+            const auto cue=gate.frame-gate.signal.frames;
+            const auto offshore=path.gust(race,i,cue-gate.signal.frames);
+            const auto before=path.gust(race,i,cue-1);
+            const auto during=path.gust(race,i,cue+1);
+            require(offshore[3].x>before[3].x && before[3].x>miami::fromWater);
+            require(during[3].x<miami::fromWater && during[3].x>x);
+            if(gate.hazard==miami::Hazard::cooler || gate.hazard==miami::Hazard::boards)
+                near(offshore[3].y,miami::water);
+            path.place(scene,race,cue);
             near(prop.local[3].x,miami::fromWater);
             for(auto dz:{-run::rules::front-gate.halfDepth,0.,gate.halfDepth}) {
                 path.place(scene,race,frameAt(gate.metres+dz));
