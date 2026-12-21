@@ -101,7 +101,7 @@ export function bake(){
   writeFileSync(atmosphere+".prov.yaml",noteSky.toString({lineWidth:0}));
   renameSync(atmosphere,sky);
   renameSync(atmosphere+".prov.yaml",sky+".prov.yaml");
-    renameSync(out,field);
+  renameSync(out,field);
   renameSync(out+".prov.yaml",note);
 }
 
