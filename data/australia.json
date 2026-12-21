@@ -55,8 +55,71 @@
       "planted": "Kram and Dawson 1998 figure 2A, round (0.218 - 0.012 * 6) seconds to the nearest tick at 60 Hz.",
       "body": "Australian Museum red kangaroo profile. Adult male body length upper bound, metres.",
       "doe": "Australian Museum red kangaroo profile. Adult female body length upper bound, metres.",
-      "tail": "Australian Museum red kangaroo profile. Tail length upper bound, metres."
-    }
+      "tail": "Australian Museum red kangaroo profile. Tail length upper bound, metres.",
+      "ready": "Landing sheet. The last crossing stops with 42 percent of its warning left, after the first animal has cleared both shoulders. Align the pause with the second part of the two-stride cue.",
+      "hold": "Keep one 60 Hz second after the final paired plant. Covers the contact, look and tail settling before the chase camera passes.",
+      "crouch": "Hip height above the toe at release. Measured pose in the original contact study. Compress during the plant, then follow gravity through flight.",
+      "fold": "Ember Creek recovery drawing. Lift both feet by just under a quarter of the male body length before extending them for the next plant.",
+      "advance": "Foot recovery arc in metres. Clear the dark toe behind the knee then reach ahead along the landing vector.",
+      "pitch": "Original hop study. Tip the standing spine forward by 36 degrees. Counter-rotate the head to keep the eye line high.",
+      "turn": "Original check pose. Look back by 52 degrees at the approaching pair once the hind feet are grounded.",
+      "height": "Round the resting ear height to the camera measurement in run.json.",
+      "mobs": "Two original staging sheets. Each row gives name, pelage, length, lateral landing advance, depth in metres, first clip tick and hops. Four animals per group. Three clear the runners before the fourth stops on the mark. Stagger contacts and vary the depth to keep head and tail silhouettes apart.",
+      "coats": "Ember Creek character sheet. Original linear RGB swatches for shadowed back, lit flank and underside in red, blue-grey, warm buff and silver.",
+      "finish": "Ember Creek material chart with linear roughness. Give the muzzle a softer return than the wet eyes. Reserve small cream points for the sky glint.",
+      "face": "Original head study. Brow, eye surround, inner pinna and snout radii in metres.",
+      "detail": "Use twice the twelve-sided station profile across the leading body and fourteen samples on smaller moving bodies, with the same paired rig."
+    },
+    "ready": 0.42,
+    "hold": 60,
+    "crouch": 0.597,
+    "fold": 0.316,
+    "advance": 0.142,
+    "pitch": 36,
+    "turn": 52,
+    "height": 1.65,
+    "mobs": [
+      [
+        ["Rust", 0, 1.4, 0, 0, 84, 3],
+        ["Pebble", 1, 1.1, 5.35, 0.81, 56, 4],
+        ["Flax", 2, 1.24, 7.38, -1.17, 24, 5],
+        ["Reed", 3, 1.09, 9.41, 1.94, 0, 6]
+      ],
+      [
+        ["Copper", 2, 1.35, 0, 0, 84, 3],
+        ["Blue", 3, 1.08, 5.68, -0.83, 55, 4],
+        ["Mica", 0, 1.28, 7.32, 1.21, 25, 5],
+        ["Haze", 1, 1.1, 9.37, -1.79, 0, 6]
+      ]
+    ],
+    "coats": [
+      [[0.487, 0.159, 0.079], [0.769, 0.373, 0.137], [0.913, 0.724, 0.477]],
+      [[0.157, 0.154, 0.172], [0.377, 0.343, 0.296], [0.764, 0.71, 0.616]],
+      [[0.404, 0.198, 0.112], [0.725, 0.423, 0.162], [0.972, 0.837, 0.631]],
+      [[0.168, 0.155, 0.137], [0.352, 0.289, 0.234], [0.81, 0.715, 0.548]]
+    ],
+    "finish": [["Fur", 0.77], ["Snout", 0.58], ["Inner", 0.68], ["Eye", 0.14], ["Glint", 0.32]],
+    "sockets": {
+      "hip": [0, 0, 0.735],
+      "neck": [0, 0.233, 1.145],
+      "head": [0, 0.36, 1.386],
+      "nose": [0, 0.588, 1.332],
+      "ear": [0.061, 0.328, 1.454],
+      "tip": [0.125, 0.277, 1.643],
+      "shoulder": [0.129, 0.27, 1.105],
+      "elbow": [0.153, 0.207, 0.886],
+      "wrist": [0.087, 0.395, 0.794],
+      "paw": [0.053, 0.422, 0.691],
+      "spacing": 0.121,
+      "femur": 0.394,
+      "shin": 0.472,
+      "hock": [0.139, -0.086, 0.088],
+      "toe": [0.14, 0.257, 0.03],
+      "caudal": [[0, -0.148, 0.685], [0, -0.35, 0.472], [0, -0.525, 0.212], [0, -0.715, 0.064], [0, -0.87, 0.033]],
+      "_source": "Original Ember Creek anatomy sheet drawn in metres in Blender X, Y, Z. Positive X side shown. Use the Australian Museum body and tail envelope and the standing, turning and side profiles in the dossier. Fit the forward nose inside half the 1.3 m contact width. Branch the two four-toed feet outward, with the long fourth ray in line with the hip. Fit the four tail links inside 1 m."
+    },
+    "face": [0.018, 0.024, 0.038, 0.052],
+    "detail": [24, 14]
   },
   "strata": {
     "ledges": [
