@@ -447,5 +447,81 @@
       "beat": "Maximum flipper excursion from the down position in radians, following the walking pose.",
       "turn": "Outer head turn in radians on the watching birds, within the width of the shoulders."
     }
+  },
+  "tongues": {
+    "fronts": [
+      [-92, 911, -51, 897, 18, 15, 11],
+      [-52, 899, -21, 902, 14, 18, 8],
+      [-22, 902, -6, 902, 17, 17, 6],
+      [7.5, 901, 26, 895, 19, 14, 6],
+      [24, 895, 67, 877, 24, 19, 11],
+      [13, 888, 31, 849, 11, 11, 9],
+      [-11, 976, -11, 1014, 11, 13, 10],
+      [10.6, 1018, 11, 975, 13, 18, 12],
+      [11.3, 1025, 28, 992, 17, 15, 9],
+      [-94, 1086, -56, 1072, 22, 17, 9],
+      [-59, 1072, -38, 1067, 17, 12, 7],
+      [-39, 1068, -26, 1075, 21, 16, 5],
+      [-27, 1080, -10.8, 1080, 19, 13, 5],
+      [11, 1092, 49, 1070, 10, 16, 11],
+      [48, 1070, 87, 1081, 15, 12, 9],
+      [10.5, 1103, 12.5, 1075, 8, 7, 7],
+      [14.4, 1052, 33, 1016, 9, 12, 10]
+    ],
+    "jacket": [
+      [-1, 900, 982, 25, 22],
+      [1, 897, 990, 29, 31]
+    ],
+    "scallop": 0.26,
+    "turn": 0.16,
+    "shards": 11,
+    "neck": 0.195,
+    "ell": [0, 0.12, 0.17, 0.28, 0.47, 0.69, 0.86, 0.94, 0.98, 1],
+    "flow": [
+      [-1, 1.4],
+      [-0.86, 0.91],
+      [-0.58, 0.26],
+      [-0.14, 0.014],
+      [0, 0],
+      [0.73, 0.08],
+      [0.95, 0.32],
+      [1, 1.4]
+    ],
+    "drift": [
+      [-24, 858, 2.9, 4.7, 1.85],
+      [-11, 869, 2.8, 1.61, 1.56],
+      [-27, 881, 4.5, 6, 6.2],
+      [-14, 895, 1.6, 3, 1.95],
+      [-28, 996, 5.7, 11, 4.9],
+      [-32, 1019, 3.8, 7, 4.16],
+      [-16, 1030, 1.8, 2.4, 1.43],
+      [-55, 1046, 5, 10.4, 4.2],
+      [-71, 1034, 7.4, 18, 8.8],
+      [9.1, 1040, 2.46, 5.2, 1.43],
+      [33, 1051, 3, 9, 4.9],
+      [6.5, 1065, 1.95, 2.76, 0.65],
+      [-9.6, 1110, 4, 8, 2.76]
+    ],
+    "pieces": 304,
+    "tilt": 0.035,
+    "bob": 0.073,
+    "freq": 1.9,
+    "free": 0.26,
+    "_source": {
+      "fronts": "Inlet blocking at the two mouths and around the calving gap from docs/references/polar.md. Each surveyed line lists left and right ends in plan metres, relief, shelf depth and split count. Keep the higher stacks out of the line of sight to the turn of the slab.",
+      "jacket": "Connect the inner shell to the surrounding ice. Hand, first and last course station, width and crest above the water, in metres.",
+      "scallop": "Wind scallops on the riven edges, one flag height.",
+      "turn": "Topple study. Keep the initial lean of a broken tower below one-sixth its height.",
+      "shards": "Draw eleven brash pieces at each seam of the tidewater ice.",
+      "neck": "Split at the crown by 15 percent of a link.",
+      "ell": "Vertical sections of a cliff, close around the waterline, open through the flanks, rolled at the lip. Fractions of relief from the Paradise Harbour study.",
+      "flow": "Half profile sketch for the shelf edge. Relative drift and drop outside the running line.",
+      "drift": "Individual iceberg drawing, metres. Plan centres, lateral and longitudinal radii and visible height above water. Keep the calving path open from 1038 to 1070 m.",
+      "pieces": "Four fragments per half-link on average over the 50 m of open shore nearest the calving. Distribute across both openings.",
+      "tilt": "Small-angle artistic motion limit in radians. Keep the ledges of floating pieces within the waterline cut.",
+      "bob": "Heave motion in metres, below one kerb of displacement.",
+      "freq": "Calm-water bob in radians per course second, just slower than the marker cloth.",
+      "free": "Mean brash height one flag hem above the water."
+    }
   }
 }
