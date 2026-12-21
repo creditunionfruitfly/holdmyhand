@@ -1,6 +1,7 @@
 #pragma once
 #include "gi/grids.hpp"
 #include "gi/tide.hpp"
+#include "gi/neon.hpp"
 #include "world/paris.hpp"
 #include "world/streaming.hpp"
 #include "temple-config.hpp"
@@ -39,6 +40,9 @@ class GroundLight {
             const auto it=std::ranges::find(tokyo::gates,type,&tokyo::Gate::hazard);
             lamps.push_back(locate("Gate-"+std::to_string(it-tokyo::gates.begin())));
         }
+        // Non-drawing poses following the four lamps. Walkers writes
+        // their course time and first hip, including the yield on impact.
+        lamps.insert(lamps.end(),gi::neon::streams,UINT32_MAX);
         cityLights=unsigned(lamps.size());
         if(passage.five()) for(auto entry:gi::tide::mirrors)
             lamps.push_back(locate(entry.node,true));
@@ -65,7 +69,7 @@ class GroundLight {
             for(float y:{r,mid,2*mid-r}) district.push_back({node,half,r,y});
         } else if(kind==vend) district.push_back({node,half,r,r});
         else if(kind==cans) district.push_back({node,float(tokyo::street/2),depth,depth});
-        else if(kind==crowd) district.push_back({node,depth,depth,depth});
+        // The grounded shoe strip is evaluated directly in wetStreet.
     }
     // Heel, midfoot and toe on each shoe. Group in the rest pose.
     std::array<std::vector<unsigned>, 6> soles;
@@ -73,6 +77,7 @@ class GroundLight {
   public:
     unsigned count() const { return unsigned(rigid.size() + soles.size()); }
     unsigned seaStart() const { return count()+cityLights; }
+    unsigned firstCrossing() const { return seaStart()-gi::neon::streams; }
     unsigned lights() const { return unsigned(lamps.size()); }
     void prepare(Scene& scene, const quay::Paris& set, const world::Passage* passage=nullptr) {
         using namespace quay;
@@ -195,8 +200,10 @@ class GroundLight {
             set(p, radius, radius);
         }
         // Passage has already posed each root in the floating origin.
-        for(const auto lamp:lamps)
-            scene.nodes[scene.draws[i++].node].local=scene.nodes[lamp].local;
+        for(const auto lamp:lamps) {
+            if(lamp!=UINT32_MAX) scene.nodes[scene.draws[i].node].local=scene.nodes[lamp].local;
+            ++i;
+        }
     }
 
     unsigned mask(const Scene& scene, const Draw& draw) const {

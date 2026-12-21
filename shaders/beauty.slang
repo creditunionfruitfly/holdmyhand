@@ -636,7 +636,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if (desert>0) result+=desert*springReflection(s,v);
         [branch] if (chamber>0) result+=chamber*clockReflection(s,v);
         [branch] if(city>0) {
-            if(wet) result+=wetStreet(s,p,v,geometric,travel,stripe,uint(a.detail.z));
+            if(wet) result=wetStreet(s,p,v,geometric,travel,stripe,uint(a.detail.z),result);
             else result+=city*cityReflection(s,v);
         }
         [branch] if(beach>0) result+=beach*beachReflection(s,v);

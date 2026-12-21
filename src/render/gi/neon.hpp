@@ -120,4 +120,27 @@ inline engine::render::Texture load(Environment& field,const std::filesystem::pa
     install(field,block);
     return map;
 }
+// Upload once. Use the unused lower half of the expanded linear road
+// texture so paint and tarmac need no extra bindings or pipeline variants.
+inline void attach(engine::render::Texture& road,const std::filesystem::path& path) {
+    std::ifstream file(path,std::ios::binary|std::ios::ate);
+    std::array<std::uint32_t,4> h{};
+    if(!file || file.tellg()!=std::streamoff(sizeof(h)+width*lines*4) ||
+       road.width!=width || road.height!=lines || road.format!=engine::render::Format::rgba16f ||
+       road.bytes.size()!=width*lines*8)
+        throw std::runtime_error("Incomplete crossing images");
+    std::vector<std::uint8_t> pixels(width*lines*4);
+    file.seekg(0).read(reinterpret_cast<char*>(h.data()),sizeof(h));
+    file.read(reinterpret_cast<char*>(pixels.data()),std::streamsize(pixels.size()));
+    if(!file || h[0]!=0x31434d48 || h[1]!=width || h[2]!=lines ||
+       h[3]!=ibl::checksum(std::as_bytes(std::span(pixels))))
+        throw std::runtime_error("Damaged wet crossings");
+    std::array<std::uint16_t,256> half{};
+    for(unsigned i=0;i<half.size();++i) half[i]=std::uint16_t(glm::packHalf2x16({i/255.f,0}));
+    const auto start=road.bytes.size();
+    road.bytes.resize(start*2);
+    road.height*=2;
+    for(unsigned i=0;i<pixels.size();++i)
+        std::memcpy(road.bytes.data()+start+2*i,&half[pixels[i]],2);
+}
 } // namespace hmh::gi::neon

@@ -28,7 +28,7 @@ int main(int argc,char** argv) {
     if(coast!=(boat!=scene.nodes.end())) return 22;
     const std::string lights[]{"Train-0","Bell-0",
         "Gate-"+std::to_string(tokyo::gates.size()-2),"Gate-"+std::to_string(tokyo::gates.size()-1)};
-    if(review.ground.lights()!=(city ? std::size(lights) : 0)+(coast ? gi::tide::mirrorRows : 0)) return 20;
+    if(review.ground.lights()!=(city ? std::size(lights)+gi::neon::streams : 0)+(coast ? gi::tide::mirrorRows : 0)) return 20;
     constexpr float aspect=float(config::width)/config::height;
     {
         using namespace studio::pupil;
@@ -89,7 +89,7 @@ int main(int argc,char** argv) {
             (coast && boat->visible!=(d>=miami::start))) return 3;
         if(beach) {
             scene.updateWorld();
-            if(review.ground.seaStart()!=review.ground.count()+std::size(lights)) return 25;
+            if(review.ground.seaStart()!=review.ground.count()+std::size(lights)+gi::neon::streams) return 25;
             for(unsigned i=0;i<gi::tide::mirrorRows;++i) {
                 const auto slot=scene.draws[review.ground.seaStart()+i].node;
                 const auto it=std::ranges::find(scene.nodes,gi::tide::mirrors[i].node,&engine::render::Node::name);
@@ -134,7 +134,20 @@ int main(int argc,char** argv) {
             }
             const auto& gate=tokyo::gates[crossed++];
             using enum tokyo::Hazard;
-            if(gate.hazard==arcade || gate.hazard==vend || gate.hazard==cans || gate.hazard==crowd) {
+            if(gate.hazard==crowd) {
+                unsigned found=0;
+                const auto begin=review.ground.firstCrossing();
+                for(unsigned i=begin;i<review.ground.seaStart();++i) {
+                    const auto& node=scene.nodes[scene.draws[i].node];
+                    const auto at=node.world[3];
+                    if(node.visible) return 33;
+                    if(at.y<0 || std::abs(at.z+gate.metres-d)>tokyo::joint) continue;
+                    if(at.y>1 || std::abs(at.x-race.lateral(run::Race::streets+crossed-1))>tokyo::joint)
+                        return 34;
+                    ++found;
+                }
+                if(found!=1) return 35;
+            } else if(gate.hazard==arcade || gate.hazard==vend || gate.hazard==cans) {
                 const auto offset=gate.metres-d;
                 unsigned found=0;
                 for(unsigned i=0;i<review.ground.count();++i) {
