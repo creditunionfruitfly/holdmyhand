@@ -82,6 +82,21 @@ async function visit(hand,miss) {
     }
     if(inland) {
       assert(state.australia);
+      if (!miss) {
+        for (const width of [read("presets").widths.performance,view.width]) {
+          const height=width*view.height/view.width;
+          await page.setViewportSize({width,height});
+          const layout=await page.locator("#foyer").evaluate(async menu=>{
+            await document.fonts.ready;
+            const links=[...menu.querySelectorAll(".legs a")];
+            const boxes=links.map(a=>a.getBoundingClientRect());
+            const rows=Object.values(Object.groupBy(boxes,b=>b.top)).map(row=>row.length);
+            const visible=boxes.every(b=>b.width>0 && b.left>=0 && b.right<=innerWidth && b.bottom<=innerHeight);
+            return {rows,visible,scroll:menu.scrollWidth>menu.clientWidth || menu.scrollHeight>menu.clientHeight};
+          });
+          assert.deepEqual(layout,{rows:[3,2],visible:true,scroll:false});
+        }
+      }
       const link=new URL(await page.locator("#creek-route").getAttribute("href"));
       assert.equal(link.searchParams.get("scene"),previous);
       assert.equal(link.searchParams.get("tour"),scene);
