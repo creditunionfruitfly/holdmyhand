@@ -27,7 +27,7 @@ Stations run in metres from Paris. Preserve a 5.2 m clear strip at the flags, wi
 | 900–924 | Descend 1.6 m into the first chamber. Slide under the pendant lip at 913 m. |
 | 931, 950 | Evade a broken column. Jump the dark slot between the pools of light. Leave room for Her to turn. |
 | 956–982 | Climb back into the light. Take the second low arch at 970 m. The first powder breaks away above the slope. |
-| 987, 1004, 1021 | Steer away from the avalanche tongue. Pass a free-standing blade and dodge a second rush of powder. Leave the open water visible on the left. |
+| 987, 1004, 1021 | Steer away from the avalanche tongue. Turn left through 20 degrees over the four chunks from 994 to 1034 m. Pass a free-standing blade and dodge a second rush of powder. Leave the open water visible on the left. |
 | 1024–1070 | A tower splits away. It hits the inlet at 1038 m. Follow the disturbance to the last jump at 1048 m. Land through the spray. Finish looking down the inlet with a last 22 m to recover. |
 
 ## Acceptance
