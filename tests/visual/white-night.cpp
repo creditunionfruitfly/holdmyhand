@@ -103,6 +103,20 @@ int main(int argc,char** argv) {
         // The jump station sits lower than the advancing camera at the first bounce.
         near(orb.local[3].y,ball+world::PierFrame(gates[4].metres).centre.y-
              world::PierFrame(gates[4].metres-toss).centre.y);
+        const auto at=gates[4].metres;
+        for(double m:{world::Copper::releaseAt(),at-toss,at-skip,at,at+skip}) {
+            place(m);
+            const auto p=world::PierFrame(m).view()*glm::dvec4(world::Copper::point(m),1);
+            near(glm::distance(glm::dvec3(p),glm::dvec3(orb.local[3])),0);
+        }
+        const auto dropAt=world::Copper::splashAt();
+        place(dropAt-joint);
+        require(!lookup("Dimple-0").visible);
+        place(dropAt+joint);
+        const auto& ring=lookup("Dimple-0");
+        require(ring.visible);
+        const auto waterPoint=world::PierFrame(dropAt+joint).view()*glm::dvec4(world::Copper::point(dropAt),1);
+        near(glm::distance(glm::dvec3(waterPoint),glm::dvec3(ring.local[3])),0);
         place(impact-heat);
         require(lookup("Asteroid-0").visible && !lookup("Wash-0").visible);
         place(impact+rise);

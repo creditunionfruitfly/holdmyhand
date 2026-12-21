@@ -13,6 +13,14 @@ struct PierFrame {
     glm::dmat4 view() const;
 };
 
+// Longitudinal cue stations and the position in the fixed riverside
+// frame. The sound and the moving copper use one flight.
+struct Copper {
+    static double releaseAt();
+    static double splashAt();
+    static glm::dvec3 point(double metres);
+};
+
 class River {
     enum class Part { fixed, gate, camera, paw, dimple, leaf, hull, face, hands, tree,
                       stone, tail, spray, jet, wash, comb, spraySide, deck, rail, rope };
