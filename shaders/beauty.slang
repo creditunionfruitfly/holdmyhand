@@ -203,17 +203,31 @@ uint areaMask(float2 uv, float2 dx, float2 dy, uint roll, float density) {
 #include "channel.slang"
 #include "shelf.slang"
 #include "inlet.slang"
+#include "descent.slang"
 
 struct Sample {
     float4 hdr : SV_Target0;
     float4 motion : SV_Target1;
     uint coverage : SV_Coverage;
 };
+float4 sceneMotion(float2 pixel,float4 delta,float depth) {
+    // Differential motion stores delta clip XYW and previous depth. Both
+    // endpoints must refer to the same material point on a moving surface.
+    float2 q = pixel*frame.screen.zw*float2(2,-2) + float2(-1,1);
+    float2 motion = (delta.xy-q*delta.z)*float2(.5,-.5)/max(delta.w,1e-6);
+    return  delta.w>0 ? float4(motion+frame.jitter.zw,delta.w,depth)
+                              : float4(0,0,0,depth);
+}
+
 Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     Instance a = instances[i.id];
     uint code=uint(a.detail.x);
     bool single = (code&1u)!=0u;
     uint zone=code>>1;
+    bool airborne=zone>=512;
+    if(airborne) zone-=512;
+    uint layer=zone>=256 ? zone-255 : 0;
+    if(layer!=0) zone=255;
     bool eight=zone>=128;
     if(eight) zone-=128;
     bool shelf=eight && zone==0;
@@ -237,15 +251,31 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     else if(four && zone==0) zone=shelf ? 9 : pier ? 8 : inland ? 7 : shoreline ? 6 : 5;
     uint kind = uint(frac(a.detail.x)*256);
     const bool outside = frame.reserved[0].w>0;
-    float travel=a.detail.y;
+    float flown=a.detail.y;
+    float travel=flown;
+    bool vault=kind==SURFACE_sky || layer==1;
+    float air=0,station=0,heat=0,arcEdge=0;
+    bool home=airborne && travel>=arc_home;
+    [branch] if(airborne) {
+        float3 ray=unit(i.position-frame.eyeTime.xyz);
+        station=arcStation(travel);
+        heat=arcTemperature(travel);
+        air=zone==3 && !vault ? smoothstep(arc_enter,arc_leave,travel)-smoothstep(arc_home,arc_plant,travel) : 0;
+        [branch] if(layer!=0 || vault || zone!=3) {
+            float wave=arcOpen(ray,travel);
+            if((layer!=0)!=(wave>=0)) discard;
+            arcEdge=exp2(-abs(wave)/arc_ridge);
+        }
+        if(home) travel=0;
+    }
     float3 p=i.position-float3(0,0,travel);
+    if(home && zone==1) p.yz+=float2(arc_landing,arc_runIn)*squareOf((arc_plant-a.detail.y)/(arc_plant-arc_home));
     bool second=three && travel>=erg_enter;
     bool third=four && travel>=city_enter;
     bool fourth=five && travel>=tide_enter;
     bool fifth=six && travel>=ember_enter;
     bool sixth=seven && travel>=wn_enter;
     bool seventh=eight && travel>=ice_enter;
-    bool vault=kind==SURFACE_sky;
     float gap=seventh ? iceFront(i.position,travel,zone!=3 || vault) :
               sixth ? nevaFront(i.position,travel,zone!=3 || vault) :
               fifth ? creekFront(p,travel,zone!=3 || vault) :
@@ -264,7 +294,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float beach=zone==6 ? 1 : zone==3 && fourth && !sixth ? (fifth ? 1-mixFront : mixFront) : 0;
     float bush=zone==7 ? 1 : zone==3 && fifth && !seventh ? (sixth ? 1-mixFront : mixFront) : 0;
     float night=zone==8 ? 1 : zone==3 && sixth ? (seventh ? 1-mixFront : mixFront) : 0;
-    float frost=zone==9 ? 1 : zone==3 && seventh ? mixFront : 0;
+    float frost=zone==9 ? 1 : zone==3 && seventh ? mixFront*(1-air) : 0;
     [branch] if (zone!=0 && zone!=3) {
         if ((seventh ? zone==9 : sixth ? zone==8 : fifth ? zone==7 : fourth ? zone==6 : third ? zone==5 : second ? zone==4 : zone==2)!=(gap>=0)) discard;
         [branch] if (abs(gap)<flood_blend) {
@@ -430,6 +460,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         o.coverage=coverArea>ice_grain ? 13u : 9u;
     }
     float3 v = unit(frame.eyeTime.xyz-i.position);
+    float3 rayDx=-ddx(v),rayDy=-ddy(v);
     float3 l = frame.direction.xyz;
     float3 n = s.n;
     float3 colour = s.base.rgb;
@@ -490,7 +521,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool sunlit = !vault && (!opaque || dot(n,l)>0);
     float shadow = sunlit ? filteredSun(i.position,geometric) : 0;
     float through=shadow*flood_sunLeak;
-    [branch] if (outside && sunlit && !river && chamber<1 && !second) {
+    [branch] if (outside && sunlit && !river && chamber<1 && !second && air==0) {
         bool road = kind==SURFACE_paving && geometric.y>0 && abs(p.x)<=.5*field_settsWidth &&
                     abs(p.y)<field_start.y && -p.z>=field_start.z &&
                     -p.z<=field_start.z+field_stepMetres*(field_nz-1);
@@ -539,7 +570,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 diffuse = ambient + (side*fillTint*fillWatts + upper*topTint*topWatts*
                                  dot(keyVector,keyVector)/dot(topVector,topVector))/(PI*keyWatts);
     [branch] if (outside && !vault) {
-        [branch] if (desert>0) diffuse=desertIrradiance(p,n);
+        [branch] if(air==1) diffuse=arcAmbient(n,station,heat);
+        else if (desert>0) diffuse=desertIrradiance(p,n);
         else if (city==0 && beach==0 && bush==0 && night==0 && frost==0 && chamber<1) diffuse=irradiance(p,n);
         [branch] if(city>0) {
             float3 street=cityIrradiance(p,n);
@@ -564,8 +596,9 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
                 diffuse=lerp(diffuse,light,frost);
             }
         }
+        [branch] if(air>0 && air<1) diffuse=lerp(diffuse,arcAmbient(n,station,heat),air);
         [branch] if (chamber>0) diffuse=lerp(diffuse,clockIrradiance(p,n)+gaugeLight(p,n),chamber);
-        [branch] if (desert==0 && city==0 && beach==0 && bush==0 && night==0 && frost==0 && !motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
+        [branch] if (air==0 && desert==0 && city==0 && beach==0 && bush==0 && night==0 && frost==0 && !motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
             s.ao *= lerp(1,zone==2 ? clockGround(p) : groundAccess(p),saturate(geometric.y));
         [branch] if (a.detail.w<0) s.ao *= movingAccess(i.position,uint(-a.detail.w));
         [branch] if (motionPacked(i.id) && zone!=7) {
@@ -623,7 +656,9 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float escapeCone = sqrt(returnLight);
     if (underHair) diffuse *= lerp(throughHair*throughHair*skinReturn,1,escapeCone);
     float3 result;
-    if (vault) {
+    [branch] if(layer==1) {
+        result=arcSky(-v,flown,rayDx,rayDy);
+    } else if (vault) {
         result = daylightSky(-v)*lerp(1,flood_shaft,chamber);
         [branch] if(third) {
             result=citySky(-v);
@@ -712,6 +747,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             [branch] if(beach>0) incoming=lerp(incoming,beachRadiance(r,filtered),fifth ? 1 : beach);
             [branch] if(bush>0) incoming=lerp(incoming,creekRadiance(r,filtered),sixth ? 1 : bush);
             [branch] if(night>0) incoming=lerp(incoming,nevaRadiance(nevaAxis(r,travel),filtered),seventh ? 1 : night);
+            [branch] if(air>0) incoming=lerp(incoming,arcReturn(r,filtered,station,heat),air);
             [branch] if(frost>0) incoming=lerp(incoming,iceRadiance(iceAxis(r,travel),filtered,cover),frost);
             float nv = saturate(dot(v,glossNormal));
             float f0 = squareOf((plateIOR-1)/(plateIOR+1));
@@ -741,6 +777,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(beach>0) radiance=lerp(radiance,beachRadiance(r,filmRoughness),fifth ? 1 : beach);
         [branch] if(bush>0) radiance=lerp(radiance,creekRadiance(r,filmRoughness),sixth ? 1 : bush);
         [branch] if(night>0) radiance=lerp(radiance,nevaRadiance(nevaAxis(r,travel),filmRoughness),seventh ? 1 : night);
+        [branch] if(air>0) radiance=lerp(radiance,arcReturn(r,filmRoughness,station,heat),air);
         [branch] if(frost>0) radiance=lerp(radiance,iceRadiance(iceAxis(r,travel),filmRoughness,cover),frost);
         float f0 = squareOf((eyeIOR-1)/(eyeIOR+1));
         float3 clear = catchlight + radiance*lerp(f0,1,pow5(1-nv));
@@ -785,7 +822,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         // sun lobe would project the last desert disc down the wet road.
         float3 response=wet ? colour*city_waterKey*saturate(dot(n,l))/PI : litSurface(s,a,v,l);
         result = colour*diffuse*s.ao*(1-s.metal) + direct*response;
-        [branch] if (outside && chamber<1 && !second) result+=(1-chamber)*streetReflection(s,v,river);
+        [branch] if (outside && chamber<1 && !second) result+=(1-chamber)*(1-air)*streetReflection(s,v,river);
         [branch] if (desert>0) result+=desert*springReflection(s,v);
         [branch] if (chamber>0) result+=chamber*clockReflection(s,v);
         [branch] if(city>0) {
@@ -795,6 +832,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(beach>0) result+=beach*beachReflection(s,v);
         [branch] if(bush>0) result+=bush*creekReflection(s,v);
         [branch] if(night>0) result+=night*nevaReflection(s,v,travel);
+        [branch] if(air>0) result+=air*arcReflection(s,v,station,heat);
         [branch] if(frost>0) result+=frost*iceReflection(s,v,travel,cover);
         [branch] if(frozen) result=iceReturn(result,colour,n,v,l,diffuse,kind,iceAt,shadow,pitch);
         [branch] if(polish>=0) result+=roofBounce(iceAt,v,n,pitch,polish)*s.ao;
@@ -877,7 +915,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     float transmittance = exp(-frame.fog.w*length(frame.eyeTime.xyz-i.position));
     if (!vault) {
-        result=lerp(frame.fog.rgb,result,lerp(transmittance,1,city+beach+bush+night+frost));
+        result=lerp(frame.fog.rgb,result,lerp(transmittance,1,city+beach+bush+night+frost+air));
         [branch] if(frost>0) {
             float d=length(frame.eyeTime.xyz-i.position);
             float depth=d/ice_horizon;
@@ -946,16 +984,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result=lerp(result,iceDrift(result,iceAxis(-v,travel),travel,d,viewPixel),frost);
     }
     [branch] if(bush>0) result=lerp(result,crossFires(result,i.position,-v,viewPixel,travel),bush);
+    if(airborne) result+=arcEdge*arc_lower;
     // The moving review owns scene alpha. Reserve the midpoint between
     // clear and opaque as a material tag. MSAA still controls visibility.
     bool filtered = (fibre || canopy) && frame.temporal.z>=0 && frame.finishBloom.w<=0;
     o.hdr = float4(min(result*frame.reserved[1].x*frame.reserved[1].w,exposedLimit),filtered?.5:1);
 
-    // Differential motion stores delta clip XYW and previous depth. Both
-    // endpoints must refer to the same material point on a moving surface.
-    float2 q = i.clip.xy*frame.screen.zw*float2(2,-2) + float2(-1,1);
-    float2 motion = (i.previous.xy-q*i.previous.z)*float2(.5,-.5)/max(i.previous.w,1e-6);
-    o.motion = i.previous.w>0 ? float4(motion+frame.jitter.zw,i.previous.w,i.viewDepth)
-                              : float4(0,0,0,i.viewDepth);
+    o.motion=sceneMotion(i.clip.xy,i.previous,i.viewDepth);
     return o;
 }

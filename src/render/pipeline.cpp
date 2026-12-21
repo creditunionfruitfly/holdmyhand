@@ -6,7 +6,7 @@
 #include "programs.hpp"
 #include "daylight.hpp"
 #include "gi/day.hpp"
-#include "gi/ice.hpp"
+#include "gi/descent.hpp"
 #include <string_view>
 #include <numbers>
 #include <cmath>
@@ -88,6 +88,7 @@ struct Style : engine::render::ScenePolicy {
     const GroundLight* ground = nullptr;
     const world::Passage* passage = nullptr;
     float faceShade{},gripShade{};
+    bool airborne{};
     void configure(unsigned index, const engine::render::Material& mat, engine::render::DrawStyle& out) const {
         // The host program owns the optional two-component brush field.
         const auto kind=program(mat.name);
@@ -110,6 +111,9 @@ struct Style : engine::render::ScenePolicy {
             if(passage->seven()) set=passage->onNeva(node) ? 64u : 64u+set;
             if(passage->eight()) set=passage->onIce(node) ? 128u : 128u+set;
         }
+        // Above the legacy zone bits reserve one private surface for
+        // the 360 degree sky. The actor draws retain their original IDs.
+        if(airborne) set=512+(mat.name==gi::arc::backdrop ? 256 : set);
         out.detail.x = float(kind)/256 + float(single) + 2*set;
         out.detail.y = travel;
         // Positive W means unlit. On a lit receiver its negative range
@@ -249,8 +253,10 @@ glm::vec2 Player::present() {
     moving = !cut && pose != lastSample;
     lastSample = pose;
     const auto& camera = reviewCamera;
+    const auto distance=review->paris ? float(rig::course(frame).metres) : -1.f;
+    const bool home=review->finale && distance>=flight::acting::plant;
     const engine::render::ViewInput view{.camera = camera, .width = w, .height = h,
-        .time = float(frame / hz), .sampling = engine::render::Sampling::temporal, .cut = cut};
+        .time = review->finale && distance>=flight::flare ? 0.f : float(frame / hz), .sampling = engine::render::Sampling::temporal, .cut = cut};
     gpu::Lighting sun;
     sun.direction = options.light == Light::edge ? studio::edge :
         options.light == Light::low ? studio::low : studio::diffuse;
@@ -289,7 +295,7 @@ glm::vec2 Player::present() {
         effects.finish.maxBlurPixels = lens::blurRadius;
         effects.finish.bloom = print.edge;
     }
-    const float travel = review->paris ? float(rig::course(frame).metres) : -1.f;
+    const float travel = home ? 0.f : distance;
     if (review->desert) {
         effects.continuousLighting=true;
         sun.direction=gi::erg::key(travel);
@@ -311,12 +317,17 @@ glm::vec2 Player::present() {
         sun.direction=gi::night::key(travel);
         sun.radiance=glm::mix(sun.radiance,gi::night::direct,gi::night::phase(travel));
     }
-    if(review->ice && travel>=polar::start) {
+    const bool air=review->finale && travel>=flight::start;
+    if(air) {
+        const gi::arc::Light light(travel);
+        sun.direction=light.direction;
+        sun.radiance=light.radiance;
+    } else if(review->ice && travel>=polar::start) {
         sun.direction=gi::frost::key(travel);
         sun.radiance=glm::mix(sun.radiance,gi::frost::direct,gi::frost::phase(travel));
     }
     const auto style = Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr,
-                             review->journey ? &review->passage : nullptr,review->faceShade,review->gripShade};
+                             review->journey ? &review->passage : nullptr,review->faceShade,review->gripShade,air};
     if (target) pipeline.renderTo(0,view,sun,effects,style);
     else pipeline.draw(view,sun,effects,style);
     review->timings.lap(FrameTimes::submit);

@@ -31,7 +31,7 @@ struct Review {
     FrameTimes timings;
     Track& stage;
     bool paris, journey, desert, city, coast, inland, river, ice, finale;
-    unsigned solar{}, dry{}, quayLight{}, shelfLight{};
+    unsigned solar{}, dry{}, quayLight{}, shelfLight{}, planet{};
     float faceShade{}, gripShade{};
     quay::Paris quay;
     world::Passage passage;

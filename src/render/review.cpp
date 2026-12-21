@@ -3,7 +3,7 @@
 #include "lookdev.hpp"
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
-#include "gi/ice.hpp"
+#include "gi/descent.hpp"
 #include "gi/smoke.hpp"
 #include "gi/squall.hpp"
 #include <engine/render/mesh.hpp>
@@ -68,6 +68,8 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             review.shelfLight=gi::frost::bind(track.scene,vertices,
                 gi::frost::load(review.field,stages/"polar-light.pack",vertices.size()));
         }
+        if(review.finale)
+            review.planet=gi::arc::bind(track.scene,stages/"flight-sky.pack");
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;
     }
@@ -158,8 +160,10 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     }
     timings.lap(FrameTimes::guides);
     if (paris) {
-        quay.place(scene, frame);
-        crossings(frame);
+        const bool home=finale && metres>=flight::flare;
+        quay.place(scene,home ? 0 : frame,home ? gi::arc::approach(metres) : glm::vec2(0));
+        crossings(home ? 0 : frame);
+        if(finale) scene.nodes[planet].visible=metres>=flight::start && metres<flight::acting::plant;
         if (journey && race) passage.place(scene,*race,frame);
     } else {
         scene.nodes[stage.rig].local[3].z = float(metres - std::floor(metres));
@@ -170,7 +174,9 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     timings.lap(FrameTimes::stage);
     const auto centre = hold.centre;
     grip = transform(centre);
-    if(inland) {
+    if(finale && metres>=flight::end) {
+        faceShade=gripShade=0;
+    } else if(inland) {
         const auto& a=scene.textures.at(solar).bytes;
         const auto& b=scene.textures.at(dry).bytes;
         const auto shade=[&](vec3 at){
@@ -218,7 +224,8 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
             vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
         eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
     }
-    const auto key = ice ? gi::frost::key(metres) : river ? gi::night::key(metres) : inland ? gi::ember::key(metres) : coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
+    const auto key = finale && metres>=flight::start ? gi::arc::Light(metres).direction :
+                     ice ? gi::frost::key(metres) : river ? gi::night::key(metres) : inland ? gi::ember::key(metres) : coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
     // Joint transforms and the camera are known before either mesh is built.
     const auto source = glm::normalize(glm::transpose(glm::mat3(world)) * key);
@@ -237,7 +244,9 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     if (paris) ground.update(scene,world,inland ? &mobs : nullptr);
     timings.lap(FrameTimes::ground);
     visibility.apply(scene, lightFrame, options.right);
-    details.update(scene, take.her, eye, pupil.at(frame));
+    const auto opening=finale && metres>=flight::flare
+        ? glm::mix(pupil.at(frame),pupil.at(0),gi::arc::Light(metres).land) : pupil.at(frame);
+    details.update(scene, take.her, eye, opening);
     lids.update(scene, take.her);
     timings.lap(FrameTimes::detail);
     if (!send) {
