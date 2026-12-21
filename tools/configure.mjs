@@ -575,7 +575,7 @@ australiaConfig();
 function nevaConfig() {
   const {neva:n,australia:a}=read("hazards");
   const {join,kit,action,sections,bridge,lion,pier,harbour,audience,
-    strike,surge,props}=read("neva");
+    strike,surge,props,look}=read("neva");
   const clear=a.crossings.at(-1)[1]+a.bandDepth/2+tether.link_m;
   const stand=[n.tripodSpan,n.tripodDepth], box=[n.chestSpan,n.chestDepth];
   const {crossings,last}=crossingConfig("neva",clear,{
@@ -607,7 +607,7 @@ function nevaConfig() {
     tail:strike.trail,sink:strike.submerge,heat:strike.heat,
     rise:surge.rise,hang:surge.hang,jet:surge.throw,collar:surge.collar,spread:surge.spread,
     surge:surge.reach,travel:surge.travel,buoy:surge.buoy,spill:surge.spill,
-    opening:props.opening,sole:props.sole,release:props.release,wing:pier.wing,
+    crosswind:look.crosswind,updraft:look.back,opening:props.opening,sole:props.sole,release:props.release,wing:pier.wing,
     cabinet:props.caseTop});
   constants("unsigned",{plumes:surge.plumes,viewers:audience.poses.length,boats:harbour.skiffs.length});
   header.push("}");
@@ -809,7 +809,7 @@ nevaConfig();
 
 {
   const {field,cloud,kit,access,reflection,pier,mean,squares,join,sections,finish,quay,
-    action,strike,surge,bridge}=read("neva");
+    action,strike,surge,bridge,look}=read("neva");
   const {counts:[nx,ny,nz],start,steps,bias,capture,sun,direct,rim,face,gloss}=field;
   const {across,along,span,from,height,disc,sky,reach,spread}=access;
   const {across:columns,rows:lines,views,base,arc,elevation,gain,range,sub}=reflection;
@@ -846,7 +846,11 @@ nevaConfig();
   writeFileSync(out+"/night-config.hpp",header.join("\n")+"\n");
   const {water,bend,joint,edge,rail,landing:drop}=kit;
   const [dx,dy,dz]=strike.drift;
-  const defs={...ints,...floats,...vectors,enter,leave,stairs,landing,straight,
+  const {_source,...grade}=look;
+  if(Object.values(grade).flat().some(v=>!Number.isFinite(v)||v<=0)) throw Error("Invalid June grade");
+  const defs={...grade,...ints,...floats,...vectors,enter,leave,stairs,landing,straight,
+    sink:strike.submerge,step:performance.course.takeSpeed,reachSet:kit.reach,
+    glass:quay.lamp-4.4*quay.globe,amber:quay.second[0],gapA:quay.second[5],gapB:quay.second[6],
     water,bend,joint,edge,rail,drop,chunk:chunk_m,road:kit.road,wall:pier.seaWall,
     balance:cloud.gain,inv:4/cloud.width,clear:cloud.clear,haze:cloud.rim,wet:cloud.wet,
     first:quay.first,spacing:quay.spacing,lamp:quay.lamp,globe:quay.globe,
