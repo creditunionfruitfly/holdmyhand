@@ -1,5 +1,5 @@
 {
-  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue", "poplin", "chambray", "indigo", "canal", "spill", "reed", "spring", "mud", "sail", "sand", "wet", "stripe", "neon", "fluke"],
+  "programs": ["ordinary", "face", "hand", "eye", "iris", "mouth", "enamel", "fabric", "groom", "lash", "sky", "river", "canopy", "glazing", "paving", "forearm", "tear", "tongue", "poplin", "chambray", "indigo", "canal", "spill", "reed", "spring", "mud", "sail", "sand", "wet", "stripe", "neon", "fluke", "seafront", "ocean"],
   "weave": {
     "yarns": 128,
     "texels": 4,

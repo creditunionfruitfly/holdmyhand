@@ -257,6 +257,11 @@ float3 bounceLight(float3 n, float3 position, float diameter, float power, float
     return tint*(area*power*panelScale/(PI*PI*d2));
 }
 
+// The installer checks two all-zero pixels all around every rectangle.
+bool beachPatch(float2 pixel,float2 at,float2 size) {
+    return all(pixel>at-1) && all(pixel<at+size);
+}
+
 // The low sun is partly visible between the far roofs. This projection
 // covers the river surface, outside the bounds of the street shadow map.
 float3 riverSun(float3 p,bool four) {
@@ -266,6 +271,12 @@ float3 riverSun(float3 p,bool four) {
     float2 pixel=side+clamp(uv*side-.5,0,side-1);
     // Tokyo reuses the all-zero quadrant. Guard the full bilinear tap.
     if(four && all(pixel>=float2(city_left,city_top)-1)) return 0;
+    float rows=tide_nx*tide_ny;
+    if(beachPatch(pixel,float2(tide_Ax,tide_Ay),float2(tide_nz,4*rows)) ||
+       beachPatch(pixel,float2(tide_Bx,tide_By),float2(tide_nz,2*rows)) ||
+       beachPatch(pixel,float2(tide_Cx,tide_Cy),float2(tide_nz,2*rows)) ||
+       beachPatch(pixel,float2(tide_Dx,tide_Dy),float2(rows,tide_nz)) ||
+       beachPatch(pixel,float2(tide_glossx,tide_glossy),float2(2*(flood_side-2)))) return 0;
     return fieldSample(9,pixel);
 }
 
