@@ -91,6 +91,15 @@ int main() {
     check(m.navigate(accept)==Intent::home);
     m.practice=false;
     m.finale=true;
+    check(m.stops()==hmh::run::Race::places && m.stops()<m.last);
+    m.entry=m.last;
+    m.row=unsigned(Row::map);
+    m.navigate(accept);
+    check(m.panel==Panel::map && m.row==m.stops()-1);
+    m.navigate(down);
+    check(m.row==0);
+    m.entry=2;
+    m.show(Screen::won);
     check(m.navigate(accept)==Intent::lap);
     m.navigate(down);
     check(m.row==unsigned(Row::skip));

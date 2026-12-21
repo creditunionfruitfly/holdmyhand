@@ -81,7 +81,7 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
     const auto help = m.connected ? copy::padHelp : copy::keyHelp;
     if (m.panel==Panel::map) {
         text(m.review ? copy::review : copy::earn,x,y,small,gold);
-        for (unsigned i=0;i<m.last;++i) {
+        for (unsigned i=0;i<m.stops();++i) {
             y+=line;
             const bool allowed=p.journal.open(i+1,m.last,m.review);
             const auto color=selected(i==m.row);

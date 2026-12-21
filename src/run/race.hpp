@@ -10,6 +10,7 @@
 #include "australia-config.hpp"
 #include "neva-config.hpp"
 #include "polar-config.hpp"
+#include "flight-config.hpp"
 #include <algorithm>
 
 namespace hmh::run {
@@ -21,7 +22,7 @@ struct Turn {
     Reaction kind{Reaction::forward};
     double start{};
 };
-enum class Route { paris, temple, sahara, tokyo, miami, australia, neva, polar };
+enum class Route { paris, temple, sahara, tokyo, miami, australia, neva, polar, sky, station, returnDive };
 enum class Finish { live, lost, won };
 
 struct Input {
@@ -52,6 +53,7 @@ struct State {
     std::array<Mark, australia::gates.size()> creekMarks{};
     std::array<Mark, neva::gates.size()> pierMarks{};
     std::array<Mark, polar::gates.size()> shelfMarks{};
+    std::array<Mark, flight::gates.size()> airMarks{};
     unsigned stuck{};
     const Mark& mark(unsigned i) const {
         if (i < marks.size()) return marks[i];
@@ -67,7 +69,9 @@ struct State {
         if (i < creekMarks.size()) return creekMarks[i];
         i -= unsigned(creekMarks.size());
         if (i < pierMarks.size()) return pierMarks[i];
-        return shelfMarks.at(i - pierMarks.size());
+        i -= unsigned(pierMarks.size());
+        if (i < shelfMarks.size()) return shelfMarks[i];
+        return airMarks.at(i - shelfMarks.size());
     }
     Motion move;
     Turn glance;
@@ -99,8 +103,9 @@ class Race {
     Action queued{};
     double latched{};
     std::array<bool,temple::gates.size()+sahara::gates.size()+tokyo::gates.size()+miami::gates.size()+
-                    australia::gates.size()+neva::gates.size()+polar::gates.size()> flipped{};
+                    australia::gates.size()+neva::gates.size()+polar::gates.size()+flight::gates.size()> flipped{};
     Mark& current() {
+        if (now.next>=sky) return now.airMarks.at(now.next-sky);
         if (now.next>=shelf) return now.shelfMarks.at(now.next-shelf);
         if (now.next>=pier) return now.pierMarks.at(now.next-pier);
         if (now.next>=creek) return now.creekMarks.at(now.next-creek);
@@ -124,6 +129,7 @@ public:
     const Route destination;
     Route origin{Route::paris};
     bool practice{};
+    unsigned laps{};
     explicit Race(std::uint32_t seed = config::seed, bool through = false, bool toSahara = false, bool toTokyo = false)
         : Race(seed,toTokyo ? Route::tokyo : toSahara ? Route::sahara : through ? Route::temple : Route::paris) {}
     Race(std::uint32_t seed, Route destination);
@@ -134,17 +140,26 @@ public:
     static constexpr unsigned creek = shore + unsigned(miami::gates.size());
     static constexpr unsigned pier = creek + unsigned(australia::gates.size());
     static constexpr unsigned shelf = pier + unsigned(neva::gates.size());
-    static constexpr std::array boundaries{0u,boundary,dunes,streets,shore,creek,pier,shelf,
-                                            shelf+unsigned(polar::gates.size())};
+    static constexpr unsigned sky = shelf + unsigned(polar::gates.size());
+    static constexpr unsigned station = sky+flight::first, returnDive = station+flight::second;
+    static constexpr std::array boundaries{0u,boundary,dunes,streets,shore,creek,pier,shelf,sky,station,
+                                           returnDive,returnDive+flight::encore};
+    static_assert(boundaries.back()==sky+flight::gates.size());
     static constexpr std::array<double,boundaries.size()-1> finishes{
         config::lastFrame,temple::finishFrame,sahara::finishFrame,tokyo::finishFrame,miami::finishFrame,
-        australia::finishFrame,neva::finishFrame,polar::finishFrame};
+        australia::finishFrame,neva::finishFrame,polar::finishFrame,
+        flight::skyFrame,flight::dockFrame,flight::finishFrame};
     static constexpr unsigned stages = unsigned(finishes.size());
+    // Re-entry is a separate retry but never a numbered arrival on the map.
+    static constexpr unsigned places = unsigned(Route::station)+1;
+    bool finale() const { return destination==Route::returnDive; }
+    bool nextLap();
     Route end() const { return practice ? origin : destination; }
     unsigned count() const { return boundaries.at(unsigned(end())+1); }
-    unsigned firstGate() const { return boundaries.at(unsigned(origin)); }
+    unsigned firstGate() const { return laps ? 0u : boundaries.at(unsigned(origin)); }
     double finish() const { return finishes.at(unsigned(end())); }
     double at(unsigned i) const {
+        if (i>=sky) return flight::gates.at(i-sky).frame;
         if (i>=shelf) return polar::gates.at(i-shelf).frame;
         if (i>=pier) return neva::gates.at(i-pier).frame;
         if (i>=creek) return australia::gates.at(i-creek).frame;

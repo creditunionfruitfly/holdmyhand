@@ -13,14 +13,19 @@ struct Board {
         using namespace run;
         const auto& s = race.now;
         const auto metres=distanceAt(s.course);
-        if (race.ice && metres>=(polar::start+polar::end)/2) inPolar=true;
+        const bool flying=race.destination>=Route::sky && metres>=(flight::start+flight::end)/2;
+        if (flying) {
+            if (metres>=(flight::entry+flight::clouds)/2) stage=1+unsigned(Route::returnDive);
+            else if (metres>=(flight::dock+flight::orbit)/2) stage=1+unsigned(Route::station);
+            else stage=1+unsigned(Route::sky);
+        } else if (race.ice && metres>=(polar::start+polar::end)/2) inPolar=true;
         else if (race.river && metres>=(neva::start+neva::end)/2) inNeva=true;
         else if (race.inland && metres>=(australia::start+australia::end)/2) inAustralia=true;
         else if (race.coast && metres>=(miami::start+miami::end)/2) inMiami=true;
         else if (race.city && metres>=(tokyo::start+tokyo::end)/2) inTokyo=true;
         else if (race.desert && metres>=(sahara::start+sahara::end)/2) inSahara=true;
         else if (race.journey && metres>=(hmh::temple::start+hmh::temple::end)/2) inTemple=true;
-        stage = 1+unsigned(inPolar ? Route::polar : inNeva ? Route::neva : inAustralia ? Route::australia :
+        if (!flying) stage = 1+unsigned(inPolar ? Route::polar : inNeva ? Route::neva : inAustralia ? Route::australia :
                   inMiami ? Route::miami : inTokyo ? Route::tokyo : inSahara ? Route::sahara :
                   inTemple ? Route::temple : Route::paris);
         passed = s.next-race.firstGate();
@@ -41,8 +46,11 @@ struct Board {
         constexpr auto coast=city+unsigned(tokyo::Hazard::wake)+1;
         constexpr auto bush=coast+unsigned(miami::Hazard::cooler)+1;
         constexpr auto pier=bush+unsigned(australia::Hazard::fire)+1;
-        if (s.next>=Race::shelf)
-            prop = pier+unsigned(neva::Hazard::hinge)+1+unsigned(polar::gates[s.next-Race::shelf].hazard);
+        const unsigned shelf=pier+unsigned(neva::Hazard::hinge)+1;
+        if (s.next>=Race::sky)
+            prop = shelf+unsigned(polar::Hazard::fracture)+1+unsigned(flight::gates[s.next-Race::sky].hazard);
+        else if (s.next>=Race::shelf)
+            prop = shelf+unsigned(polar::gates[s.next-Race::shelf].hazard);
         else if (s.next>=Race::pier)
             prop = pier+unsigned(neva::gates[s.next-Race::pier].hazard);
         else if (s.next>=Race::creek)
@@ -69,7 +77,8 @@ struct Board {
             positioned = s.move.kind == (jump ? Action::jump : Action::slide);
         } else {
             const double centre = race.lateral(s.next);
-            const double edge = s.next>=Race::shelf ? polar::gates[s.next-Race::shelf].halfWidth :
+            const double edge = s.next>=Race::sky ? flight::gates[s.next-Race::sky].halfWidth :
+                                s.next>=Race::shelf ? polar::gates[s.next-Race::shelf].halfWidth :
                                 s.next>=Race::pier ? neva::gates[s.next-Race::pier].halfWidth :
                                 s.next>=Race::creek ? australia::gates[s.next-Race::creek].halfWidth :
                                 s.next>=Race::shore ? miami::gates[s.next-Race::shore].halfWidth :

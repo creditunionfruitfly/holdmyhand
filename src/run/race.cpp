@@ -22,7 +22,8 @@ Race::Race(std::uint32_t value, Route last)
                            j<shore ? tokyo::gates[j-streets].chunk :
                            j<creek ? miami::gates[j-shore].chunk :
                            j<pier ? australia::gates[j-creek].chunk :
-                           j<shelf ? neva::gates[j-pier].chunk : polar::gates[j-shelf].chunk;
+                           j<shelf ? neva::gates[j-pier].chunk :
+                           j<sky ? polar::gates[j-shelf].chunk : flight::gates[j-sky].chunk;
         flipped[i] = ((Sfc32(value^chunk).next() ^ Sfc32(seed^chunk).next()) & 1) != 0;
     }
 }
@@ -34,11 +35,13 @@ double Race::lateral(unsigned i) const {
                       i<shore ? tokyo::gates.at(i-streets).x :
                       i<creek ? miami::gates.at(i-shore).x :
                       i<pier ? australia::gates.at(i-creek).x :
-                      i<shelf ? neva::gates.at(i-pier).x : polar::gates.at(i-shelf).x;
+                      i<shelf ? neva::gates.at(i-pier).x :
+                      i<sky ? polar::gates.at(i-shelf).x : flight::gates.at(i-sky).x;
     return lane * (flipped.at(i-boundary) ? -1 : 1);
 }
 
 double Race::warning(unsigned i) const {
+    if (i>=sky) return flight::gates.at(i-sky).signal.frames;
     if (i>=shelf) return polar::gates.at(i-shelf).signal.frames;
     if (i>=pier) return neva::gates.at(i-pier).signal.frames;
     if (i>=creek) return australia::gates.at(i-creek).signal.frames;
@@ -55,7 +58,8 @@ Cue Race::cue(unsigned i) const {
                        tokyo::gates.at(i-streets).signal.cue : i<creek ?
                        miami::gates.at(i-shore).signal.cue : i<pier ?
                        australia::gates.at(i-creek).signal.cue : i<shelf ?
-                       neva::gates.at(i-pier).signal.cue : polar::gates.at(i-shelf).signal.cue;
+                       neva::gates.at(i-pier).signal.cue : i<sky ?
+                       polar::gates.at(i-shelf).signal.cue : flight::gates.at(i-sky).signal.cue;
     if (!(i<boundary ? mirrored : flipped.at(i-boundary))) return value;
     return value == Cue::left ? Cue::right : value == Cue::right ? Cue::left : value;
 }
@@ -138,7 +142,8 @@ void Race::mechanism(unsigned i) {
                        urban ? false : outside ? sahara::gates[i-dunes].hazard==sahara::Hazard::tumble :
                                  temple::gates[i-boundary].trap==temple::Trap::boulder;
     const bool jumps = cue(i)==Cue::jump;
-    const auto span = i>=shelf ? polar::gates[i-shelf].halfWidth :
+    const auto span = i>=sky ? flight::gates[i-sky].halfWidth :
+                      i>=shelf ? polar::gates[i-shelf].halfWidth :
                       i>=pier ? neva::gates[i-pier].halfWidth :
                       i>=creek ? australia::gates[i-creek].halfWidth :
                       i>=shore ? miami::gates[i-shore].halfWidth : urban ? tokyo::gates[i-streets].halfWidth :
@@ -151,7 +156,8 @@ void Race::mechanism(unsigned i) {
     // and hinges on the falling blocks stay fixed in their cross sections.
     const auto band = outside ? sahara::wetDepth : temple::breakDepth;
     // Use the swept depth of the landed prop or the rolling diameter.
-    const auto depth = i>=shelf ? polar::gates[i-shelf].halfDepth :
+    const auto depth = i>=sky ? flight::gates[i-sky].halfDepth :
+                       i>=shelf ? polar::gates[i-shelf].halfDepth :
                        i>=pier ? neva::gates[i-pier].halfDepth :
                        i>=creek ? australia::gates[i-creek].halfDepth :
                        i>=shore ? miami::gates[i-shore].halfDepth : urban ? tokyo::gates[i-streets].halfDepth :
@@ -229,7 +235,10 @@ void Race::react() {
     const bool coda = (s.next==shore && s.course<=tokyo::finishFrame) ||
                       (s.next==creek && s.course<=miami::finishFrame) ||
                       (s.next==pier && s.course<=australia::finishFrame) ||
-                      (s.next==shelf && s.course<=neva::finishFrame);
+                      (s.next==shelf && s.course<=neva::finishFrame) ||
+                      (s.next==sky && s.course<=polar::finishFrame) ||
+                      (s.next==station && s.course<=flight::skyFrame) ||
+                      (s.next==returnDive && s.course<=flight::dockFrame);
     if (dodge && lastLook != s.next+1 && t.tension >= lookPull) {
         turn = {hard ? Reaction::panic : Reaction::shock, s.course};
     } else if (pending == Reaction::amusement && previous == pending && s.next < count() && !coda) {
@@ -276,6 +285,28 @@ void Race::step(Input input) {
     else if (s.course == finish()) s.finish = Finish::won;
     events.emit(Advanced{});
     if (s.finish != Finish::live) events.emit(End{s.finish});
+}
+
+bool Race::nextLap() {
+    if (!finale() || practice || now.finish!=Finish::won) return false;
+    // Preserve the chain and every earned unit. Only the course, pose and
+    // per-obstacle history rewind. Keep subscribers, seed and score category.
+    State start{};
+    start.hearts=now.hearts;
+    start.chaos=now.chaos;
+    start.streak=now.streak;
+    start.best=now.best;
+    start.chain=now.chain;
+    start.chains=now.chains;
+    start.score=now.score;
+    start.narrow=now.narrow;
+    before=now=start;
+    ++laps;
+    warned=lastLook=remaining=0;
+    fraction=latched=0;
+    queued=Action::stride;
+    pending=previous=Reaction::forward;
+    return true;
 }
 
 double Race::advance(double seconds, Input input) {
