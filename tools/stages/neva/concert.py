@@ -1,5 +1,6 @@
 """Obstacles on the promenade. Local +Y follows the course."""
 from workshop import *
+import instruments
 
 props=finish['props']
 eye=props['eye']
@@ -42,12 +43,10 @@ def tripod():
         q.box('Metal',(0,0,0),(.296,.129,.231),.031,coal)
         q.box('Metal',(.12,-.047,0),(.072,.102,.207),.022,c('wire'))
         q.box('Metal',(0,.011,.097),(.124,.134,.089),.023,coal)
-        q.box('Pane',(-.039,-.068,0),(.161,.01,.118),j,c('sky'))
+        instruments.camera(q)
         for y,d,r,key,t in [(.058,.207,.112,'Metal',coal),(.097,.046,.117,'Metal',chrome),
                   (.161,.023,.118,'Gilt',1),(.23,.021,.114,'Enamel',sign),(.263,.016,.096,'Glass',c('sky'))]:
             q.bar(key,(0,y,0),(0,y+d,0),r,t,sides=tube*2)
-        for x in (-.12,.116):
-            q.bar('Metal',(x,0,.094),(x,0,.14),.023,chrome)
     q.make('Camera')
 
 
@@ -81,8 +80,7 @@ def flight_case(q):
             q.box('Metal',(0,-.006,-.237),(.292,.021,.182),.014,coal)
             q.spline('Metal',[(-.083,-.003,-.196),(-.136,-.011,-.329),(.142,-.011,-.324),
                       (.083,-.003,-.196)],.012,chrome,n=8)
-            q.box('Pane',(.267,-.003,-.438),(.167,.013,.108),0,c('cream'))
-            q.box('Metal',(.264,-.013,-.422),(.128,.005,.013),0,coal)
+            instruments.ticket(q)
 
 
 # Hand-drawn strokes on the impresario's cloth. БЕЛЫЕ НОЧИ.

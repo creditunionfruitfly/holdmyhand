@@ -9,6 +9,10 @@ from pedals import hip,neck,top,arm,palm,heel,width,ankle,sole,waist,chin,upper
 
 crowd=finish['audience']
 smoke=c('wire')
+seam=finish['details']['piping']
+pip=finish['details']['pip']
+linen=c('putty')
+thread=c('steel')
 hero_clearance=read('tether')['link_m']
 types=['bob','cap','crop','knot','tail','crop','cap','bob']
 
@@ -67,6 +71,48 @@ def trousers(q,k,t,trim):
                       (.036,-.024-i*j,.107-i*j*.33),.0037,trim,sides=4)
 
 
+def stitching(q,shape,i,shirt,trim):
+    # Follow the original loft so the darts and yoke stay outside the
+    # folds even where the portrait models have different coat hems.
+    def hem(index,a):
+        z,r,d=shape[index]
+        k=tau*a/tube
+        return (r*cos(k),d*sin(k)+.009*sin(a*3+z*7)+seam,z)
+    for k in (1,6):
+        q.pipe('Cloth',[hem(k,a) for a in range(1,tube//2)],
+               pip,tuple((2*s+t)/3 for s,t in zip(shirt,trim)),n=4)
+    q.pipe('Cloth',[hem(k,tube//4) for k in (0,1,2,4,5,6)],pip,smoke,n=4)
+    for side in (-1,1):
+        x=side*arm*.61
+        q.box('Cloth',(x,.13,hip+.124),(.043,seam,.057),0,trim)
+        q.box('Cloth',(x,.13+seam,hip+.123),(.065,seam,.02),0,thread)
+    if i%2==0:
+        # Leather tab, flap stud and contrast binding on a satchel.
+        q.box('Cloth',(.26,0,hip-.01),(.011,.039,.082),0,smoke)
+        q.bar('Cloth',(.262,0,hip-.031),(.27,0,hip-.031),seam*1.6,c('gold'),sides=6)
+        q.box('Cloth',(.192,.122,hip),(.086,.011,.026),0,linen)
+        return
+    w,d,h=finish['details']['pocket']
+    with q.at((0,.217+d/2,top-.29)):
+        q.pipe('Cloth',[(-w*.43,-seam,-h*.36),(-w*.32,0,-h*.46),
+               (w*.32,0,-h*.46),(w*.43,-seam,-h*.36)],pip,thread,n=4)
+        q.box('Cloth',(0,seam,.06*h),(w*.936,seam,h*.047),0,linen)
+        q.box('Cloth',(0,seam*3,.126*h),(w*.96,pip,h*.061),0,thread)
+        buckle=w*(.28 if i%3 else -.36)
+        q.box('Cloth',(buckle,4*seam,0),(3*seam,seam,9*seam),0,c('gold'))
+        q.box('Cloth',(buckle,5*seam,-seam),(seam,pip,4*seam),0,smoke)
+        q.box('Cloth',(-buckle/2,seam,-.213*h),(w*.34,seam,h*.189),0,c('brown'))
+        for k in range(2):
+            q.box('Cloth',(-buckle/2,seam*1.73,(-.17-k*.072)*h),
+                  (w*(.182-k*.043),pip,pip),0,linen)
+        for side in (-1,1):
+            q.box('Cloth',(side*w*.409,-d*.26,h*.88),(.023,.021,.174),0,thread)
+            q.box('Cloth',(side*w*.409,-d*.16,h*.81),(.027,.023,.065),0,smoke)
+            q.box('Cloth',(side*w*.409,-d*.046,h*.84),(.034,pip,.018),0,linen)
+    q.spline('Cloth',[(-.051,.159,top-.064),(-.076,.149,top+.023),
+                 (.076,.152,top+.023),(.051,.16,top-.064)],seam,smoke,n=4,steps=tube//2)
+
+
 def outfit(i,shirt,trim,skin):
     q=Kit()
     canvas=c('navy' if i%3 else 'wire',.45)
@@ -86,7 +132,7 @@ def outfit(i,shirt,trim,skin):
         q.oval('Cloth',(.036,-.144,top-.071-k*.093),(.011,.008,.011),trim,n=6)
     if i%2:
         q.box('Cloth',(0,.17,top-.229),(.289,.153,.395),.071,smoke)
-        q.box('Cloth',(0,.217,top-.29),(.27,.116,.218),.039,trim)
+        q.box('Cloth',(0,.217,top-.29),finish['details']['pocket'],.039,trim)
         q.box('Cloth',(0,.26,top-.266),(.274,.055,.064),.012,canvas)
         for s in (-1,1):
             q.spline('Cloth',[(s*.119,.124,top-.069),(s*.177,.089,top+.221),
@@ -96,6 +142,7 @@ def outfit(i,shirt,trim,skin):
                        (.052,-.138,hip+.22,.021),(.201,-.051,hip,.021)],canvas,n=6)
         q.box('Cloth',(.187,0,hip),(.119,.249,.192),.037,c('brown'))
         q.box('Cloth',(.236,0,hip+.024),(.046,.252,.079),.019,trim)
+    stitching(q,shape,i,shirt,trim)
     return dyed(q,'June-'+str(i))
 
 
@@ -132,14 +179,21 @@ def arms(i,coat,trim,skin):
             q.box('Metal',(0,0,0),(.106,.018,.182),.008,smoke)
             q.quad('Glass',(0,-.011,0),.093,.166,c('black'))
             q.box('Pane',(0,.009,0),(.091,.003,.158),0,c('sky',.73))
+            q.box('Metal',(-.012,-.012,.067),(.061,.009,.032),pip,thread)
             for x in (-.025,.001):
-                q.bar('Metal',(x,-.014,.067),(x,-.018,.067),.011,c('black'),sides=8)
+                q.bar('Metal',(x,-.016,.067),(x,-.02,.067),.011,c('black'),sides=8)
+                q.bar('Glass',(x,-.02,.067),(x,-.021,.067),.007,c('sky'),sides=8)
+            q.bar('Metal',(.033,-.01,.067),(.033,-.014,.067),seam,linen,sides=6)
+            q.box('Metal',(.053,0,.023),(pip,.009,.044),0,thread)
         if prop==1:
             for s in (-1,1):
                 x=s*.045
                 q.bar('Metal',(x,.245,0),(x,-.026,0),.019,smoke,.048)
                 q.bar('Glass',(x,-.026,0),(x,-.032,0),.039,c('sky'))
                 q.box('Metal',(x,.02,0),(.137,.082,.089),.019,c('shoe'))
+                q.arch('Metal',(x,-.027,0),.049,.037,.017,steps=tube,tint=thread)
+                q.arch('Metal',(x,-.029,0),.037,.031,.013,steps=tube,tint=smoke)
+                q.oval('Glass',(x-.011,-.034,.009),(.009,pip,.009),linen,n=6)
         if prop==2:
             for k in (-1,0,1):
                 q.box('Canvas',(.062*k,0,.033),(.074,.005,.16),0,c('edge' if k else 'teal'),k*.21)
