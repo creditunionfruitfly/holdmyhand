@@ -31,6 +31,7 @@ EMSCRIPTEN_KEEPALIVE void loadJourney(unsigned last,int review) {
     publishJourney();
 }
 EMSCRIPTEN_KEEPALIVE int selectEntry(unsigned place,int practice) {
+    if (!practice && place>hmh::run::Race::places) return 0;
     if (!journal.open(place,available,previewStarts) || (practice && place!=journal.failed)) return 0;
     entry=place;
     return 1;
