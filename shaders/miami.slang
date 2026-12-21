@@ -76,15 +76,15 @@ float3 beachReflection(Surface s,float3 v) {
 // RG integrates the solar disc and cosine-weighted local access for
 // each footprint. BA stores the first intersection seen from the sun.
 // Resolve visibility *before* interpolation on discontinuous receivers.
-float2 beachAccess(float3 p,float3 n,float2 dx,float2 dy) {
-    float rise=p.x<-tide_bank ? tide_kerb : 0;
+float2 openAccess(float3 p,float3 n,float2 dx,float2 dy,bool dry) {
+    float rise=dry ? -clamp((abs(p.x)+ember_start.x)/4,0,ember_rail/8) : (p.x<-tide_bank ? tide_kerb : 0);
     bool ground=abs(p.y-rise)<tide_grain && n.y>0;
-    float3 axis=tide_sun/tide_sun.y;
+    float3 axis=dry ? ember_sun/ember_sun.y : tide_sun/tide_sun.y;
     float3 foot=ground ? p : p-p.y*axis;
-    float2 extent=float2(tide_sx,tide_sz);
-    float2 at=float2(foot.x,-foot.z)-float2(tide_left,tide_back);
+    float2 extent=dry ? float2(ember_sx,ember_sz) : float2(tide_sx,tide_sz);
+    float2 at=float2(foot.x,-foot.z)-(dry ? float2(ember_left,ember_back) : float2(tide_left,tide_back));
     float2 pad=min(at,extent-at);
-    float cell=tide_sx/tide_across;
+    float cell=dry ? ember_sx/ember_across : tide_sx/tide_across;
     [branch] if(min(pad.x,pad.y)<cell) return 1;
     [branch] if(ground) {
         float2 uv=at/extent;
@@ -98,13 +98,13 @@ float2 beachAccess(float3 p,float3 n,float2 dx,float2 dy) {
     float2 origin=floor(pix);
     float2 f=pix-origin;
     float nl=dot(n,axis);
-    float2 gradient=float2(-n.x,n.z)*cell*sign(nl)/max(abs(nl),tide_spread);
+    float2 gradient=float2(-n.x,n.z)*cell*sign(nl)/max(abs(nl),dry ? ember_spread : tide_spread);
     gradient=clamp(gradient,-cell*2,cell*2);
     float blocked=0;
     [unroll] for(int i=0;i<4;i++) {
         float2 corner=float2(i%2,i/2);
         float2 ba=orm.Load(int3(int2(origin+corner),0)).ba;
-        float top=(ba.x*256+ba.y)*(tide_height/257);
+        float top=(ba.x*256+ba.y)*((dry ? ember_height : tide_height)/257);
         float h=p.y+dot(corner-f,gradient);
         float2 w=1-abs(corner-f);
         blocked+=w.x*w.y*smoothstep(tide_grain,cell,top-h);

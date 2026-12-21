@@ -6,7 +6,7 @@
 #include "programs.hpp"
 #include "daylight.hpp"
 #include "gi/day.hpp"
-#include "gi/coastal.hpp"
+#include "gi/inland.hpp"
 #include <string_view>
 #include <numbers>
 #include <cmath>
@@ -17,6 +17,9 @@ namespace gpu = engine::gpu;
 
 namespace {
 Program program(std::string_view name) {
+    if (gi::ember::receiver(name)) return Program::inland;
+    if (name=="Ember Wick") return Program::wick;
+    if (name=="Mob Fur") return Program::fur;
     if (gi::tide::receiver(name)) return Program::seafront;
     if (name=="Tide Sea") return Program::ocean;
     if (name=="Tide Foam") return Program::spindrift;
@@ -76,12 +79,14 @@ struct Style : engine::render::ScenePolicy {
             if(passage->three()) set+=4;
             const bool walker=index>=scene.deform.firstDraw && mat.name.starts_with("Cross ");
             if(passage->four()) set=passage->city(node) || walker ? 8u : 8u+set;
+            const bool roo=index>=scene.deform.firstDraw && mat.name.starts_with("Mob ");
             if(passage->five()) {
                 set=passage->beach(node) ? 16u : 16u+set;
-                if(!walker && index>=scene.deform.firstDraw && travel>=miami::start)
+                if(!walker && !roo && index>=scene.deform.firstDraw && travel>=miami::start)
                     out.detail.z=kind==Program::hand || kind==Program::forearm ||
                                  kind==Program::chambray ? gripShade : faceShade;
             }
+            if(passage->six()) set=passage->bush(node) || roo ? 32u : 32u+set;
         }
         out.detail.x = float(kind)/256 + float(single) + 2*set;
         out.detail.y = travel;
@@ -89,6 +94,7 @@ struct Style : engine::render::ScenePolicy {
         // selects the nearby contact volumes for this chunk.
         if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud ||
                                            (kind==Program::seafront && mat.name=="Tide Pavers") ||
+                                           (kind==Program::inland && mat.name=="Ember Clay") ||
                                            kind==Program::wet || kind==Program::stripe))
             out.detail.w = -float(ground->mask(scene, scene.draws[index]));
         // The film supplies its own specular term. Reuse its unused
@@ -102,7 +108,7 @@ struct Style : engine::render::ScenePolicy {
             const auto& name = scene.nodes[scene.draws[index].node].name;
             out.castsShadow = name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-") ||
                               name.starts_with("Streamer-") || name.starts_with("March-") ||
-                              name.starts_with("Boat-") || name.starts_with("Flag-") ||
+                              name.starts_with("Boat-") || name.starts_with("Flag-") || name.starts_with("Pump-") ||
                               name.starts_with("Foot-") || name.starts_with("Bell-") ||
                               name.starts_with("Spine-") || name.starts_with("Fin-") || name.starts_with("Fluke-");
         }
@@ -112,10 +118,10 @@ struct Style : engine::render::ScenePolicy {
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
                [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
-               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast)
+               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast, bool inland)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast, inland) : nullptr),
       pipeline(panel ? panel->install(track.scene,device.shaderDirectory.parent_path() / "assets/ui/lettering.pack")
                      : track.scene, device,
           {.shadowResolution = shadowSize, .tracing = gpu::Tracing::raster, .sceneSamples = lookdev ? coverage : samples,
@@ -265,6 +271,10 @@ glm::vec2 Player::present() {
     if(review->coast && travel>=miami::start) {
         sun.direction=gi::tide::key(travel);
         sun.radiance=glm::mix(sun.radiance,gi::tide::direct,gi::tide::phase(travel));
+    }
+    if(review->inland && travel>=australia::start) {
+        sun.direction=gi::ember::key(travel);
+        sun.radiance=glm::mix(sun.radiance,gi::ember::direct,gi::ember::phase(travel));
     }
     const auto style = Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr,
                              review->journey ? &review->passage : nullptr,review->faceShade,review->gripShade};

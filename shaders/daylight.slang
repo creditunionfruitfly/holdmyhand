@@ -206,7 +206,7 @@ float solarAccess(float3 p,float3 n) {
 
 // Each load supplies three consecutive depths. Correct each receiver to
 // its tangent plane before filtering to avoid stripes at grazing incidence.
-float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara) {
+float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara, bool inland) {
     float3 axis = sun/sun.x;
     float2 uv = (float2(-p.z,p.y)+p.x*float2(axis.z,-axis.y)-
                  float2(field_u0,field_v0))/float2(field_du,field_dv);
@@ -236,8 +236,15 @@ float mapSun(float3 p, float3 n, float3 sun, bool passage, bool sahara) {
                 ((index.x>=erg_first && index.x<erg_first+2*erg_nz) ||
                  (index.x>=erg_second && index.x<erg_second+erg_nz)))
                 index.x=flood_reference;
+            if(inland && index.y>=ember_stack && index.y<ember_row &&
+               index.x>=ember_depthColumn && index.x<ember_depthColumn+ember_half)
+                index.x=flood_reference;
             int2 loc = int2(index+2*floor(index/fieldSide)+1);
             float3 mask = fieldAtlas.Load(int3(loc,0)).rgb;
+            // Values below the verified minimum in these rows are
+            // the inland field. Recover the original depth triple.
+            [branch] if(inland && index.y>=ember_row && index.y<erg_row0 && mask.r<ember_threshold)
+                mask=fieldAtlas.Load(int3(flood_reference+1,loc.y,0)).rgb;
             if (sahara && index.y>=float(erg_row0)) mask=parisDepth(mask);
             float3 dx = q.x-at.x+float3(0,1,2);
             float dy = q.y-at.y;
