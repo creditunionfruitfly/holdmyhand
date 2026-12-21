@@ -201,6 +201,7 @@ void PanelArt::action(const run::Race& race) {
     const bool go=b.ready && !b.positioned;
     const auto command = task==run::Cue::pass ? copy::pass : b.positioned ? copy::steady :
         trick && !go ? copy::early : copy::commands[b.cue];
+    if (b.prop>=std::size(copy::props)) throw std::logic_error("Missing obstacle name");
     const auto tag = string(copy::props[b.prop])+(trick && !go ? string("   /   ")+copy::commands[b.cue] : "");
     const float x=end-cueWidth, base=height-footer, h=2*line+indent;
     box(x,base-h,cueWidth,h,go?gold:dark);
