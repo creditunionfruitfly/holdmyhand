@@ -39,8 +39,9 @@ double recoil(const run::Race& race,unsigned i,double frame) {
 
 // Roll off the plinth, fall under gravity, then lose energy in two
 // short skips. The centre reaches the jump line on its authored tick.
+double flight() { return config::takeSpeed*std::sqrt(2*ledge/quay::gravity); }
 double marble(glm::dmat4& local,double d) {
-    const double fall=config::takeSpeed*std::sqrt(2*ledge/quay::gravity);
+    const double fall=flight();
     const double travel=std::max(0.,fall+toss+d);
     const double u=std::min(1.,travel/fall);
     const double hop=d < -skip ? arc((d+toss)/(toss-skip)) : arc((d+skip)/skip);
@@ -77,6 +78,16 @@ bool gate(glm::dmat4& local,const run::Race& race,unsigned index,double frame,do
     }
     return true;
 }
+}
+
+double Copper::releaseAt() { return contact-flight()-toss; }
+double Copper::splashAt() { return contact+(splash/seat-1)*(flight()+toss); }
+glm::dvec3 Copper::point(double m) {
+    if(m>=splashAt()) return {-splash,water,-contact};
+    glm::dmat4 local(1.);
+    local[3]={seat,PierFrame(contact).centre.y+ledge+ball,-contact,1.};
+    marble(local,m-contact);
+    return local[3];
 }
 
 PierFrame::PierFrame(double m) {
@@ -187,8 +198,7 @@ void River::place(r::Scene& scene,const run::Race& race,double frame) const {
             break;
         }
         case Part::dimple: {
-            const double fall=config::takeSpeed*std::sqrt(2*ledge/quay::gravity);
-            const auto t=(jump-(splash/seat-1)*(fall+toss))/toss;
+            const auto t=(m-Copper::splashAt())/toss;
             node.visible=t>0 && t<1;
             if(node.visible) local=glm::scale(local,{1+t,arc(t),1+t});
             break;
