@@ -69,6 +69,8 @@ void verify(rig::Performance& take,bool right,bool stress) {
             if (z>=flight::end && z<flight::flare) {
                 check(pose.flight.air==1 && pose.flight.still==1);
                 check(glm::distance(palm,shoulder)>config::rigidGap);
+                const auto tip=joint(take.her,"middle_03_r","middle_03_l")+h.root;
+                check(glm::distance(tip,palm)>config::handWidth);
             }
             if (z>=flight::acting::plant) {
                 for (unsigned i=0;i<start.size();++i)
