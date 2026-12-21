@@ -914,5 +914,33 @@
       "beyond": [[-45.68, 836.67, 0.11], [-129, 902, 10.9], 32, 231, 850],
       "_source": "Inspection cameras blocked in the exported White Night kit in Blender. Each entry records the eye and aim in metres (+Y upstream), focal length in mm, a unique timeline marker and the distance along the in-game route for posing the two splashes. These stills are separate from the continuous gameplay camera."
     }
+  },
+  "details": {
+    "display": [-0.039, -0.073, 0, 0.161, 0.118],
+    "label": [0.267, -0.003, -0.438, 0.167, 0.108],
+    "stencil": "01:10",
+    "pip": 0.003125,
+    "pocket": [0.27, 0.116, 0.218],
+    "piping": 0.00625,
+    "ring": 0.19,
+    "courses": 4,
+    "bands": [0.21, 0.45, 0.66, 0.81, 1],
+    "setts": 8,
+    "roof": [3.4, 3.65, 2.9, 4.1, 3.2, 3.6, 4.2, 3.55, 3.41, 4.07, 3.68, 3.2],
+    "dim": [0.72, 0.23, 0.54, 0.165, 0.39],
+    "_source": {
+      "display": "Camera back measured in the tripod study in concert.py. Centre of the glass and active width and height, metres. Art for the tiny screen uses this local square.",
+      "label": "Wheeled case in concert.py. Measured ticket centre, width and height in metres relative to the two latch frames.",
+      "stencil": "First scheduled opening of Palace Bridge on an ordinary late June night. See the operator timetable in docs/references/neva.md.",
+      "pip": "White Night instrument sketch. Use a quarter of one assembly joint as the smallest control and plate mark.",
+      "pocket": "Outer sleeve of the bag in watchers.py, original tailoring block measured on the friends camera in Blender, metres.",
+      "piping": "Half a foundry joint in metres for bag piping and buckle tongues on the web strap.",
+      "ring": "Diameter of the existing fairlead in the White Night deck drawing used as the radius of the heavy quay eye.",
+      "courses": "Stagger four bands of granite above a darker tide course. Follow the stone joints in the landing study of docs/references/neva.md.",
+      "bands": "Individual heights for the four courses and a narrow wet strip at water level as fractions of the wall height. Drawn from the rings camera to keep the wear band above the water line.",
+      "setts": "Space the vertical joints with the paired 1.25 m Rose tiles across two ten-metre sections of wall.",
+      "roof": "White Night panorama study, docs/references/neva.md. Low varied roof heights in multiples of the embankment at the far bank. Keep clear water below the spire and a brief break to its left.",
+      "dim": "White Night window study. Five brightnesses relative to the warm glazing in the quay. Keep most windows dark in the distance."
+    }
   }
 }
