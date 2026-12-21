@@ -402,5 +402,17 @@
       "hair": "Original linear RGB values for the six hair swatches. Maintain separation from both the background signs and warm highlights at the crossing.",
       "cast": "Electric Rain original character sheet. First crossing then second, ordered outwards. Internal pattern code, height in metres, skin and hair swatch indices, coat, accent, hairstyle, hand prop or bag, and rain cover. Scale each costume and anatomical blockout from tether.standIn.stature."
     }
+  },
+  "wetCast": {
+    "frames": 64,
+    "contactRows": 16,
+    "columns": 8,
+    "_source": {
+      "frames": "One silhouette sample every fourth key of the 253-frame Blender performance, including both ends. Interpolate in the first hip’s moving frame to preserve planted feet.",
+      "contactRows": "Reserve the bottom quarter of the 64-row cast cell for the road. One crossing width in depth and eight across, with a full extra walker of padding at either end. Average the cosine weighted visible hemisphere within one half link of the ground.",
+      "columns": "Fit eight 256-pixel strips across the existing 2048 pixel wide Tokyo mirror. One cast cell is half a camera tile tall. With two performances the extra sheet matches the street exactly.",
+      "taps": "Sample four by four per silhouette pixel. In the first two by two capture the umbrella ribs and moving toes left single bright samples behind the leading shoulder."
+    },
+    "taps": 4
   }
 }

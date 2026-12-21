@@ -15,7 +15,9 @@ if (args.join(" ") === "--stage 5") {
 }
 if (args.join(" ") === "--stage 4") {
   const {bake} = await import("./tokyo.mjs");
+  const crossers = await import("./umbrellas.mjs");
   bake();
+  crossers.bake();
   process.exit(0);
 }
 if (args.join(" ") === "--stage 3") {

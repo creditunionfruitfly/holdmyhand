@@ -1,0 +1,12 @@
+source: >-
+  Original Electric Rain reflections and pavement visibility for both synthetic lines from the skinned crossing takes. Traced with the two banks of window light and the sky and sun from data/tokyo.json.
+tool: Hold My Hand tools/bake/umbrellas.cpp and RaySynapse 059f0b5
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  red: a7a3ab5dd0e843c8afce5cacf31316afb1c674684f34e30ad177548450ef58ce
+  gold: fcc90e059113e00a37d72e0a54fec1823bbaac89bf6edd14f77fd7abbd23e907
+  settings: 152d97cf926e422afb0f9c1fff0c2d0d0b033dea2f360ddb99557a0f1a00c566
+  field: c4447000e91bd9383ffd1e366accf3a04e48375dd339dc84a2f255e65bff2442
