@@ -37,6 +37,7 @@ class Costume(a.Form):
         super().__init__()
         self.actor=actor
         self.seam=None
+        self.bands={}
         self.weights=[]
         self.near=actor.k<city['motion']['walkers']/2
         self.n=S if self.near else spec['ribs']
@@ -67,6 +68,10 @@ class Costume(a.Form):
     def finish(self,rig):
         key=self.make(self.actor.name)
         mesh=a.meshes[key]
+        pigments=mesh.color_attributes['Patina']
+        for i,rgb in self.bands.items():
+            for j in mesh.polygons[i].loop_indices:
+                pigments.data[j].color=(*rgb,1)
         # The rainwear is dyed with corner colours. Leave texcoord seams
         # out of the deforming stream and share the smooth vertices.
         mesh.uv_layers.remove(mesh.uv_layers.active)
@@ -90,7 +95,29 @@ class Costume(a.Form):
             assert all(k+tag in touched for k in ('Thigh','Shin','Foot','Toe','Arm','Sleeve'))
         return obj
 
-    def cloth(self,rows,colour,crumple,mat='Weave',n=None,cap=True):
+    def ribbon(self,path,r,colour,mat='Weave'):
+        loops=[]
+        side=V((1,0,0))
+        for i,p in enumerate(path):
+            tangent=V(path[min(i+1,len(path)-1)])-V(path[max(i-1,0)])
+            width=(side-side.project(tangent)).normalized()
+            depth=width.cross(tangent).normalized()*J/3
+            loops.append([V(p)+width*(a*r)+depth*b for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]])
+            side=width
+        self.loft(loops,mat,colour,smooth=True)
+
+    def thread(self,path,r,colour,mat='Weave',n=6):
+        loops=[]
+        side=V((1,0,0))
+        for i,p in enumerate(path):
+            f=V(path[min(i+1,len(path)-1)])-V(path[max(i-1,0)])
+            x=(side-side.project(f)).normalized()
+            y=f.cross(x).normalized()
+            loops.append([V(p)+r*(cos(a*tau/n)*x+sin(a*tau/n)*y) for a in range(n)])
+            side=x
+        self.loft(loops,mat,colour,smooth=True)
+
+    def cloth(self,rows,colour,crumple,mat='Weave',n=None,cap=True,pattern=None):
         n=n or self.n
         rings=[]
         for i,(x,y,z,w,d) in enumerate(rows):
@@ -104,7 +131,18 @@ class Costume(a.Form):
         # Interior folds under seams are darker even against a neon sign.
         def colour_at(j):
             return shade(colour,.86+.09*sin(j%n*tau/n*3)+.05*cos(j//n*pi/2))
+        start=len(self.sides)
         self.loft(rings,mat,colour_at,smooth=True,cap=cap)
+        if pattern:
+            for k in range(len(rings)-1):
+                for i in range(n):
+                    band=pattern(k,i)
+                    if band:
+                        name,rgb=band
+                        face=start+k*n+i
+                        self.labels[face]=(name,rgb,True)
+                        self.bands[face]=rgb
+        return rings
 
 
 def trainers(m,sign,tag):
@@ -164,6 +202,8 @@ def coat(m):
     shell='Wet' if long else 'Weave'
     length=(2.05 if long else 1)*palm
     def fall(p):
+        if p.z>top:
+            return blend('Chest','Collar',(p.z-top)/(neck-top))
         if p.z<hip:
             # The two skirt panels follow their own thigh. Blend them
             # across the centre placket while the tail catches the wind.
@@ -175,34 +215,50 @@ def coat(m):
         return blend('Spine','Chest',(p.z-hip-palm*2)/(top-arm-hip))
     with m.bind(fall):
         # A flared skirt, shaped waist, shoulder yoke and wind flap.
-        m.cloth([(0,0,hip-length,hem,.19),(0,0,hip-length+J*2,hem,.184),
+        def band(k,i):
+            if k==0: return 'Tape',m.trim
+            if k>=9: return 'Weave',shade(m.trim,.74 if k in (9,15) else 1)
+        rings=m.cloth([(0,0,hip-length,hem,.19),(0,0,hip-length+J*2,hem,.184),
                  (0,0,hip-palm*.7,hem,.168),
                  (0,0,hip,.196,.144),(0,0,hip+palm,.176,.137),
                  (0,0,hip+1.52*palm,mid,.125),(0,0,hip+1.85*palm,mid+.016,.14),
                  (0,0,top-arm,.185,.141),(0,0,top-palm,.201,.147),
-                 (0,0,top-J,rib,.112),(0,0,top+J,rib*.88,.098),
-                 (0,0,neck,palm,.08)],m.coat,.7,shell,m.n*2)
-        m.cloth([(0,0,hip-length,hem+J/2,.192),(0,0,hip-length+J,hem+J/2,.192)],
-                m.trim,0,n=m.n*2)
-        m.pipe('Wet',[(0,-d,z) for z,d in [(hip-length,.195),(hip-palm*.7,.172),(hip,.15),(hip+palm,.138),
-               (top-arm,.147),(top-palm,.154),(neck,.086)]],J*.74,shade(m.coat,.34),6)
+                 (0,0,top-J,rib,.125),(0,0,top,.151,.14),
+                 (0,0,top+J,.117,.135),(0,0,neck+J,.112,.124),
+                 (0,0,neck+J*1.5,.102,.112),(0,0,neck+J,.092,.092),(0,0,neck-J,.089,.084),
+                 (0,0,neck-J*2,palm*.8,.08)],m.coat,.7,shell,m.n*2,pattern=band)
+        # Sample the front arc of the actual garment. Match the wind
+        # flap, zipper and pocket openings through hinge and skirt motion.
+        centre=len(rings[0])*3//4
+        def seam(offset=0):
+            return [V(row[(centre+offset)%len(row)]) for row in rings]
+        tape=seam()[:12]
+        def bias(k,i):
+            a,b=tape[k],tape[k+1]
+            return a.lerp(b,i)
+        m.ribbon(tape[:-1],J,shade(m.coat,.6))
+        m.thread([pt-V((0,J/3,0)) for pt in tape[1:-1]],J/4,shade(m.trim,.52),'Nickel')
         if m.near:
-            for i in range(5):
-                m.oval('Nickel',(-J,-.153,top-palm*(1+i)),(J,J/2,J),m.trim,6,4)
+            for pt in tape[2:-2]:
+                m.oval('Nickel',pt-V((J/2,J*.61,0)),(J/2,J*.4,J/2),m.trim,6,4)
+            pull=bias(len(tape)-4,.75)
+            m.bar('Nickel',pull-V((0,J*.51,0)),pull-V((0,J*1.33,J*2)),J*.4,m.trim,sides=6)
         for sign,tag in sides:
-            m.pipe('Wet',[(sign*.14,-.092,hip+palm),(sign*.09,-.142,hip-palm*.38)],
-                   J,shade(m.coat,.5),n=5)
+            inside,outside=seam(2*sign),seam(3*sign)
+            pocket=[inside[2].lerp(inside[3],.5),inside[3].lerp(outside[3],.5),outside[4]]
+            m.ribbon(pocket,J*.86,shade(m.coat,.43))
+            if m.near:
+                m.thread([pt-V((0,J/2,0)) for pt in pocket],J/4,m.trim,'Tape')
     with m.bind('Collar'):
-        m.cloth([(0,0,top-J,rib,.141),(0,.012,top+J,.166,.14),
-                 (0,0,neck+J,.112,.124),(0,0,neck+J*1.5,.102,.112),
-                 (0,0,neck+J,.092,.092),(0,0,neck-J,.089,.084)],m.trim,.41,cap=False)
+        m.thread([(0,-.112,neck+J),(0,-.132,neck-J),
+                  (0,-.141,top),(0,-.138,top-J*2)],J/3,shade(m.coat,.45))
         if m.actor.roof!='hood':
             m.oval('Wet',(0,palm,top-J),(.172,.091,.107),shade(m.coat,.58),m.n,6)
         if m.near:
             for sign,tag in sides:
                 end=(sign*palm,-.162,top-palm*1.5)
-                m.pipe('Weave',[(sign*.069,-.092,neck+J),(sign*.074,-.138,top-J),end],
-                       J/4,shade('white'),5)
+                m.thread([(sign*.069,-.092,neck+J),(sign*.074,-.138,top-J),end],
+                         J/4,shade('white'))
                 m.bar('Nickel',end,V(end)-V((0,0,J*2)),J/2,m.trim,sides=5)
 
 
@@ -210,23 +266,42 @@ def sleeve(m,sign,tag):
     x=sign*arm
     elbow=top-upper
     wrist=elbow-lower
-    with m.bind(lambda p:blend('Sleeve'+tag,'Arm'+tag,(p.z-elbow)/palm+.5)):
-        m.cloth([(x,0,z,palm*w,palm*d) for z,w,d in [
-            (wrist,.54,.58),(wrist+J*2,.59,.68),(wrist+J*3,.68,.83),
-            (elbow-palm,.72,.82),(elbow-J*3,.76,.81),
-            (elbow-J,.61,.68),(elbow+J,.81,.84),(elbow+J*3,.7,.8),
-            (top-palm,.84,.97),(top-J,.87,.91),(top+J,.74,.7),
-            (top+J*2,.42,.46)]],m.coat,.7,'Wet')
+    # The reflective cuff and bicep tape share the actual sleeve loops.
+    # In particular they can't disappear into the cloth at full elbow bend.
+    rows=[(wrist-J,cuff/(2*palm),cuff/(2*palm)),(wrist+J,.61,.63),
+          (wrist+J*2,.65,.67),(wrist+J*3,.68,.83),
+          (wrist+J*4,.64,.71),(elbow-palm*1.31,.73,.79),
+          (elbow-palm,.72,.82),(elbow-J*3,.76,.81),
+          (elbow-J,.71,.73),(elbow+J,.79,.82),(elbow+J*3,.72,.8),
+          (top-palm*1.7,.86,.88),(top-palm*1.42,.84,.95),
+          (top-palm*1.14,.84,.95),(top-palm,.84,.97),
+          (top-palm*.81,.87,.95),(top-palm*.61,.875,.95),
+          (top-palm*.53,.88,.94),(top-palm*.32,.87,.93),
+          (top-J,.85,.91),(top+J,.68,.74),(top+J*2,.42,.47),
+          (top+J*2.5,.16,.17)]
+    yoke=top-palm
+    def weights(p):
+        if p.z>yoke:
+            # Seam the inner half of each sleeve into the shoulder yoke.
+            return blend('Arm'+tag,'Chest',ease((p.z-yoke)/palm)*ease(.5-sign*(p.x-x)/palm))
+        return blend('Sleeve'+tag,'Arm'+tag,(p.z-elbow)/palm+.5)
+    with m.bind(weights):
+        n=m.n*2 if m.near else m.n
+        def design(k,i):
+            if k<2: return 'Weave',shade(m.trim,.74 if k==0 else 1)
+            if k==12: return 'Tape',m.trim
+            # Woven shoulder patches follow the curved cap on both sides.
+            if m.near and 15<=k<18:
+                middle=n//2 if sign<0 else 0
+                distance=abs((i-middle+n//2)%n-n//2+.5)
+                if distance<n/8:
+                    return ('Tape',m.trim) if k==16 and distance<n/12 else ('Weave',m.dark)
+        m.cloth([(x-sign*J*ease((z-yoke)/palm),0,z,w*palm,d*palm) for z,w,d in rows],
+                m.coat,.53,'Wet',n,pattern=design)
     with m.bind('Sleeve'+tag):
-        m.bar('Weave',(x,0,wrist-J),(x,0,wrist+J*2),cuff/2,shade(m.trim,.8),sides=m.n)
         if m.near:
             m.box('Wet',(x+sign*cuff/2,0,wrist+J/2),(J,J*6,J*2),J/2,m.coat)
             m.oval('Nickel',(x+sign*(cuff+J)/2,-J,wrist+J/2),(J/2,J,J),m.trim,6,4)
-    with m.bind('Arm'+tag):
-        m.bar('Tape',(x,0,top-palm*1.42),(x,0,top-palm*1.14),palm*.93,m.trim,sides=m.n)
-        if m.near:
-            m.box('Wet',(x+sign*.078,0,top-palm*.6),(J,palm,palm*.6),J,m.dark)
-            m.box('Tape',(x+sign*.086,0,top-palm*.6),(J/2,palm*.57,J),J/4,m.trim)
 
 
 def tailoring(m):
