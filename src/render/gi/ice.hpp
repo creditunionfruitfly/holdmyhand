@@ -70,7 +70,7 @@ inline unsigned bind(engine::render::Scene& scene,std::span<engine::render::Vert
     }
     if(!floor || !cave || !sea) throw std::runtime_error("Missing ice surface");
     daylight(vertices,layers.surface);
-    scene.textures.push_back({"Ice access",across,along,1,Format::rgba8,std::move(layers.access)});
+    scene.textures.push_back({"Ice access",across,along+lining,1,Format::rgba8,std::move(layers.access)});
     scene.textures.push_back({"Inlet",columns,lines*views,1,Format::rgba8,std::move(layers.mirror)});
     return id;
 }

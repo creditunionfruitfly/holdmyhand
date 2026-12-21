@@ -194,6 +194,32 @@ void panorama(const Tracer& stage,const Tracer& moving,vec3 eye,Plane& sheet,uns
     }
 }
 
+// One radial scan per ground cell. Cache upper hemisphere radiance and
+// distance to the *first* wall. The runner sees the same six skylights in
+// reflection, even when displaced from the survey centre. The roof texture
+// shares a binding with the three-height contact test, never its texels.
+void roof(const Tracer& stage,Plane& sheet,unsigned j) {
+    for(unsigned i=0;i<across;++i) {
+        auto* out=sheet.data()+4*((along+j)*across+i);
+        vec3 rgb{};
+        float reachSum=0;
+        for(unsigned t=0;t<sub*sub;++t) {
+            const auto u=(i+(t%sub+.5f)/sub)/across;
+            const auto v=(j+(t/sub+.5f)/sub)/lining;
+            const auto m=glm::mix(ceilingStart,ceilingEnd,v);
+            const auto a=std::numbers::pi_v<float>*(u-.5f);
+            const vec3 ray(std::sin(a),std::cos(a),0);
+            const vec3 origin=point(ShelfFrame(m),0,float(ice::joint));
+            const auto first=stage.surfaces().intersect(origin,ray);
+            rgb+=stage.radiance(origin,ray,(j*across+i)*sub*sub+t);
+            reachSum+=first?std::min(first.t/(2*loft),1.f):1.f;
+        }
+        const auto colour=glm::sqrt(glm::clamp(rgb/(gain*(sub*sub)),0.f,1.f));
+        for(unsigned k=0;k<3;++k) out[k]=std::uint8_t(.5f+colour[k]*255);
+        out[3]=std::uint8_t(.5f+255*reachSum/(sub*sub));
+    }
+}
+
 void mirrors(const Tracer& stage,r::Scene& leaves,const Lighting& light,Plane& sheet,unsigned jobs) {
     for(unsigned k=0;k<views;k++) {
         const double m=stationAt(k);
@@ -251,6 +277,7 @@ int main(int argc,char** argv) try {
     faces(tracer,stage,area,planes.surface,jobs);
     std::cout<<"Wrote static face lighting"<<std::endl;
     dispatch(jobs,along,[&](unsigned j){area.row(tracer.surfaces(),planes.access,j);});
+    dispatch(jobs,lining,[&](unsigned j){roof(tracer,planes.access,j);});
     stage.draws=std::move(leaves);
     mirrors(tracer,stage,light,planes.mirror,jobs);
     save(field,planes,argv[3]);

@@ -77,7 +77,14 @@ int main(int argc,char** argv) {
     cirrus::bind(stage,cirrus::load(dir/"polar-sky.pack"));
     check(std::equal(old.begin(),old.end(),sky.bytes.begin()));
     const auto id=frost::bind(stage,stage.vertices,std::move(sheets));
-    check(stage.textures.at(id).height==frost::along);
+    check(stage.textures.at(id).height==frost::along+frost::lining);
+    const auto& rays=stage.textures.at(id).bytes;
+    unsigned wall=0,skyRay=0;
+    for(auto i=frost::across*frost::along*4;i<rays.size();i+=4) {
+        wall+=rays[i+3]<255/2;
+        skyRay+=rays[i+3]==255;
+    }
+    check(wall>0 && skyRay>0 && wall>skyRay);
     check(stage.textures.at(id+1).height==frost::lines*frost::views);
     std::cout<<"All bridge coverage words preserved. Chamber L0 "
              <<blue.x<<", "<<blue.y<<", "<<blue.z<<" vs outside "

@@ -30,9 +30,9 @@ function atmosphere(bytes) {
 
 function signature(image) {
   const {seed,sfc32}=read("run");
-  const {field,access,reflection,mean,kit,sections,arc,finish,calve,acting}=read("polar");
+  const {field,access,reflection,mean,kit,sections,arc,finish,calve,acting,vault}=read("polar");
   const {chunk_m}=read("stages");
-  const settings=pack({seed,sfc32,field,access,reflection,mean,kit,sections,arc,finish,calve,acting,chunk_m,
+  const settings=pack({seed,sfc32,field,access,reflection,mean,kit,sections,arc,finish,calve,acting,vault,chunk_m,
     gi:read("gi"),levels:read("world").field});
   return {settings,sky:image,stage:digest(readFileSync(set)),daylight:digest(readFileSync(day))};
 }
@@ -40,7 +40,7 @@ function signature(image) {
 export function validate(bytes) {
   const {field:{counts:[x,y,z],face},access:{across,along,disc,sky},
          reflection:{across:w,rows:h,sub}}=read("polar");
-  const {reflection:{hide,show,rapid,tail},field:{steps},access:{from},sections}=read("polar");
+  const {reflection:{hide,show,rapid,tail},field:{steps},access:{from,span},vault,sections}=read("polar");
   const chunk=read("stages").chunk_m;
   const eyesTotal=2+(hide-from+rapid-show)/chunk+(tail-rapid)/steps[2]+(sections.at(-1)-tail)/(chunk/2);
   assert.equal(h*eyesTotal<=8192,true);
@@ -48,10 +48,12 @@ export function validate(bytes) {
   const lanes=3*(read("gi").sh_order+1)**2+1;
   const size=probes*lanes+6*face*face*read("world").field.levels.length;
   const vertices=bytes.readUInt32LE(28);
-  const header=[size,across,along,w,h,eyesTotal,vertices];
-  const access=48+size*2,mirror=access+4*across*along,detail=mirror+4*w*h*eyesTotal;
+  const lining=Math.ceil((vault.span[1]-vault.span[0])*across/span);
+  assert(along+lining<=8192);
+  const header=[size,across,along+lining,w,h,eyesTotal,vertices];
+  const access=48+size*2,roof=access+4*across*along,mirror=roof+4*across*lining,detail=mirror+4*w*h*eyesTotal;
   assert.equal(bytes.length,detail+4*vertices,"incomplete Antarctic lighting");
-  assert.equal(bytes.toString("ascii",0,4),"ICE1");
+  assert.equal(bytes.toString("ascii",0,4),"ICE2");
   for(const [i,n] of header.entries()) assert.equal(bytes.readUInt32LE((i+1)*4),n);
   const parts=[bytes.subarray(48,access),bytes.subarray(access,mirror),
                bytes.subarray(mirror,detail),bytes.subarray(detail)];
@@ -68,13 +70,20 @@ export function validate(bytes) {
   const valid=n=>new Set(Array.from({length:n+1},(_,i)=>Math.round(i*255/n)));
   const sun=valid(disc),open=valid(sky);
   let dark=0,contact=0,clear=0;
-  for(let i=access;i<mirror;i+=4) {
+  for(let i=access;i<roof;i+=4) {
     assert(sun.has(bytes[i])&&open.has(bytes[i+1])&&sun.has(bytes[i+2])&&sun.has(bytes[i+3]));
     if(!bytes[i]) dark++;
     if(bytes[i+1]<255) contact++;
     if(bytes[i]===255) clear++;
   }
   assert(dark && contact && clear,"incomplete lighting on ice");
+  let rock=false,daylight=false,blue=false;
+  for(let i=roof;i<mirror;i+=4) {
+    rock||=bytes[i+3]<255/2;
+    daylight||=bytes[i+3]===255;
+    blue||=bytes[i+2]>2*bytes[i] && bytes[i+2]>255/4;
+  }
+  assert(rock && daylight && blue,"missing cavity or skylight in reflected ceiling");
   const eyes=new Set();
   for(let i=0;i<eyesTotal;i++) {
     const slice=bytes.subarray(mirror+i*w*h*4,mirror+(i+1)*w*h*4);
@@ -99,7 +108,7 @@ export function validate(bytes) {
   }
   assert(shade && lit && fixed<vertices);
   return {probes,paths:read("gi").paths*probes,access:across*along*(3*disc+sky),dark,contact,
-    views:eyesTotal,reflected:w*h*eyesTotal*sub*sub,vertices,fixed,shade,lit};
+    ceiling:lining*across*sub*sub,views:eyesTotal,reflected:w*h*eyesTotal*sub*sub,vertices,fixed,shade,lit};
 }
 
 export function current() {

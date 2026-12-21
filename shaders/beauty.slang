@@ -393,9 +393,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     float3 dx=ddx(p),dy=ddy(p);
     float pitch=max(length(dx),length(dy));
+    float polish=-1;
     [branch] if(frozen && !baked && (kind==SURFACE_firn || kind==SURFACE_glaze) &&
-                abs(iceAt.y)<ice_joint && abs(iceAt.x)<ice_edge) {
-        polarSurface(s,iceAt,unit(i.normal)*(front?1:-1),pitch);
+                abs(iceAt.y)<ice_vein && abs(iceAt.x)<ice_edge) {
+        polish=polarSurface(s,iceAt,unit(i.normal)*(front?1:-1),pitch);
     }
     if(landing) s.rough=lerp(s.rough,wn_threshold,wn_submerge);
     bool stripe=kind==SURFACE_stripe;
@@ -609,6 +610,10 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float gain=lerp(ice_grain,1,shelter);
         diffuse*=gain;
         direct*=gain;
+        if(!baked && kind==SURFACE_firn) {
+            float bank=smoothstep(ice_road*.5-ice_vein,ice_edge,abs(iceAt.x));
+            diffuse+=bank*shelter*ice_streak*ice_ribbon;
+        }
         if(!baked && (kind==SURFACE_polar || kind==SURFACE_blue || kind==SURFACE_rime))
             diffuse+=shelter*lerp(ice_ribbon,ice_snow,ice_slip)*ice_scatter;
     }
@@ -792,6 +797,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(night>0) result+=night*nevaReflection(s,v,travel);
         [branch] if(frost>0) result+=frost*iceReflection(s,v,travel,cover);
         [branch] if(frozen) result=iceReturn(result,colour,n,v,l,diffuse,kind,iceAt,shadow,pitch);
+        [branch] if(polish>=0) result+=roofBounce(iceAt,v,n,pitch,polish)*s.ao;
         if (kind==SURFACE_mud) result+=sink*erg_gold*erg_shelf;
         // Soft return from the open lip line. The arch occludes the tongue.
         float facing = saturate(dot(n,v));
