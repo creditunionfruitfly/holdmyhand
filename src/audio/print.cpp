@@ -97,21 +97,22 @@ std::vector<Stereo> readStem(const path& file,unsigned frames) {
     return out;
 }
 
-Library::Library(const path& folder,bool journey,bool desert,bool city)
-    : bed((journey || desert || city) ? lengthFor(journey,desert,city) : bedLength) {
-    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength);
+Library::Library(const path& folder,bool journey,bool desert,bool city,bool coast)
+    : bed((journey || desert || city || coast) ? lengthFor(journey,desert,city,coast) : bedLength) {
+    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength && coastLength>cityLength);
     const auto append=[&](const char* name,unsigned length){
         const auto samples=load(folder/name,length,1);
         std::ranges::transform(samples,std::back_inserter(bank),[](auto n){return n*decode;});
     };
     append(bankFile,sharedFrames);
-    if (journey || desert || city) append(lockFile,lockFrames);
-    if (desert || city) append(sandFile,sandFrames);
-    if (city) append(streetFile,streetFrames);
-    add(bed,folder/(city ? rainFile : desert ? windFile : journey ? waterFile : bedFile));
-    constexpr const Tier* parts[]{tiers,templeTiers,roadTiers,cityTiers};
-    static_assert(std::size(parts)==scoreCount(true,true,true));
-    for (unsigned i=0;i<scoreCount(journey,desert,city)*paceCount;++i) {
+    if (journey || desert || city || coast) append(lockFile,lockFrames);
+    if (desert || city || coast) append(sandFile,sandFrames);
+    if (city || coast) append(streetFile,streetFrames);
+    if (coast) append(motionFile,motionFrames);
+    add(bed,folder/(coast ? coastFile : city ? rainFile : desert ? windFile : journey ? waterFile : bedFile));
+    constexpr const Tier* parts[]{tiers,templeTiers,roadTiers,cityTiers,coastTiers};
+    static_assert(std::size(parts)==scoreCount(true,true,true,true));
+    for (unsigned i=0;i<scoreCount(journey,desert,city,coast)*paceCount;++i) {
         const auto& tier=parts[i/paceCount][i%paceCount];
         music[i].resize(tier.bar*bars);
         for (const auto name:tier.files) add(music[i],folder/name);
