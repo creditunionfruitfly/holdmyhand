@@ -71,6 +71,21 @@
     "back": "Return to Paris",
     "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
   },
+  "australia": {
+    "route": "Australia",
+    "begin": "Run all six",
+    "practice": "Practice Australia",
+    "crossing": "Start in Miami",
+    "full": "Back to full run",
+    "training": "Practice",
+    "practiceIntro": "Leave Miami Beach at speed. Follow Her past the kangaroos and steer through the gaps in the fire.",
+    "win": "Ember Creek cleared",
+    "intro": "From Paris to the red dirt of Australia. Clear 60 obstacles and reach the ridge together.",
+    "long": "Continue to Australia",
+    "short": "End in Miami",
+    "loading": "Loading the route from Paris to Australia…",
+    "_source": "Ember Creek route card. Count the six sets of ten from hazards.json. Practice starts with the last stretch of Miami Beach."
+  },
   "miami": {
     "route": "Miami Beach",
     "begin": "Run all five",
@@ -150,7 +165,7 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest","Rolling rock","Fallen log","Kangaroos","Low branch","Bushfire"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",

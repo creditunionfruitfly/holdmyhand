@@ -12,6 +12,7 @@ export function display({cell,em,columns,palette,layout},strings) {
   }
   out.push("}","namespace hmh::ui::copy {");
   const labels = {
+    inland:strings.australia.route,six:strings.australia.begin,ridge:strings.australia.win,creek:strings.australia.practice,
     shore:strings.miami.route,coast:strings.miami.begin,landed:strings.miami.win,breaker:strings.miami.practice,
     rain:strings.tokyo.route,tour:strings.tokyo.begin,cleared:strings.tokyo.win,canyon:strings.tokyo.practice,
     desert:strings.sahara.route,across:strings.sahara.begin,oasis:strings.sahara.win,practice:strings.sahara.practice,
