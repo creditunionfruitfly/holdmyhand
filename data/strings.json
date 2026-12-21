@@ -99,11 +99,9 @@
     "begin": "Run Journey",
     "win": "Journey cleared",
     "intro": "Follow Her from the Seine into the Flood Clock. Stay together through all twenty obstacles.",
-    "short": "Paris only",
-    "long": "Both stages",
     "loading": "Loading Paris and the Cursed Temple…",
     "back": "Return to Paris",
-    "_source": "Original English copy for the first two stages in the Journey review and the shorter Paris run."
+    "_source": "Original English copy for the first transition of the Journey review."
   },
   "polar": {
     "route": "Antarctica",
@@ -115,8 +113,6 @@
     "practiceIntro": "Pick up the run in the wake of the asteroid. Jump the first crack and follow the red flags into the ice.",
     "win": "Blue Passage cleared",
     "intro": "Run from Paris to Antarctica. Clear 80 obstacles and outrun a collapsing wall of ice.",
-    "long": "Continue to Antarctica",
-    "short": "End in St. Petersburg",
     "loading": "Loading the route from Paris to Antarctica…",
     "_source": "Blue Passage route card in docs/references/polar.md. Eight sets of ten decisions. Practice starts in the last wake on the Neva."
   },
@@ -130,8 +126,6 @@
     "practiceIntro": "Leave the Australian fire line. Watch the lion’s paw, then follow Her down to the river.",
     "win": "White Night cleared",
     "intro": "Run from Paris to St. Petersburg. Clear 70 obstacles as Palace Bridge opens over the Neva.",
-    "long": "Continue to St. Petersburg",
-    "short": "End in Australia",
     "loading": "Loading the route from Paris to St. Petersburg…",
     "_source": "White Night route card in docs/references/neva.md. Seven sets of ten decisions. Practice starts at the last fire line in Australia."
   },
@@ -145,8 +139,6 @@
     "practiceIntro": "Leave Miami Beach at speed. Follow Her past the kangaroos and steer through the gaps in the fire.",
     "win": "Ember Creek cleared",
     "intro": "From Paris to the red dirt of Australia. Clear 60 obstacles and reach the ridge together.",
-    "long": "Continue to Australia",
-    "short": "End in Miami",
     "loading": "Loading the route from Paris to Australia…",
     "_source": "Ember Creek route card. Count the six sets of ten from hazards.json. Practice starts with the last stretch of Miami Beach."
   },
@@ -160,8 +152,6 @@
     "practiceIntro": "Follow Her out of Tokyo. Dodge flying parasols, duck the banners and jump both boat wakes.",
     "win": "Miami Beach cleared",
     "intro": "From Paris to Miami Beach. Clear 50 obstacles together and outrun the storm.",
-    "long": "Continue to Miami",
-    "short": "End in Tokyo",
     "loading": "Loading the route from Paris to Miami Beach…",
     "_source": "Original Riptide Radio copy. Rehearsal takes the last ten gates from the exit of Electric Rain."
   },
@@ -175,8 +165,6 @@
     "practiceIntro": "Follow Her through the canyon into Tokyo. Clear ten obstacles and watch for the Rain Bell.",
     "win": "Tokyo cleared",
     "intro": "From the Seine to Tokyo in one run. Clear 40 obstacles together and slip past the Rain Bell.",
-    "long": "Continue to Tokyo",
-    "short": "End in Sahara",
     "loading": "Loading the route from Paris to Tokyo…",
     "_source": "Original Electric Rain review copy. Four stretches of ten crossings in hazards.json. Practice covers the last ten."
   },
@@ -190,8 +178,6 @@
     "practiceIntro": "Run through the last dial and clear ten obstacles in the Sahara. Your full-run best stays separate.",
     "win": "Salt Road cleared",
     "intro": "Follow Her from the Seine through the Flood Clock and out onto the Salt Road. Clear 30 obstacles together.",
-    "long": "All three stages",
-    "short": "End at Temple",
     "loading": "Loading Paris, the Cursed Temple and the Sahara…",
     "_source": "English copy for the three-stage review. The counter sums the three sets of crossings in hazards.json."
   },
@@ -229,12 +215,12 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest","Rolling rock","Fallen log","Kangaroos","Low branch","Bushfire","Tripod","Flight case","Low banner","Copper ball","Mooring posts","Awning","Hawser","Fenders","Brass hinge"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest","Rolling rock","Fallen log","Kangaroos","Low branch","Bushfire","Tripod","Flight case","Low banner","Copper ball","Mooring posts","Awning","Hawser","Fenders","Brass hinge","Crevasse","Ice blade","Low arch","Ice column","Avalanche","Ice fracture"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",
     "awards": ["","","Close call","Hit"],
-    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara, Tokyo, Miami, Australia and Neva enums."
+    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara, Tokyo, Miami, Australia, Neva and polar enums."
   },
   "player": {
     "brand": "Hold My Hand",
