@@ -226,7 +226,7 @@ header.push("};");
 constants("int",{dead:input.stick.dead,range:input.stick.range});
 header.push("}");
 writeFileSync(`${out}/commands.hpp`,header.join("\n")+"\n");
-const controls = { keys, pad, polar:read("flags").polar, neva:read("flags").neva, australia:read("flags").australia, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
+const controls = { keys, pad, finale:read("flags").finale, polar:read("flags").polar, neva:read("flags").neva, australia:read("flags").australia, miami:read("flags").miami, tokyo:read("flags").tokyo, sahara:read("flags").sahara, journey:read("flags").journey, stick:input.stick, buttons:input.buttons, enabled: read("flags").paris_play, hearts: play.hearts };
 const { _source: standardNotes, ...normal } = standard;
 const { _source: stillNotes, ...reduced } = comfort.reduced_motion;
 controls.comfort = {standard:normal,reduced,fov:fovStops};
@@ -428,22 +428,14 @@ saharaConfig();
 
 // These sets have moving props that settle on an authored
 // footprint before the first shoulder can enter it.
-function crossingConfig(name, clear, layouts) {
-  const {join:[start,end],finish:last,sections}=read(name);
-  const {[name]:{crossings,...sizes},play:{radius,warnings},sahara,girder}=read("hazards");
-  const {takeSpeed,cadence,rampSteps,dodgeMetres}=performance.course;
-  const station=z=>run.hz*(z/takeSpeed+rampSteps/(2*cadence));
+function gateArray(name,layouts,crossings,sizes,last,end,station,flag) {
+  const {play:{radius,warnings},girder}=read("hazards");
+  const {cadence,dodgeMetres}=performance.course;
   const kinds=Object.keys(layouts);
-  if (!(start===sections[0] && start>clear && end-start===2*chunk_m && end<sections[1] &&
-        sections.every((v,i)=>Number.isFinite(v) && v>(sections[i-1]??0)) &&
-        last>sections.at(-2) && last+chunk_m===sections.at(-1) &&
-        sizes.underside===sahara.clothLow && sizes.bandDepth===sahara.wetDepth &&
-        crossings.length===placements.length && kinds.every(kind=>crossings.some(c=>c[0]===kind))))
-    throw Error("Invalid route through "+name);
   header=["#pragma once",'#include "play.hpp"',"namespace hmh::"+name+" {",
     "enum class Hazard { "+kinds.join(", ")+" };",
     "struct Gate { Hazard hazard; double frame, metres, x, halfWidth, halfDepth; unsigned chunk; run::rules::Warning signal; };",
-    "inline constexpr bool enabled = "+read("flags")[name]+";",
+    "inline constexpr bool enabled = "+read("flags")[flag]+";",
     "inline constexpr std::array<Gate, "+crossings.length+"> gates{{"];
   for(const [i,[kind,z,x]] of crossings.entries()) {
     const layout=layouts[kind];
@@ -459,6 +451,20 @@ function crossingConfig(name, clear, layouts) {
       Math.floor(z/chunk_m)].join(", ")+", {run::rules::Cue::"+cue+", "+lead+"}},");
   }
   header.push("}};");
+}
+function crossingConfig(name, clear, layouts) {
+  const {join:[start,end],finish:last,sections}=read(name);
+  const {[name]:{crossings,...sizes},sahara}=read("hazards");
+  const {takeSpeed,cadence,rampSteps}=performance.course;
+  const station=z=>run.hz*(z/takeSpeed+rampSteps/(2*cadence));
+  const kinds=Object.keys(layouts);
+  if (!(start===sections[0] && start>clear && end-start===2*chunk_m && end<sections[1] &&
+        sections.every((v,i)=>Number.isFinite(v) && v>(sections[i-1]??0)) &&
+        last>sections.at(-2) && last+chunk_m===sections.at(-1) &&
+        sizes.underside===sahara.clothLow && sizes.bandDepth===sahara.wetDepth &&
+        crossings.length===placements.length && kinds.every(kind=>crossings.some(c=>c[0]===kind))))
+    throw Error("Invalid route through "+name);
+  gateArray(name,layouts,crossings,sizes,last,end,station,name);
   constants("double",{start,end,last,finishFrame:station(last),...sizes});
   return {crossings,last,end};
 }
@@ -663,6 +669,43 @@ function polarConfig() {
   writeFileSync(out+"/polar-config.hpp",header.join("\n")+"\n");
 }
 polarConfig();
+
+const flightLayouts={
+  drop:"side",flyer:"side",tow:"jump",silk:"slide",
+  pod:"side",boom:"jump",hatch:"side",spar:"slide",vent:"side",panel:"side"
+};
+function flightConfig() {
+  const {join,collar,shield,home,counts,spacing}=read("flight");
+  const {flight:{crossings,...sizes},polar}=read("hazards");
+  const {takeSpeed,cadence,rampSteps}=performance.course;
+  const station=z=>run.hz*(z/takeSpeed+rampSteps/(2*cadence));
+  const layouts=Object.fromEntries(Object.entries(flightLayouts).map(([k,v])=>[k,v==="side"?[sizes.span,sizes.depth]:v]));
+  const seams=[join,collar,shield];
+  const sky=new Set(["drop","flyer","tow","silk"]);
+  if (!(join[0]===read("polar").finish && sizes.span===polar.bladeSpan && sizes.depth===polar.bladeDepth &&
+        sizes.bandDepth===polar.bandDepth && sizes.underside===polar.underside &&
+        counts[0]===counts[1] && counts[2]>counts[0] && spacing[2]<spacing[0] &&
+        counts.reduce((a,b)=>a+b)===crossings.length && crossings.at(-1)[1]===home[0] &&
+        home[1]===home[0]+4*chunk_m && Object.keys(layouts).every(k=>crossings.some(c=>c[0]===k))))
+    throw Error("The Long Way Home needs three complete flights and a clear landing");
+  let at=0;
+  for (const [j,[start,end]] of seams.entries()) {
+    if (end-start!==2*chunk_m || (at && start<=crossings[at-1][1]+tether.link_m)) throw Error("Blocked dissolve");
+    for (let i=0;i<counts[j];++i) {
+      const [kind,z]=crossings[at++];
+      if (sky.has(kind)===(j===1) || z!==end+chunk_m+i*spacing[j])
+        throw Error("Flight gate outside the formation at "+z);
+    }
+  }
+  const [start,end]=join, [dock,orbit]=collar, [entry,clouds]=shield, [flare,last]=home;
+  gateArray("flight",layouts,crossings,sizes,last,end,station,"finale");
+  constants("double",{start,end,dock,orbit,entry,clouds,flare,last,skyFrame:station(dock),
+    dockFrame:station(entry),finishFrame:station(last),...sizes});
+  constants("unsigned",{first:counts[0],second:counts[1],encore:counts[2]});
+  header.push("}");
+  writeFileSync(out+"/flight-config.hpp",header.join("\n")+"\n");
+}
+flightConfig();
 
 // A guarded region of zero river visibility holds a 3 by 3 array of
 // coefficient strips. Keep the virtual eyes in the street's material.

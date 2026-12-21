@@ -215,12 +215,12 @@
     "hands": ["Left","Right"],
     "keys": ["Steer","Jump","Slide"],
     "commands": ["Go left","Go right","Jump","Centre up","Slide","Run through"],
-    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest","Rolling rock","Fallen log","Kangaroos","Low branch","Bushfire","Tripod","Flight case","Low banner","Copper ball","Mooring posts","Awning","Hawser","Fenders","Brass hinge","Crevasse","Ice blade","Low arch","Ice column","Avalanche","Ice fracture"],
+    "props": ["Piano","Barrel","Keg","Girder","Boulder","Pendulum","Broken floor","Darts","Rolling stone","Sandstorm","Quicksand","Arcade","Spilled cans","Train awning","Vending machine","Crossing","Whisker","Wake","Parasol","Loose boards","Banner","Boat wake","Ice chest","Rolling rock","Fallen log","Kangaroos","Low branch","Bushfire","Tripod","Flight case","Low banner","Copper ball","Mooring posts","Awning","Hawser","Fenders","Brass hinge","Crevasse","Ice blade","Low arch","Ice column","Avalanche","Ice fracture","Cargo drop","Formation","Tow line","Canopy","Freight pod","Robot arm","Hatch","Spar","Vent","Solar array"],
     "early": "Get ready",
     "steady": "Hold your line",
     "pass": "All clear",
     "awards": ["","","Close call","Hit"],
-    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara, Tokyo, Miami, Australia, Neva and polar enums."
+    "_source": "Original English copy for the playable Paris route. Cue order follows the C++ run, quay, temple, Sahara, Tokyo, Miami, Australia, Neva, polar and flight enums."
   },
   "player": {
     "brand": "Hold My Hand",

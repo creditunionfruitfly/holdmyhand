@@ -1,0 +1,16 @@
+{
+  "join": [1070, 1090],
+  "collar": [1240, 1260],
+  "shield": [1420, 1440],
+  "home": [1580, 1620],
+  "spacing": [14, 14, 10],
+  "counts": [10, 10, 14],
+  "_source": {
+    "join": "Course metres. Peel the final spray off Blue Passage over two chunks from its finish. docs/references/sky.md.",
+    "collar": "Canopy ribs open into the docking sleeve over two chunks. docs/references/station.md, The drop.",
+    "shield": "Two chunks of warming then cooling plasma. Last decisions in orbit stop before this. docs/references/station.md, The drop.",
+    "home": "Four clear Paris chunks from the last gate to a planted foot. docs/references/sky.md, Choreography.",
+    "spacing": "Separation in course metres from docs/references/sky.md and station.md. One chunk between decisions on the return.",
+    "counts": "Ten decisions in the sky, ten in orbit and four extra on re-entry. docs/sprints/P4-The-Long-Way-Home.md."
+  }
+}
