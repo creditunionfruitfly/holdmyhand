@@ -55,6 +55,7 @@ void Preferences::adjust(Setting id,int step) {
     case Setting::music: this->music = level(this->music,step); break;
     case Setting::effects: this->effects = level(this->effects,step); break;
     case Setting::voice: this->voice = level(this->voice,step); break;
+    case Setting::celebrate: journal.skip=!journal.skip; break;
     case Setting::count: break;
     }
 }
@@ -62,7 +63,7 @@ void Preferences::adjust(Setting id,int step) {
 float Preferences::value(Setting id) const {
     const std::array<float,unsigned(Setting::count)> values{
         lens.fov,lens.pull,lens.bob,lens.shake,lens.kick,float(lens.fringe),float(lens.shutter),
-        vibration,music,effects,voice};
+        vibration,music,effects,voice,float(!journal.skip)};
     return values.at(unsigned(id));
 }
 
@@ -81,6 +82,18 @@ bool Preferences::read(std::istream& stream) {
         const auto v = p.value(Setting(i));
         if (!(v>=0 && v<=1)) return false;
     }
+    // The original preferences end with the controller bindings. Append
+    // a versioned map so older saves keep their grip and audio settings.
+    stream >> std::ws;
+    if (!stream.eof()) {
+        std::string marker;
+        unsigned places{};
+        auto& j=p.journal;
+        if (!(stream>>std::setw(sizeof("Journey-1"))>>marker>>places>>j.reached>>j.failed>>j.skip) ||
+            marker!="Journey-1" || !places || places>j.records.size() ||
+            j.reached>places || j.failed>places || !j.valid()) return false;
+        for (unsigned i=0;i<places;++i) if (!(stream>>j.records[i])) return false;
+    }
     *this = p;
     return true;
 }
@@ -94,6 +107,9 @@ void Preferences::save(std::ostream& output) const {
     for (const auto& key : layout.keys) output << key << ' ';
     output << '\n';
     for (auto id : layout.pad) output << id << ' ';
+    output << "\nJourney-1 " << journal.records.size() << ' ' << journal.reached
+           << ' ' << journal.failed << ' ' << journal.skip;
+    for (auto score : journal.records) output << ' ' << score;
     output << '\n';
 }
 } // namespace hmh::ui

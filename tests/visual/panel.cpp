@@ -31,6 +31,17 @@ int main(int argc,char** argv) {
         }
     };
     draw("home");
+    menu.last=run::Race::stages;
+    menu.panel=Panel::map;
+    menu.prefs.journal.reached=menu.last;
+    draw("map");
+    menu.prefs.journal.failed=menu.last;
+    menu.show(Screen::lost);
+    draw("retry");
+    menu.finale=true;
+    menu.show(Screen::won);
+    draw("homecoming");
+    menu.finale=false;
     menu.panel = Panel::settings;
     draw("camera");
     menu.panel = Panel::bindings;
