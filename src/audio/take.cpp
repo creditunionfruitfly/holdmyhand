@@ -41,7 +41,9 @@ void stepPair(std::vector<Cue>& result, unsigned sample, unsigned foot, unsigned
         {Sound::track0,Sound::track5,Sound::grain0,Sound::grain5},
         {Sound::splash0,Sound::splash5,Sound::drip0,Sound::drip5},
         {Sound::shell0,Sound::shell5,Sound::coral0,Sound::coral5},
-        {Sound::grit0,Sound::grit5,Sound::clay0,Sound::clay5}
+        {Sound::grit0,Sound::grit5,Sound::clay0,Sound::clay5},
+        {Sound::sole0,Sound::sole5,Sound::slab0,Sound::slab5},
+        {Sound::deck0,Sound::deck5,Sound::jetty0,Sound::jetty5}
     };
     const auto& bank=banks[unsigned(ground)];
     add(cycle(bank.him,bank.lastHim,variant+steps::offsetHim),him,level::heel+accent);

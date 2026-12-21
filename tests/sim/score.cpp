@@ -1,4 +1,6 @@
 #include "audio/live.hpp"
+#include "world/river.hpp"
+#include "core/course.hpp"
 #include "journey.hpp"
 #include <iostream>
 #include <limits>
@@ -13,10 +15,52 @@ void verify(bool ok, int line) {
     if (!ok) throw std::runtime_error("Invalid running mix at line " + std::to_string(line));
 }
 
-void trace(rig::Performance& take, bool right, bool idle, bool through=false,bool desert=false,bool miss=false,bool city=false,bool coast=false,bool inland=false) {
+void rehearse(rig::Performance& take,bool right) {
+    run::Race race(config::seed,run::Route::neva);
+    input::approach(race);
+    Live mix;
+    unsigned serial=0,skips=0;
+    bool hit=false,ring=false,sky=false,wave=false;
+    for(;;) {
+        mix.advance(race,take,rig::follow(take,run::Pose(race,1),right));
+        const double m=distanceAt(race.now.course);
+        const auto at=[&](double d) {
+            check(distanceAt(race.before.course)<d && m>=d);
+        };
+        for(const auto& point:mix.points) {
+            if(point.serial<=serial) continue;
+            serial=point.serial;
+            const auto& p=point.knot.relative;
+            if(point.sound==Sound::plop) {
+                at(world::Copper::splashAt());
+                check(p.x<0 && p.y<0 && p.z>0);
+                ring=true;
+            }
+            if(point.sound==Sound::bronze) ++skips;
+            if(point.sound==Sound::streak) {
+                at(neva::streak);
+                check(p.y>0 && p.z<0);
+                sky=true;
+            }
+            if(point.sound==Sound::asteroid) {
+                at(neva::impact);
+                check(p.y<0 && p.z<0 && sky && !hit);
+                hit=true;
+            }
+            if(point.sound==Sound::whitewater) { check(hit); wave=true; }
+            check(point.sound<Sound::wirewind || point.sound>=Sound::clay0);
+        }
+        if(race.now.finish!=run::Finish::live) break;
+        race.step(journey::clean(race));
+    }
+    check(skips==3 && ring && wave && race.now.finish==run::Finish::won);
+}
+
+void trace(rig::Performance& take, bool right, bool idle, bool through=false,bool desert=false,bool miss=false,bool city=false,bool coast=false,bool inland=false,bool river=false) {
     auto seed = config::seed;
     while (run::Race(seed).mirrored != right) ++seed;
-    run::Race race=inland ? run::Race(seed,run::Route::australia) :
+    run::Race race=river ? run::Race(seed,run::Route::neva) :
+                   inland ? run::Race(seed,run::Route::australia) :
                    coast ? run::Race(seed,run::Route::miami) : run::Race(seed,through,desert,city);
     Live mix;
     std::map<unsigned,float> cursors;
@@ -37,8 +81,9 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
         const bool street=city && rig::course(s.course).metres>=tokyo::start;
         const bool pier=coast && rig::course(s.course).metres>=miami::start;
         const bool dryCreek=inland && rig::course(s.course).metres>=australia::start;
-        check(mix.sample == s.tick*stride && mix.tier==s.tier()+(scoreCount(lock,dry,street,pier,dryCreek)-1)*paceCount);
-        check(mix.sample<lengthFor(through,desert,city,coast,inland));
+        const bool night=river && rig::course(s.course).metres>=neva::start;
+        check(mix.sample == s.tick*stride && mix.tier==s.tier()+(scoreCount(lock,dry,street,pier,dryCreek,night)-1)*paceCount);
+        check(mix.sample<lengthFor(through,desert,city,coast,inland,river));
         if (desert && s.finish==run::Finish::won) {
             check(mix.levels.master==0 && mix.levels.music==0);
         } else if (lock) check(mix.levels.master>0);
@@ -61,7 +106,7 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                 if (point.sound>=Sound::splash0 && point.sound<=Sound::splash5) ++splashes;
                 if (point.sound>=Sound::coral0 && point.sound<=Sound::coral5) ++coral;
                 if (point.sound>=Sound::shell0 && point.sound<=Sound::shell5) ++shell;
-                if (point.sound==Sound::arch || point.sound==Sound::links || point.sound==Sound::landfall || point.sound==Sound::ridge) check(s.next==race.count() && s.hearts);
+                if (point.sound==Sound::arch || point.sound==Sound::links || point.sound==Sound::landfall || point.sound==Sound::ridge || point.sound==Sound::cadence) check(s.next==race.count() && s.hearts);
                 if (point.sound==Sound::caught) check(s.stuck && !race.before.stuck);
                 if (point.sound==Sound::loose) check(s.course>race.before.course &&
                                                      race.before.stuck==sahara::release);
@@ -124,6 +169,13 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
         check(count[Sound::dart]==number(darts)*temple::flights && movement);
         for (auto [id,seen]:bolts) check(seen.first && seen.second);
         check(count[Sound::sunwheel]==unsigned(desert));
+        for(auto effect:{Sound::riverside,Sound::lens0,Sound::caster,Sound::silk,Sound::lens1,Sound::paw,
+                         Sound::plop,Sound::cleat,Sound::tent,Sound::line,Sound::buoy,Sound::streak,
+                         Sound::asteroid,Sound::whitewater,Sound::hinge,Sound::cadence})
+            check(count[effect]==unsigned(river));
+        check(count[Sound::bronze]==(river ? 3u : 0u));
+        if(river)
+            for(auto i=unsigned(Sound::slab0);i<=unsigned(Sound::deck5);++i) check(count[Sound(i)]>0);
         if(desert) {
             const auto gates=[](sahara::Hazard kind) {
                 return std::ranges::count(sahara::gates,kind,&sahara::Gate::hazard);
@@ -149,7 +201,7 @@ void trace(rig::Performance& take, bool right, bool idle, bool through=false,boo
                     check(coral && coral==shell);
                     check(count[Sound::landfall]==unsigned(!inland));
                     if(inland) {
-                        check(count[Sound::wirewind]==1 && count[Sound::ridge]==1);
+                        check(count[Sound::wirewind]==1 && count[Sound::ridge]==unsigned(!river));
                         const auto number=[](australia::Hazard h) {
                             return std::ranges::count(australia::gates,h,&australia::Gate::hazard);
                         };
@@ -208,6 +260,7 @@ int main(int argc, char** argv) try {
     engine::render::Scene scene;
     rig::Performance take(scene,argv[1]);
     for (bool right : {false,true}) {
+        rehearse(take,right);
         trace(take,right,false);
         trace(take,right,true);
         trace(take,right,false,true);
@@ -217,6 +270,7 @@ int main(int argc, char** argv) try {
         trace(take,right,false,true,true,true,true);
         for(bool miss:{false,true}) for(bool inland:{false,true})
             trace(take,right,false,true,true,miss,true,true,inland);
+        for(bool miss:{false,true}) trace(take,right,false,true,true,miss,true,true,true,true);
     }
     return 0;
 } catch (const std::exception& error) {
