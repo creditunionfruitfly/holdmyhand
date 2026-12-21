@@ -16,6 +16,9 @@ inline void verify() {
     ui::Journey log;
     insist(log.open(1,last,false) && !log.canPractice(last,true));
     insist(!log.open(0,last,true) && !log.open(last+1,last,true));
+    log.failed=last;
+    insist(log.canPractice(last,false) && !log.open(last,last,false));
+    log.failed=0;
     for (unsigned i=1;i<last;++i)
         insist(!log.open(i+1,last,false) && log.open(i+1,last,true));
 

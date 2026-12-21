@@ -255,6 +255,12 @@ void Race::react() {
 void Race::step(Input input) {
     if (now.finish != Finish::live) return;
     before = now;
+    // Once the last load has cleared, steer toward the Paris opening.
+    // A held direction must not leave an offset at the lap boundary.
+    if (finale() && end()==Route::returnDive && now.next==count() && now.course>=at(count()-1)) {
+        input={-now.tether.his.x*config::cadence/config::strafeSpeed};
+        release();
+    }
     if (input.steer == 0) input.steer = input.tap != 0 ? input.tap : latched;
     latched = 0;
     if (input.press != Action::stride) {

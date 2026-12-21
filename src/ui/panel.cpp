@@ -59,9 +59,10 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
     box(style::left,top,w,meter,gold);
     const auto stage=unsigned(race.origin);
     const auto last=unsigned(race.destination);
-    const string ticketText=race.practice ? string(copy::repeatStage)+" / "+copy::arrivals[stage] :
+    const string ticketText=m.victory() ? string(copy::landing)+" / "+copy::lap+" "+to_string(race.laps+1) :
+        race.practice ? string(copy::repeatStage)+" / "+copy::arrivals[stage] :
         stage ? string(copy::startAt)+" / "+copy::arrivals[stage] :
-        string(copy::place)+" / "+(last ? copy::arrivals[last] : copy::route);
+        race.finale() ? string(copy::expedition) : string(copy::place)+" / "+(last ? copy::arrivals[last] : copy::route);
     float widthUsed=0;
     for(unsigned char glyph:ticketText) widthUsed+=advances[glyph];
     text(ticketText,x,top+line,std::min(float(small),em*(rightEdge-x)/std::max(1.f,widthUsed)),gold);
@@ -90,7 +91,8 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
             else if (i) text(string(copy::from)+" "+copy::arrivals[i-1],rightEdge,y,small,color,1);
         }
     } else if (home) {
-        const auto info = m.screen==Screen::ready ?
+        const auto info = m.victory() ? string(copy::score)+"    "+to_string(s.score)+
+            "      "+copy::best+"    "+to_string(p.journal.records.at(stage)) : m.screen==Screen::ready ?
             string(copy::best)+"    "+to_string(p.journal.records.at(stage)) : string(copy::score)+"    "+to_string(s.score)+
             "      "+copy::streak+"    "+to_string(s.best)+"      "+copy::closeCalls+"    "+to_string(s.narrow);
         text(info,x,y,small,paper);
@@ -120,7 +122,7 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
             default: break;
             }
             const auto color = selected(i==m.row);
-            text(label,x,y,normal,color);
+            text(label,x,y,normal,id==Row::skip && i!=m.row ? gold : color);
             text(value,rightEdge,y,normal,color,1);
             y+=line;
         }
@@ -186,7 +188,8 @@ void PanelArt::action(const run::Race& race) {
     box(left,top+line+meter,route,meter,quiet);
     box(left,top+line+meter,route*float(s.meter()),meter,gold);
     box((width-route)/2-indent,top,route+2*indent,line+line/2,dark);
-    text(string(copy::arrivals[b.stage-1])+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
+    const auto where=race.finale() && distanceAt(s.course)>=flight::acting::plant ? copy::place : copy::arrivals[b.stage-1];
+    text(string(where)+"     "+to_string(b.passed)+" / "+to_string(count),width/2,y,normal,paper,.5f);
     for (unsigned i=0;i<count;++i)
         box((width-route+gap)/2+i*segment,top+line+meter,segment-gap,meter,
             s.mark(race.firstGate()+i).result==run::Result::hit ? danger : i<b.passed ? gold : quiet);
@@ -199,10 +202,12 @@ void PanelArt::action(const run::Race& race) {
     const auto task=race.cue(s.next);
     const bool trick=task==run::Cue::jump || task==run::Cue::slide;
     const bool go=b.ready && !b.positioned;
+    const auto action=s.next>=run::Race::sky && trick ? (task==run::Cue::jump ? copy::flare : copy::dive) :
+        copy::commands[b.cue];
     const auto command = task==run::Cue::pass ? copy::pass : b.positioned ? copy::steady :
-        trick && !go ? copy::early : copy::commands[b.cue];
+        trick && !go ? copy::early : action;
     if (b.prop>=std::size(copy::props)) throw std::logic_error("Missing obstacle name");
-    const auto tag = string(copy::props[b.prop])+(trick && !go ? string("   /   ")+copy::commands[b.cue] : "");
+    const auto tag = string(copy::props[b.prop])+(trick && !go ? string("   /   ")+action : "");
     const float x=end-cueWidth, base=height-footer, h=2*line+indent;
     box(x,base-h,cueWidth,h,go?gold:dark);
     box(x,base-meter,cueWidth*float(b.approach),meter,go?rust:gold);

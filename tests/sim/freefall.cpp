@@ -33,9 +33,11 @@ void verify(rig::Performance& take,bool right,bool stress) {
     unsigned samples=0;
     while (race.now.finish==Finish::live) {
         auto command=journey::clean(race);
-        if (stress && race.now.course>flight::dockFrame && race.now.next==race.count()) {
+        if (stress && (race.now.next==race.count() ||
+            race.eta(race.now.next)>race.warning(race.now.next)+rules::beat)) {
             const auto beat=unsigned(race.now.tick/rules::beat);
-            command={beat%2 ? 1. : -1.,beat%2 ? Action::jump : Action::slide};
+            command.steer=beat%2 ? 1. : -1.;
+            if (race.now.next==race.count()) command.press=beat%2 ? Action::jump : Action::slide;
         }
         race.step(command);
         for (double alpha : {.5,1.}) {
@@ -83,6 +85,7 @@ void verify(rig::Performance& take,bool right,bool stress) {
     check(step<config::handWidth/2 && freeStep<config::handWidth/2 && fold<config::handWidth/2);
     check(error<character::fit::axisTolerance && slip<config::slipLimit && loaded>config::handWidth);
     check(race.now.finish==Finish::won && glm::distance(take.her.eyes(),head)<config::slipLimit);
+    check(std::abs(race.now.tether.her.x)<config::slipLimit && std::abs(race.now.tether.his.x)<config::slipLimit);
 }
 }
 int main(int argc,char** argv) {
