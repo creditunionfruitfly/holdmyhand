@@ -130,15 +130,16 @@ def surface(key,index,spec):
         gloss=rough+noise*.15+fine/6+fissure*.23
     elif key=='Plumage':
         quill=r['barbs']
-        row=np.floor(v*quill*.5)
+        strand=quill*(v*.5+.009*b+.003*d)+2*u
+        row=np.floor(strand)
         z=dist((u+.007*b)*quill+row/2)
-        vane=rim(dist(v*quill*.5+z*z)*6)
+        vane=rim(dist(strand+z*z)*6)
         pith=rim(19*z)
         tip=np.cos(2*np.pi*(v*r['thread']-2*z+noise*.53))
-        value=.75+.12*noise-.25*vane+.08*pith+.046*tip
+        value=.75+.19*noise-.08*vane+.04*pith+.056*tip
         colour=mix(mix(black,base,value),white,.46+value/4)
         height=value-.13*vane+.073*tip
-        gloss=rough+vane*.21-tip*.057
+        gloss=rough+vane*.091-tip*.033+noise*.076
     elif key=='Duck':
         x,y=np.cos(2*np.pi*r['thread']*u),np.cos(2*np.pi*r['thread']*v)
         yarn=(x+y+x*y)/3
