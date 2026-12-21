@@ -55,6 +55,10 @@ int main(int argc,char** argv) {
     constexpr float aspect=float(config::width)/config::height;
     check(view.inland && view.passage.six() && view.passage.bush(pump));
     check(view.passage.beach(boat) && scene.textures[view.dry].name=="Ember sunlight");
+    const auto lastLine=std::find_if(tokyo::gates.rbegin(),tokyo::gates.rend(),
+        [](auto& g){return g.hazard==tokyo::Hazard::crowd;});
+    check(lastLine!=tokyo::gates.rend());
+    bool crowdOnly=false;
     for(unsigned pass=0;pass<3;++pass) {
         using namespace australia;
         const bool hand=pass==1;
@@ -70,11 +74,13 @@ int main(int argc,char** argv) {
             const auto frame=view.advance(1./config::hz,input::demo(race));
             const auto d=distanceAt(frame);
             const auto event=checked<gates.size() && d>=gates[checked].metres;
-            if(d<next && !event && race.now.finish==run::Finish::live) continue;
+            const bool line=!pass && !crowdOnly && d>=lastLine->metres;
+            if(d<next && !event && !line && race.now.finish==run::Finish::live) continue;
             next=d+(d<miami::start ? config::chunkMetres : config::link);
             const auto revision=scene.deform.revision;
-            const auto eye=view.place(frame,{.right=hand},aspect,pass ? probe::defer : nullptr);
-            if(pass) {
+            const bool async=pass || line;
+            const auto eye=view.place(frame,{.right=hand},aspect,async ? probe::defer : nullptr);
+            if(async) {
                 worker.deliver();
                 view.finish();
             }
@@ -83,6 +89,19 @@ int main(int argc,char** argv) {
             check(scene.nodes[boat].visible==(d>=miami::start && d<end));
             overlap|=scene.nodes[pump].visible && scene.nodes[boat].visible;
             check(draws==scene.draws.data() && vertices==scene.vertices.data());
+            if(line) {
+                // While only the second Tokyo group moves, submit the two
+                // neighbouring lines with the pair. Leave both mobs resident.
+                const auto& log=scene.deform;
+                check(log.recorded==log.revision && log.revision>revision);
+                for(auto r=revision+1;r<=log.revision;++r) {
+                    const auto range=log.history[log.index(r)];
+                    check(range.count && range.firstVertex+range.count<=firstMob);
+                    crowdOnly|=range.firstVertex==log.firstVertex &&
+                               range.firstVertex+range.count==firstMob;
+                }
+                check(crowdOnly);
+            }
             if(d<end) continue;
             // The Tokyo batches sit between the two hands and the mobs.
             // No change range may bridge those idle vertices in Australia.
@@ -132,6 +151,7 @@ int main(int argc,char** argv) {
         check(!scene.nodes[boat].visible && scene.nodes[pump].visible);
         std::cout<<"Six sets, pass "<<pass<<", pupil "<<low<<".."<<high<<'\n';
     }
+    check(crowdOnly);
     view.restart(config::seed,false);
     view.place(0,{},aspect);
     check(!scene.nodes[pump].visible && !scene.nodes[boat].visible);

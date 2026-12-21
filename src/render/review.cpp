@@ -205,12 +205,12 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
         cards.dispatch(send, scene, guides, eye, source);
         timings.lap(FrameTimes::locks);
     }
-    if (city && race) walkers.place(scene,*race,frame);
+    // finish() extends the last published range over the foreground.
+    // Keep both adjacent Tokyo groups in one write while either crosses.
+    // Publish the distant mobs first so their updates stay separate.
     if (inland && race) mobs.place(scene,*race,frame);
-    // With the hair worker, finish() extends the last publication to
-    // cover the foreground. Publish the runner last so a moving mob
-    // cannot pull the intervening Tokyo meshes into that update.
     take.publish(scene, world, true);
+    if (city && race) walkers.place(scene,*race,frame);
     if (race) scene.nodes[take.runner.actor.node].local = glm::translate(world,hold.runner);
     timings.lap(FrameTimes::skin);
     if (paris) ground.update(scene,world,inland ? &mobs : nullptr);
