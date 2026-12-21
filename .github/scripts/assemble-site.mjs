@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+import { appendFileSync, copyFileSync, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { copyAssets, inventory } from "../../tools/assets.mjs";
+import { checkedAssets, inventory } from "../../tools/assets.mjs";
 
 const git = ref => execFileSync("git", ["rev-parse", ref], { encoding: "utf8" }).trim();
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
@@ -38,6 +39,25 @@ export function copyPublic(from, destination) {
   }
 }
 
+export function packSite(source, destination, files = inventory()) {
+  const sizes = {};
+  for (const [path, raw] of checkedAssets(source, files)) {
+    const encoded = deflateSync(raw);
+    const compressed = encoded.length < raw.length;
+    const name = "assets/" + path;
+    const file = join(destination, name + (compressed ? ".dfl" : ""));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, compressed ? encoded : raw, { flag:"wx" });
+    if (compressed) sizes[name] = raw.length;
+  }
+  if (Object.keys(sizes).length) {
+    const index = join(destination, "archive.mjs");
+    if (!lstatSync(index).isFile()) throw Error("Missing archive loader");
+    appendFileSync(index, "\nObject.assign(sizes," + JSON.stringify(sizes) + ");\n");
+  }
+  return sizes;
+}
+
 export function verify(folder) {
   for (const path of required)
     if (!lstatSync(join(folder, path)).size) throw new Error(`Empty player file ${path}`);
@@ -46,10 +66,18 @@ export function verify(folder) {
 // Extract only named, regular player files. Never restore a symlink or traverse outside a gate.
 export function restore(zip, channel, tag, commit, destination) {
   const folder = join(destination, channel);
-  const allowed = new Set([...publicFiles, ...Array.from(inventory().keys(), key => "assets/" + key), "version.json"]);
+  const allowed = new Set([...publicFiles, "version.json"]);
+  for (const key of inventory().keys()) {
+    allowed.add("assets/" + key);
+    allowed.add("assets/" + key + ".dfl");
+  }
+  const extracted = new Set();
   for (const entry of run("unzip", ["-Z1", zip]).split("\n")) {
     if (entry.endsWith("/")) continue;
     if (!allowed.has(entry)) throw new Error(`Unexpected archive entry ${entry}`);
+    const name = entry.replace(/\.dfl$/, "");
+    if (extracted.has(name)) throw new Error("Duplicate archive entry " + name);
+    extracted.add(name);
     const file = join(folder, entry);
     mkdirSync(dirname(file), { recursive: true });
     const bytes = execFileSync("unzip", ["-p", zip, entry], { maxBuffer: 1_000_000_000 });
@@ -83,7 +111,7 @@ if (import.meta.main) {
   const output = "_site";
   rmSync(output, { recursive: true, force: true });
   copyPublic("out/web/site", output);
-  copyAssets("out/web/site", output);
+  packSite("out/web/site", output);
   verify(output);
   const version = { channel: gate ? "m" + gate[1] : "main", commit: git("HEAD"),
     ref: values.snapshot ?? process.env.BUILD_REF ?? "refs/heads/main", builtAt: new Date().toISOString() };

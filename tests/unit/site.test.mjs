@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
 import { inventory, windowsPlayer } from "../../tools/assets.mjs";
-import { newest, restore } from "../../.github/scripts/assemble-site.mjs";
+import { inflateSync } from "node:zlib";
+import { newest, restore, packSite } from "../../.github/scripts/assemble-site.mjs";
 
 test("all external actions are pinned by commit and annotated with a version", () => {
   for (const path of globSync([".github/workflows/*.yml", ".github/actions/*/action.yml"])) {
@@ -93,4 +94,36 @@ test("frozen site retains its own metadata and excludes local-only files", { ski
     assert.equal(readFileSync(join(output, "m0", name), "utf8"), name);
   assert.deepEqual(globSync("**/private.*", { cwd: output }), []);
   assert.throws(() => restore(archive, "m0", "v0.0.1", version.commit, join(cwd, "wrong")), /metadata/);
+});
+
+test("Pages compresses approved bytes only and restores frozen compressed builds", t => {
+  const cwd=mkdtempSync(join(tmpdir(),"player-compression-"));
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
+  const src=join(cwd,"source"),dest=join(cwd,"site");
+  const raw=Buffer.from("shore".repeat(5000));
+  const file="assets/"+pack;
+  const expected=new Map([[pack,createHash("sha256").update(raw).digest("hex")]]);
+  mkdirSync(join(src,"assets/stages"),{recursive:true});
+  mkdirSync(dest);
+  writeFileSync(join(src,file),raw);
+  writeFileSync(join(src,"assets/stages/private.pack"),raw);
+  for (const name of ["boot.mjs","index.html","settings.mjs","holdmyhand.js","holdmyhand.wasm",
+                      "holdmyhand.data","NOTICES.md","CREDITS.md"]) writeFileSync(join(dest,name),name);
+  writeFileSync(join(dest,"version.json"),JSON.stringify({channel:"m0",ref:"v0.0.0",commit:hash,builtAt:new Date().toISOString()}));
+  writeFileSync(join(dest,"archive.mjs"),readFileSync("src/platform/web/archive.mjs"));
+  const sizes=packSite(src,dest,expected);
+  assert.deepEqual(sizes,{[file]:raw.length});
+  const archive=join(cwd,"m0.zip");
+  execFileSync("zip",["-qr",archive,"."],{cwd:dest});
+  restore(archive,"m0","v0.0.0",hash,cwd);
+  const output=join(cwd,"m0");
+  assert.deepEqual(globSync("assets/stages/*",{cwd:output}),[file+".dfl"]);
+  const code=readFileSync(join(output,"archive.mjs"),"utf8");
+  assert(code.includes(JSON.stringify(sizes)));
+  assert.deepEqual(inflateSync(readFileSync(join(output,file+".dfl"))),raw);
+  writeFileSync(join(src,file),"tampered");
+  assert.throws(()=>packSite(src,cwd,expected), /stale/);
+  writeFileSync(join(dest,file),"duplicate");
+  execFileSync("zip",["-qr",archive,"."],{cwd:dest});
+  assert.throws(()=>restore(archive,"m0","v0.0.0",hash,join(cwd,"reject")),/Duplicate/);
 });
