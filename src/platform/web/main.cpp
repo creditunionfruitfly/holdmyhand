@@ -74,12 +74,12 @@ EMSCRIPTEN_KEEPALIVE int tempo(unsigned tier, unsigned writable) try {
 
 EMSCRIPTEN_KEEPALIVE int startRun(unsigned width, unsigned height, std::uint32_t seed,
                                   int review, int paris, unsigned stride, unsigned samples, int journey) try {
-    if (journey<0 || journey>5 || (journey && (!paris || review<2))) throw std::invalid_argument("Journey requires a live player");
+    if (journey<0 || journey>int(hmh::run::Route::neva) || (journey && (!paris || review<2))) throw std::invalid_argument("Journey requires a live player");
     if (review==3) preview.emplace(); else preview.reset();
     player = std::make_unique<hmh::Player>(
         engine::gpu::Config{.width = width, .height = height, .shaderDirectory = "/shaders",
                             .canvas = "#view"}, seed, review != 0, paris != 0, false, review >= 2, stride, samples,
-        preview ? &*preview : nullptr, journey!=0, journey>=2, journey>=3, journey>=4, journey==5);
+        preview ? &*preview : nullptr, journey!=0, journey>=2, journey>=3, journey>=4, journey>=5, journey==6);
     adapter = player->adapter();
     return 0;
 } catch (const std::exception& error) {
@@ -169,8 +169,8 @@ EMSCRIPTEN_KEEPALIVE int parisStep(double dt, double axis, unsigned edge, unsign
     }, b.cue,b.prop,b.countdown,b.line,b.safeLow,b.safeHigh,b.approach,int(b.visible),
        int(b.ready),int(b.positioned),int(b.award),b.age,int(race.mirrored),pose.impact,b.timing,b.count);
     EM_ASM({
-        Object.assign(Module['board'], {poseTick:$0, x:$1, runnerX:$2, herX:$3, actionWeight:$4, stageIndex:$5, stage:$5===6?"australia":$5===5?"miami":$5===4?"tokyo":$5===3?"sahara":$5===2?"temple":"paris"});
-    }, race.before.tick+race.alpha(),pose.his,s.tether.his.x,s.tether.her.x,pose.action.weight,b.inAustralia ? 6 : b.inMiami ? 5 : b.inTokyo ? 4 : b.inSahara ? 3 : b.inTemple ? 2 : 1);
+        Object.assign(Module['board'], {poseTick:$0, x:$1, runnerX:$2, herX:$3, actionWeight:$4, stageIndex:$5, stage:$5===7?"neva":$5===6?"australia":$5===5?"miami":$5===4?"tokyo":$5===3?"sahara":$5===2?"temple":"paris"});
+    }, race.before.tick+race.alpha(),pose.his,s.tether.his.x,s.tether.her.x,pose.action.weight,b.inNeva ? 7 : b.inAustralia ? 6 : b.inMiami ? 5 : b.inTokyo ? 4 : b.inSahara ? 3 : b.inTemple ? 2 : 1);
     return 0;
 } catch (const std::exception& error) {
     failure = error.what();
