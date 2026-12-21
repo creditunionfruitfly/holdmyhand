@@ -33,6 +33,7 @@ def init(key='temple'):
     title, prefix, folder = {
         'temple': ('The Flood Clock', 'Clock ', 'clock'),
         'sahara': ('The Salt Road', 'Salt ', 'sahara'),
+        'flight': ('The Long Way Home', 'Flight ', 'flight'),
         'polar': ('Blue Passage', 'Polar ', 'polar'),
         'neva': ('White Night', 'Neva ', 'neva'),
         'australia': ('Ember Creek', 'Ember ', 'australia'),
