@@ -15,6 +15,95 @@ void verify(bool ok, int line) {
     if (!ok) throw std::runtime_error("Invalid running mix at line " + std::to_string(line));
 }
 
+void plunge(rig::Performance& take,bool right,run::Route entry,bool practice) {
+    using run::Route;
+    using enum Sound;
+    run::Race race(config::seed+unsigned(right),Route::returnDive);
+    input::approach(race,entry,practice);
+    Live mix;
+    std::map<Sound,unsigned> hits;
+    unsigned serial=0,crossings=0;
+    bool seek=true,outside=false,inside=false,landed=false;
+    unsigned gate=run::Race::boundaries.at(unsigned(entry));
+    Stream clock(true,true,true,true,true,true,true,true);
+    constexpr auto roof=(flight::dock+flight::orbit)/2;
+    for(;;) {
+        mix.advance(race,take,rig::follow(take,run::Pose(race,1),right));
+        check(mix.sample==race.now.tick*stride && mix.sample<flightLength);
+        const double m=distanceAt(race.now.course);
+        if(seek) { clock.seek(mix.sample,mix.tier); seek=false; }
+        clock.fill(mix.sample,mix.tier,[&](const Bar& bar,unsigned first){
+            check(bar.first<=first && first<bar.end && bar.end<=flightLength);
+            if(bar.crossing()) {
+                check(bar.previous/paceCount+1==bar.tier/paceCount);
+                check(bar.fade()==tiers[bar.tier%paceCount].bar);
+                ++crossings;
+            }
+        });
+        if(m>=flight::start) {
+            const auto song=m>=flight::entry ? Route::returnDive : m>=flight::dock ? Route::station : Route::sky;
+            check(mix.tier==unsigned(std::min(song,race.end()))*paceCount+race.now.tier());
+        }
+        if(m>=roof && m<flight::entry) {
+            check(!mix.levels.ambience);
+            inside=true;
+        }
+        for(const auto& point:mix.points) {
+            const auto s=point.sound;
+            const auto& k=point.knot;
+            check(std::isfinite(k.cursor) && k.ratio>0);
+            if(m>=roof && m<flight::entry && k.amplitude>0) check(s>=airlock && s<=shunt);
+            if(s>=airlock && s<=shunt) {
+                check(k.ratio==1 && point.arrival<=mix.sample);
+                check(k.cursor==float(mix.sample-point.arrival));
+            }
+            if(point.serial<=serial) continue;
+            serial=point.serial;
+            ++hits[s];
+            if(m>=flight::end && m<flight::acting::plant) {
+                check(!(s>=firn0 && s<=steel5) && s!=slide && s!=summit);
+                if(s==land) check(race.now.impact>race.before.impact);
+            }
+            if((s>=wingdrop && s<=streamer) || (s>=canister && s<=panel)) {
+                check(gate<race.count());
+                const auto& g=flight::gates.at(gate-run::Race::sky);
+                check(g.metres>m && race.eta(gate)>0);
+                const bool cabinSound=gate>=run::Race::station && gate<run::Race::returnDive;
+                check((s>=canister)==cabinSound);
+                if(cabinSound) check(!k.cursor && point.arrival==mix.sample);
+                else {
+                    check(point.arrival>mix.sample && k.relative.z<0);
+                    outside|=k.ratio!=1;
+                }
+                ++gate;
+            }
+            if(s==sole || s==homecoming) {
+                check(distanceAt(race.before.course)<flight::acting::plant && m>=flight::acting::plant);
+                check(!mix.levels.music && !mix.levels.ambience);
+                landed=true;
+            }
+        }
+        if(race.now.finish!=run::Finish::live) break;
+        race.step(journey::clean(race));
+    }
+    check(gate==race.count() && race.now.finish==run::Finish::won && !mix.levels.master);
+    if(!practice) {
+        check(hits[lift]==1 && hits[airlock]==1 && hits[shield]==1 && hits[brake]==1);
+        check(hits[sole]==1 && hits[homecoming]==1 && hits[turnaround]==1);
+        check(inside && outside && landed && crossings==3);
+        check(race.nextLap());
+        clock.seek(0,race.now.tier());
+        clock.fill(0,race.now.tier(),[&](const Bar& bar,unsigned first) {
+            check(!first && !bar.number && !bar.crossing() && bar.tier==race.now.tier());
+        });
+    } else {
+        check(!hits[lift] && !hits[summit]);
+        check(landed==(entry==Route::returnDive));
+        if(entry==Route::station) check(inside && !hits[shield] && hits[airlock]==1);
+        else check(outside && !hits[airlock] && hits[shield]==1);
+    }
+}
+
 void passage(rig::Performance& take,bool right,bool practice) {
     run::Race race(config::seed+unsigned(right),run::Route::polar);
     if(practice) input::approach(race);
@@ -306,6 +395,9 @@ int main(int argc, char** argv) try {
     engine::render::Scene scene;
     rig::Performance take(scene,argv[1]);
     for (bool right : {false,true}) {
+        plunge(take,right,run::Route::sky,false);
+        plunge(take,right,run::Route::station,true);
+        plunge(take,right,run::Route::returnDive,true);
         passage(take,right,false);
         passage(take,right,true);
         rehearse(take,right);
