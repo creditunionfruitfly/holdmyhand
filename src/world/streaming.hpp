@@ -2,6 +2,7 @@
 #include "run/race.hpp"
 #include "river.hpp"
 #include "shelf.hpp"
+#include "airspace.hpp"
 #include <engine/world/coordinates.hpp>
 #include <engine/render/scene.hpp>
 #include <filesystem>
@@ -29,6 +30,7 @@ class Passage {
     unsigned far{}, limit{}, horizon{}, ridge{};
     River river;
     IceShelf shelf;
+    Airspace skies;
     bool arrived{};
     void stage(engine::render::Scene&,engine::render::Scene&,Set);
 public:
@@ -39,6 +41,8 @@ public:
     void prepareCreek(engine::render::Scene&, const std::filesystem::path& file);
     void prepareNeva(engine::render::Scene&, const std::filesystem::path& file);
     void prepareIce(engine::render::Scene&, const std::filesystem::path& file);
+    void prepareFlight(engine::render::Scene&, const std::filesystem::path& file);
+    const Airspace& air() const { return skies; }
     void place(engine::render::Scene&,const run::Race&,double frame);
     bool resident() const { return end>begin; }
     bool incoming(unsigned node) const { return node>=begin && node<end; }
