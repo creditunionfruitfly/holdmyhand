@@ -26,6 +26,9 @@ export function drive({boundary,paris,pad,buttons,clocked}) {
     }
     return {x,key};
   };
+  // The touch smoke reads the same intentions, then delivers real browser
+  // contacts. In that mode leave both the gamepad API and bindings alone.
+  if (clocked==="touch") { window.nextTouch=poll; return; }
   if(clocked) {
     window.journeyStep=()=>{
       const {x,key}=poll(window.holdMyHand);
