@@ -1,6 +1,6 @@
 #include "palette.hpp"
 #include "programs.hpp"
-#include "gi/descent.hpp"
+#include "gi/roofline.hpp"
 #include <string_view>
 
 namespace hmh::paint {
@@ -98,7 +98,12 @@ Brush::Brush(const r::Scene& scene, unsigned index, bool single, const GroundLig
     // The canopy, hull and sky are cut by the same angular front.
     // Preserve the ordinary character codes in the low bits.
     if(airborne) {
-        if(mat.name==gi::arc::backdrop) set=256;
+        if(mat.name==gi::arc::backdrop || mat.name==gi::arc::town::district ||
+           mat.name==gi::arc::town::landmark) {
+            set=256;
+            light=Light::constant;
+            tag=mat.name==gi::arc::town::district ? 1.f : mat.name==gi::arc::town::landmark ? 2.f : 0.f;
+        }
         if(passage && passage->air().contains(draw.node)) {
             set=passage->air().station(draw.node) ? 258u : 257u;
             // The shader consumes this material tag before its BRDF.

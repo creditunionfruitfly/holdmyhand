@@ -1,4 +1,5 @@
 #include "render/palette.hpp"
+#include "render/gi/roofline.hpp"
 #include "render/vertex_pool.hpp"
 #include "density.hpp"
 #include <algorithm>
@@ -56,6 +57,47 @@ void lighting(Review& review) {
     }
     check(face && hand && staticPart && movingCaster);
 }
+void arrival(Review& review) {
+    namespace t=gi::arc::town;
+    auto& s=review.stage.scene;
+    const auto node=review.planet+1;
+    const auto& ground=s.nodes.at(node);
+    const auto& tower=s.nodes.at(node+1);
+    check(!tower.visible && !ground.visible);
+    const auto draw=[&](unsigned id)->const Draw& {
+        auto part=std::ranges::find(s.draws,id,&Draw::node);
+        check(part!=s.draws.end());
+        return *part;
+    };
+    const auto& shared=draw(review.landmark);
+    const auto& image=draw(node+1);
+    check(shared.firstIndex==image.firstIndex && shared.indexCount==image.indexCount);
+    const auto& atlas=s.textures.at(s.materials.at(draw(node).material).albedo);
+    check(atlas.width==t::relief && atlas.height==t::relief);
+    check(std::ranges::max(atlas.bytes)>0);
+    const glm::vec3 eye(0,config::link,0);
+    const auto contact=double(flight::acting::plant);
+    const auto reset=flight::flare-t::cloudOut;
+    for(auto m:{reset,flight::flare,flight::flare+t::delivery,contact,0.}) {
+        t::setView(s,node,review.landmark,m,eye);
+        check(tower.visible==ground.visible && tower.visible==(m>reset && m<contact));
+        if(!ground.visible) continue;
+        const auto drop=float((m-flight::clouds)/(contact-flight::clouds));
+        const auto altitude=glm::mix(t::wide,t::closeView,drop)*skyfall::side;
+        const auto tilt=glm::radians(glm::mix(t::incline,t::approachTilt,drop));
+        for(const auto p:{draw(node).minimum,draw(node).maximum,t::spire()}) {
+            const glm::vec3 relative=glm::vec3(ground.local*glm::vec4(p,1))-eye;
+            check(glm::length(relative)<quay::farPlane);
+            const auto dir=glm::vec3(relative.x,relative.y*std::cos(tilt)+relative.z*std::sin(tilt),
+                                   relative.z*std::cos(tilt)-relative.y*std::sin(tilt));
+            check(glm::distance(dir/t::reduction+t::lift(altitude),p)<1.f/skyfall::side);
+        }
+        if(m>=flight::flare+t::delivery) for(const auto p:{image.minimum,image.maximum}) {
+            const auto ray=[&](glm::mat4 matrix){return glm::normalize(glm::vec3(matrix*glm::vec4(p,1))-eye);};
+            check(glm::distance(ray(tower.local),ray(s.nodes[review.landmark].local))<1.f/skyfall::side);
+        }
+    }
+}
 void seams() {
     Scene s;
     shareStageVertices(s);
@@ -93,6 +135,7 @@ int main(int argc,char** argv) {
     auto& s=track.scene;
     check(view.finale && view.ice && s.deform.firstVertex<s.vertices.size());
     lighting(view);
+    arrival(view);
     const auto bytes=std::span(s.vertices).size_bytes();
     std::cout<<s.vertices.size()<<" vertices, "<<bytes<<" bytes of "<<density::vertexBufferBytes<<'\n';
     check(bytes<=density::vertexBufferBytes);

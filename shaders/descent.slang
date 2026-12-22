@@ -9,6 +9,7 @@ float arcOpen(float3 ray,float m) {
     float t=home ? 1-smoothstep(arc_home,arc_plant,m) : smoothstep(arc_enter,arc_leave,m);
     float2 st=ray.xy*arc_warp+float2(t,t*arc_warp);
     float fold=veilNoise(st)+arc_sideLight*veilNoise(st*arc_detail);
+    if(home) fold+=(veilNoise(st*arc_breath)-.5)*arc_gap;
     float threshold=.5+ray.y*arc_rearLight+(fold-.5*(1+arc_sideLight))*arc_gap;
     return t-clamp(threshold,arc_gap,1-arc_gap);
 }
@@ -119,7 +120,100 @@ float3 arcDrift(float3 light,float2 plane,float slope,float index,float phase,
     return light*(1-alpha*deck.a)+scatter*alpha;
 }
 
-float3 arcDive(float3 ray,float m,float width,float3 dx,float3 dy) {
+// The aerial district has the same five-arch bridges and river width
+// as the street. Carry the halo and the light field across the turn.
+struct QuaySample {
+    float3 tint,normal;
+    float2 uv,footprint;
+    float range;
+    uint kind,finish;
+};
+
+// Analytic area of a repeating slit inside one pixel. Window sashes
+// and standing seams converge to their true coverage in the distance.
+float arcRow(float x,float cover) {
+    return floor(x)*cover+min(frac(x),cover);
+}
+float arcCoverage(float x,float cover,float extent) {
+    float w=max(arc_pitch,extent);
+    float start=x+.5*(cover-w-1);
+    return saturate((arcRow(start+w,cover)-arcRow(start,cover))/w);
+}
+
+float arcScreen(float2 coord,float height,float bias) {
+    float stamp=albedo.SampleLevel(wrap,coord,0).r*arc_caster;
+    return smoothstep(bias,bias+arc_penumbra,stamp-height);
+}
+float3 arcSeine(float3 ray,float2 p,float bank,float width,float m) {
+    float2 st=float2(p.x*arc_powder,p.y*arc_gain);
+    float ripple=veilNoise(st+float2(0,m*arc_velocity));
+    float gloss=veilNoise(st*arc_warp-float2(0,m*arc_pursuit));
+    // Integrate the short waves as the river recedes.
+    gloss=lerp(gloss,.5,saturate(width*arc_warp));
+    ripple=lerp(ripple,.5,saturate(width*arc_powder));
+    float path=ray.x+ray.z*arc_waterLine;
+    path+=(ripple+gloss-1)*arc_gap;
+    float mask=exp2(-squareOf(path/arc_sheen));
+    float horizon=pow5(1-saturate(-ray.y));
+    float3 calm=lerp(arc_riverTint*arc_skyColour,arc_amber,sqrt(horizon));
+    float3 light=lerp(calm,arc_amber,mask);
+    float shine=exp2(-squareOf(path/arc_breeze))*(ripple+gloss);
+    float mirror=1-smoothstep(0,arc_gap,min(bank,1-bank)+arc_breeze*(gloss+ripple-1));
+    float3 reflected=lerp(light,arc_verdure*arc_middle,mirror);
+    return reflected*(arc_shadowGain+arc_powder*ripple)+arc_edge*shine*arc_scatter*(1-mirror);
+}
+
+float3 arcStreet(QuaySample q,float3 p,float3 ray,float c,float s,float width,float m) {
+    float3 n=unit(arcTilt(q.normal,c,s));
+    if(dot(n,ray)>0) n=-n;
+    float2 st=float2(.5,.75)+(p.xz-p.y*arc_sun.xz/arc_sun.y)/arc_relief;
+    float bias=arc_penumbra*(1-saturate(dot(n,unit(arc_sun))));
+    float2 spread=.5/arc_relief*float2(1,1);
+    float shade=.25*(arcScreen(st+spread,p.y,bias)+arcScreen(st-spread,p.y,bias)+
+        arcScreen(st+spread*float2(1,-1),p.y,bias)+arcScreen(st+spread*float2(-1,1),p.y,bias));
+    float nl=saturate(dot(n,unit(arc_sun)));
+    float3 sky=lerp(arc_shadowColour,arc_skyColour,.5+.5*n.y)*arc_rearLight;
+    float3 direct=nl*arc_direct/PI;
+    float mottle=veilNoise(p.xz+float2(0,p.y));
+    float speck=veilNoise(p.zy*arc_detail+p.x);
+    float dust=arc_sideLight+arc_powder*(mottle+speck);
+    float3 dye=q.tint*dust;
+    float glint=0;
+    if(q.finish==2) {
+        float2 uv=q.uv*float2(1,arc_panes);
+        float2 size=q.footprint*float2(1,arc_panes);
+        float sash=arcCoverage(uv.x,2*arc_windowCut,size.x)*arcCoverage(uv.y,arc_sideLight,size.y);
+        float cornice=arcCoverage(uv.y+.5,arc_sheen,size.y);
+        dye*=lerp(1,arc_windowTint,sash)*(1+cornice*arc_scatter);
+        glint=sash*arc_roofLight;
+    } else if(q.finish==3) {
+        float seam=arcCoverage(q.uv.x*arc_detail,arc_sheen,q.footprint.x*arc_detail);
+        float stacks=arcCoverage(q.uv.x,arc_windowCut,q.footprint.x);
+        float ledge=arcCoverage(q.uv.y,arc_windowCut,q.footprint.y);
+        float row=veilNoise(float2(floor(q.uv.x),floor(p.y)));
+        dye*=lerp(arc_windowTint,arc_amber,row+arc_gap);
+        dye*=1-arc_rearLight*stacks*ledge;
+        dye+=arc_amber*arc_roofLight*arcCoverage(q.uv.y,arc_sheen,q.footprint.y);
+        dye*=1-arc_powder*seam;
+        glint=arc_roofLight+seam*arc_powder;
+    } else if(q.finish==4) {
+        float crown=veilNoise(p.xz*arc_scatter);
+        float bud=veilNoise((p.xy+p.zy)*arc_warp);
+        dye*=lerp(arc_sideLight,arc_gain,crown)*lerp(arc_rearLight,1+arc_scatter,bud);
+        direct+=arc_amber*arc_scatter;
+    } else if(q.finish==5) {
+        float glisten=arcScreen(st,p.y,0);
+        return (1-arc_shadowGain*max(glisten,shade))*arcSeine(ray,p.xz,q.uv.y,width,m);
+    }
+    float3 pickup=reflect(ray,n)-unit(arc_east);
+    float shine=exp2(-dot(pickup,pickup)/arc_haze);
+    float3 sun=dye*direct+arc_amber*glint*shine;
+    float eave=albedo.SampleLevel(wrap,float2(.5,.75)+p.xz/arc_relief,0).g*arc_caster;
+    float open=1-arc_scatter*saturate((eave-p.y)/arc_caster);
+    return arc_riverTint*arc_gain*(dye*sky*open+(1-shade)*sun);
+}
+
+float3 arcDive(float3 ray,float m,float width,float3 dx,float3 dy,QuaySample q) {
     bool home=m>arc_orbit;
     float drop=saturate((m-arc_clouds)/(arc_plant-arc_clouds));
     float pitch=radians(lerp(arc_incline,arc_approachTilt,drop));
@@ -136,12 +230,19 @@ float3 arcDive(float3 ray,float m,float width,float3 dx,float3 dy) {
     float2 gy=arcPlane(d+arcTilt(dy,c,s))-floorPlane;
     float height=home ? lerp(arc_wide,arc_closeView,drop) : arc_oversea;
     float2 ground=float2(arc_riverX,arc_riverY)+floorPlane*height;
+    float beyond=arc_riverY-ground.y;
+    float turn=smoothstep(arc_spacing,3*arc_spacing,beyond);
+    ground.x+=3*arc_bank*turn;
     float2 uv=arc_oversea*floorPlane+float2(arc_longitude,arc_latitude);
     float4 ocean=albedo.SampleGrad(wrap,uv,gx*height,gy*height);
     float4 city=orm.SampleGrad(wrap,ground,gx*height,gy*height);
     float4 terrain=home ? city : ocean;
     float3 tint=lerp(arc_beamColour,arc_riverTint,drop);
     float3 below=terrain.rgb*terrain.rgb*arc_gain*tint;
+    if(home) {
+        float trail=terrain.a*(1-smoothstep(0,arc_sideLight,-d.y));
+        below=lerp(below,arc_riverTint*arc_skyColour,trail*arc_scatter);
+    }
     if(!home) below=lerp(below*arc_middle,arc_deep,arc_shadowGain);
     float specular=exp2((dot(reflect(d,float3(0,1,0)),unit(arc_east))-1)/arc_softness);
     below+=terrain.a*arc_glint*arc_edge*specular;
@@ -151,11 +252,31 @@ float3 arcDive(float3 ray,float m,float width,float3 dx,float3 dy) {
     float2 shadowUV=offset+floorPlane*height*arc_rearLight;
     float shadow=normalMap.SampleGrad(wrap,shadowUV,gx*height*arc_rearLight,gy*height*arc_rearLight).a;
     below*=1-arc_shadowGain*shadow*clear;
-    float fog=exp2(-height*arc_falloff/max(slope,arc_softness));
+    float dawn=home ? smoothstep(arc_home-arc_cloudOut-arc_fall,arc_home,m) : 0;
+    float fog=exp2(-height*lerp(arc_falloff,arc_mist,dawn)/max(slope,arc_softness));
     float veil=smoothstep(0,arc_haze,slope);
     float3 air=lerp(haze,lerp(arc_middle,arc_top,1-drop),arc_shadowGain);
+    air=lerp(air,lerp(arc_lower,arc_amber,arc_powder),dawn*arc_sideLight);
     below=lerp(air,below,fog);
+    if(home) below+=arc_edge*arc_sheen*turn*terrain.a;
     light=lerp(light,below,veil);
+    [branch] if(q.kind!=0) {
+        float fade=smoothstep(arc_home-arc_cloudOut,arc_home,m);
+        float range=q.range/arc_backdropSize;
+        float3 p=(d*range+float3(0,height,0))/arc_pitch;
+        float3 architecture;
+        if(q.kind==2) {
+            float nl=abs(dot(unit(q.normal),unit(arc_sun)));
+            architecture=(arc_shadowColour+arc_sunset*nl)*arc_powder;
+        } else {
+            float off=length(float2((p.x+p.z*arc_sheen)*arc_gain,p.z));
+            fade*=1-smoothstep(arc_fadeRadius,arc_blendRadius,off);
+            architecture=arcStreet(q,p,d,c,s,width*range/arc_pitch,m);
+        }
+        float transmission=exp2(-range*arc_mist);
+        architecture*=1-arc_shadowGain*shadow*clear;
+        light=lerp(light,lerp(air,architecture,transmission),fade);
+    }
     // Start one bank outside each end of the active interval. Swaps
     // then always happen at zero contribution, even on fast descent.
     [unroll] for(int k=3;k>=0;--k)
@@ -188,10 +309,10 @@ float3 arcShield(float3 ray,float m) {
     return heat*corona;
 }
 
-float3 arcSky(float3 ray,float m,float3 dx,float3 dy) {
+float3 arcSky(float3 ray,float m,float3 dx,float3 dy,QuaySample q) {
     float width=max(length(dx),length(dy));
     float3 colour=0;
-    [branch] if(m<arc_orbit || m>arc_entry) colour=arcDive(ray,m,width,dx,dy);
+    [branch] if(m<arc_orbit || m>arc_entry) colour=arcDive(ray,m,width,dx,dy,q);
     [branch] if(m>arc_dock && m<arc_clouds) {
         float3 planet=arcEarth(ray,m,width,dx,dy);
         float wave=arcPortal(ray,m);

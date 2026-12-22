@@ -4,7 +4,7 @@
 #include "lookdev.hpp"
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
-#include "gi/descent.hpp"
+#include "gi/roofline.hpp"
 #include "gi/orbital.hpp"
 #include "gi/smoke.hpp"
 #include "gi/squall.hpp"
@@ -77,6 +77,7 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             review.orbitalShadows=gi::orbital::bind(vertices,
                 gi::orbital::read(stages/"flight-light.pack",vertices.size()));
             review.planet=gi::arc::bind(track.scene,stages/"flight-sky.pack");
+            review.landmark=gi::arc::town::build(track.scene);
             shareStageVertices(track.scene);
         }
         review.ground.prepare(track.scene,review.quay,&review.passage);
@@ -234,6 +235,7 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
             vec3(-sign, 0, 0) : view == View::angle ? glm::normalize(vec3(-sign, 0, 1)) : vec3(0, 0, 1);
         eye = vec3(aim.x, studioHeight, 0) + dir * studioRadius;
     }
+    if(finale) gi::arc::town::setView(scene,planet+1,landmark,metres,transform(eye));
     const auto key = finale && metres>=flight::start ? gi::arc::Light(metres).direction :
                      ice ? gi::frost::key(metres) : river ? gi::night::key(metres) : inland ? gi::ember::key(metres) : coast ? gi::tide::key(metres) : city ? gi::neon::key(metres) : desert ? gi::erg::key(metres) : paris ? gi::sunlight() : options.light == Light::edge ? studio::edge :
                      options.light == Light::low ? studio::low : studio::diffuse;
