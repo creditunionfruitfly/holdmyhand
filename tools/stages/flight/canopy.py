@@ -80,7 +80,7 @@ def case(b):
             for u in (-1,1):
                 corner=(side*(w/2-e),i*(d/2-e),u*(h/2-e))
                 b.box("Shield",corner,(toe*2,toe*2,toe*2),e)
-                b.rivet((corner[0],corner[1]-toe,corner[2]))
+                b.rivet((corner[0],corner[1]-toe+j,corner[2]))
                 b.grip((x,y,u*h/4),(toe+e,e,s),ink["copper"])
         for i in range(1,load["mesh"]):
             z=h*(i/load["mesh"]-.5)
@@ -91,7 +91,7 @@ def case(b):
     b.box("Webbing",(0,y-s,0),(w/2-e,j,h-toe*3-e),j,ink["ocean"])
     for u in (-1,1):
         b.tape([(-w/4,y-s-j,u*h/4),(w/4,y-s-j,-u*h/4)],toe,ink["lemon"])
-    b.box("Signal",(0,y-s-e,-h/4),(w/4,e,e),j)
+    b.box("Signal",(0,y-s-e,-h/4),(w/4,j/2,e),j/2)
 
 
 def shuttle(primary):
@@ -126,7 +126,8 @@ def band(high):
         b.grid("Sail",lambda a,t:position((i+a)/n,t),k["brace"],k["rails"],swatch(i),reverse=not high)
         if not high:
             for end in (0,1):
-                b.cable(position(i/n,end),position((i+1)/n,end),j*2,charcoal)
+                hem=Vector((0,0,2*j))
+                b.cable(position(i/n,end)-hem,position((i+1)/n,end)-hem,j*2,charcoal)
         at=position(i/n,1)
         if i%2==0:
             b.tape([at,at+Vector((0,j,sign*gate["pennant"]))],s,ink["marigold"])

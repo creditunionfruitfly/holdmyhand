@@ -9,7 +9,7 @@ sys.path[:0]=[str(root),str(root.parent/"clock")]
 import atelier
 atelier.init("flight")
 
-modules=["canopy","team"]
+modules=["canopy","team","collar","blankets","habitat","devices"]
 for piece in (sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []) or modules:
     importlib.import_module(piece).build()
 atelier.bpy.context.view_layer.update()
