@@ -491,6 +491,122 @@
     [
       "stages/flight-light.pack",
       "345ba55c0f93147b3b7f0f682101c1e3b0076fe54af388b63d5ac32e0287d677"
+    ],
+    [
+      "audio/flight-breeze.wav",
+      "2c8f699a6ed348ad2e8cce5f47e70cd8e377c19d9a280586364f4b84b0d42e34"
+    ],
+    [
+      "audio/flight-chute.wav",
+      "c00ba753b717a4610aeb3e9618eb4a467838db3e0daee7b7912a2facd1f81f77"
+    ],
+    [
+      "audio/sky-stroll-wings.wav",
+      "fb05ee4cc00e34ca49a2351464894a4c3e5f6cd419d9e8033076517bf9f31497"
+    ],
+    [
+      "audio/sky-stroll-lines.wav",
+      "caa1400673b1a229a7b45748df314f4ba59e18ee7bfc8c4e3bf49eb1eeeeabbd"
+    ],
+    [
+      "audio/sky-stroll-leap.wav",
+      "74689d0693810975fd23533eedfa0d24f9bc58fe6e1ea4a3ef7e27725dc7514b"
+    ],
+    [
+      "audio/sky-run-wings.wav",
+      "951829b47d1b2319013dd94880f95ca228ad6fe6af9e7ffe2e60af945212ef80"
+    ],
+    [
+      "audio/sky-run-lines.wav",
+      "011d1649bd5f2341664bad518a2f822a09fae22f56b51467e69252c9158c5669"
+    ],
+    [
+      "audio/sky-run-leap.wav",
+      "4a62ce8c18c13e7c74ec20508a9093c2a1cb56de494b4638b99e1bf897a6f59a"
+    ],
+    [
+      "audio/sky-rush-wings.wav",
+      "20c6006892c04f6f4972f5b882fe1bd2ba8fa63811d99f906000fd978d348610"
+    ],
+    [
+      "audio/sky-rush-lines.wav",
+      "ea04972154c431849696bec56378a5969aede22f4532cb3f5846abbe968fb10b"
+    ],
+    [
+      "audio/sky-rush-leap.wav",
+      "17340f4d3a9892124133a52f6d8a513b6a613c4a3f7f24da302c1af377440fe9"
+    ],
+    [
+      "audio/station-stroll-halo.wav",
+      "8a4097b01d17380219b6a980a68c9500c004e4647c70359fe33c819fbfbcc8fe"
+    ],
+    [
+      "audio/station-stroll-earth.wav",
+      "b5aaa0a2fb4d0809e0e40ef85408dd090db12716d904acd0e09250adff9bf02c"
+    ],
+    [
+      "audio/station-stroll-signal.wav",
+      "f4068446bb5642a5626e74462a6b3c8876917932740ee1c8150b9d4f43b65e75"
+    ],
+    [
+      "audio/station-run-halo.wav",
+      "c0607f5eb80cb86b634669af351cac10535436dff7a945b1d19084727ee4c8ef"
+    ],
+    [
+      "audio/station-run-earth.wav",
+      "2e762d34f2bbbe322558101f0b7bdaea914750d171156bfb539ca6a05d572cb4"
+    ],
+    [
+      "audio/station-run-signal.wav",
+      "ae880cf2e0c03719277de9b5864a6fc7ddd4cdf5c654f58459d0e6e3385d9c45"
+    ],
+    [
+      "audio/station-rush-halo.wav",
+      "c7db66ff1a9186e0013641d0fe82a3564c26eaa9372b91d85a72512b611bb1a0"
+    ],
+    [
+      "audio/station-rush-earth.wav",
+      "2ae40e3b49f60c35191031576c53abcae24ae0337adf30f0f0b003445bb38716"
+    ],
+    [
+      "audio/station-rush-signal.wav",
+      "6c5384258de3f06cd9dcd6b6086e6a256d7b8712c941779949b65fe57b72ecb8"
+    ],
+    [
+      "audio/return-stroll-river.wav",
+      "5dc6724acc46ea2c48650d6bb1479cf54f0503f9f2ecb216243e3d52ace890e9"
+    ],
+    [
+      "audio/return-stroll-choir.wav",
+      "2c015d9cd45bdaaec37e4849fa460e4ad51f70c614364ea4e3dc4decdb2a208a"
+    ],
+    [
+      "audio/return-stroll-fire.wav",
+      "1f1173ed38ece861041b7e738c6b7329e16b1c0664d2ff195d116350e72a56a7"
+    ],
+    [
+      "audio/return-run-river.wav",
+      "0901898de3265883fe540e5d61e7b2f7a5eb3f908db8ec75a7d3659e61b44fb1"
+    ],
+    [
+      "audio/return-run-choir.wav",
+      "2d0e70479903d45b173c89b737b73901e5167aa91c40615e251ade9709c06af8"
+    ],
+    [
+      "audio/return-run-fire.wav",
+      "74b40bcddc37342e3f2a2e4dab16d6428a57c38008777b40b118e98a07148863"
+    ],
+    [
+      "audio/return-rush-river.wav",
+      "6108370d8f188a03fdec7e11b9c6cd58516fba0c214d7b87279010a691e5a8d3"
+    ],
+    [
+      "audio/return-rush-choir.wav",
+      "33fc0b12d5ab961f328493f3660cbb05777f1fc52ea95ea7237b2255a59ce7d1"
+    ],
+    [
+      "audio/return-rush-fire.wav",
+      "d17ab47d04b3e466e262bc8171f13217dc31f42fb82b74cc2f79b0a42194a9c3"
     ]
   ],
   "full": [
@@ -498,7 +614,7 @@
     "1cf7b3cd2591ecf3504aaad177f5d725c6f9fbe0d43a0f5e20e275e8e88aae68"
   ],
   "_source": {
-    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs. The Tokyo music stems, exact loop lengths and digests are in audio/score/tokyo.json. The 96-second room print and moving effects use the measurements in audio/sfx/tokyo.json. Miami Beach adds the original Riptide Radio set to the five-stage review. The fifth light pack carries coastal irradiance, specular capture, sun and ambient access. Riptide Radio sky integrated over an original cloud field. Include the three isolated Riptide Radio prints at each pace. Miami Beach stereo shoreline and 23 single-channel effects from the Riptide Radio session, measured at print. The red and gold takes include the geometry, bindings and animation for both Tokyo crossings from tools/stages/tokyo/people.py and actors.mjs. Puddle reflections and contact visibility for the commuters are traced in tools/bake/umbrellas.cpp from both approved rigs. White Night adds the original river set, ten obstacles, synthetic crowd and a single strike checked by tools/stages/neva/check.mjs. White Night’s dome, probe and reflection fields are traced and validated by tools/bake/neva.mjs. The Second Splash stems use the White Night 48 kHz stereo prints measured in audio/score/neva.json. White Night ambience and the mono cue bank are the PCM masters measured in audio/sfx/neva.json. White Night final review includes the two finder screens, orchestra stamps, quay eyes, bridge lamps and island skyline with the matching curved lighting field. Blue Passage adds the ice, cave, inlet, nine gentoos and two powder fans checked by tools/stages/polar/check.mjs. The ICE1 field and BLU1 volume are the checked outputs of tools/bake/polar.mjs. ICE2 adds the measured mirror image and radial depth under the six skylights. The three tempo prints of Below the Blue match audio/score/polar.json. The Blue Passage bed and 37 original cues match audio/sfx/polar.json. The Long Way Home shares three full mip chains between the outbound dive, the Orrery and the return. The byte digest and source stamps are checked by tools/bake/flight.mjs. The Long Way Home foreground digest covers both formations, the station and all material mip chains from tools/stages/flight. ORR1 contains the checked surface return and three-height station visibility strip from pnpm bake --stage 10.",
+    "playtest": "Approved relative paths under assets and SHA-256 digests of each compiled file. The P3 loader uses both rigs, groom, masks, motion and the two Paris packs. Journey additionally loads the original temple pack and its traced field. The score and effects manifests name all approved WAV prints. The native HUD uses the Inter coverage and advance atlas described in lettering.json. The opt-in third route adds the Salt Road scene. The matching ERG2 packet carries the desert irradiance, filtered spring reflection and solar relief. The third set of audio files and their measured digests are listed in audio/score/sahara.json and audio/sfx/sahara.json. The fourth route adds the original Electric Rain set and Rain Bell meshes. The Electric Rain field and depth-aware reflections are checked by tools/bake/tokyo.mjs. The Tokyo music stems, exact loop lengths and digests are in audio/score/tokyo.json. The 96-second room print and moving effects use the measurements in audio/sfx/tokyo.json. Miami Beach adds the original Riptide Radio set to the five-stage review. The fifth light pack carries coastal irradiance, specular capture, sun and ambient access. Riptide Radio sky integrated over an original cloud field. Include the three isolated Riptide Radio prints at each pace. Miami Beach stereo shoreline and 23 single-channel effects from the Riptide Radio session, measured at print. The red and gold takes include the geometry, bindings and animation for both Tokyo crossings from tools/stages/tokyo/people.py and actors.mjs. Puddle reflections and contact visibility for the commuters are traced in tools/bake/umbrellas.cpp from both approved rigs. White Night adds the original river set, ten obstacles, synthetic crowd and a single strike checked by tools/stages/neva/check.mjs. White Night’s dome, probe and reflection fields are traced and validated by tools/bake/neva.mjs. The Second Splash stems use the White Night 48 kHz stereo prints measured in audio/score/neva.json. White Night ambience and the mono cue bank are the PCM masters measured in audio/sfx/neva.json. White Night final review includes the two finder screens, orchestra stamps, quay eyes, bridge lamps and island skyline with the matching curved lighting field. Blue Passage adds the ice, cave, inlet, nine gentoos and two powder fans checked by tools/stages/polar/check.mjs. The ICE1 field and BLU1 volume are the checked outputs of tools/bake/polar.mjs. ICE2 adds the measured mirror image and radial depth under the six skylights. The three tempo prints of Below the Blue match audio/score/polar.json. The Blue Passage bed and 37 original cues match audio/sfx/polar.json. The Long Way Home shares three full mip chains between the outbound dive, the Orrery and the return. The byte digest and source stamps are checked by tools/bake/flight.mjs. The Long Way Home foreground digest covers both formations, the station and all material mip chains from tools/stages/flight. ORR1 contains the checked surface return and three-height station visibility strip from pnpm bake --stage 10. Flight PCM from the three original conductor sessions and shared effects in audio/sfx/flight.json. SHA-256 over the unmodified WAVs.",
     "full": "Standard scene assembled from paris.pack and paris-detail-full.pack by tools/stages/detail.mjs for the Windows release. Name follows README Playtest builds and CI/CD."
   }
 }
