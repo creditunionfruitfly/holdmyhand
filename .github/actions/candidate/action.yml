@@ -1,0 +1,17 @@
+name: Assemble the production web player
+description: Convert the approved masters with the pinned encoder on this runner
+runs:
+  using: composite
+  steps:
+    - name: Install and locate the pinned encoder
+      shell: bash
+      run: |
+        py=python3
+        if [[ "$RUNNER_OS" == "Windows" ]]; then py=python; fi
+        "$py" -m pip install --target .encoder --only-binary=:all: --no-deps --require-hashes -r .github/scripts/ffmpeg.txt
+        PYTHONPATH=.encoder "$py" -c 'import imageio_ffmpeg as tool; print("FFMPEG="+tool.get_ffmpeg_exe())' >> "$GITHUB_ENV"
+    - name: Package and check the extracted budget
+      shell: bash
+      run: |
+        pnpm release:web
+        cat out/production/*HTML5.zip.sha256 >> "$GITHUB_STEP_SUMMARY"

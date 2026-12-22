@@ -1,8 +1,10 @@
 name: CI
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v1.*.*']
 permissions: {}
 env:
   GIT_LFS_SKIP_SMUDGE: '1'
@@ -36,8 +38,10 @@ jobs:
         with:
           preset: windows
       - run: ./.github/scripts/windows-player.ps1
+        if: github.ref_type != 'tag' && github.event_name != 'workflow_dispatch'
         shell: pwsh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type != 'tag' && github.event_name != 'workflow_dispatch'
         with:
           path: artifacts/holdmyhand-windows-*.zip
           archive: false
@@ -56,3 +60,64 @@ jobs:
       - uses: ./.github/actions/build
         with:
           preset: web
+      - uses: ./.github/actions/candidate
+      - name: Decode every delivered MP3 from the extracted ZIP
+        run: pnpm release:verify --media
+      - name: Share only the web compiler output without game assets
+        run: |
+          node --input-type=module -e 'import {copyPublic} from "./.github/scripts/assemble-site.mjs"; copyPublic("out/web/site","out/compiler")'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-compiler
+          path: out/compiler/
+          retention-days: 1
+          if-no-files-found: error
+
+  desktop:
+    needs: web
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/lfs
+          key: lfs-assets-${{ hashFiles('assets/**') }}
+          restore-keys: lfs-assets-
+          enableCrossOsArchive: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-compiler
+          path: out/web/site
+      - name: Restore and verify the approved source inventory
+        shell: bash
+        env:
+          GIT_LFS_SKIP_SMUDGE: '0'
+        run: |
+          git lfs pull --include="assets/**"
+          pnpm install --frozen-lockfile
+          node --input-type=module -e 'import {copyAssets} from "./tools/assets.mjs"; copyAssets(".","out/web/site")'
+      - uses: ./.github/actions/candidate
+      - name: Build and boot the packaged application
+        shell: bash
+        run: |
+          pnpm release:desktop
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            xvfb-run -a node tests/smoke/desktop.mjs --shell
+          else
+            pnpm release:launch --shell
+          fi
+          cat out/production/*-test.json >> "$GITHUB_STEP_SUMMARY"
+          cat out/production/*.zip.sha256 >> "$GITHUB_STEP_SUMMARY"
