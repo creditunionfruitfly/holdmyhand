@@ -7,6 +7,7 @@ const {player: t} = strings;
 const buses = ["music","voice","effects"];
 
 export function feedback(root,prefs,query,runtime,status) {
+  runtime.streamScore=status.touch || !!status.channel;
   const sound = root.querySelector("#audible");
   const controls = root.querySelector("#settings form");
   const mix = document.createElement("div");
@@ -44,7 +45,9 @@ export function feedback(root,prefs,query,runtime,status) {
   let concert, opening, device, active = false, next = 0;
   status.audio = "off";
   function failed() {
-    concert?.stop();
+    active = false;
+    concert?.close().catch(()=>{});
+    opening = concert = undefined;
     status.audio = "unavailable";
     sound.nextElementSibling.textContent = t.retry;
   }
@@ -57,7 +60,8 @@ export function feedback(root,prefs,query,runtime,status) {
     // The start gesture unlocks the context. Never hold up a frame
     // waiting for audio or re-open a stopped run when decoding finishes.
     opening ??= openSound(runtime,status.journey,status.sahara,status.tokyo,status.miami,status.australia,status.neva,status.polar,status.finale);
-    opening.then(value=>{
+    const ready=concert ? concert.resume() : opening;
+    ready.then(value=>{
       concert = value;
       if (!active) return;
       for (const key of buses) value.setLevel(key,levels[key]);
