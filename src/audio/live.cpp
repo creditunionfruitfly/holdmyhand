@@ -2,6 +2,7 @@
 #include "creek.hpp"
 #include "pier.hpp"
 #include "ice.hpp"
+#include "descent.hpp"
 #include "world/paris.hpp"
 #include "world/bell.hpp"
 #include "world/streaming.hpp"
@@ -242,6 +243,8 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     // plant a shoe. Keep the opening contact silent and accent recovery.
     const auto& s = race.now;
     const auto distance=rig::course(pose.course).metres;
+    const bool flying=race.end()>=run::Route::sky && distance>=descent::release;
+    const bool sealed=flying && descent::closed(distance);
     const bool shelf=race.ice && distance>=ice::halfway;
     const bool river=race.river && distance>=pier::halfway;
     const bool inland=race.inland && distance>=creek::halfway;
@@ -249,7 +252,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     const bool rain=!coast && race.city && distance>=entrance;
     const bool sand=!coast && race.desert && !rain && distance>=(sahara::start+sahara::end)/2;
     const bool final=race.desert && s.next==race.count();
-    if(final && s.hearts && race.before.next<s.next)
+    if(!flying && final && s.hearts && race.before.next<s.next)
         add(shelf ? Sound::summit : river ? Sound::cadence : inland ? Sound::ridge : coast ? Sound::landfall : rain ? Sound::links : Sound::arch,hands,
             shelf ? level::summit : river ? level::cadence : inland ? level::ridge : coast ? level::landfall : rain ? level::links : level::arch);
     const bool caught=s.stuck && !race.before.stuck;
@@ -262,7 +265,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     const bool acting = pose.action.weight > .5;
     const auto legs = acting ? pose.action : pose.wrap.weight > .5 ? pose.wrap : pose.gait;
     const auto plant = footPlant[unsigned(legs.frame)];
-    if (acting && airborne == run::Action::stride && pose.move == slide) {
+    if (!flying && acting && airborne == run::Action::stride && pose.move == slide) {
         add(Sound::land, hisRight, level::sit);
         if(shelf) add(Sound::slide, skid, level::slide);
         else if(river) add(Sound::skid, skid, level::skid);
@@ -273,9 +276,9 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
         else add(Sound::skid, skid, level::skid);
         airborne = slide;
     }
-    if (acting && pose.move == jump && !plant && pose.action.frame <= run::rules::leap.peak)
+    if (!flying && acting && pose.move == jump && !plant && pose.action.frame <= run::rules::leap.peak)
         airborne = jump;
-    if (started && plant && plant != foot) {
+    if (!flying && started && plant && plant != foot) {
         const auto ground=shelf ? (distance>=polar::entry && distance<polar::mouth ? Footing::glass : Footing::firn) :
                           river ? (distance>=neva::landing ? Footing::jetty : Footing::granite) :
                           inland ? Footing::gravel : coast ? Footing::boards :
@@ -285,16 +288,17 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
     }
     foot = plant;
     if (!caught && s.impact > race.before.impact)
-        add(Sound::land, hands, level::landing);
+        add(sealed ? Sound::shunt : Sound::land, hands, sealed ? level::shunt : level::landing);
     // A hard pull has one onset. Wait for an unload and never
     // overlap two versions of the same creak.
     const bool pull = pose.tension >= lookPull;
     if (pull && !tight && (!cuff || sample - lastPull >= clips[unsigned(Sound::sleeve0)].frames)) {
-        add(cycle(Sound::sleeve0, Sound::sleeve3, cuff++), hands, level::grip);
+        if(sealed) add(Sound::buckle,hands,level::buckle);
+        else add(cycle(Sound::sleeve0, Sound::sleeve3, cuff++), hands, level::grip);
         lastPull = sample;
     }
     tight = pull;
-    if (pose.reaction != run::Reaction::forward) {
+    if (!sealed && pose.reaction != run::Reaction::forward) {
         struct Breath { unsigned frame; Sound voice; double db; };
         constexpr Breath breaths[]{
             {spot::intake, Sound::gasp, level::intake}, {spot::alarm, Sound::startle, level::alarm},
@@ -325,6 +329,7 @@ void Live::contacts(const run::Race& race, const run::Pose& pose) {
 void Live::advance(const run::Race& race, const rig::Performance& take, const rig::Hold& hold) {
     const run::Pose pose(race, 1);
     if(!started && race.journey) {
+        descent::schedule(scheduled,race.end());
         if(race.ice) ice::schedule(scheduled);
         if(race.river) pier::schedule(scheduled);
         if(race.inland) creek::schedule(scheduled);
@@ -356,21 +361,38 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     static_assert(shelfLength>=unsigned(polar::finishFrame+1+
                   run::rules::hearts*(sahara::hold+sahara::release))*stride);
     const bool shelf=race.ice && rig::course(pose.course).metres>=polar::start;
-    tier = race.now.tier()+(scoreCount(crossed,arid,city,coast,inland,river,shelf)-1)*paceCount;
+    static_assert(flightLength>=unsigned(flight::finishFrame+1+
+                  run::rules::hearts*(sahara::hold+sahara::release))*stride);
+    const auto metres = rig::course(pose.course).metres;
+    const auto dive=race.end()>=run::Route::sky;
+    auto section=scoreCount(crossed,arid,city,coast,inland,river,shelf)-1;
+    if(dive && metres>=flight::start) {
+        using run::Route;
+        section=unsigned(metres>=flight::entry ? Route::returnDive :
+                         metres>=flight::dock ? Route::station : Route::sky);
+        section=std::min(section,unsigned(race.end()));
+    }
+    tier=race.now.tier()+section*paceCount;
     const auto start = history.size();
     contacts(race, pose);
-    levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert,race.city,race.coast,race.inland,race.river,race.ice));
+    levels = envelope(double(sample) / rate, history, lengthFor(race.journey,race.desert,race.city,race.coast,race.inland,race.river,race.ice,race.finale()));
+    if(dive) {
+        const double exterior=(1-glm::smoothstep(flight::dock,descent::seal,metres))+
+            glm::smoothstep(flight::entry,flight::clouds,metres);
+        levels.ambience*=float(exterior*(1-pose.flight.brake));
+    }
     // Keep the last response on the effects fader. The player can
     // finish at any tempo, even just after losing a heart. Let the
     // bed settle and end the output on the actual final sample.
     if(race.desert && race.now.next==race.count() && race.now.hearts) {
         const auto speed=race.now.speed()*hz;
         const auto release=(race.now.course-race.now.mark(race.count()-1).frame)/speed;
-        levels.music*=float(1-glm::smoothstep(0.,timing::impact,release));
+        if(race.end()==run::Route::returnDive)
+            levels.music*=float(1-pose.flight.brake);
+        else levels.music*=float(1-glm::smoothstep(0.,timing::impact,release));
         levels.master*=float(glm::smoothstep(0.,timing::fadeOut,(race.finish()-race.now.course)/speed));
     }
     const auto lane = pose.her + (take.rightHand ? -1 : 1) * run::rules::centre;
-    const auto metres = rig::course(pose.course).metres;
     const auto world = [&](vec3 p) { return vec3(lane - p.x, p.y, -metres - p.z); };
     const auto ear = world(take.runner.eyes() + hold.runner);
     const auto velocity = started ? (ear - listener) * float(hz) : vec3{};
@@ -378,6 +400,8 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     listener = ear;
     const auto source = [&](const Cue& cue) -> vec3 {
         using enum Anchor;
+        if(cue.source==Anchor::obstacle && cue.sound>=Sound::lift)
+            return descent::position(race,cue,ear);
         // The finish chime follows the listener at a fixed distance.
         if(cue.sound==Sound::arch || cue.sound==Sound::links || cue.sound==Sound::landfall || cue.sound==Sound::ridge || cue.sound==Sound::cadence || cue.sound==Sound::summit)
             return ear-vec3(0,0,float(config::link));
@@ -407,7 +431,8 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
     for (auto i = start; i < history.size(); ++i) {
         const auto& cue = history[i];
         const vec3 p = source(cue);
-        const auto delay = unsigned(std::lround(glm::distance(p, ear) * rate / timing::air));
+        const auto delay = descent::internal(cue.sound) ? 0u :
+            unsigned(std::lround(glm::distance(p, ear) * rate / timing::air));
         active.push_back({cue, p, {++serial, cue.sound, sample + delay, {}}});
     }
     points.clear();
@@ -419,12 +444,14 @@ void Live::advance(const run::Race& race, const rig::Performance& take, const ri
         k.relative = p - ear;
         const bool body = cue.source >= Anchor::hands && cue.source != Anchor::obstacle;
         const auto speed = body && cue.sample == sample ? velocity : (p - prev) * float(hz);
-        const auto ratio = doppler(k.relative, speed, velocity);
+        const bool cabin=descent::internal(cue.sound) || (dive && descent::closed(metres));
+        const auto ratio = cabin ? 1.f : doppler(k.relative, speed, velocity);
         if (sample > state.arrival)
             k.cursor += std::min(sample - state.arrival, stride) * (ratio + k.ratio) * .5f;
         if (k.cursor >= cue.clip().frames) return true;
         k.ratio = ratio;
         k.amplitude = cue.level * cue.range / std::max(cue.range, glm::length(k.relative));
+        if(cabin && !descent::internal(cue.sound)) k.amplitude=0;
         prev = p;
         points.push_back(state);
         return false;
