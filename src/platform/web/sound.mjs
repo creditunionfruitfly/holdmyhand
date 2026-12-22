@@ -2,10 +2,11 @@ import { asset } from "./archive.mjs";
 import { arrangement } from "./arrangement.mjs";
 import { run, review } from "./settings.mjs";
 
-const { rate, active, stereo, mono, score, clock, room, temple, water, road, wind, city, rain, coast, beach, inland, bush, river, night, shelf, floes } = arrangement;
+const { rate, active, stereo, mono, score, clock, room, temple, water, road, wind, city, rain, coast, beach, inland, bush, river, night, shelf, floes, sky, station, home, chute } = arrangement;
 const count=score.tiers.length;
-const sets=[[score,{stereo,mono}],[temple,water],[road,wind],[city,rain],[coast,beach],[inland,bush],[river,night],[shelf,floes]];
-const voices=sets.flatMap(([,bank])=>bank.mono.clips);
+const sets=[[score,{stereo,mono}],[temple,water],[road,wind],[city,rain],[coast,beach],[inland,bush],[river,night],[shelf,floes],
+  [sky,chute],[station],[home]];
+const voices=sets.flatMap(([,bank])=>bank?.mono.clips ?? []);
 const step = rate / run.hz, length = review.frames * step;
 const horizon = Math.round(rate * clock.lookahead / 1000);
 const attack = Math.round(rate * clock.fadeIn);
@@ -35,14 +36,16 @@ async function split(context,part) {
 
 // Each request owns a PCM file through decode. Serialise that cost with
 // the rest of the bank, including the split into one-shot buffers.
-async function tracks(context,journey,desert,tokyo,miami,australia,neva,polar) {
+async function tracks(context,journey,desert,tokyo,miami,australia,neva,polar,finale) {
   // Shared cue indices refer to prefixes of this list. Decode one
   // continuous stereo bed and keep the short banks in score order.
-  const plan=sets.slice(0,[true,journey,desert,tokyo,miami,australia,neva,polar].lastIndexOf(true)+1);
-  const bedTrack=plan.at(-1)[1].stereo;
+  // The flight score has three acts sharing one bed and cue bank.
+  const plan=finale ? sets : sets.slice(0,[true,journey,desert,tokyo,miami,australia,neva,polar].lastIndexOf(true)+1);
+  const banks=plan.map(([,bank])=>bank).filter(Boolean);
+  const bedTrack=banks.at(-1).stereo;
   const tiers=plan.flatMap(([song])=>song.tiers);
   const samples=[];
-  for(const [,bank] of plan) samples.push(...await split(context,bank.mono));
+  for(const bank of banks) samples.push(...await split(context,bank.mono));
   const bed=await decode(context,bedTrack.file,2,bedTrack.frames);
   const music=[];
   for(const tier of tiers) {
@@ -50,23 +53,23 @@ async function tracks(context,journey,desert,tokyo,miami,australia,neva,polar) {
     for(const stem of tier.stems) group.push(await decode(context,stem.file,2,tier.loopLength));
     music.push(group);
   }
-  return {samples,bed,music,journey,desert,tokyo,miami,australia,neva,polar};
+  return {samples,bed,music,journey,desert,tokyo,miami,australia,neva,polar,finale};
 }
 
 // The packaged app has the files on disk. This context cannot play
 // through the speakers. Open the actual output only on the run gesture.
-export function prepareSound(journey,desert=false,tokyo=false,miami=false,australia=false,neva=false,polar=false) {
-  return tracks(new OfflineAudioContext(2,1,rate),journey,desert,tokyo,miami,australia,neva,polar);
+export function prepareSound(journey,desert=false,tokyo=false,miami=false,australia=false,neva=false,polar=false,finale=false) {
+  return tracks(new OfflineAudioContext(2,1,rate),journey,desert,tokyo,miami,australia,neva,polar,finale);
 }
 
-export async function openSound(runtime,journey=false,desert=false,tokyo=false,miami=false,australia=false,neva=false,polar=false) {
+export async function openSound(runtime,journey=false,desert=false,tokyo=false,miami=false,australia=false,neva=false,polar=false,finale=false) {
   const context = new AudioContext({sampleRate:rate, latencyHint:"interactive"});
   try {
     const ready=runtime.audioBank;
     const [prints]=await Promise.all([
       ready?.journey===journey && ready.desert===desert && ready.tokyo===tokyo && ready.miami===miami &&
-      ready.australia===australia && ready.neva===neva && ready.polar===polar ?
-        ready : tracks(context,journey,desert,tokyo,miami,australia,neva,polar),
+      ready.australia===australia && ready.neva===neva && ready.polar===polar && ready.finale===finale ?
+        ready : tracks(context,journey,desert,tokyo,miami,australia,neva,polar,finale),
       context.resume()
     ]);
     return new Concert(context,runtime,prints);
@@ -103,7 +106,9 @@ class Concert {
 
   live({sample,tier,levels,points}) {
     if (!this.show) {
-      if (!sample || !this.runtime.scoreData) this.tempo(tier);
+      // A retry or a new lap can begin inside a different arrangement.
+      // Prime the correct first bar before the output claims any samples.
+      if (!sample || !this.runtime.scoreData || this.tier!==tier) this.tempo(tier);
       this.show = new Playback(this,sample);
     }
     if (this.tier!==tier) this.tempo(tier);
