@@ -253,7 +253,7 @@ controls.samples = Object.fromEntries(Object.keys(strides).map(key=>{
   return [key,samples];
 }));
 header = ["#pragma once", "namespace hmh::density {"];
-constants("unsigned", strides);
+constants("unsigned", { ...strides, vertexBufferBytes: presets.vertexBufferBytes });
 header.push("struct Mode { unsigned width, stride, samples; };", "inline constexpr Mode modes[]{");
 for (const key of modes)
   header.push(`    {${widths[key]},${key},${controls.samples[key]}},`);
