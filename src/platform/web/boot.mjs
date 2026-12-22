@@ -48,10 +48,12 @@ async function boot() {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
   if (!adapter) return stop(strings.webgpu);
   const { vendor, architecture, isFallbackAdapter } = adapter.info;
-  if (!adapter.features.has("texture-compression-bc")) return stop(strings.bc);
+  const bc = adapter.features.has("texture-compression-bc");
+  const touch = navigator.maxTouchPoints>0 && matchMedia("(any-pointer: coarse)").matches;
+  if (!bc && !touch) return stop(strings.bc);
   if (isFallbackAdapter && !smoke) return stop(strings.software);
   const timed = budget && query.get("timing") === "1";
-  const features = ["texture-compression-bc"];
+  const features = bc ? ["texture-compression-bc"] : [];
   if (timed) {
     if (isFallbackAdapter !== false || !adapter.features.has("timestamp-query"))
       return stop("Timing requires a hardware adapter with timestamp-query.");
@@ -62,6 +64,9 @@ async function boot() {
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);
+  status.touch=touch;
+  status.maps=bc ? "bc7" : "rgba";
+  runtime.expandMaps=!bc;
   const finale = game.finale || query.get("scene")==="finale";
   const polar = finale || (query.has("scene") ? query.get("scene")==="polar" : game.polar);
   const neva = polar || (query.has("scene") ? query.get("scene")==="neva" : game.neva);
@@ -139,6 +144,11 @@ async function boot() {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
   size();
+  runtime.releasePacks = () => {
+    if (!lookdev) return;
+    for (const path of files)
+      if (path!=="assets/character/her.hair.bin") runtime.FS.unlink("/"+path);
+  };
   if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples, finale ? 10 : polar ? 7 : neva ? 6 : australia ? 5 : miami ? 4 : tokyo ? 3 : sahara ? 2 : +journey) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
@@ -176,7 +186,7 @@ async function boot() {
       }
     }
     status.groom = runtime.send ? "worker" : "serial";
-    for (const path of files) runtime.FS.unlink("/" + path);
+    runtime.FS.unlink("/assets/character/her.hair.bin");
     status.stage = paris ? "paris" : "studio";
     if (play) {
       if(bank) {
