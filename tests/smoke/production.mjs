@@ -5,14 +5,15 @@ import {createServer} from "node:http";
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {chromium} from "playwright";
-import {root,checkHtml,filesAt,manifest,sha,title,version} from "../../.github/scripts/production.mjs";
+import {chromium,firefox,webkit} from "playwright";
+import {root,checkHtml,config,filesAt,manifest,sha,title,version} from "../../.github/scripts/production.mjs";
 import {serve} from "../../tools/serve.mjs";
 
 const archive=join(root,title+"HTML5.zip");
 const web=manifest(join(root,"web.json"));
 const folder=mkdtempSync(join(tmpdir(),"hmh-archive-"));
 const mediaOnly=process.argv.includes("--media");
+const engine=process.argv.includes("--webkit")?webkit:process.argv.includes("--firefox")?firefox:chromium;
 const receipt=readFileSync(archive+".sha256","utf8").trim().split(" ")[0];
 assert.equal(sha(readFileSync(archive)),receipt);
 const entries=execFileSync("unzip",["-Z1",archive],{encoding:"utf8"}).trim().split("\n");
@@ -31,7 +32,7 @@ try {
   const parent="http://127.0.0.1:"+outer.address().port+"/";
   outer.on("request",(_,res)=>res.writeHead(200,{"content-type":"text/html"})
     .end('<link rel="icon" href="data:,"><style>*{border:0;margin:0}iframe{width:100vw;height:100vh}</style><iframe allow="autoplay;gamepad;fullscreen" src="'+host.url+'index.html"></iframe>'));
-  browser=await chromium.launch({args:["--enable-gpu","--mute-audio"]});
+  browser=await engine.launch(engine===chromium?{args:["--enable-gpu","--mute-audio"]}:{});
   const errors=[];
   const context=await browser.newContext();
   const page=await context.newPage();
@@ -40,7 +41,7 @@ try {
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   page.on("request",r=>{if(!r.url().startsWith(host.url)&&r.url()!==parent)errors.push(r.url())});
   await page.goto(host.url+"version.json");
-  const count=await page.evaluate(async base=>{
+  const count=await page.evaluate(async ({base,pairedMaxDelta})=>{
     const {arrangement:a}=await import(base+"arrangement.js");
     const context=new OfflineAudioContext(2,1,a.rate);
     const names=new Set();
@@ -54,17 +55,23 @@ try {
         const audio=await context.decodeAudioData(raw);
         if(!obj.file.endsWith(".mp3") || names.has(obj.file) ||
            obj.sha256!==Array.from(hash,x=>x.toString(16).padStart(2,"0")).join("") ||
-           audio.length!==frames || audio.sampleRate!==a.rate || audio.numberOfChannels!==(last?1:2))
+           audio.length!==frames || audio.sampleRate!==a.rate || audio.numberOfChannels!==2 ||
+           Boolean(last)!==Boolean(obj.dualMono))
           throw Error("Invalid track "+obj.file);
+        if(last){
+          const left=audio.getChannelData(0),right=audio.getChannelData(1);
+          if(!left.every((value,index)=>Math.abs(value-right[index])<=pairedMaxDelta))
+            throw Error("Unpaired cue "+obj.file);
+        }
         names.add(obj.file);
       }
       for(const child of Object.values(obj))await inspect(child,obj.loopLength??length);
     }
     await inspect(a);
     return names.size;
-  },host.url);
+  },{base:host.url,...config.audioCheck});
   assert.equal(count,entries.filter(f=>f.endsWith(".mp3")).length);
-  console.log("Verified",count,"MP3s and",web.summary);
+  console.log("Verified",count,"MP3s in",browser.browserType().name(),browser.version(),"and",web.summary);
   if(!mediaOnly){
     await page.goto(parent);
     const frame=page.frames().find(f=>f.url().startsWith(host.url));
@@ -83,7 +90,8 @@ try {
     console.log("Embedded start, audio, pause",initial.capabilities);
   }
   assert.deepEqual(errors,[]);
-  writeFileSync(join(root,mediaOnly?"media.json":"embed.json"),JSON.stringify({receipt,count,...web.summary,mediaOnly})+"\n");
+  const report=mediaOnly?"media.json":"embed.json";
+  writeFileSync(join(root,engine===chromium?report:engine.name()+"-"+report),JSON.stringify({receipt,count,...web.summary,mediaOnly})+"\n");
 }finally{
   await browser?.close();
   server?.close(); outer.close();

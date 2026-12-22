@@ -110,6 +110,12 @@ jobs:
           pnpm install --frozen-lockfile
           node --input-type=module -e 'import {copyAssets} from "./tools/assets.mjs"; copyAssets(".","out/web/site")'
       - uses: ./.github/actions/candidate
+      - name: Check MP3 cue boundaries in WebKit and Firefox
+        if: runner.os == 'macOS'
+        run: |
+          pnpm exec playwright install webkit firefox
+          pnpm release:verify --webkit --media
+          pnpm release:verify --firefox --media
       - name: Build and boot the packaged application
         shell: bash
         run: |

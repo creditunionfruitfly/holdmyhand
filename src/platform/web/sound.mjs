@@ -25,7 +25,8 @@ async function decode(context, file, channels, frames) {
 
 async function split(context,part) {
   const last=part.clips.at(-1);
-  const bank=await decode(context,part.file,1,last.offset+last.frames);
+  // The production MP3 stores two copies of this mono channel for gapless decoding.
+  const bank=await decode(context,part.file,part.dualMono?2:1,last.offset+last.frames);
   // Playback-rate automation cannot carry a voice into another clip.
   return part.clips.map(({offset,frames})=>{
     const voice=context.createBuffer(1,frames,rate);

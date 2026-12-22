@@ -49,20 +49,26 @@ export function zip(dir,target) {
   console.log(target,lstatSync(file).size,"bytes");
 }
 
+function* audioFiles(plan) {
+  if (!plan || typeof plan!=="object") return;
+  if (Object.hasOwn(plan,"file")) yield plan;
+  else for(const child of Object.values(plan)) yield* audioFiles(child);
+}
+
+export function cueFiles(plan) {
+  return new Set([...audioFiles(plan)].filter(row=>row.clips).map(row=>row.file));
+}
+
 export function changeAudio(plan, hashes) {
   const seen=new Set();
-  const visit=value=>{
-    if(!value || typeof value!=="object") return;
-    if(Object.hasOwn(value,"file")) {
-      assert(hashes.has(value.file) && value.file.endsWith(".wav") && !seen.has(value.file),value.file);
-      seen.add(value.file);
-      value.sha256=hashes.get(value.file);
-      value.file=value.file.replace(/\.wav$/,".mp3");
-    }
-    for(const field of Object.values(value)) visit(field);
-  };
   const copy=structuredClone(plan);
-  visit(copy);
+  for(const value of audioFiles(copy)) {
+    assert(hashes.has(value.file) && value.file.endsWith(".wav") && !seen.has(value.file),value.file);
+    seen.add(value.file);
+    value.sha256=hashes.get(value.file);
+    value.file=value.file.replace(/\.wav$/,".mp3");
+    if(value.clips) value.dualMono=true;
+  }
   assert.equal(seen.size,hashes.size,"Unexpected WAV in inventory");
   return copy;
 }
@@ -81,15 +87,20 @@ async function produce() {
   const art=new Map([...index].filter(([p])=>!audio.has(p)));
   const hashes=new Map();
   const ffmpeg=process.env.FFMPEG || "ffmpeg";
+  const {arrangement}=await import("../../out/web/site/arrangement.mjs");
+  const banks=cueFiles(arrangement);
   mkdirSync(join(site,"assets/audio"),{recursive:true});
   for(const [path,pcm] of checkedAssets(source,audio)) {
     const to=join(site,"assets",path.replace(/\.wav$/,".mp3"));
+    const name=path.slice("audio/".length);
+    // WebKit 27.2 retained MP3 priming on every mono bank in the study.
+    // Duplicate the channel at unity. The mixer still positions each cue in mono.
+    const routing=banks.has(name)?["-af","pan=stereo|c0=c0|c1=c0"]:[];
     // Seekable output lets libmp3lame record the encoder delay and tail padding.
     execFileSync(ffmpeg,["-nostdin","-hide_banner","-loglevel","error","-i","pipe:0",
-      "-map_metadata","-1","-c:a","libmp3lame","-q:a",String(config.pack.mp3Quality),"-write_xing","1",to],{input:pcm});
-    hashes.set(path.slice("audio/".length),sha(readFileSync(to)));
+      ...routing,"-map_metadata","-1","-c:a","libmp3lame","-q:a",String(config.pack.mp3Quality),"-write_xing","1",to],{input:pcm});
+    hashes.set(name,sha(readFileSync(to)));
   }
-  const {arrangement}=await import("../../out/web/site/arrangement.mjs");
   writeFileSync(join(site,"arrangement.mjs"),"export const arrangement = "+JSON.stringify(changeAudio(arrangement,hashes))+";\n");
   packSite(source,site,art,{level:config.pack.deflate});
   const edition={version,commit,channel:"itch"};

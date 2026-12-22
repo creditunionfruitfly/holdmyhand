@@ -9,6 +9,10 @@
   "pack": {
     "mp3Quality": 1,
     "deflate": 9,
-    "_source": "Loadingzone measurements in docs/sprints/loadingzone.md. All 117 MP3s at LAME V1 preserve channel counts, sample rates and decoded lengths. DEFLATE level 9 preserves the complete visuals."
+    "_source": "Loadingzone measurements in docs/sprints/loadingzone.md. LAME V1 preserves the decoded lengths with dual mono for the nine cue banks. DEFLATE level 9 preserves the complete visuals."
+  },
+  "audioCheck": {
+    "pairedMaxDelta": 0.00006103515625,
+    "_source": "Loadingzone measurements on 2026-12-22. Peak left/right difference after Firefox 162 decode was 0.000030577183. Allow two signed 16-bit source steps (2/32768) for independent channel rounding."
   }
 }
