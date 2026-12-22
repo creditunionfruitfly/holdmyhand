@@ -1,0 +1,14 @@
+{
+  "html": {
+    "files": 1000,
+    "path": 240,
+    "total": 500000000,
+    "single": 200000000,
+    "_source": "https://itch.io/docs/creators/html5#zip-file-requirements with conservative decimal MB"
+  },
+  "pack": {
+    "mp3Quality": 1,
+    "deflate": 9,
+    "_source": "Loadingzone measurements in docs/sprints/loadingzone.md. All 117 MP3s at LAME V1 preserve channel counts, sample rates and decoded lengths. DEFLATE level 9 preserves the complete visuals."
+  }
+}

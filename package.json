@@ -1,5 +1,6 @@
 {
   "name": "holdmyhand",
+  "version": "1.0.0",
   "private": true,
   "description": "Hold My Hand: Chaos Run",
   "type": "module",
@@ -8,6 +9,8 @@
     "node": "24.x"
   },
   "scripts": {
+    "release:web": "node .github/scripts/production.mjs",
+    "release:verify": "node tests/smoke/production.mjs",
     "check": "node tools/check.mjs && node tools/assets.mjs --tier playtest && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node tools/audio/check.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
     "character:check": "node tools/character/check.mjs",
     "hair:check": "node tools/hair/check.mjs",
@@ -40,6 +43,7 @@
     "smoke:live": "node tests/smoke/run.mjs --live"
   },
   "devDependencies": {
+    "@electron/packager": "20.3.1",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "playwright": "1.66.1",

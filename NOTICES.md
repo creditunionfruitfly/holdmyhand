@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Desktop distribution
+
+The standalone desktop editions include [Electron 45.8.2](https://github.com/electron/electron/releases/tag/v45.8.2). Each bundle includes Electron's MIT license and the Chromium third-party notices in `LICENSES.chromium.html`. The application is assembled with [Electron Packager](https://github.com/electron/packager) under the BSD-2-Clause license. The packager and the FFmpeg and LAME audio build tools run at build time only.
+
 ## RaySynapse
 
 [RaySynapse at 059f0b5](https://github.com/creditunionfruitfly/raysynapse/tree/059f0b58718fab3a8ef3ac75c763f11164610bba) supplies the renderer, engine shaders, animation runtime and pack reader. The player hosts follow its example integration.

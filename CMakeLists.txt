@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(HoldMyHand LANGUAGES CXX)
+project(HoldMyHand VERSION 1.0.0 LANGUAGES CXX)
 include(CTest)
 option(HMH_PLAYER "Build the Direct3D 12 or WebGPU player" OFF)
 option(HMH_GPU_TIMING "Enable the local timestamp probe" OFF)
