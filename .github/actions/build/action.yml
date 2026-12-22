@@ -58,7 +58,7 @@ runs:
       shell: pwsh
       run: |
         Set-Location "$env:RUNNER_TEMP"
-        Invoke-WebRequest https://github.com/shader-slang/slang/releases/download/v2026.24/slang-2026.24-windows-x86_64.zip -OutFile slang.zip
+        Invoke-WebRequest -MaximumRetryCount 3 https://github.com/shader-slang/slang/releases/download/v2026.24/slang-2026.24-windows-x86_64.zip -OutFile slang.zip
         if ((Get-FileHash slang.zip -Algorithm SHA256).Hash -ne '3866878c106ec82fae7cc2f5e000c588358c23f99f4a89032661085653ae2254') {
           throw 'Slang SHA-256 mismatch'
         }
