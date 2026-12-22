@@ -4,15 +4,15 @@
 
 A parody of the hand-holding travel-photo trend. Her hand never lets go, and the world changes around the two of you without a single cut, from golden-hour Paris to a space station and the dive home.
 
-> **Status** — The P1 gray-box player is live. This specification covers the full vertical slice.
+> **Phase 4** — The full Journey opens in Paris. Reach a place in Journey to earn its **Start At**, then bring Her home through both dives.
 >
-> [Play the latest WebGPU build](https://creditunionfruitfly.github.io/holdmyhand/) or download the Windows build from a release.
+> [Play the latest WebGPU build](https://creditunionfruitfly.github.io/holdmyhand/) or [build the Windows player](#getting-started).
 >
 > [Repository](https://github.com/creditunionfruitfly/holdmyhand) · [Getting started](#getting-started)
 >
 > **Engine:** [RaySynapse](https://github.com/georgevibing/raysynapse), an MIT-licensed C++23 renderer, pinned through the fork `creditunionfruitfly/raysynapse` (branch `holdmyhand`, cut at `059f0b5`). The game supplies the loop, input, physics and sound
 >
-> **Builds:** Direct3D 12 on Windows x64 (feature level 12.0, Shader Model 6.5, optional DXR 1.1) and WebGPU in the browser through Emscripten. Desktop Chromium is the qualified browser; Firefox and Safari are untested. Keyboard, mouse or gamepad
+> **Builds:** Direct3D 12 on Windows x64 (feature level 12.0, Shader Model 6.5, optional DXR 1.1) and WebGPU in the browser through Emscripten. Desktop Chromium is the reference browser. Play with a keyboard, gamepad or landscape touch controls.
 >
 > **Research:** [Hold My Hand: Chaos Run — Technical Research and Refinement](https://claude.ai/artifact/Rop2Jjia32wXLfpcBXXcRK), mirrored in `docs/research.md`, including the RaySynapse audit
 >
@@ -270,7 +270,9 @@ The run is one continuous track of chunks, and a stage change is a world-space d
 
 ## Rendering on RaySynapse
 
-RaySynapse supplies the renderer for both builds; the game supplies the loop, input, physics, sound and everything the fork patches plug into. Desktop Chromium is the qualified browser. WebGPU is on by default in Chrome, Edge, Firefox and Safari on the platforms the research document lists, but RaySynapse has run only in desktop Chromium, so the others stay unqualified until tested. A browser without WebGPU gets the start page's explanation; RaySynapse has no WebGL backend.
+RaySynapse supplies the renderer for both builds. The game supplies the loop, input, physics and sound. Desktop Chromium with hardware WebGPU is the reference browser. A browser without WebGPU gets an explanation on the start page.
+
+The [touch player](docs/decisions/0008-mobile-journey.md) requests native BC7 when available. On touch adapters without BC compression it expands the next authored mip to RGBA8, retaining the original transfer function. This keeps the same texture memory budget. The Windows player and BC-capable devices use the original maps.
 
 **Set-up.** One Pipeline per build, created after the start-up benchmark picks a preset:
 
@@ -438,7 +440,7 @@ Changing one needs an ADR in `docs/decisions/`.
 | D9 | Hair | Dynamic Follow-The-Leader guides in Slang compute on both builds, interpolated strands, Marschner shading with dual scattering and deep opacity maps; cards on CPU springs for the Performance preset | The research document's hair section; RaySynapse keeps hair on hold |
 | D10 | Light | Traced probe grids (L2, path-traced on the CPU, baked per chunk and re-solved live) as the only indirect diffuse; RaySynapse's photometric direct light; the environment atlas and DXR rough reflections for specular | Neither build can path-trace this game every frame, and Tuxedo Cafe ships the technique |
 | D11 | Stage changes | Chunked track on RaySynapse grid positions, a projected bend, an opaque world-space dissolve, everything resident before the morph | One continuous shot without hitches |
-| D12 | Assets | RaySynapse scene packs (`.pack`) and rigs (`.rig`) compiled from glTF by its Node tools; BC7 textures on both builds; the groom in `.hair.bin` | The engine's formats; BC7 is the one compressed format it samples |
+| D12 | Assets | RaySynapse packs (`.pack`), rigs (`.rig`), BC7 textures and a groom (`.hair.bin`) | Both players read the same source files. Touch adapters without native BC7 use the web host’s RGBA8 decode. |
 | D13 | Audio | Shared C++ mix; XAudio2 with Spatial Sound objects on Windows, Web Audio with HRTF in the browser; Doppler by hand; tempo-tier stems on each audio clock | RaySynapse has no audio; each platform's own APIs |
 | D14 | Comfort | Every camera effect has a control to zero, a reduced-motion preset and a flash limiter | XAG 117 and WCAG 2.3.1 |
 | D15 | Hosting | The web build on GitHub Pages at `/holdmyhand/` with a playtest texture tier; the Windows player and full-resolution packs as release assets | Pages caps a site at 1 GB; release assets have no bandwidth limit |
@@ -449,7 +451,7 @@ Changing one needs an ADR in `docs/decisions/`.
 
 ```mermaid
 flowchart LR
-  IN["Input<br/>keyboard, mouse, XInput, Gamepad API"] --> SIM["Simulation, fixed 60 Hz<br/>run, hazards, Chaos Meter, score"]
+  IN["Input<br/>keyboard, mouse, touch, XInput, Gamepad API"] --> SIM["Simulation, fixed 60 Hz<br/>run, hazards, Chaos Meter, score"]
   SIM --> RIG["Rig<br/>XPBD tether, reach IK, camera"]
   RIG --> CHAR["Her<br/>reactions, morphs, spring bones, skinning"]
   RIG --> HAIR["Hair compute<br/>FTL guides, SDF collision"]
@@ -586,6 +588,9 @@ pnpm assets --tier playtest # verify player files and write out/assets/playtest.
 pnpm assets --tier full     # also assemble out/assets/stage-1-full.pack
 pnpm smoke                  # headless Chromium on SwiftShader against the web build
 pnpm smoke:live             # the same smoke test against the live site
+pnpm smoke:mobile           # touch on hardware Chromium through the first earned start
+pnpm smoke:mobile --full --audio  # all 114 obstacles, the landing and the next lap
+pnpm smoke:mobile --live    # check the public, earned-start URL on a hardware GPU
 pnpm smoke --build windows  # on the owner's GPU machine: the Windows player's autoplay
 pnpm perf --stage 1 --build web   # on a reference GPU machine only: frame-time percentiles
 pnpm smoke:journey                 # physical WebGPU, both grips and return to Paris
@@ -627,9 +632,16 @@ pnpm bake --stage 9                # rebuild the sky, Earth and Paris approach
 pnpm bake --stage 10               # rebuild the airborne and orbital light field
 ```
 
+**On a phone or tablet**, open the [WebGPU player](https://creditunionfruitfly.github.io/holdmyhand/) in landscape. Touch controls have been tested with Chromium emulation on a Mac. A phone still needs a working hardware WebGPU adapter. Use Wi-Fi for the first visit. The scenery and characters take about 410 MB to download before the opening frame. Audio starts loading when you choose to play with sound.
+
+- Hold a left or right arrow to steer. Slide your thumb between the arrows to reverse direction.
+- Tap **Jump** or **Slide** with your other thumb at the amber cue. In flight the same buttons become **Flare** and **Dive**.
+- Tap **Ⅱ** to pause. Turn the screen upright to pause automatically. Rotate back and tap **Resume** to continue.
+- Choose **Clean view** while paused to hide the menu. Tap the scene to bring the controls back.
+
 On macOS, keep **HoldMyHand.app** beside **Runtime**. Open it or run `pnpm serve` and [play The Long Way Home](http://localhost:8080/holdmyhand/?scene=finale&preload=audio). **Journey** starts on the Seine. The last gate brings you back to the same quay.
 
-- **Start At** opens a map of ten places. Choose **Antarctica** to enter from St. Petersburg or **Skydive** to see the entire finale from the ice. The local review opens every start. [Try earned starts](http://localhost:8080/holdmyhand/?scene=finale&progress=earned) to play with the release rules. Only Journey unlocks places. Later starts keep their own records.
+- **Start At** opens a map of ten places. Choose **Antarctica** to enter from St. Petersburg or **Skydive** to see the entire finale from the ice. The explicit loopback review opens every start. The normal address and Pages use earned starts. [Try earned starts](http://localhost:8080/holdmyhand/?scene=finale&progress=earned) to play with the release rules. Only Journey unlocks places. Later starts keep their own records.
 - **Practice** appears after a loss. It plays only the last failed stage, with its lead-in. A clear removes the retry. A loss after re-entry offers **Skydive again**, even though the map ends at Space Station. Practice leaves your Personal Best alone.
 - **Keep running** carries points, hearts and Chaos through the landing. Select **Don't show this again** to continue automatically after future landings. You can restore **Show the victory screen** in Settings.
 
