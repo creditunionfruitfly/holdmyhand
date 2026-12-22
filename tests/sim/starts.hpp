@@ -20,7 +20,7 @@ inline void verify() {
     insist(log.canPractice(last,false) && !log.open(last,last,false));
     log.failed=0;
     for (unsigned i=1;i<last;++i)
-        insist(!log.open(i+1,last,false) && log.open(i+1,last,true));
+        insist(!log.open(i+1,last,false) && log.open(i+1,last,true)==(i<Race::places));
 
     for (unsigned i=last;i--;) {
         const auto origin=Route(i);
@@ -55,6 +55,7 @@ inline void verify() {
         log.observe(lost,ui::Board(lost).stage);
         insist(log.failed==i+1 && log.canPractice(last,true));
     }
+    insist(!log.open(last,last,false) && log.open(Race::places,last,false));
     insist(log.reached==last && log.failed==1 && log.records.front()>0);
 }
 } // namespace hmh::starts
