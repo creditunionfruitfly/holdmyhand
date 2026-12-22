@@ -1,0 +1,94 @@
+{
+  "title": "Open the Air",
+  "stage": "sky",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "sky-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "wings",
+          "file": "sky-stroll-wings.wav",
+          "lufs": -23.79,
+          "sha256": "fb05ee4cc00e34ca49a2351464894a4c3e5f6cd419d9e8033076517bf9f31497"
+        },
+        {
+          "part": "lines",
+          "file": "sky-stroll-lines.wav",
+          "lufs": -25.09,
+          "sha256": "caa1400673b1a229a7b45748df314f4ba59e18ee7bfc8c4e3bf49eb1eeeeabbd"
+        },
+        {
+          "part": "leap",
+          "file": "sky-stroll-leap.wav",
+          "lufs": -25.1,
+          "sha256": "74689d0693810975fd23533eedfa0d24f9bc58fe6e1ea4a3ef7e27725dc7514b"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "sky-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "wings",
+          "file": "sky-run-wings.wav",
+          "lufs": -23.62,
+          "sha256": "951829b47d1b2319013dd94880f95ca228ad6fe6af9e7ffe2e60af945212ef80"
+        },
+        {
+          "part": "lines",
+          "file": "sky-run-lines.wav",
+          "lufs": -24.82,
+          "sha256": "011d1649bd5f2341664bad518a2f822a09fae22f56b51467e69252c9158c5669"
+        },
+        {
+          "part": "leap",
+          "file": "sky-run-leap.wav",
+          "lufs": -24.68,
+          "sha256": "4a62ce8c18c13e7c74ec20508a9093c2a1cb56de494b4638b99e1bf897a6f59a"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "sky-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "wings",
+          "file": "sky-rush-wings.wav",
+          "lufs": -23.46,
+          "sha256": "20c6006892c04f6f4972f5b882fe1bd2ba8fa63811d99f906000fd978d348610"
+        },
+        {
+          "part": "lines",
+          "file": "sky-rush-lines.wav",
+          "lufs": -24.53,
+          "sha256": "ea04972154c431849696bec56378a5969aede22f4532cb3f5846abbe968fb10b"
+        },
+        {
+          "part": "leap",
+          "file": "sky-rush-leap.wav",
+          "lufs": -24.28,
+          "sha256": "17340f4d3a9892124133a52f6d8a513b6a613c4a3f7f24da302c1af377440fe9"
+        }
+      ]
+    }
+  ],
+  "_source": "Original conductor tracks for Open the Air. A 3+3+2+2+2 figure opens up the glass line from Below the Blue into horns, divided strings and harp. Tempo and loop frames from the Paris score clock. BS.1770-5 integrated LUFS measured on the stereo 48 kHz WAVs before hashing."
+}
