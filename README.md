@@ -228,8 +228,8 @@ Each stage keeps the pitch's hazards, anchored to how the place and the physics 
 | 6 | Australia | Red kangaroos gather in mobs and pass 56 km/h ([NSW National Parks](https://nationalparks.nsw.gov.au/plants-and-animals/red-kangaroo)); Australians say bushfire | A crossing mob, boulders, a bushfire wall | Lit blockout, P4 |
 | 7 | St. Petersburg, White Night | During June’s White Nights, Palace Bridge can rise over open water at its [scheduled 01:10 opening](https://mostotrest-spb.ru/news/utverzhden-grafik-razvodki-mostov-na-2026-god-1670). The copper lions at Palace Pier guard the descent from Admiralty Embankment. | Unfolding tripods, a concert case and banner, a lion’s rolling ball, mooring gear, a dropping canopy and one Asteroid that sends a swell through a floating landing | [White Night, P4](docs/references/neva.md) |
 | 8 | Antarctica, Blue Passage | Low summer light in a fictional inlet inspired by Skontorp Cove. Thick glacier ice preferentially absorbs red light ([USGS](https://www.usgs.gov/faqs/why-glacier-ice-blue)). | Crevasses, low arches, two avalanches and a calving front | [Detailed review, P4](docs/references/polar.md) |
-| 9 | Skydiving | Belly-to-earth terminal velocity is about 200 km/h ([Wikipedia](https://en.wikipedia.org/wiki/Speed_skydiving)) | Cloud banks, lightning within the flash limit, cargo crates under canopies, other skydivers | Lit blockout, P4 |
-| 10 | Space station finale | The ISS averages about 420 km up at 17,500 mph ([NASA](https://www.nasa.gov/wp-content/uploads/2023/06/lg-2023-05-010-jsc-iss-litho-updates.pdf)); vacuum carries no sound | Hull breaches, a debris field, re-entry plasma around a heat-shielded capsule, then the jump home | Lit blockout, P4 |
+| 9 | Skydive | Belly-to-earth terminal velocity is about 200 km/h ([Wikipedia](https://en.wikipedia.org/wiki/Speed_skydiving)) | Bank around cargo and formation flyers, flare over tow lines and dive below silk. Clear ten gates here, then fourteen closer together after re-entry. | [Open the Air, P4](docs/references/sky.md) |
+| 10 | Space Station | The ISS averages about 420 km up at 17,500 mph ([NASA](https://www.nasa.gov/wp-content/uploads/2023/06/lg-2023-05-010-jsc-iss-litho-updates.pdf)); vacuum carries no sound | Drift through the docking ring, pass the booms and shutters, then take the shield through the atmosphere into Skydive again. | [A Choir of Windows, P4](docs/references/station.md) |
 
 "Lit blockout" means final layout, collision, hazards, baked probe grids and occlusion, and sound, with stand-in materials and props. Final art for Stages 3 to 10 comes after the slice (see [After P5](#after-p5)).
 
@@ -555,13 +555,12 @@ out/windows/holdmyhand.exe                              # the Direct3D 12 player
 out/windows/holdmyhand.exe --scene journey              # Paris into the Cursed Temple
 out/windows/holdmyhand.exe --scene sahara               # three stages
 out/windows/holdmyhand.exe --scene tokyo                # four stages
-out/windows/holdmyhand.exe --scene tokyo --practice     # start at the canyon
 out/windows/holdmyhand.exe --scene miami                # five stages
 out/windows/holdmyhand.exe --scene australia            # six stages
 out/windows/holdmyhand.exe --scene neva                 # seven stages
-out/windows/holdmyhand.exe --scene neva --practice      # start in Australia
 out/windows/holdmyhand.exe --scene polar                # eight stages
-out/windows/holdmyhand.exe --scene polar --practice     # start on the Neva
+out/windows/holdmyhand.exe --scene finale               # all ten starts and the dive home
+out/windows/holdmyhand.exe --scene finale --practice    # resume the last failed stage, if any
 
 # Browser: Emscripten 7.0.5 active (emsdk_env), with slangc on PATH
 cmake --preset web
@@ -602,31 +601,41 @@ pnpm smoke:neva                    # seven stages through White Night, both grip
 pnpm smoke:pier                    # Practice White Night, including a missed ball jump
 pnpm smoke:polar                   # eight stages with either hand
 pnpm smoke:shelf                   # Practice Antarctica, including a missed jump
+pnpm smoke:starts                  # review map, earned starts, losses and Practice
+pnpm smoke:flight                  # ice to orbit, the second dive, home and another lap
+pnpm smoke:return                  # lose the encore and retry only that descent
+pnpm smoke:finale                  # two full Journeys through the start of lap three
 pnpm smoke --build windows --scene tokyo        # Direct3D 12, both grips
 pnpm smoke --build windows --scene miami        # five stages on a Windows GPU
 pnpm smoke --build windows --scene australia    # six stages on a Windows GPU
 pnpm smoke --build windows --scene neva         # seven stages on a Windows GPU
 pnpm smoke --build windows --scene polar        # eight stages on a Windows GPU
+pnpm smoke --build windows --scene finale       # both grips and all 114 obstacles
 pnpm perf --stage 2 --scene journey --build web # time the first transition
 pnpm perf --stage 4 --scene tokyo --build web   # time the three transitions and Tokyo
 pnpm perf --stage 5 --scene miami --build web   # all four transitions and the beach
 pnpm perf --stage 6 --scene australia --build web # through Ember Creek
 pnpm perf --stage 7 --scene neva --build web    # include the Neva and the Asteroid
 pnpm perf --stage 8 --scene polar --build web   # include the frost, cave and calving
+pnpm perf --stage 10 --scene finale --build web # both dives, orbit and touchdown
 pnpm bake --stage 4                # rebuild street lighting and crossing reflections
 pnpm bake --stage 5                # rebuild promenade and water lighting
 pnpm bake --stage 6                # rebuild inland lighting
 pnpm bake --stage 7                # rebuild quay lighting and river reflections
 pnpm bake --stage 8                # rebuild ice lighting, cave and inlet reflections
+pnpm bake --stage 9                # rebuild the sky, Earth and Paris approach
+pnpm bake --stage 10               # rebuild the airborne and orbital light field
 ```
 
-On macOS, keep **HoldMyHand.app** beside **Runtime**. Open the app or run `pnpm serve` and [open Blue Passage](http://localhost:8080/holdmyhand/?scene=polar&preload=audio). **Run all eight** takes you from Paris through the Cursed Temple, Sahara, Tokyo, Miami Beach, Australia and St. Petersburg into Antarctica.
+On macOS, keep **HoldMyHand.app** beside **Runtime**. Open it or run `pnpm serve` and [play The Long Way Home](http://localhost:8080/holdmyhand/?scene=finale&preload=audio). **Journey** starts on the Seine. The last gate brings you back to the same quay.
 
-Choose **Practice Antarctica** to start on the Neva just after the Asteroid. Follow the red flags, jump the first blue crack and slide under the low ice. On the far side of the inlet, listen for the ice breaking and watch the cue for the last jump. Choose **End in St. Petersburg** and **Practice White Night** to revisit the previous crossing. Each ticket and Practice route has its own best score.
+- **Start At** opens a map of ten places. Choose **Antarctica** to enter from St. Petersburg or **Skydive** to see the entire finale from the ice. The local review opens every start. [Try earned starts](http://localhost:8080/holdmyhand/?scene=finale&progress=earned) to play with the release rules. Only Journey unlocks places. Later starts keep their own records.
+- **Practice** appears after a loss. It plays only the last failed stage, with its lead-in. A clear removes the retry. A loss after re-entry offers **Skydive again**, even though the map ends at Space Station. Practice leaves your Personal Best alone.
+- **Keep running** carries points, hearts and Chaos through the landing. Select **Don't show this again** to continue automatically after future landings. You can restore **Show the victory screen** in Settings.
 
-Read the [Tokyo](docs/references/tokyo.md), [Miami Beach](docs/references/miami.md), [Ember Creek](docs/references/australia.md), [White Night](docs/references/neva.md) and [Blue Passage](docs/references/polar.md) dossiers for the studies. The [Phase 4 review](docs/sprints/P4-Blue-Passage.md) covers the ten new obstacles, studio sources and player checks.
+Steer with A/D or the left and right arrows. Use Space to jump and S to slide. In flight the same buttons flare and dive. Use M on the menu to switch hands, Escape to pause and R to restart. Try **Use lighter renderer** for quicker input on busy machines. **Cinematic** uses the full 512 moving guides with four scene samples.
 
-Steer with A/D or the left and right arrows. Use Space to jump, S to slide, M on the menu to switch hands, Escape to pause and R to restart.
+The reference studies cover [Tokyo](docs/references/tokyo.md), [Miami Beach](docs/references/miami.md), [Ember Creek](docs/references/australia.md), [White Night](docs/references/neva.md), [Blue Passage](docs/references/polar.md), [Skydive](docs/references/sky.md) and the [Space Station](docs/references/station.md). See the [Phase 4 plan](docs/sprints/P4-The-Long-Way-Home.md) for the choreography, music and acceptance checks.
 
 The `web` preset points `CMAKE_TOOLCHAIN_FILE` at Emscripten's from `EMSDK`. The `cpu` preset builds what RaySynapse supports on Linux and macOS (its CPU libraries and tests) plus the game's simulation, the probe tracer and the bake tool.
 
