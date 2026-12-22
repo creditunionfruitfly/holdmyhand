@@ -7,6 +7,8 @@
 #include <iostream>
 #include <source_location>
 #include <span>
+#include <set>
+#include <string>
 
 namespace {
 using namespace hmh;
@@ -131,7 +133,15 @@ int main(int argc,char** argv) {
     seams();
     const auto stride=std::ranges::min(density::modes,{},&density::Mode::stride).stride;
     Track track(false);
-    Review view(track,argv[1],true,true,stride,false,false,false,false,false,false,false,true);
+    static std::set<std::string> consumed;
+    Review view(track,argv[1],true,true,stride,false,false,false,false,false,false,false,true,
+                [](const char* name){check(consumed.insert(name).second);});
+    // No original asset is ever removed from the native filesystem.
+    const auto stages=std::filesystem::path(argv[1]).parent_path()/"stages";
+    for (const auto& name : consumed) check(std::filesystem::exists(stages/name));
+    for (const auto& name : {"paris.pack","temple-light.pack","sahara.pack","scramble-light.pack",
+                            "miami-sky.pack","australia.pack","neva-light.pack","polar.pack","flight-sky.pack"})
+        check(consumed.contains(name));
     auto& s=track.scene;
     check(view.finale && view.ice && s.deform.firstVertex<s.vertices.size());
     lighting(view);
