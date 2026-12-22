@@ -57,7 +57,8 @@ function mount() {
         <p id="record"></p>
       </div>
       <div class="shortcuts"><span><kbd>A</kbd><kbd>D</kbd> ${t.keys[0]}</span>
-        <span><kbd>Space</kbd> ${t.keys[1]}</span><span><kbd>S</kbd> ${t.keys[2]}</span></div>
+        <span><kbd>Space</kbd><span id="up-name">${t.keys[1]}</span></span>
+        <span><kbd>S</kbd><span id="down-name">${t.keys[2]}</span></span></div>
     </div>
     <div id="race">
       <div class="status"><div id="lives">${heart.repeat(game.hearts)}</div>
@@ -169,16 +170,23 @@ function itinerary(root,prefs,status,runtime,query,begin) {
     el("home").hidden=ready && !practice && origin===1 || won && practice;
     const mode=practice ? tour.practice : origin===1 ? tour.journey : tour.chapter;
     const title=places[origin-1];
+    const air=status.finale && (ready ? origin>ground : status.inFlight && !status.homecoming);
+    el("up-name").textContent=air ? tour.flare : t.keys[1];
+    el("down-name").textContent=air ? tour.dive : t.keys[2];
     root.querySelector(".ticket").textContent=victory ? tour.home+"  /  "+tour.lap+" "+status.lap :
+      phase==="lost" ? places[status.stageIndex-1] :
       practice || origin>1 ?
-      mode+"  /  "+title : status.finale ? tour.journey+"   /   "+tour.home : t.place+"   —   "+places.at(-1);
+      mode+"  /  "+title : status.finale ? tour.journey+"   /   "+tour.outward : t.place+"   —   "+places.at(-1);
     el("copy").textContent=victory ? tour.carry : ready ? practice ? tour.only : origin>1 ? approach(origin)+". "+tour.separate+"." :
-      last===1 ? t.intro : open ? tour.review+". "+tour.travel : tour.introduction : paused ? t.tip : "";
+      last===1 ? t.intro : open ? (status.finale ? tour.invitation : tour.review+". "+tour.travel) :
+      tour.introduction : paused ? air ? tour.airHint : t.tip : "";
     el("go").firstChild.textContent=victory ? tour.again : paused?t.resume:won && practice?tour.toMenu:
+      phase==="lost" && !practice ? l.restart+" · "+(origin===1 ? tour.journey : title) :
       !ready ? tour.replay : practice || origin>1 ? mode+" · "+title : tour.journey;
     const best=current.records[origin-1];
     el("record").textContent=!victory && !practice && best ? t.best+" · "+best.toLocaleString("en") : "";
     Object.assign(status,{reached:current.reached,failedStage:current.failed,personalBest:best,reviewStarts:open});
+    return air;
   }
   return {show,select,picker,focus,places,save};
 }
@@ -193,14 +201,15 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   let phase = "ready", dirty = true, reset = true;
   let right = query.has("hand") ? query.get("hand") !== "left" : prefs.values.right === true;
   let pad;
+  const shortcuts=root.querySelectorAll(".shortcuts kbd");
   function labels(b) {
     const tag = a => pad ? game.buttons[b.pad[a]] : caption(b.keys[a][0]);
     for (const [id,action] of [["go","start"],["side","swap"],["restart","restart"]])
       el(id).querySelector("kbd").textContent = tag(action);
-    const shortcuts = root.querySelectorAll(".shortcuts kbd");
     ["left","right","jump","slide"].forEach((a,i)=>shortcuts[i].textContent = tag(a));
   }
-  const {binding, modal, listen} = configure(root,game,prefs,l,labels);
+  const actions={...l};
+  const {binding, modal, listen} = configure(root,game,prefs,actions,labels);
   let previous, remaining = 0, edge = 0, tap = 0, board, hidden = false;
   let adjusted = false;
   const {panel,values:c} = options(root,prefs,query,()=>{
@@ -236,7 +245,9 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (playing()) feel.start(); else feel.stop();
     const ready = next === "ready", paused = next === "paused";
     const {practice}=status;
-    trip.show(next);
+    const air=trip.show(next);
+    actions.jump=air ? tour.flare : l.jump;
+    actions.slide=air ? tour.dive : l.slide;
     binding.held.clear();
     edge = tap = 0;
     if (paused) runtime._parisRelease();
@@ -342,7 +353,9 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (s.visible) {
       const trick = s.cue === 2 || s.cue === 4;
       call.dataset.state = s.positioned ? "safe" : s.ready ? "now" : "";
-      el("obstacle").textContent = t.props[s.prop];
+      const hint=s.inFlight && trick && !s.positioned;
+      const key=hint ? shortcuts[s.cue===2?2:3].textContent : "";
+      el("obstacle").textContent = t.props[s.prop]+(hint?" · "+key:"");
       const command=s.inFlight && trick ? (s.cue===2 ? tour.flare : tour.dive) : t.commands[s.cue];
       el("move").textContent = s.cue === 5 ? t.pass : s.positioned ?
         t.steady : trick && !s.ready ? t.early+" · "+command : command;
