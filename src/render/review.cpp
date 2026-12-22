@@ -1,4 +1,5 @@
 #include "review.hpp"
+#include "vertex_pool.hpp"
 #include "rig/hold.hpp"
 #include "lookdev.hpp"
 #include "gi/day.hpp"
@@ -76,6 +77,7 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             review.orbitalShadows=gi::orbital::bind(vertices,
                 gi::orbital::read(stages/"flight-light.pack",vertices.size()));
             review.planet=gi::arc::bind(track.scene,stages/"flight-sky.pack");
+            shareStageVertices(track.scene);
         }
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;

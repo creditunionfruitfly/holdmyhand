@@ -1,0 +1,65 @@
+#include "render/review.hpp"
+#include "render/vertex_pool.hpp"
+#include "density.hpp"
+#include <algorithm>
+#include <array>
+#include <cstring>
+#include <iostream>
+#include <source_location>
+#include <span>
+
+namespace {
+using namespace hmh;
+using namespace engine::render;
+void check(bool ok,std::source_location at=std::source_location::current()) {
+    if (!ok) throw std::runtime_error("Vertex pool at "+std::to_string(at.line()));
+}
+void seams() {
+    Scene s;
+    shareStageVertices(s);
+    const Vertex v{{1,0,0},{0,1,0},{1,1},{1,0,0,1},{1,1,1,1}};
+    s.vertices.assign(8,v);
+    s.vertices[1].position.x=0;
+    s.vertices[2].uv.x=0;
+    s.vertices[3].normal.y=-1;
+    s.vertices[4].tangent.w=-1;
+    s.vertices[5].color.w=0;
+    s.vertices[6].position.z=-0.f;
+    s.indices={0,1,2,3,4,5,6,7,1};
+    // More variants than fields. Exercise repeated inputs and repeated
+    // indices while keeping the sign bit and the baked alpha distinct.
+    const auto original=s.vertices;
+    const auto indices=s.indices;
+    shareStageVertices(s);
+    check(s.vertices.size()==original.size()-1 && s.indices.size()==indices.size());
+    for (std::size_t i=0;i<indices.size();++i)
+        check(std::memcmp(&s.vertices.at(s.indices[i]),&original[indices[i]],sizeof(Vertex))==0);
+    check(s.indices[0]==s.indices[7]);
+    s.deform.firstVertex=unsigned(s.vertices.size());
+    bool refused=false;
+    try { shareStageVertices(s); } catch (const std::logic_error&) { refused=true; }
+    check(refused);
+}
+}
+
+int main(int argc,char** argv) {
+    check(argc==2);
+    seams();
+    const auto stride=std::ranges::min(density::modes,{},&density::Mode::stride).stride;
+    Track track(false);
+    Review view(track,argv[1],true,true,stride,false,false,false,false,false,false,false,true);
+    auto& s=track.scene;
+    check(view.finale && view.ice && s.deform.firstVertex<s.vertices.size());
+    const auto bytes=std::span(s.vertices).size_bytes();
+    std::cout<<s.vertices.size()<<" vertices, "<<bytes<<" bytes of "<<density::vertexBufferBytes<<'\n';
+    check(bytes<=density::vertexBufferBytes);
+    check(std::span(s.indices).size_bytes()<=density::vertexBufferBytes);
+    for (std::size_t i=0;i<s.draws.size();++i) {
+        const auto& draw=s.draws[i];
+        check(draw.firstIndex<=s.indices.size() && draw.indexCount<=s.indices.size()-draw.firstIndex);
+        for (auto index:std::span(s.indices).subspan(draw.firstIndex,draw.indexCount)) {
+            check(index<s.vertices.size());
+            check((index<s.deform.firstVertex)==(i<s.deform.firstDraw));
+        }
+    }
+}
