@@ -124,6 +124,15 @@ void Passage::prepareIce(r::Scene& scene,const std::filesystem::path& file) {
     append(scene,set);
 }
 
+void Passage::prepareFlight(r::Scene& scene,const std::filesystem::path& file) {
+    const auto index=unsigned(scene.nodes.size());
+    if(!eight() || skies.ready() || !onIce(index-1) || onIce(index))
+        throw std::logic_error("Prepare the flight immediately after Blue Passage");
+    auto set=engine::assets::loadScene(file,{.validateSurface=true});
+    skies.prepare(set,index);
+    append(scene,set);
+}
+
 namespace {
 constexpr auto wakes=[] {
     constexpr auto count=std::ranges::count(miami::gates,miami::Hazard::breaker,&miami::Gate::hazard);
@@ -552,6 +561,7 @@ void Passage::place(r::Scene& scene,const run::Race& race,double frame) {
     }
     if(seven()) river.place(scene,race,frame);
     if(eight()) shelf.place(scene,race,frame);
+    if(skies.ready()) skies.place(scene,race,frame);
     RainBell animal;
     if(four() && metres>=tokyo::start && (!five() || metres<miami::end)) {
         constexpr auto whisker=std::ranges::find(tokyo::gates,tokyo::Hazard::whisker,&tokyo::Gate::hazard)
