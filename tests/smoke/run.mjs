@@ -93,11 +93,11 @@ async function verifyUnsupported(page, url) {
     const code = new URLSearchParams(location.search).get("missing");
     if (!code) return;
     const value = code === "webgpu" ? undefined : {
-      requestAdapter: async () => ({ info: {}, features: new Set() })
+      requestAdapter: async () => code==="adapter" ? null : ({ info: {}, features: new Set() })
     };
     Object.defineProperty(navigator, "gpu", { value });
   });
-  for (const reason of ["software", "bc", "webgpu"]) {
+  for (const reason of ["software", "bc", "webgpu", "adapter"]) {
     await page.goto(reason === "software" ? url : url + "?missing=" + reason);
     await page.waitForFunction(() => window.holdMyHand?.state === "unsupported");
     assert.equal(await page.locator("main p").textContent(), data("strings")[reason]);

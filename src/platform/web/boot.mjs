@@ -49,8 +49,9 @@ async function boot() {
   const landscape = touch && (await import("./touch.mjs")).landscape(status,strings);
   if (touch) await landscape();
   if (!navigator.gpu) return stop(strings.webgpu);
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
-  if (!adapter) return stop(strings.webgpu);
+  let adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+  if (!adapter && touch) adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) return stop(strings.adapter);
   const { vendor, architecture, isFallbackAdapter } = adapter.info;
   const bc = adapter.features.has("texture-compression-bc");
   if (!bc && !touch) return stop(strings.bc);
