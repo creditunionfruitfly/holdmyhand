@@ -20,6 +20,10 @@ EM_JS(int, prepareUpload, (), {
     return Module['expandMaps'] ? 1 : 0;
 });
 
+EM_JS(void, consumed, (const char* name), {
+    Module['consumePack']('assets/stages/'+UTF8ToString(name));
+});
+
 void upload(engine::render::Scene& scene) {
     if (prepareUpload()) hmh::web::unpackMaps(scene);
 }
@@ -93,7 +97,7 @@ EMSCRIPTEN_KEEPALIVE int startRun(unsigned width, unsigned height, std::uint32_t
     player = std::make_unique<hmh::Player>(
         engine::gpu::Config{.width = width, .height = height, .shaderDirectory = "/shaders",
                             .canvas = "#view"}, seed, review != 0, paris != 0, false, review >= 2, stride, samples,
-        preview ? &*preview : nullptr, journey!=0, journey>=2, journey>=3, journey>=4, journey>=5, journey>=6, journey>=7, journey==int(hmh::run::Route::returnDive), upload);
+        preview ? &*preview : nullptr, journey!=0, journey>=2, journey>=3, journey>=4, journey>=5, journey>=6, journey>=7, journey==int(hmh::run::Route::returnDive), upload, consumed);
     adapter = player->adapter();
     return 0;
 } catch (const std::exception& error) {

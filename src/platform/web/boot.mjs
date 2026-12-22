@@ -1,4 +1,4 @@
-import { asset } from "./archive.mjs";
+import { stageFiles } from "./archive.mjs";
 import { budget, run, view, strings, stage, pauseKey, review, game } from "./settings.mjs";
 
 const $ = selector => document.querySelector(selector);
@@ -11,6 +11,7 @@ const seed = Number(query.get("seed") ?? run.seed);
 function stop(message, error) {
   status.state = error ? "failed" : "unsupported";
   status.message = message;
+  $("#loading").hidden=true;
   document.querySelector("#quay")?.remove();
   if (error) console.error(message);
   $("nav").hidden = $("#actions").hidden = true;
@@ -114,9 +115,13 @@ async function boot() {
       if (polar) files.push("assets/stages/polar.pack","assets/stages/polar-light.pack","assets/stages/polar-sky.pack");
       if (sahara) files.push("assets/stages/sahara.pack", "assets/stages/sahara-light.pack");
     }
-    await Promise.all(files.map(async path => {
-      runtime.FS.writeFile("/" + path, new Uint8Array(await asset(path)), { canOwn: true });
-    }));
+    const bar=$("#loading");
+    bar.hidden=false;
+    bar.max=100;
+    await stageFiles(runtime,files,(done,total)=>{
+      const percent=Math.floor(100*done/total);
+      if (bar.value!==percent) bar.value=percent;
+    },touch);
   }
   const published = location.hostname === "creditunionfruitfly.github.io";
   if (published) {
@@ -147,11 +152,7 @@ async function boot() {
   }
   if (touch) await landscape();
   size();
-  runtime.releasePacks = () => {
-    if (!lookdev) return;
-    for (const path of files)
-      if (path!=="assets/character/her.hair.bin") runtime.FS.unlink("/"+path);
-  };
+  if (!lookdev) runtime.releasePacks=()=>{};
   if (runtime._startRun(canvas.width, canvas.height, seed, native ? 3 : play ? 2 : +lookdev, +paris, stride, samples, finale ? 10 : polar ? 7 : neva ? 6 : australia ? 5 : miami ? 4 : tokyo ? 3 : sahara ? 2 : +journey) < 0)
     throw new Error(runtime.UTF8ToString(runtime._runError()));
   status.capabilities = { adapter: runtime.UTF8ToString(runtime._gpuAdapter()),
@@ -189,7 +190,8 @@ async function boot() {
       }
     }
     status.groom = runtime.send ? "worker" : "serial";
-    runtime.FS.unlink("/assets/character/her.hair.bin");
+    runtime.consumePack("assets/character/her.hair.bin");
+    $("#loading").hidden=true;
     status.stage = paris ? "paris" : "studio";
     if (play) {
       if(bank) {
