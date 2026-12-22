@@ -3,6 +3,7 @@
   "lead": "Her",
   "paused": "Run paused",
   "webgpu": "This run needs WebGPU. Open the secure site in a WebGPU browser with hardware acceleration enabled.",
+  "adapter": "WebGPU is available, but this browser couldn’t open a graphics adapter. Try a hardware-accelerated browser or another device.",
   "bc": "Your graphics adapter lacks texture-compression-bc. The renderer needs BC-compressed textures. Try another desktop GPU or update its driver.",
   "software": "This browser selected a software adapter. Enable hardware acceleration and use a WebGPU-capable GPU to play.",
   "runtime": "The player could not load. Check your connection and reload the page.",
