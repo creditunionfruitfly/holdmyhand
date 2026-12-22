@@ -161,3 +161,34 @@ export function checkPolar(song,score) {
   }
   assert.deepEqual(tracks.get("Rim").notes,pattern,"inverted stick rhythm");
 }
+
+// The three acts share a bar clock. Check the performed accents and
+// actual reprise against the opening session, including its grace notes.
+export function checkDescent(song,score,opening) {
+  const {tracks,division}=readParts(song,score);
+  const choir=["Soprano","Alto","Tenor","Basso"];
+  const voices={
+    sky:["Horns","Viola","Glass","Harp","Violin","Cello","Contrabass","Trombones","Kettle","Pulse","Rope","Wash"],
+    station:[...choir,"Glass","Celesta","Bowl","Strings","Sub","Pulse","Beacon","Toms"],
+    return:["Horns","Reeds","Violin","Harp",...choir,"Cello","Contrabass","Kettle","Wash","Rope","Pulse"]
+  }[score.stage];
+  assert.equal(tracks.size,voices.length+1);
+  for(const name of voices) assert(tracks.get(name)?.notes.length,"missing "+name);
+  if(score.stage==="return") {
+    const paris=readParts(opening,score);
+    const openingNotes=paris.tracks.get("Bellows").notes;
+    const bar=(notes,d)=>notes.filter(([t])=>t<d*score.beatsPerBar).map(([,n])=>n);
+    assert.deepEqual(bar(tracks.get("Reeds").notes,division),bar(openingNotes,paris.division),"the Seine melody");
+  } else {
+    const {sounded,wheel}=tracks.get("Glass");
+    assert(sounded.has(-512) && Math.max(...sounded)>0 && wheel.at(-1)===0,"ice inflection");
+  }
+  const pattern=[];
+  for(let b=0;b<score.bars;++b) {
+    const attacks=score.stage==="sky" ? [0,3,6,8,10] :
+      score.stage==="station" ? [0,3,6,9] : b%4===3 ? [0,2,4,6,8,10] : [0,3,6,9];
+    for(const pos of attacks) pattern.push(division*(b*score.beatsPerBar+pos/4));
+  }
+  const line=tracks.get(score.stage==="station" ? "Beacon" : "Rope");
+  assert.deepEqual(line.notes.map(([t])=>t),pattern,"flight accents");
+}

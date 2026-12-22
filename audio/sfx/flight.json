@@ -1,0 +1,162 @@
+{
+  "stereo": {
+    "file": "flight-breeze.wav",
+    "sha256": "2c8f699a6ed348ad2e8cce5f47e70cd8e377c19d9a280586364f4b84b0d42e34",
+    "frames": 16128000,
+    "lufs": -32.55
+  },
+  "mono": {
+    "file": "flight-chute.wav",
+    "sha256": "c00ba753b717a4610aeb3e9618eb4a467838db3e0daee7b7912a2facd1f81f77",
+    "clips": [
+      {
+        "name": "lift",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 189120,
+        "lufs": -20.28
+      },
+      {
+        "name": "wingdrop",
+        "bus": "effects",
+        "offset": 189120,
+        "frames": 70560,
+        "lufs": -20.98
+      },
+      {
+        "name": "partner",
+        "bus": "effects",
+        "offset": 259680,
+        "frames": 67200,
+        "lufs": -20.99
+      },
+      {
+        "name": "cord",
+        "bus": "effects",
+        "offset": 326880,
+        "frames": 58224,
+        "lufs": -21.81
+      },
+      {
+        "name": "streamer",
+        "bus": "effects",
+        "offset": 385104,
+        "frames": 77904,
+        "lufs": -20.81
+      },
+      {
+        "name": "opening",
+        "bus": "effects",
+        "offset": 463008,
+        "frames": 102240,
+        "lufs": -20.7
+      },
+      {
+        "name": "airlock",
+        "bus": "effects",
+        "offset": 565248,
+        "frames": 179808,
+        "lufs": -20.6
+      },
+      {
+        "name": "cabin",
+        "bus": "effects",
+        "offset": 745056,
+        "frames": 355728,
+        "lufs": -25.52
+      },
+      {
+        "name": "canister",
+        "bus": "effects",
+        "offset": 1100784,
+        "frames": 64368,
+        "lufs": -22.31
+      },
+      {
+        "name": "boom",
+        "bus": "effects",
+        "offset": 1165152,
+        "frames": 80688,
+        "lufs": -21.68
+      },
+      {
+        "name": "hatch",
+        "bus": "effects",
+        "offset": 1245840,
+        "frames": 90768,
+        "lufs": -21.67
+      },
+      {
+        "name": "spar",
+        "bus": "effects",
+        "offset": 1336608,
+        "frames": 65904,
+        "lufs": -21.78
+      },
+      {
+        "name": "pressure",
+        "bus": "effects",
+        "offset": 1402512,
+        "frames": 87936,
+        "lufs": -22.0
+      },
+      {
+        "name": "panel",
+        "bus": "effects",
+        "offset": 1490448,
+        "frames": 82608,
+        "lufs": -21.67
+      },
+      {
+        "name": "buckle",
+        "bus": "effects",
+        "offset": 1573056,
+        "frames": 23808,
+        "lufs": -21.45
+      },
+      {
+        "name": "shunt",
+        "bus": "effects",
+        "offset": 1596864,
+        "frames": 62304,
+        "lufs": -20.15
+      },
+      {
+        "name": "shield",
+        "bus": "effects",
+        "offset": 1659168,
+        "frames": 247872,
+        "lufs": -19.43
+      },
+      {
+        "name": "brake",
+        "bus": "effects",
+        "offset": 1907040,
+        "frames": 125424,
+        "lufs": -19.87
+      },
+      {
+        "name": "turnaround",
+        "bus": "effects",
+        "offset": 2032464,
+        "frames": 188352,
+        "lufs": -19.65
+      },
+      {
+        "name": "sole",
+        "bus": "effects",
+        "offset": 2220816,
+        "frames": 41376,
+        "lufs": -19.47
+      },
+      {
+        "name": "homecoming",
+        "bus": "effects",
+        "offset": 2262192,
+        "frames": 65808,
+        "lufs": -18.87
+      }
+    ]
+  },
+  "_source": "The Long Way Home. Twenty-one 135 BPM loops cover slow play plus the full recovery allowance. Keep Blue Passage through the last step on the ice. The collar gates the wind in the player. Spot offsets and lengths in 48 kHz PCM frames. BS.1770-5 integrated LUFS and SHA-256 measured on the final print."
+}

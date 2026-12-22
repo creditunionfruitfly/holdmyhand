@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { checkFolder } from "../provenance/check.mjs";
-import { checkTake, checkRain, checkCoast, checkCreek, checkNeva, checkPolar } from "./bends.mjs";
+import { checkTake, checkRain, checkCoast, checkCreek, checkNeva, checkPolar, checkDescent } from "./bends.mjs";
 import { pcm, measure, audio } from "./meter.mjs";
 
 const notes = "audio/score/";
@@ -50,7 +50,10 @@ export function checkScore(score = manifest) {
     if(score.stage==="australia") checkCreek(song,score);
     if(score.stage==="neva") checkNeva(song,score);
     if(score.stage==="polar") checkPolar(song,score);
-    const parts={polar:["glints","current","pressure"],neva:["balcony","bows","lift"],australia:["steel","stringband","wheels"],miami:["coral","tumbao","clave"],tokyo:["prism","current","machine"],paris:["reeds","strings","pulse"],temple:["hide","brass","copper"],sahara:["steel","ground","hands"]};
+    if(["sky","station","return"].includes(score.stage))
+      checkDescent(song,score,readFileSync(notes+"paris-"+id+".mid"));
+    const parts={sky:["wings","lines","leap"],station:["halo","earth","signal"],return:["river","choir","fire"],
+      polar:["glints","current","pressure"],neva:["balcony","bows","lift"],australia:["steel","stringband","wheels"],miami:["coral","tumbao","clave"],tokyo:["prism","current","machine"],paris:["reeds","strings","pulse"],temple:["hide","brass","copper"],sahara:["steel","ground","hands"]};
     assert.deepEqual(stems.map(x => x.part),parts[score.stage]);
     for (const stem of stems) {
       assert.equal(stem.file, [score.stage,id,stem.part].join("-") + ".wav");
@@ -65,7 +68,7 @@ export function checkScore(score = manifest) {
 }
 
 export function checkSounds({ mono, stereo } = JSON.parse(readFileSync("audio/sfx/manifest.json")), stage="paris") {
-  assert(["paris","temple","sahara","tokyo","miami","australia","neva","polar"].includes(stage));
+  assert(["paris","temple","sahara","tokyo","miami","australia","neva","polar","flight"].includes(stage));
   const load = (record, channels) => {
     assert(record.file.startsWith(stage+"-") && /^[a-z]+-[a-z]+\.wav$/.test(record.file));
     const bytes = readFileSync(asset + record.file);
@@ -115,7 +118,12 @@ if (import.meta.main) {
   pair(manifest,seventh,"neva");
   const eighth=JSON.parse(readFileSync(notes+"polar.json"));
   pair(manifest,eighth,"polar");
-  console.table([manifest,second,third,fourth,fifth,sixth,seventh,eighth].flatMap(s=>checkScore(s)));
+  const descent = ["sky","station","return"].map(stage=>{
+    const score=JSON.parse(readFileSync(notes+stage+".json"));
+    pair(manifest,score,stage);
+    return score;
+  });
+  console.table([manifest,second,third,fourth,fifth,sixth,seventh,eighth,...descent].flatMap(s=>checkScore(s)));
   console.log(checkSounds());
   const water=JSON.parse(readFileSync("audio/sfx/temple.json"));
   const wind=JSON.parse(readFileSync("audio/sfx/sahara.json"));
@@ -158,4 +166,10 @@ if (import.meta.main) {
   assert.equal(floes.stereo.frames,7*intro);
   assert(prefix(river.stereo,frozen).equals(prefix(floes.stereo,frozen)),
     "audible change before the last Neva wake");
+  const air=JSON.parse(readFileSync("audio/sfx/flight.json"));
+  console.log(checkSounds(air,"flight"));
+  assert.equal(air.stereo.frames,21*intro/2);
+  const lastStep=(polar.practice.start+polar.practice.ticks)*audio.rate/hz;
+  assert(prefix(floes.stereo,lastStep).equals(prefix(air.stereo,lastStep)),
+    "audible change before the edge of the shelf");
 }
