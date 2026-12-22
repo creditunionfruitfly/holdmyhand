@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { serve } from "../serve.mjs";
 import { player } from "../../tests/smoke/route.mjs";
-import { read, hardware, summarize, markdown, windowsResult, crossing, district, finale, passage, routeInfo } from "./metrics.mjs";
+import { read, hardware, summarize, markdown, windowsResult, crossing, district, finale, passage, descent, routeInfo } from "./metrics.mjs";
 
 const { values: { stage, build, hand, silent, log, scene, quality } } = parseArgs({ options: {
   stage:{type:"string",default:"1"}, build:{type:"string",default:"web"},
@@ -16,11 +16,11 @@ const { values: { stage, build, hand, silent, log, scene, quality } } = parseArg
 }, allowNegative:true });
 const {number,polar,neva,australia,miami,tokyo,desert,journey,crossings,stage:finish,smoke}=routeInfo(scene);
 assert(["web","windows"].includes(build) && stage===String(number),
-  "Choose --stage 1 or --stage 2 --scene journey or --stage 3 --scene sahara or --stage 4 --scene tokyo or --stage 5 --scene miami or --stage 6 --scene australia or --stage 7 --scene neva or --stage 8 --scene polar with --build web or windows");
+  "Choose --stage 1 or --stage 2 --scene journey or --stage 3 --scene sahara or --stage 4 --scene tokyo or --stage 5 --scene miami or --stage 6 --scene australia or --stage 7 --scene neva or --stage 8 --scene polar or --stage 10 --scene finale with --build web or windows");
 assert(["left","right"].includes(hand),"Use --hand left or right");
 assert(build!=="windows" || process.platform==="win32","Run the Windows profile in a VS x64 shell");
 const play=scene==="play" || journey;
-assert(play || (scene==="lookdev" && !quality),"Choose --scene play, journey, sahara, tokyo, miami, australia, neva or polar with a renderer, or --scene lookdev");
+assert(play || (scene==="lookdev" && !quality),"Choose --scene play, journey, sahara, tokyo, miami, australia, neva, polar or finale with a renderer, or --scene lookdev");
 const tier=quality ?? (play ? build==="web"?"auto":"balanced" : "cinematic");
 const limits=read("presets").widths;
 assert((tier==="auto" && build==="web") || (tier!=="_source" && Object.hasOwn(limits,tier)),"Unsupported renderer for this player");
@@ -28,7 +28,7 @@ const view=read("stages").view;
 const width=play && tier!=="auto" ? Math.max(view.width,limits[tier]) : view.width;
 const height=width*view.height/view.width;
 const { seed, autoplay_seconds: seconds } = read("run");
-const timeout = seconds*10000; // Same watchdog as smoke.
+const timeout = Math.max(seconds*10000,play ? 2*smoke.ticks*1000/read("run").hz : 0); // Same watchdog as smoke.
 const folder = "out/perf/"+build;
 const audio = build==="web" && !silent;
 const git = (...args) => execFileSync("git",args,{encoding:"utf8"}).trim();
@@ -127,8 +127,9 @@ if(neva) {
 }
 if(polar) {
   entry.freeze=crossing(frames,entry.report,"polar");
-  entry.shelf=district(frames,"polar");
-  Object.assign(entry,passage(frames));
+  entry.shelf=district(frames,"polar",scene==="finale");
+  Object.assign(entry,passage(frames,scene==="finale"));
+  if(scene==="finale") Object.assign(entry,descent(frames,entry.report));
 }
 writeFileSync(evidence+"/samples.json",JSON.stringify({...entry,frames})+"\n");
 const text = markdown(entry);
