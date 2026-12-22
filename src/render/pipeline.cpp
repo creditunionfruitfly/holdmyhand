@@ -3,159 +3,15 @@
 #include <engine/device/pacing.hpp>
 #include <chrono>
 #include "lookdev.hpp"
-#include "programs.hpp"
 #include "daylight.hpp"
 #include "gi/day.hpp"
 #include "gi/descent.hpp"
-#include <string_view>
 #include <numbers>
 #include <cmath>
 
 namespace hmh {
 using namespace config;
 namespace gpu = engine::gpu;
-
-namespace {
-Program program(std::string_view name) {
-    if(name.starts_with("Polar ")) {
-        if(name=="Polar Firn") return Program::firn;
-        if(name=="Polar Glaze") return Program::glaze;
-        if(name=="Polar Blue") return Program::blue;
-        if(name=="Polar Rime") return Program::rime;
-        if(name=="Polar Needle") return Program::needle;
-        if(name=="Polar Fjord") return Program::fjord;
-        if(name=="Polar Spume") return Program::spume;
-        if(name=="Polar Plume") return Program::plume;
-        return Program::polar;
-    }
-    if (name.starts_with("Neva ")) {
-        if(name=="Neva River") return Program::channel;
-        if(name=="Neva Flags" || name=="Neva Oak") return Program::quay;
-        if(gi::night::receiver(name)) return Program::bank;
-        if(name=="Neva Core") return Program::magma;
-        if(name=="Neva Tail") return Program::comet;
-        if(name=="Neva Foam" || name=="Neva Wake") return Program::froth;
-        return Program::lamp;
-    }
-    if (gi::ember::receiver(name)) return Program::inland;
-    if (name=="Ember Wick") return Program::wick;
-    if (name=="Mob Fur") return Program::fur;
-    if (gi::tide::receiver(name)) return Program::seafront;
-    if (name=="Tide Sea") return Program::ocean;
-    if (name=="Tide Foam") return Program::spindrift;
-    if (name == "Rain Rain") return Program::wet;
-    if (name == "Rain Paint") return Program::stripe;
-    if (name == "Rain Scale") return Program::fluke;
-    if (name == "Rain Screen" || name == "Rain Tube" || name == "Rain Office" || name == "Rain Ray")
-        return Program::neon;
-    if (name == "Salt Silk" || name == "Salt Fire" || name == "Salt Trim") return Program::sail;
-    if (name == "Salt Dune") return Program::sand;
-    if (name == "Salt Spring") return Program::spring;
-    if (name == "Salt Mud") return Program::mud;
-    if (name == "Salt Road") return Program::paving;
-    if (name == "Salt Date") return Program::reed;
-    if (name == "Clock Steps") return Program::paving;
-    if (name == "Clock Canal") return Program::canal;
-    if (name == "Clock Spill") return Program::spill;
-    if (name == "Clock Reed") return Program::reed;
-    if (name == "Heavens") return Program::sky;
-    if (name == "La Seine") return Program::river;
-    if (name == "Canopy") return Program::canopy;
-    if (name == "Glazing") return Program::glazing;
-    if (name == "Setts" || name == "Pavers") return Program::paving;
-    if (name == "portrait") return Program::face;
-    if (name.starts_with("palm-")) return Program::hand;
-    if (name.starts_with("forearm-")) return Program::forearm;
-    if (name == "Iris") return Program::iris;
-    if (name == "Globe") return Program::eye;
-    if (name == "Tearline") return Program::tear;
-    if (name == "Enamel") return Program::enamel;
-    if (name == "Tongue") return Program::tongue;
-    if (name == "Mouth" || name == "Gingiva") return Program::mouth;
-    if (name == "Sandy blonde") return Program::groom;
-    if (name == "Upper lashes") return Program::lash;
-    if (name.starts_with("Runner") && name.contains("chambray")) return Program::chambray;
-    if (name.starts_with("Runner") && name.contains("indigo")) return Program::indigo;
-    if (name.starts_with("Poplin")) return Program::poplin;
-    if (name.starts_with("Runner") || name == "Twill") return Program::fabric;
-    return Program::ordinary;
-}
-
-struct Style : engine::render::ScenePolicy {
-    const engine::render::Scene& scene;
-    float travel;
-    bool single;
-    const GroundLight* ground = nullptr;
-    const world::Passage* passage = nullptr;
-    float faceShade{},gripShade{};
-    bool airborne{};
-    void configure(unsigned index, const engine::render::Material& mat, engine::render::DrawStyle& out) const {
-        // The host program owns the optional two-component brush field.
-        const auto kind=program(mat.name);
-        unsigned set=0;
-        if (passage) {
-            const auto node=scene.draws[index].node;
-            set=kind==Program::sky || index>=scene.deform.firstDraw ? 3u :
-                passage->incoming(node) ? 2u : passage->sand(node) ? 0u : 1u;
-            if(passage->three()) set+=4;
-            const bool walker=index>=scene.deform.firstDraw && mat.name.starts_with("Cross ");
-            if(passage->four()) set=passage->city(node) || walker ? 8u : 8u+set;
-            const bool roo=index>=scene.deform.firstDraw && mat.name.starts_with("Mob ");
-            if(passage->five()) {
-                set=passage->beach(node) ? 16u : 16u+set;
-                if(!walker && !roo && index>=scene.deform.firstDraw && travel>=miami::start)
-                    out.detail.z=kind==Program::hand || kind==Program::forearm ||
-                                 kind==Program::chambray ? gripShade : faceShade;
-            }
-            if(passage->six()) set=passage->bush(node) || roo ? 32u : 32u+set;
-            if(passage->seven()) set=passage->onNeva(node) ? 64u : 64u+set;
-            if(passage->eight()) set=passage->onIce(node) ? 128u : 128u+set;
-        }
-        // The canopy, hull and sky are cut by the same angular front.
-        // Preserve the ordinary character codes in the low bits.
-        if(airborne) {
-            if(mat.name==gi::arc::backdrop) set=256;
-            if(passage && passage->air().contains(scene.draws[index].node)) {
-                set=passage->air().station(scene.draws[index].node) ? 258u : 257u;
-                // The shader consumes this material tag before its BRDF.
-                out.detail.z=mat.name=="Flight Sail" ? 1.f :
-                    mat.name=="Flight Visor" ? 2.f : mat.name=="Flight Amber" ? 3.f :
-                    mat.name=="Flight Cell" ? 4.f : mat.name=="Flight Foil" ? 5.f : 0.f;
-            }
-            set+=512;
-        }
-        out.detail.x = float(kind)/256 + float(single) + 2*set;
-        out.detail.y = travel;
-        // Positive W means unlit. On a lit receiver its negative range
-        // selects the nearby contact volumes for this chunk.
-        if (ground && out.detail.w == 0 && (kind==Program::paving || kind==Program::mud || kind==Program::quay ||
-                                           kind==Program::firn || kind==Program::glaze ||
-                                           (kind==Program::seafront && mat.name=="Tide Pavers") ||
-                                           (kind==Program::inland && mat.name=="Ember Clay") ||
-                                           kind==Program::wet || kind==Program::stripe))
-            out.detail.w = -float(ground->mask(scene, scene.draws[index]));
-        // The film supplies its own specular term. Reuse its unused
-        // anisotropy channel to address the four moving reflections.
-        if(ground && ground->lights() && (kind==Program::wet || kind==Program::stripe))
-            out.detail.z=float(ground->count());
-        if(ground && kind==Program::ocean) out.detail.z=float(ground->seaStart());
-        // Static occlusion is already traced in the atlas. Keep the local
-        // depth pass for moving props, both actors and the groom.
-        if (travel >= 0 && index < scene.deform.firstDraw) {
-            const auto& name = scene.nodes[scene.draws[index].node].name;
-            out.castsShadow = (airborne && passage && passage->air().moving(scene.draws[index].node)) ||
-                              name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-") ||
-                              name.starts_with("Streamer-") || name.starts_with("March-") ||
-                              name.starts_with("Boat-") || name.starts_with("Flag-") || name.starts_with("Pump-") ||
-                              name.starts_with("Tumble-") || name.starts_with("Bank-") ||
-                              name.starts_with("Bird-") || name.starts_with("Look-") ||
-                              name.starts_with("Camera-") || name.starts_with("Paw-") ||
-                              name.starts_with("Foot-") || name.starts_with("Bell-") ||
-                              name.starts_with("Spine-") || name.starts_with("Fin-") || name.starts_with("Fluke-");
-        }
-    }
-};
-} // namespace
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
                [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
@@ -172,8 +28,11 @@ Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool
            .benchmark = measure,
 #endif
            .differentialMotion = lookdev}),
-      single(coverage == 1), width(device.width), height(device.height) {
-    if (review) review->field = {};
+      width(device.width), height(device.height) {
+    if (review) {
+        review->field = {};
+        palette.prepare(*review,coverage==1);
+    }
 }
 
 void Player::restart(std::uint32_t seed, bool right, bool separate,bool practice,std::optional<hmh::run::Route> entry) {
@@ -337,8 +196,7 @@ glm::vec2 Player::present() {
         sun.direction=gi::frost::key(travel);
         sun.radiance=glm::mix(sun.radiance,gi::frost::direct,gi::frost::phase(travel));
     }
-    const auto style = Style{{}, track.scene, travel, single, review->paris ? &review->ground : nullptr,
-                             review->journey ? &review->passage : nullptr,review->faceShade,review->gripShade,air};
+    const paint::Style style{{},*review,air ? palette.air : palette.ground,travel};
     if (target) pipeline.renderTo(0,view,sun,effects,style);
     else pipeline.draw(view,sun,effects,style);
     review->timings.lap(FrameTimes::submit);

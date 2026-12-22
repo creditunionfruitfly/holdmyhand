@@ -1,5 +1,5 @@
 #pragma once
-#include "review.hpp"
+#include "palette.hpp"
 #include "flash.hpp"
 #include <engine/device/pipeline.hpp>
 #include <memory>
@@ -24,7 +24,7 @@ class Player {
     FlashGuard flashes;
     FlashGuard::Print print{};
     bool moving = false;
-    bool single;
+    paint::Palette palette;
     unsigned width, height;
     void resize(unsigned w, unsigned h);
 
