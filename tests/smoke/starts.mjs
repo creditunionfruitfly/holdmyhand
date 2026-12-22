@@ -7,7 +7,7 @@ import { read,hardware } from "../../tools/engine/metrics.mjs";
 import { configure,load } from "./course.mjs";
 
 const out=process.env.HMH_EVIDENCE ?? "out/paris-review/evidence/entries";
-const scene=process.env.HMH_SCENE ?? "polar";
+const scene=process.env.HMH_SCENE ?? "finale";
 const stops=["paris","temple","sahara","tokyo","miami","australia","neva","polar"];
 if(scene==="finale") stops.push("sky","station");
 const {width,height}=read("stages").view;
