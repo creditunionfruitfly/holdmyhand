@@ -1,8 +1,7 @@
-#include "render/review.hpp"
+#include "render/palette.hpp"
 #include "render/vertex_pool.hpp"
 #include "density.hpp"
 #include <algorithm>
-#include <array>
 #include <cstring>
 #include <iostream>
 #include <source_location>
@@ -13,6 +12,49 @@ using namespace hmh;
 using namespace engine::render;
 void check(bool ok,std::source_location at=std::source_location::current()) {
     if (!ok) throw std::runtime_error("Vertex pool at "+std::to_string(at.line()));
+}
+void lighting(Review& review) {
+    const auto& scene=review.stage.scene;
+    const auto n=scene.draws.size();
+    paint::Palette full,lighter;
+    full.prepare(review,false);
+    lighter.prepare(review,true);
+    check(full.air.size()==n && full.ground.size()==n);
+    check(lighter.air.size()==n && lighter.ground.size()==n);
+    const paint::Style ground{{},review,full.ground,0};
+    const paint::Style air{{},review,full.air,float(flight::orbit)};
+    bool face=false,hand=false,staticPart=false,movingCaster=false;
+    for(unsigned i=0;i<n;++i) {
+        const auto& draw=scene.draws[i];
+        const auto& mat=scene.materials[draw.material];
+        const auto& sky=review.passage.air();
+        check(lighter.ground[i].shader==full.ground[i].shader+1);
+        check(lighter.air[i].shader==full.air[i].shader+1);
+        DrawStyle dry{},high{};
+        ground.configure(i,mat,dry);
+        air.configure(i,mat,high);
+        check(dry.detail.y==0 && high.detail.y==float(flight::orbit));
+        if (sky.contains(draw.node)) {
+            check(high.castsShadow==sky.moving(draw.node));
+            if (high.castsShadow) movingCaster=true;
+            else staticPart=true;
+        }
+        const auto& brush=full.air[i];
+        if(brush.light==paint::Brush::Light::face || brush.light==paint::Brush::Light::grip) {
+            const bool grip=brush.light==paint::Brush::Light::grip;
+            check(dry.detail.z==0);
+            review.faceShade=grip ? 0 : 1;
+            review.gripShade=grip ? 1 : 0;
+            air.configure(i,mat,high);
+            check(high.detail.z==1);
+            review.faceShade=review.gripShade=0;
+            air.configure(i,mat,high);
+            check(high.detail.z==0);
+            face|=!grip;
+            hand|=grip;
+        }
+    }
+    check(face && hand && staticPart && movingCaster);
 }
 void seams() {
     Scene s;
@@ -50,6 +92,7 @@ int main(int argc,char** argv) {
     Review view(track,argv[1],true,true,stride,false,false,false,false,false,false,false,true);
     auto& s=track.scene;
     check(view.finale && view.ice && s.deform.firstVertex<s.vertices.size());
+    lighting(view);
     const auto bytes=std::span(s.vertices).size_bytes();
     std::cout<<s.vertices.size()<<" vertices, "<<bytes<<" bytes of "<<density::vertexBufferBytes<<'\n';
     check(bytes<=density::vertexBufferBytes);
