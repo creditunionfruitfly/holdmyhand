@@ -31,6 +31,7 @@
     "smoke:pier": "node tests/smoke/dial.mjs --neva",
     "smoke:polar": "node tests/smoke/journey.mjs --polar",
     "smoke:shelf": "node tests/smoke/dial.mjs --polar",
+    "smoke:mobile": "node tests/smoke/mobile.mjs",
     "smoke:starts": "node tests/smoke/starts.mjs",
     "smoke:flight": "node tests/smoke/homecoming.mjs",
     "smoke:return": "node tests/smoke/homecoming.mjs --station --right --retry --cold --reduced",
