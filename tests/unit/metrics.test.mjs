@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { routeInfo, hardware, percentiles, summarize, crossing, district, finale, passage, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
+import { routeInfo, hardware, percentiles, summarize, crossing, district, finale, passage, descent, markdown, windowsResult, read } from "../../tools/engine/metrics.mjs";
 const budget = read("performance-budget");
 
 test("timing refuses unverified or fallback adapters", () => {
@@ -279,4 +279,40 @@ test("Blue Passage separates the frost line, cave and calving from the Neva fina
   const doc=markdown({scene,report,pier,impact,freeze,shelf,cave,calving});
   assert(doc.includes("## Antarctica") && doc.includes("Blue Passage") && doc.includes("Calving"));
   assert.throws(()=>passage(frames.slice(0,-calving.count)),/Incomplete city/);
+});
+
+test("the station, two dives and Paris stay separate in a Home timing log",()=>{
+  const scene="finale";
+  const {number,smoke,crossings,route,stage}=routeInfo(scene);
+  const {join,collar,shield,home,counts,acting}=read("flight");
+  const {hz,paris}=read("run");
+  const {takeSpeed,rampSteps,cadence}=read("performance").course;
+  assert.equal(number,routeInfo("polar").number+2);
+  assert.equal(crossings,routeInfo("polar").crossings+counts.reduce((n,k)=>n+k,0));
+  assert.equal(stage,"return");
+  const at=m=>hz*(m/takeSpeed+rampSteps/(2*cadence));
+  const step=at(home[1])/smoke.ticks;
+  let ms=0;
+  const rows=Array.from({length:smoke.ticks},(_,i)=>{
+    const tick=step*(i+1);
+    const slow=[...join,...collar,...shield,acting.plant].some(m=>i*step<at(m) && tick>=at(m));
+    ms+=1000/hz*(slow?budget.longMultiple+1:1);
+    return "FRAME "+tick+" "+ms+" 15 1 10 4 1024 "+budget.cpuPasses.map(()=>1).join(" ");
+  });
+  const header="D3D12 adapter=Test device tracing=false\nHome window=1280x720\n";
+  const log=header+rows.join("\n")+"\n"+route+" complete ticks="+smoke.ticks+" passed="+crossings+
+    " hearts="+paris.hearts+" score="+smoke.score+" hand=left";
+  const {frames}=windowsResult(log,"balanced",scene);
+  const report=summarize(frames,scene);
+  const flight=descent(frames,report);
+  const {leap,dive,sleeve,station,heat,encore,landing}=flight;
+  assert.deepEqual([leap.long,dive.long,sleeve.long,station.long,heat.long,encore.long,landing.long],
+    [2,0,2,0,2,0,1]);
+  const {calving}=passage(frames,true);
+  assert.equal(calving.end,leap.start);
+  assert.equal(district(frames,"polar",true).long,0);
+  assert.equal(landing.end,home[1]);
+  assert.throws(()=>descent(frames.slice(0,-landing.count),report),/Incomplete city/);
+  const text=markdown({scene,report,...flight});
+  assert(text.includes("Home in Paris") && text.includes("A Choir of Windows") && text.includes("Touchdown"));
 });
