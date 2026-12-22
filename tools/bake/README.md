@@ -98,6 +98,14 @@ The sidecar pins the preceding fields, stage, layout and solve settings.
 
 ## The Long Way Home
 
-Configure the CPU preset and run `pnpm bake --stage 9`. Stage 10 uses the same sky so either number invokes the same bake. Set `HMH_PYTHON` to a Python 3 executable with NumPy and SciPy. The original proof used Python 3.13, NumPy 2.5.5 and SciPy 1.18.1. The 3D periodic cloud volume uses the project's seeded generator. Weather details and the city use an offline NumPy generator with the same seed. Neither consumes gameplay draws.
+Configure the CPU preset and run `pnpm bake --stage 9`. The station and re-entry reuse these three sky layers. Set `HMH_PYTHON` to a Python 3 executable with NumPy and SciPy. The original proof used Python 3.13, NumPy 2.5.5 and SciPy 1.18.1. The 3D periodic cloud volume uses the project's seeded generator. Weather details and the city use an offline NumPy generator with the same seed. Neither consumes gameplay draws.
 
 The `ARC1` header stores side, bytes per chain, then three CRCs as little-endian 32-bit words. Each chain runs from the base image to a single texel. Planet and city use square-root-encoded linear colour with water coverage in alpha. The deck stores direct, scattered and first height moment weighted by opacity, then opacity. All four channels filter linearly. Relight the deck in the player. Keep the returned Paris pack for ground-level detail.
+
+### Light through the arrays
+
+With the CPU preset configured, run `pnpm bake --stage 10` to produce `flight-light.pack` from the complete `flight.pack`. This is the surface and actor lighting used on both dives and aboard the station. The material means in `data/flight.json` include the actual non-metallic fraction and cavity mask. Keep the sky and station light settings synchronised through `data/daybreak.json`.
+
+The beam ends and all four corners of a solar cell can be inside a metal frame. Sampling visibility at a corner produced a black panel in the first bake. The ORR1 compiler chooses incident triangles by area, then samples the interior in proportion to the corner’s barycentric weight. It traces 192 cosine-weighted paths per unique vertex, separating the front and back hemispheres of double-sided sheets. Three diffuse bounces include reflected light, the solar key and sampled area lamps. Repeated moving parts keep just their local direct shadows. Full structures cast into the three-height corridor field sampled for the actors.
+
+The surface block packs a square-root RGB return relative to open sky plus solar access. The corridor stores the fraction of the source blocked at each of three elevations. The two blocks have independent checksums. `pnpm stages:check` verifies the input signatures and walks both photovoltaic faces to catch a dark panel.
