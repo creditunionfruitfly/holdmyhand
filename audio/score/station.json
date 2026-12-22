@@ -1,0 +1,94 @@
+{
+  "title": "A Choir of Windows",
+  "stage": "station",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "station-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "halo",
+          "file": "station-stroll-halo.wav",
+          "lufs": -23.16,
+          "sha256": "8a4097b01d17380219b6a980a68c9500c004e4647c70359fe33c819fbfbcc8fe"
+        },
+        {
+          "part": "earth",
+          "file": "station-stroll-earth.wav",
+          "lufs": -26.51,
+          "sha256": "b5aaa0a2fb4d0809e0e40ef85408dd090db12716d904acd0e09250adff9bf02c"
+        },
+        {
+          "part": "signal",
+          "file": "station-stroll-signal.wav",
+          "lufs": -25.99,
+          "sha256": "f4068446bb5642a5626e74462a6b3c8876917932740ee1c8150b9d4f43b65e75"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "station-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "halo",
+          "file": "station-run-halo.wav",
+          "lufs": -23.0,
+          "sha256": "c0607f5eb80cb86b634669af351cac10535436dff7a945b1d19084727ee4c8ef"
+        },
+        {
+          "part": "earth",
+          "file": "station-run-earth.wav",
+          "lufs": -26.23,
+          "sha256": "2e762d34f2bbbe322558101f0b7bdaea914750d171156bfb539ca6a05d572cb4"
+        },
+        {
+          "part": "signal",
+          "file": "station-run-signal.wav",
+          "lufs": -25.6,
+          "sha256": "ae880cf2e0c03719277de9b5864a6fc7ddd4cdf5c654f58459d0e6e3385d9c45"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "station-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "halo",
+          "file": "station-rush-halo.wav",
+          "lufs": -22.85,
+          "sha256": "c7db66ff1a9186e0013641d0fe82a3564c26eaa9372b91d85a72512b611bb1a0"
+        },
+        {
+          "part": "earth",
+          "file": "station-rush-earth.wav",
+          "lufs": -25.94,
+          "sha256": "2ae40e3b49f60c35191031576c53abcae24ae0337adf30f0f0b003445bb38716"
+        },
+        {
+          "part": "signal",
+          "file": "station-rush-signal.wav",
+          "lufs": -25.21,
+          "sha256": "6c5384258de3f06cd9dcd6b6086e6a256d7b8712c941779949b65fe57b72ecb8"
+        }
+      ]
+    }
+  ],
+  "_source": "Original conductor tracks for A Choir of Windows. A wordless four-part choir holds the glass suspension against two soft pulses in each bar. The bell crosses the meter in dotted halves of a beat. Tempo and loop frames from the Paris score clock. BS.1770-5 integrated LUFS measured on the stereo 48 kHz WAVs before hashing."
+}
