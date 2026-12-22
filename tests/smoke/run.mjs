@@ -6,11 +6,12 @@ import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { PNG } from "pngjs";
+import { routeInfo } from "../../tools/engine/metrics.mjs";
 import { serve } from "../../tools/serve.mjs";
 
 const { values } = parseArgs({ options: { live: { type: "boolean" }, build: { type: "string", default: "web" },
   stage: { type: "string" }, scene: { type: "string", default: "run" } } });
-const courses = ["play", "journey", "sahara", "tokyo", "miami", "australia", "neva", "polar"];
+const courses = ["play", "journey", "sahara", "tokyo", "miami", "australia", "neva", "polar", "finale"];
 const course = courses.indexOf(values.scene);
 const play = course >= 0;
 assert(["run", "lookdev"].includes(values.scene) || play, "unknown scene");
@@ -22,7 +23,10 @@ assert(values.stage === undefined || (review && paris), "Use --stage paris with 
 const data = name => JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
 const run = data("run"), { view, palette } = data("stages");
 const ticks = run.autoplay_seconds * run.hz;
-const timeout = run.autoplay_seconds * 10_000; // Allow ten run lengths for software rendering.
+const route=play ? routeInfo(values.scene) : null;
+// A complete Journey already takes almost the whole software smoke
+// watchdog at 60 Hz. Use the same two-run margin as the timing tool.
+const timeout = Math.max(run.autoplay_seconds * 10_000, route ? Math.ceil(2*route.smoke.ticks*1000/run.hz) : 0);
 const dir = resolve("out/smoke");
 mkdirSync(dir, { recursive: true });
 const save = (name, record) => writeFileSync(join(dir, name + ".json"), JSON.stringify(record, null, 2) + "\n");
@@ -40,10 +44,7 @@ function windows(hand) {
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /D3D12 adapter=.+ tracing=false/);
   if (play) {
-    const {ticks,score}=course === 0 ? run.paris.smoke : data(course === 1 ? "world" : values.scene).smoke;
-    const {placements,temple,sahara,tokyo,miami,australia,neva,polar}=data("hazards");
-    const n=[temple,sahara,tokyo,miami,australia,neva,polar].slice(0,course).reduce((sum,stage)=>sum+stage.crossings.length,placements.length);
-    const name=["Paris","Journey","Sahara","Tokyo","Miami Beach","Australia","St. Petersburg"][course];
+    const {smoke:{ticks,score},route:name,crossings:n}=route;
     assert(result.stdout.includes(`${name} complete ticks=${ticks} passed=${n} hearts=${run.paris.hearts} score=${score} hand=${hand}`));
   } else if (hand) assert(result.stdout.includes(`Performance complete hand=${hand} frames=${data("performance").frames}`));
   else assert(result.stdout.includes(`Autoplay complete ticks=${ticks} metres=${run.speed_mps * run.autoplay_seconds}`));
