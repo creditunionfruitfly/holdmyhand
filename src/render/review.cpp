@@ -68,8 +68,10 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
             review.shelfLight=gi::frost::bind(track.scene,vertices,
                 gi::frost::load(review.field,stages/"polar-light.pack",vertices.size()));
         }
-        if(review.finale)
+        if(review.finale) {
+            review.passage.prepareFlight(track.scene,stages/"flight.pack");
             review.planet=gi::arc::bind(track.scene,stages/"flight-sky.pack");
+        }
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;
     }

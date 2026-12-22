@@ -296,6 +296,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME shelf-boundary COMMAND shelf-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(airspace-tests visual/airspace.cpp)
+target_link_libraries(airspace-tests PRIVATE promenade)
+if(EMSCRIPTEN)
+    target_link_options(airspace-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME flight-boundary COMMAND airspace-tests "${CMAKE_SOURCE_DIR}/assets/stages/flight.pack")
+
 add_executable(mob-tests visual/mob.cpp)
 target_link_libraries(mob-tests PRIVATE review)
 if(EMSCRIPTEN)
