@@ -80,8 +80,8 @@
   "promenade": {
     "districtWidth": 412,
     "districtLength": 724,
-    "squares": 9,
-    "parcels": 6,
+    "squares": 14,
+    "parcels": 8,
     "spanSteps": 12,
     "upper": 0.84,
     "dormer": 0.23,
@@ -90,11 +90,11 @@
     "copper": [0.072,0.256,0.214],
     "bark": [0.085,0.056,0.038],
     "canvas": [0.88,0.865,0.746],
-    "_source": "Original approach in docs/references/sky.md. Use the fifth of the 2048 texel Paris painting on either bank and the first three bridges visible at 1586 m. Cross nine side streets on each bank. Lay out six blocks from bridge to bridge and turn each stone arch in twelve facets. Model the 26 to 27 m roofline seen on all four façades in paris.glb above a 20 m cornice. Set a lower course at five floors of six. Pitch dormers across just under a quarter of the roof. Berth boats along roughly two thirds of the embankment between bridges. Let light catch a sixth of the zinc. Sample verdigris, bark and canvas separately from the warmer stone."
+    "_source": "Original approach in docs/references/sky.md. Use the fifth of the 2048 texel Paris painting on either bank and the first three bridges visible at 1586 m. Turn the river a width and a half towards the left bank between the second and fourth crossings. The left foot of the tower needs 60 texels of river clearance at 1594 m and a line of trees beyond it. Cross fourteen side streets on each bank. The first view at 1589 m read as one repeating hollow square. Divide the frontage up with variable courts, chimneys, rear wings and staggered avenues. Lay out eight blocks from bridge to bridge and turn each stone arch in twelve facets. Model the 26 to 27 m roofline seen on all four façades in paris.glb above a 20 m cornice. Set a lower course at five floors of six. Pitch dormers across just under a quarter of the roof. Berth boats along roughly two thirds of the embankment between bridges. Let light catch a sixth of the zinc. Sample verdigris, bark and canvas separately from the warmer stone."
   },
   "approach": {
-    "fadeRadius": 566,
-    "blendRadius": 698,
+    "fadeRadius": 272,
+    "blendRadius": 598,
     "windowCut": 0.25,
     "panes": 6,
     "windowTint": [0.24,0.315,0.425],
@@ -105,8 +105,8 @@
     "breeze": 0.036,
     "relief": 1024,
     "penumbra": 1.125,
-    "mist": 1.04,
-    "_source": "At 1586 m the river runs behind the third crossing. Lose the last row over half a crossing interval and merge with the more distant city before the end of the relief. Six window courses per Haussmann façade, each sash halfway across its bay. A cold reflection in shadow, a warm glint on the opposite slate and the yellow end of the tree palette come from the river study in docs/references/sky.md. Pull the sunlight towards the tower, on the Paris sight line at x/z 350/1200. Use an eighth of that field for the reflected path with the finest ripple one quarter its width. Project the silhouettes onto half the atlas grid, let one corner sample reach across its nearest neighbour and take a stop of atmospheric contrast off the towers in the distance."
+    "mist": 1.75,
+    "_source": "At 1586 m the river runs behind the third crossing. In the first 1589 m proof the side streets ended abruptly. Start the fade after the second bridge and lose the last row a crossing and a half later. Merge with the more distant city before the end of the relief. Six window courses per Haussmann façade, each sash halfway across its bay. A cold reflection in shadow, a warm glint on the opposite slate and the yellow end of the tree palette come from the river study in docs/references/sky.md. Pull the sunlight towards the tower, on the Paris sight line at x/z 350/1200. Use an eighth of that field for the reflected path with the finest ripple one quarter its width. Project the silhouettes onto half the atlas grid, let one corner sample reach across its nearest neighbour and take one and three quarters of a stop per map width off the towers in the distance."
   },
   "corona": {
     "wake": 22,

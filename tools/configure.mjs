@@ -774,7 +774,7 @@ airspaceConfig();
     cornice:set.corniceHeight*scale,base:-set.water*scale,step:arcade.frontage*scale,
     garden:q.islets,alley:q.width,lightWell:q.wing,
     towerSpan:tower.widthFt*landmark.metresPerFoot*scale,
-    distance:landmark.towerDistance*scale});
+    towerX:landmark.towerX*scale,distance:landmark.towerDistance*scale});
   constants("glm::vec3",{pale,slate,road,river,leaf,copper,bark,canvas,sinuosity,verdure:a.verdure});
   header.push("}");
   writeFileSync(out+"/aerial.hpp",header.join("\n")+"\n");
@@ -789,6 +789,7 @@ airspaceConfig();
   const omit=({_source,...record})=>record;
   const settings={...omit(image),bandLo:capture.bottom,bandHi:capture.top,...omit(track),...omit(day),...omit(limb),...omit(city),...omit(approach),...omit(corona),
     backdropSize:landmark.far,roofLight:promenade.roofLight,
+    spacing:1/quays.piers,bank:quays.water,
     caster:4*quays.water*side*set.corniceHeight/set.riverWidth,
     beamColour:sun,skyColour:sky,shadowColour:shadow,pitch:1/side,enter:join[0],leave:join[1],
     dock:collar[0],orbit:collar[1],entry:shield[0],clouds:shield[1],home:home[0],end:home[1],
