@@ -719,6 +719,24 @@ function flightConfig() {
 }
 flightConfig();
 
+function airspaceConfig() {
+  const {formation,approach}=read("airspace");
+  const {kit}=read("flight");
+  const {load,suit}=read("formation");
+  const {skeleton,collar}=read("orrery");
+  if (!(approach.appear>approach.formed && approach.formed>approach.line &&
+      approach.line>approach.yieldStart && approach.yieldStart>approach.yieldEnd &&
+      approach.yieldEnd>tether.link_m && formation.glimpse>formation.resolve))
+    throw Error("Airborne approaches must leave time for a signal and for both hands to pass");
+  header=["#pragma once","namespace hmh::flight::motion {"];
+  constants("double",{...formation,...approach,clearance:kit.clear,low:kit.low,eye:kit.head,
+    tolerance:kit.joint,chest:suit.belt,freight:load.level,
+    firstCollar:collar.centres[0],tail:(skeleton.long+2)*skeleton.bay/2});
+  header.push("}");
+  writeFileSync(out+"/flight-blocking.hpp",header.join("\n")+"\n");
+}
+airspaceConfig();
+
 {
   const {volume}=read("atmosphere");
   const {side,height,workers,layers,cells,...medium}=volume;
