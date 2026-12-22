@@ -324,6 +324,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME under-ice-shot COMMAND under-ice-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(vertex-pool-tests visual/vertex-pool.cpp)
+target_link_libraries(vertex-pool-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(vertex-pool-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME cinematic-scene COMMAND vertex-pool-tests "${CMAKE_SOURCE_DIR}/assets/character")
+
 add_executable(landing-tests visual/landing.cpp)
 target_link_libraries(landing-tests PRIVATE review)
 if(EMSCRIPTEN)
