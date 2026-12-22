@@ -159,82 +159,41 @@ int main() try {
             if(p==resume) found=b.first==third && b.crossing();
         });
         require(found,"resumed on a different bar");
-        Clock beach(previous+paceCount*3,true,true,true,true);
-        const auto fourth=beach.request(next+paceCount*4,duration*4);
-        const auto splash=beach.at(fourth);
-        require(beach.limit()==coastLength && fourth>third && splash.crossing(),"missing shoreline");
-        require(splash.previous==paceCount*3+previous && splash.outgoing()==paceCount*3+next,
-                "missing Tokyo lead-in");
-        require(splash.fade()==tiers[next].bar && splash.end<=coastLength,"Miami Beach fade");
-        require(beach.at(coastLength-1).tier==next+paceCount*4,"dropped the coda");
-        validate(beach);
-        Stream boardwalk(true,true,true,true);
-        boardwalk.seek(0,previous+paceCount*3);
-        boardwalk.fill(fourth-lookahead,next+paceCount*4,[](const Bar&,unsigned){});
-        const auto midpoint=fourth+splash.fade()/2;
-        boardwalk.seek(midpoint,next+4*paceCount);
-        found=false;
-        boardwalk.fill(midpoint,next+4*paceCount,[&](const Bar& b,unsigned p){
-            if(p==midpoint) found=b.first==fourth && b.crossing() && b.number==splash.number;
-        });
-        require(found,"lost the brass pickup after a pause");
-        Clock creek(previous+4*paceCount,true,true,true,true,true);
-        const auto fifth=creek.request(next+5*paceCount,duration*5);
-        const auto wire=creek.at(fifth);
-        require(creek.limit()==creekLength && fifth>fourth && wire.crossing(),"missing stock route");
-        require(wire.previous==4*paceCount+previous && wire.outgoing()==4*paceCount+next,
-                "missing Miami pickup");
-        require(wire.fade()==tiers[next].bar && wire.end<=creekLength,"Creek fade");
-        require(creek.at(creekLength-1).tier==next+5*paceCount,"lost the slide guitar");
-        validate(creek);
-        Stream pump(true,true,true,true,true);
-        pump.seek(0,previous+4*paceCount);
-        pump.fill(fifth-lookahead,next+5*paceCount,[](const Bar&,unsigned){});
-        const auto held=fifth+wire.fade()/2;
-        pump.seek(held,next+5*paceCount);
-        found=false;
-        pump.fill(held,next+5*paceCount,[&](const Bar& b,unsigned p){
-            if(p==held) found=b.first==fifth && b.crossing() && b.number==wire.number;
-        });
-        require(found,"lost the steel pickup after a pause");
-        Clock river(previous+5*paceCount,true,true,true,true,true,true);
-        const auto sixth=river.request(next+6*paceCount,duration*6);
-        const auto lift=river.at(sixth);
-        require(river.limit()==pierLength && sixth>fifth && lift.crossing(),"missing White Night");
-        require(lift.previous==5*paceCount+previous && lift.outgoing()==5*paceCount+next,
-                "missing Australia pickup");
-        require(lift.fade()==tiers[next].bar && lift.end<=pierLength,"the quay needs one bar");
-        require(river.at(pierLength-1).tier==next+6*paceCount,"lost the hinge");
-        validate(river);
-        Stream neva(true,true,true,true,true,true);
-        neva.seek(0,previous+5*paceCount);
-        neva.fill(sixth-lookahead,next+6*paceCount,[](const Bar&,unsigned){});
-        const auto paused=sixth+lift.fade()/2;
-        neva.seek(paused,next+6*paceCount);
-        found=false;
-        neva.fill(paused,next+6*paceCount,[&](const Bar& b,unsigned p){
-            if(p==paused) found=b.first==sixth && b.crossing() && b.number==lift.number;
-        });
-        require(found,"lost the viola pickup after a pause");
-        Clock shelf(previous+6*paceCount,true,true,true,true,true,true,true);
-        const auto seventh=shelf.request(next+7*paceCount,duration*7);
-        const auto iceBar=shelf.at(seventh);
-        require(shelf.limit()==shelfLength && seventh>sixth && iceBar.crossing(),"missing Blue Passage");
-        require(iceBar.previous==6*paceCount+previous && iceBar.outgoing()==6*paceCount+next,
-                "missing White Night pickup");
-        require(iceBar.fade()==tiers[next].bar && iceBar.end<=shelfLength,"the shelf needs one bar");
-        require(shelf.at(shelfLength-1).tier==next+7*paceCount,"lost the glass");
-        validate(shelf);
-        Stream glacier(true,true,true,true,true,true,true);
-        glacier.seek(0,previous+6*paceCount);
-        glacier.fill(seventh-lookahead,next+7*paceCount,[](const Bar&,unsigned){});
-        const auto frozen=seventh+iceBar.fade()/2;
-        glacier.seek(frozen,next+7*paceCount);
-        found=false;
-        glacier.fill(frozen,next+7*paceCount,[&](const Bar& b,unsigned p){
-            if(p==frozen) found=b.first==seventh && b.crossing() && b.number==iceBar.number;
-        });
-        require(found,"lost the frost pickup after a pause");
+        // Keep one clock and queue alive per handoff. Stacking a full
+        // timeline for every place at once exceeds the WebAssembly stack.
+        constexpr unsigned lengths[]{coastLength,creekLength,pierLength,shelfLength,
+                                     flightLength,flightLength,flightLength};
+        constexpr unsigned tokyo=3;
+        static_assert(std::size(lengths)+tokyo+1==arrangements);
+        auto earlier=third;
+        for (unsigned i=0;i<std::size(lengths);++i) {
+            const auto from=tokyo+i;
+            const auto outgoing=previous+from*paceCount;
+            const auto target=next+(from+1)*paceCount;
+            const auto pickup=next+from*paceCount;
+            const auto limit=lengths[i];
+            const bool australia=i>=1, neva=i>=2, ice=i>=3, flight=i>=4;
+            Clock route(outgoing,true,true,true,true,australia,neva,ice,flight);
+            const auto at=route.request(target,duration*(from+1));
+            const auto change=route.at(at);
+            require(route.limit()==limit && at>earlier && change.crossing(),"missing handoff");
+            require(change.previous==outgoing && change.outgoing()==pickup,"lost previous score");
+            require(change.fade()==tiers[next].bar && change.end<=limit,"incomplete crossfade");
+            require(route.at(limit-1).tier==target,"wrong final score");
+            validate(route);
+            Stream queue(true,true,true,true,australia,neva,ice,flight);
+            queue.seek(0,outgoing);
+            queue.fill(at-lookahead,target,[](const Bar&,unsigned){});
+            const auto paused=at+change.fade()/2;
+            queue.seek(paused,target);
+            found=false;
+            queue.fill(paused,target,[&](const Bar& b,unsigned p){
+                if (p==paused) found=b.first==at && b.crossing() && b.number==change.number &&
+                                    b.previous==outgoing && b.tier==target;
+            });
+            require(found,"lost the crossfade after a pause");
+            earlier=at;
+        }
         stream.seek(0,previous);
         stream.fill(0,previous,[&](const Bar& item,unsigned from){
             require(!from && !item.crossing() && item.tier==previous && !item.number,"failed reset");
