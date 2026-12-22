@@ -4,6 +4,7 @@
 #include "density.hpp"
 #include "audio/clock.hpp"
 #include "journey.hpp"
+#include "maps.hpp"
 #include <emscripten/emscripten.h>
 
 namespace {
@@ -11,6 +12,17 @@ std::unique_ptr<hmh::Player> player;
 std::string adapter, failure;
 glm::vec2 hand;
 std::optional<hmh::ui::PanelArt> preview;
+
+// The input packs are now represented by validated scene data. Free
+// their browser-owned copies before expanding maps or staging GPU uploads.
+EM_JS(int, prepareUpload, (), {
+    Module['releasePacks']();
+    return Module['expandMaps'] ? 1 : 0;
+});
+
+void upload(engine::render::Scene& scene) {
+    if (prepareUpload()) hmh::web::unpackMaps(scene);
+}
 
 EM_JS(void, startJob, (const void* pose, unsigned bytes, void* vertices, unsigned size,
                        void* lo, void* hi, unsigned stride, void* shadow, unsigned count), {
@@ -81,7 +93,7 @@ EMSCRIPTEN_KEEPALIVE int startRun(unsigned width, unsigned height, std::uint32_t
     player = std::make_unique<hmh::Player>(
         engine::gpu::Config{.width = width, .height = height, .shaderDirectory = "/shaders",
                             .canvas = "#view"}, seed, review != 0, paris != 0, false, review >= 2, stride, samples,
-        preview ? &*preview : nullptr, journey!=0, journey>=2, journey>=3, journey>=4, journey>=5, journey>=6, journey>=7, journey==int(hmh::run::Route::returnDive));
+        preview ? &*preview : nullptr, journey!=0, journey>=2, journey>=3, journey>=4, journey>=5, journey>=6, journey>=7, journey==int(hmh::run::Route::returnDive), upload);
     adapter = player->adapter();
     return 0;
 } catch (const std::exception& error) {
