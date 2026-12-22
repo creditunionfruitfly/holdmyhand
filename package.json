@@ -13,6 +13,7 @@
     "release:verify": "node tests/smoke/production.mjs",
     "release:desktop": "node .github/scripts/desktop.mjs",
     "release:launch": "node tests/smoke/desktop.mjs",
+    "release:collect": "node .github/scripts/collect.mjs",
     "check": "node tools/check.mjs && node tools/assets.mjs --tier playtest && node tools/provenance/check.mjs && node tools/engine/check-patches.mjs && node tools/audio/check.mjs && node .github/scripts/gen-pr-template.mjs --check && node --test tests/unit/*.test.mjs",
     "character:check": "node tools/character/check.mjs",
     "hair:check": "node tools/hair/check.mjs",
