@@ -5,6 +5,11 @@
   "home": [1580, 1620],
   "spacing": [14, 14, 10],
   "counts": [10, 10, 14],
+  "smoke": {
+    "ticks": 16897,
+    "score": 41100,
+    "_source": "First complete Journey in the three-lap replay 5de8042b, tests/sim/flight.cpp. Measured on the seed from data/run.json with all 114 decisions clean."
+  },
   "kit": {
     "shaftSides": 12,
     "divisions": 96,
