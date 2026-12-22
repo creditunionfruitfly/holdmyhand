@@ -14,6 +14,10 @@ Measured on the 15f67cd web build with FFmpeg 9.0, libmp3lame and Node 24.24.0. 
 
 Choose V1. V0 plus the complete site exceeds the decimal 500 MB budget. V1 retained the original sample counts and channels in Chromium and Firefox 162. The recording probe found no shift at the sampled transients. Preserve the seek header and test every decoded buffer against the arrangement. Never shorten a stem to fit. Keep the original WAVs and the Pages and native build paths intact.
 
+WebKit 27.2 decoded all nine mono MP3 banks with 1,200–2,256 extra samples. Giving the encoder two identical copies of the cue channel fixed this on the same machine. The packaged mix reads one channel, then applies the original 3D positioning. The nine paired banks cost another 888,384 bytes, bringing the V1 audio payload to 78,213,972 bytes. The approval test checks both channels, sample rates and exact cue boundaries in the extracted build.
+
+After pairing, Chromium, Firefox 162 and WebKit 27.2 matched all 117 source lengths and the sampled transients. The maximum left/right difference within a decoded pair was zero in Chromium and WebKit and 0.000030577183 in Firefox. The comparison permits two signed 16-bit source steps for decoder rounding.
+
 ## Review plan
 
 - Master checks version agreement, allowlisted contents, path lengths, extracted bytes and SHA-256 receipts. Inspect all four ZIPs. Never publish a paid archive to a public release.

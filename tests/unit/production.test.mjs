@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {changeAudio, checkHtml, config} from "../../.github/scripts/production.mjs";
+import {changeAudio, checkHtml, config, cueFiles} from "../../.github/scripts/production.mjs";
 
 test("store checks the extracted site including paths and case collisions",()=>{
   const home={path:"index.html",bytes:5};
@@ -20,7 +20,9 @@ test("each production MP3 replaces exactly one stem or bank, preserving cue offs
   const plan={bed:{file:"wind.wav",sha256:"source",clips:[clip]},tiers:[{stems:[{file:"run.wav"}]}]};
   const hashes=new Map([["run.wav","a"],["wind.wav","b"]]);
   const converted=changeAudio(plan,hashes);
-  assert.deepEqual(converted.bed,{file:"wind.mp3",sha256:"b",clips:[clip]});
+  assert.deepEqual(cueFiles(plan),new Set(["wind.wav"]));
+  assert.deepEqual(converted.bed,{file:"wind.mp3",sha256:"b",clips:[clip],dualMono:true});
+  assert.equal(plan.bed.dualMono,undefined);
   assert.deepEqual(converted.tiers[0].stems[0],{file:"run.mp3",sha256:"a"});
   assert.equal(plan.bed.file,"wind.wav");
   assert.throws(()=>changeAudio([plan,plan],hashes));

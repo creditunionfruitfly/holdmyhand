@@ -20,6 +20,8 @@ pnpm release:launch
 
 Verify the embedded player on a machine with WebGPU. The test extracts the ZIP into a temporary directory, hashes the files, decodes every MP3, starts a run inside a different-origin iframe and pauses. On CPU runners `--media` ends after the decode checks. On desktop, `--shell` tests the packaged host without requiring a graphics device. This checks the local origin, storage, isolation and WebAssembly. It cannot certify a GPU or driver.
 
+On macOS also run `pnpm exec playwright install webkit firefox`, `pnpm release:verify --webkit --media` and `pnpm release:verify --firefox --media`. CI repeats these checks on the Mac runner. The nine MP3 effect banks carry the mono waveform in both channels to preserve gapless decoding on WebKit. The game still copies only one channel per cue. WAV builds use the original mono files.
+
 ## Local delivery on macOS
 
 After the native Mac test, run the following on the same revision. The packager verifies upstream runtime hashes, assembles the official x64 desktop archives and checks their embedded content against the browser payload. Windows icons use the portable resource editor. The Mac bundle includes Intel and Apple Silicon slices. The Mac ZIP preserves framework links. The Linux ZIP retains executable bits.
