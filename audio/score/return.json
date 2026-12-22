@@ -1,0 +1,94 @@
+{
+  "title": "All the Way Home",
+  "stage": "return",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "return-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "river",
+          "file": "return-stroll-river.wav",
+          "lufs": -23.83,
+          "sha256": "5dc6724acc46ea2c48650d6bb1479cf54f0503f9f2ecb216243e3d52ace890e9"
+        },
+        {
+          "part": "choir",
+          "file": "return-stroll-choir.wav",
+          "lufs": -25.31,
+          "sha256": "2c015d9cd45bdaaec37e4849fa460e4ad51f70c614364ea4e3dc4decdb2a208a"
+        },
+        {
+          "part": "fire",
+          "file": "return-stroll-fire.wav",
+          "lufs": -24.4,
+          "sha256": "1f1173ed38ece861041b7e738c6b7329e16b1c0664d2ff195d116350e72a56a7"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "return-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "river",
+          "file": "return-run-river.wav",
+          "lufs": -23.67,
+          "sha256": "0901898de3265883fe540e5d61e7b2f7a5eb3f908db8ec75a7d3659e61b44fb1"
+        },
+        {
+          "part": "choir",
+          "file": "return-run-choir.wav",
+          "lufs": -25.03,
+          "sha256": "2d0e70479903d45b173c89b737b73901e5167aa91c40615e251ade9709c06af8"
+        },
+        {
+          "part": "fire",
+          "file": "return-run-fire.wav",
+          "lufs": -24.0,
+          "sha256": "74b40bcddc37342e3f2a2e4dab16d6428a57c38008777b40b118e98a07148863"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "return-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "river",
+          "file": "return-rush-river.wav",
+          "lufs": -23.5,
+          "sha256": "6108370d8f188a03fdec7e11b9c6cd58516fba0c214d7b87279010a691e5a8d3"
+        },
+        {
+          "part": "choir",
+          "file": "return-rush-choir.wav",
+          "lufs": -24.74,
+          "sha256": "33fc0b12d5ab961f328493f3660cbb05777f1fc52ea95ea7237b2255a59ce7d1"
+        },
+        {
+          "part": "fire",
+          "file": "return-rush-fire.wav",
+          "lufs": -23.59,
+          "sha256": "d17ab47d04b3e466e262bc8171f13217dc31f42fb82b74cc2f79b0a42194a9c3"
+        }
+      ]
+    }
+  ],
+  "_source": "Original conductor tracks for All the Way Home. The opening pitches of Encore un pas reappear in horns and bellows with the choir from the station. The rhythm shortens into a running compound figure under a descant. Tempo and loop frames from the Paris score clock. BS.1770-5 integrated LUFS measured on the stereo 48 kHz WAVs before hashing."
+}
