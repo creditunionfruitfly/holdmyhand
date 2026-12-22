@@ -27,13 +27,11 @@ set(ENGINE_BUILD_ANIMATION ON)
 add_subdirectory(extern/raysynapse/engine renderer)
 
 set(generated "${CMAKE_BINARY_DIR}/generated")
-file(GLOB seeds CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/data/*.json")
+file(GLOB seeds CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/data/*.json"
+    "${CMAKE_SOURCE_DIR}/audio/score/*.json" "${CMAKE_SOURCE_DIR}/audio/sfx/*.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${seeds} tools/configure.mjs tools/engine/display.mjs
     tools/character/grasp.mjs art/character/rig/skeleton.json
-    tools/audio/configure.mjs audio/score/manifest.json audio/sfx/manifest.json
-    audio/score/temple.json audio/sfx/temple.json
-    audio/score/sahara.json audio/sfx/sahara.json
-    audio/score/tokyo.json audio/sfx/tokyo.json audio/score/miami.json audio/sfx/miami.json)
+    tools/audio/configure.mjs)
 execute_process(COMMAND "${NODE}" tools/configure.mjs "${generated}" "${HMH_GPU_TIMING}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
 add_library(simulation STATIC src/core/simulation.cpp src/rig/tether.cpp src/run/race.cpp src/run/pose.cpp)
