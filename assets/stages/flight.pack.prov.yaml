@@ -1,0 +1,13 @@
+source: >-
+  The Long Way Home. Original ram-air canopies, cargo, formation flyers,
+  opening flower and pressure doors, trusses, arrays, laboratory, antennae,
+  foil, equipment and signals created with tools/stages/flight and compiled
+  with tools/stages/clock. All eight material sets are procedural. See
+  data/flight.json, data/formation.json, data/orrery.json and the observation
+  notes in docs/references/sky.md and docs/references/station.md.
+  No photographs, scans, identities or borrowed geometry.
+tool: Blender 5.3.1, NumPy 2.5.5, SciPy 1.18.1, Basis Universal 1.60 and RaySynapse 059f0b5
+date: "2026-12-21"
+license: original
+author_role: environment
+derived_from_photos: false
