@@ -25,11 +25,13 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM key, LPARAM 
 }
 
 int main(int argc, char** argv) try {
-    bool smoke = false, timing = false, practice = false;
+    // Smoke without an explicit scene runs the fixed foundation replay.
+    const bool smoke = std::any_of(argv+1,argv+argc,[](std::string_view arg){ return arg=="--smoke"; });
+    bool timing = false, practice = false;
 #ifdef ENGINE_STUDIO_BENCHMARK
     desktop::Timings timings;
 #endif
-    bool finale=flight::enabled;
+    bool finale=flight::enabled && !smoke;
     bool ice=finale || polar::enabled;
     bool river=ice || neva::enabled;
     bool inland=river || australia::enabled;
@@ -49,7 +51,7 @@ int main(int argc, char** argv) try {
     std::uint32_t seed = cfg::seed;
     for (int i = 1; i < argc; ++i) {
         std::string_view option(argv[i]);
-        if (option == "--smoke") smoke = true;
+        if (option == "--smoke") continue;
         else if (option == "--practice") practice = true;
 #ifdef ENGINE_STUDIO_BENCHMARK
         else if (option == "--timing") timing = true;

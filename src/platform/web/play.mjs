@@ -87,8 +87,8 @@ function itinerary(root,prefs,status,runtime,query,begin) {
     places.push(tour.flight,tour.orbit,tour.return);
   }
   const stops=status.finale ? last-1 : last;
-  const open=!game.finale && ["127.0.0.1","localhost","[::1]"].includes(location.hostname) &&
-    query.get("progress")!=="earned";
+  const open=["127.0.0.1","localhost","[::1]"].includes(location.hostname) &&
+    query.has("scene") && query.get("progress")!=="earned";
   const key=open ? "reviewJourney" : "journey";
   runtime.journal=prefs.values[key];
   runtime._loadJourney(last,+open);
