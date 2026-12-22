@@ -1,0 +1,12 @@
+source: >-
+  Static path-traced daylight for assets/stages/paris.pack. Uses the original art/stages/paris/canopy.png mask and editions.png palette, the CC0 materials and sky in CREDITS.md, surveyed albedos in data/daylight.json and the field in data/gi.json. Includes pavement visibility, filtered diffuse sky, bridge radiance and the projected solar disc from the same stage and linear sky. The paving uses area samples at the receiver and the sun, plus filtered levels. Rebuild with pnpm bake --stage 1. No character data or camera images.
+tool: Hold My Hand native CPU tracer with RaySynapse 059f0b5 environment filtering
+date: "2026-12-20"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  stage: c3dc0037cbceca8484ba3ce302ccc0d6b7b940b26734cb2f96bf89df5be109be
+  canopy: b165a1a1d5e8a9e9246382a4a69a250e6f5b8632081f81820f43d3db9e7ed469
+  settings: 0ba992b45fa85a283f1d1f7cd4650e7b07178bb01862b9e4a823b486473b32a1
+  field: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0

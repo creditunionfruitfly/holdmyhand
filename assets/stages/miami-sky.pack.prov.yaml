@@ -1,0 +1,10 @@
+source: >-
+  Original Atlantic atmosphere for Riptide Radio. Sculpted cloud masses and sketched low ridges in data/miami.json. No image or weather inputs.
+tool: "pnpm bake --stage 5, tools/bake/squall.cpp"
+date: "2026-12-20"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  settings: ada94c2ef27aa332bbcf07c1e92feed500c40fd81319bf64dd9d4eeab3068718
+  image: 3fff21170e9e3e49512914417ae4a064e76e86045f77a9d456326928ebe17335

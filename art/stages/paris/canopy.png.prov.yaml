@@ -1,0 +1,8 @@
+source: >-
+  Original lobed leaf meshes on forked twigs, four orthographic variants in a
+  two by two atlas. Transparent film with the lobes and veins lit in Cycles.
+tool: Blender 5.3.1
+date: "2026-12-20"
+license: original
+author_role: environment
+derived_from_photos: false

@@ -1,0 +1,13 @@
+source: >-
+  Original path-traced field for the Salt Road. Includes a sunward depth projection along the same direction. The static spring, palms, rock and dune meshes are read from sahara.pack. The tracer uses measured material returns and an original amber and cobalt sky in data/sahara.json, the R2 sampler and bounce count in data/gi.json and the projection and reflection settings of the previous stages.
+tool: Hold My Hand tools/bake/erg.cpp and RaySynapse 059f0b5
+date: "2026-12-20"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  stage: 1b27ed682701e187b2ebbe3b13d8ce310e4b3c9543a2595ffe23788f0e671f08
+  clock: c3437c524a4b06821407ddb9f466074954c6b488439c4f058b35a0b8ba85a1e6
+  daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
+  settings: 945c604428e89ec9bb9a2a1a07583330ea99ef3f08501e0d04128484e627aba1
+  field: ea5dcbab6e19750f6b24f7854a18655d5320375a2fbd4b8fb1d1dff39af5048b

@@ -1,0 +1,11 @@
+source: >-
+  Native visibility bake on assets/character/her.rig and runner.rig.
+  Cosine-weighted geometric visibility at the performance cues, both hands.
+  Includes projected sky and ground access under the jaw at a higher
+  sampling rate. Rolled sleeves with sewn hems, concealed skin mask
+  and tapered anterior crowns. Rebaked for the fitted Twill folds.
+tool: tools/bake/occlusion.cpp
+date: "2026-12-20"
+license: original
+author_role: rendering
+derived_from_photos: false

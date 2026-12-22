@@ -2,5 +2,56 @@
   "sh_order": 2,
   "paths": 96,
   "bounces": 3,
+  "quay": {
+    "atlasSize": 512,
+    "reflectionSize": 128,
+    "divisions": 16,
+    "counts": [25, 6, 169],
+    "start": [-10, 0.1, -5],
+    "centre": [0, 1.65, 40],
+    "water": [30, -2, 40],
+    "riverClearance": 10,
+    "settsWidth": 5.4,
+    "coefficientBias": 2,
+    "coverOrigin": [-10, -1.5],
+    "coverSize": [130, 10],
+    "minimumX": -12,
+    "_source": {
+      "atlasSize": "Largest supported tile in RaySynapse materials/environment.hpp at 059f0b5. One interior of 510 square texels holds nine bands of 169 by 150 samples.",
+      "reflectionSize": "RaySynapse materials/environment.hpp default GGX tile. Its four by three atlas occupies one 512 square when the gutters are dropped.",
+      "divisions": "Sixteen intervals per ten-metre chunk. The first 3,225-probe M5 survey at 0.625 m spacing took 4.28 s on one CPU core. This covers the lane and both pavements in one tile without spacing changes.",
+      "counts": "X, Y and distance. 24 intervals cover 15 m across the bank, five cover the actors through the leap, and 168 cover the 100 m course plus half a chunk behind the origin.",
+      "start": "Leftmost lattice coordinate, initial height and starting distance. One chunk left, one kerb above the deck and half a chunk back.",
+      "centre": "Road reflection centre at the measured P1 eye height and middle of the roughly 80 m P3 take.",
+      "water": "First open chunk line in the P3 river survey, one guard-rail height above the water and halfway along the take. At x = 10, 20 and 30 m the near-field occlusion counts were 48, 4 and 0 of the 48 upward probe rays.",
+      "settsWidth": "Width in metres of the flat Setts quads in the Promenade kit. The four corners in each 10 m chunk measure x = ±2.7 m at y = 0.",
+      "riverClearance": "One chunk in metres from stages.json. Require open water around the horizon of the reflection capture to avoid baking the inside of a hull.",
+      "coefficientBias": "Half-float signed-channel encoding. The P3 solve after diffuse sky filtering and the 26 degree camera study measured signed coefficients from -1.25356 to 1.35114. A bias of two keeps signed terms in the nonnegative native texture range. Out-of-range inputs fail the bake.",
+      "coverOrigin": "Static shadow projection on X = 0. Begin one chunk behind the origin and half the water depth below the deck.",
+      "coverSize": "Thirteen chunks in projected distance by one chunk in height. A receiver at the shopfront projects about 17 m ahead at the measured sun heading.",
+      "minimumX": "Depth origin for the sun map, 1.5 m behind the shopfront. The margin equals half the water depth."
+    }
+  },
+  "ray": {
+    "offset": 0.0001,
+    "_source": "Reuse the measured 0.1 mm contact tolerance in performance.json for both shadow and bounce origins. The P3 contact bake and enclosed uniform-light test use the same displacement in metres."
+  },
+  "sampler": {
+    "plastic": 1.324717957244746,
+    "red": 0.2126,
+    "green": 0.7152,
+    "blue": 0.0722,
+    "_source": {
+      "plastic": "R2 recurrence in docs/research.md, Traced probe grids. Real root of g³ = g + 1.",
+      "red": "Linear sRGB relative luminance coefficient from ITU-R BT.709, used for emitter sampling.",
+      "green": "Linear sRGB relative luminance coefficient from ITU-R BT.709.",
+      "blue": "Linear sRGB relative luminance coefficient from ITU-R BT.709."
+    }
+  },
+  "partition": {
+    "buckets": 12,
+    "cost": 0.5,
+    "_source": "PBRT 4e, Bounding Volume Hierarchies. Surface area heuristic bucket count and traversal cost relative to triangle intersection. https://www.pbr-book.org/4ed/Primitives_and_Intersection_Acceleration/Bounding_Volume_Hierarchies"
+  },
   "_source": "docs/research.md, Light without real-time path tracing, Traced probe grids. Bake inputs only."
 }

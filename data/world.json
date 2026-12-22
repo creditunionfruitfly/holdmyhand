@@ -1,0 +1,43 @@
+{
+  "stages": ["paris", "temple", "sahara"],
+  "join": [8, 10],
+  "chambers": [8, 12, 16, 20],
+  "bays": 2,
+  "finish": 19,
+  "smoke": {
+    "ticks": 2047,
+    "score": 6000,
+    "_source": "tests/sim/temple.cpp, default clean route 6f64198b. Measured on CPU and WebAssembly with all three hearts, 20 crossings and no brushes."
+  },
+  "field": {
+    "start": [-3.75, 0.1, 76],
+    "steps": [0.625, 1, 1],
+    "counts": [13, 5, 115],
+    "columns": [0, 560, 1020],
+    "gloss": 1280,
+    "reference": 460,
+    "side": 32,
+    "levels": [0, 3, 6, 9],
+    "capture": [0, 1.65, 170],
+    "bias": 2,
+    "_source": {
+      "start": "Start on the Paris kerb plane. Keep the last sample on the finish line and centre thirteen receivers across the track, including both lamps.",
+      "steps": "Use the Paris lattice spacing across the track. Keep one metre spacing up the body and along the course.",
+      "counts": "Survey of paris-light.pack at 1207bc5. Sixty-five duplicate shadow rows hold five planes of thirteen probes. Four strips of 115 longitudinal samples fit before the first varying texel at column 462.",
+      "columns": "Interior texels at the start of each of the three runs of repeated PCF depths. Every RGB word in columns 0–459 and 560–1134 for rows 0–64 matched column 460 in paris-light.pack. Keep four bands in each of the first two tiles, one in the third. The packer checks every word again at load.",
+      "gloss": "Reflection rectangle in the next constant stretch of the third tile. Verified columns 1280–1399 for the same 65 rows.",
+      "reference": "First untouched depth column after the opening four bands. All three depth lanes are identical throughout the reserved spans.",
+      "side": "Minimum supported GGX capture side in RaySynapse materials/environment.hpp. Four interiors of thirty texels fit across the spare region.",
+      "levels": "Evenly spaced roughness levels of RaySynapse’s ten-tile octahedral atlas.",
+      "capture": "Eye height in run.json, on the centreline one chunk into the dial chamber. Keep the aperture and spillway in the reflection.",
+      "bias": "Use the calibrated signed encoding of the Paris L2 atlas in gi.json. Reject a negative or overflowing word at bake time."
+    }
+  },
+  "_source": {
+    "stages": "README Stages, the first three entries in Journey.",
+    "join": "ADR 0006. Sweep over two ten-metre chunks. Start at the last whole chunk line of the 81.15 m Paris run, clear of the final piano.",
+    "chambers": "Entry and end chunk boundaries for the lock, gallery and dial in docs/references/temple.md.",
+    "bays": "Two piers per chunk, see the five-metre module in the dossier.",
+    "finish": "Stop at the last full chunk boundary before the dial, leaving a full bay pair in front of the camera."
+  }
+}

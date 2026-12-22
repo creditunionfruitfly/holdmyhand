@@ -1,0 +1,6 @@
+source: "Original Soprano, Alto, Tenor, Basso parts from A Choir of Windows in audio/score/station-run.mid. Performed with custom oscillators, filters, seeded noise and synthesised room impulses. No third-party recordings."
+tool: "Original Python session with NumPy and SciPy, 48 kHz PCM"
+date: "2026-12-21"
+license: original
+author_role: audio
+derived_from_photos: false

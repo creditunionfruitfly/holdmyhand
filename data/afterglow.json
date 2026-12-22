@@ -1,0 +1,33 @@
+{
+  "capture": {
+    "columns": 48,
+    "rows": 2400,
+    "span": 4,
+    "levels": 3,
+    "bottom": 0.58,
+    "top": 2.45,
+    "disc": 64,
+    "samples": 192,
+    "gain": 4,
+    "spread": 0.020947,
+    "reach": 0.78,
+    "aperture": 0.13,
+    "_source": "Orbital light test. Cover the 200 m between the two transitions at twelve cells per metre with four metres for lateral motion. Measure below, between and above the wrists over the observed 0.74 to 2.01 m descending envelope in docs/references/sky.md. Extend below the first tow and above the flaring eye. Sample 64 points across a softened 2.4 degree solar diameter, its half angle in radians. Trace two full 96-path blocks from data/gi.json, one per side of a double-sided panel, on the closer machinery and keep its four-unit light range. Sample through the panels to one cargo depth. Blur narrow lines by a hand breadth around the eye to avoid hard light changes at the passage of a truss."
+  },
+  "image": {
+    "blockade": 0.86,
+    "hullTint": 0.46,
+    "copper": [1,0.52,0.19],
+    "edgeFill": 0.34,
+    "nightRim": 0.54,
+    "dayRim": 0.27,
+    "eyeline": 0.15,
+    "weave": 0.23,
+    "sunCloth": 0.6,
+    "aerial": 0.55,
+    "ink": 0.41,
+    "coat": 0.076,
+    "grain": 0.18,
+    "_source": "The 1292 m glance in the first player test, with 1088 by 612 as the auto target. Recover folds and the line along the free sleeve with high side light. Keep under a sixth of the fill after a complete solar occlusion. Modulate the metal by the local return hue under half strength. Warm seals echo the reference amber in docs/references/station.md. Let silhouette light in space rise to twice the value above the clouds. Reserve 15 percent for the fine highlight around face and fingers. Soften ripstop scattering through the dense weave. Mist the outline of a far chute at one deck distance. Keep the cold side of the pressure sleeve below half strength. Use the varnish width of the painted hull for the narrowest grazing glint and broaden on a distant fin."
+  }
+}

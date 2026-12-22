@@ -1,0 +1,10 @@
+source: >-
+  Original hemisphere over Ember Creek from the hand-placed columns and the smoke lighting and turbulence settings in data/australia.json. Integrated offline with directional transmittance, sky return and a forward scattering lobe. No external images or references in the volume.
+tool: "pnpm bake --stage 6, tools/bake/squall.cpp"
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  settings: 0438228321092ae4911b55aa2e55393d9bda88f33281e4a010ea809540da28c7
+  image: 6e30d651cfb9557ace846aee7d266c583366343a33e79022282b686f54c1cd3e

@@ -1,0 +1,13 @@
+source: >-
+  Riptide Radio. Integrated from the original Miami Beach pack including the stepped hotel curb, pier, skyline, gardens and offshore moorings with the Hold My Hand path tracer, the synthetic solar disc in data/miami.json and the diffuse material returns measured on the seven original map sets. Includes path-traced views from below the waterline through both hulls and the three offshore lifeguard towers.
+tool: pnpm bake --stage 5, tools/bake/tide.cpp
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  sky: 3fff21170e9e3e49512914417ae4a064e76e86045f77a9d456326928ebe17335
+  stage: b4eae2366d817cfc5f8b8ee8d90130f23e2526a5c1ca60dde203f4d3b8cbc5eb
+  daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
+  settings: 5db9b8446b4f0938e0db1d55a3da0fc30704d6e5c638e267267ecdc36ac8b434
+  field: b32905db664144264f0501f1a947b72cd79fc80fb21469005b6e31d961c8183a

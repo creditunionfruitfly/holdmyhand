@@ -1,0 +1,10 @@
+source: >-
+  Original June sky on the Neva. The cloud field and palette come from data/neva.json. Integrate transmittance and upper sky light through the volume. No photography or external maps in the image.
+tool: "pnpm bake --stage 7, tools/bake/squall.cpp"
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  settings: 12362973cb6839d6bee13dc2c4e75faba3b30cc72141a5ca2d602c13259d920e
+  image: a5a210d3cd9d4f815e094682ed00da940a4f361f18fddddb4a795551e5d5f0e8

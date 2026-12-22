@@ -1,0 +1,48 @@
+{
+  "sha256": "fb865a5087637ba194b14aef6f0558214f3c4b3ec939e3c0812c66de41036a47",
+  "cell": 64,
+  "em": 44,
+  "weight": 650,
+  "columns": 16,
+  "first": 32,
+  "last": 126,
+  "_source": {
+    "sha256": "SHA-256 of the Inter.woff2 distributed with Blender 5.3.1, under the SIL Open Font License 1.1. The compiled coverage and advance table alone ship with Paris.",
+    "cell": "The ASCII atlas uses one 1024 px page, the same side as the review shadow map. Divide by the engine HUD's sixteen columns.",
+    "em": "Paris titles use an up-to-44 px body at the reference window. Bake one source pixel per reference title pixel. Test the full alphabet against every cell edge.",
+    "weight": "Match the 650 weight already used on the browser keycaps in src/platform/web/play.css.",
+    "columns": "RaySynapse engine/device/hud.hpp, Hud::text defines a 16 by 16 glyph atlas.",
+    "first": "Printable ASCII starts at the space character.",
+    "last": "Printable ASCII ends at the tilde character."
+  },
+  "palette": {
+    "paper": "fff6e6ff",
+    "gold": "ffd384ff",
+    "ink": "17191dff",
+    "dark": "10171feb",
+    "quiet": "fff6e650",
+    "danger": "ff856eff",
+    "clear": "b7edc0ff",
+    "rail": "77ba85ff",
+    "rust": "a14a24ff",
+    "_source": "Native companion to src/platform/web/play.css. sRGB RGBA from #quay, #lives, #call, .rail and .meter. Dark backing retains five steps of 4/255 transparency for scene contrast."
+  },
+  "layout": {
+    "left": 51,
+    "top": 26,
+    "indent": 20,
+    "small": 14,
+    "normal": 18,
+    "large": 29,
+    "title": 44,
+    "line": 42,
+    "meter": 4,
+    "railSize": 6,
+    "bullet": 20,
+    "cueWidth": 282,
+    "footer": 72,
+    "panelWidth": 428,
+    "widePanel": 564,
+    "_source": "Pixels at the 1280 by 720 CSS review window. Match play.css 4vw edge, 3.6vh race inset, 10vh callout baseline, keycap, pause control and meter sizes. Title matches the lettering em. Reserve 282 px for the widest cue with two 20 px indents, one third of the reference width for the home card, and an additional six keycaps plus gaps for three alternate bindings."
+  }
+}

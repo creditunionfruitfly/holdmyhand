@@ -1,0 +1,13 @@
+source: >-
+  White Night stage light. Trace the authored river set under the June sky. Nine diffuse coefficients per probe, four glossy levels, sky and key access and depth-bearing reflected views along the promenade and pier.
+tool: "pnpm bake --stage 7, tools/bake/neva.cpp"
+date: "2026-12-21"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  settings: b8cd9e02c4b2ce2f6454270120e0c1051a35f7ae898e9b037f9c64bb78884847
+  sky: a5a210d3cd9d4f815e094682ed00da940a4f361f18fddddb4a795551e5d5f0e8
+  stage: cbcb61ec0a5d48534d907d2cf3509e3b22b06bf31571d8f6aec136130b9016fd
+  daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
+  field: 000320aee71ed805c09b186a9be116a4e1c0bd24cdc410db6b2a0ba903634d02

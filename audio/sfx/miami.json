@@ -1,0 +1,176 @@
+{
+  "stereo": {
+    "file": "miami-coast.wav",
+    "sha256": "729171afa37a6959ee510f16bf0c0bef1ab6a4e54fd9f930a87043a76e756994",
+    "frames": 6144000,
+    "lufs": -32.09
+  },
+  "mono": {
+    "file": "miami-motion.wav",
+    "sha256": "80b1747707ab95033645831243ad3374d6a368371f0b01d88b61499f7a04e3b2",
+    "clips": [
+      {
+        "name": "seaair",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 169440,
+        "lufs": -21.4
+      },
+      {
+        "name": "shade",
+        "bus": "effects",
+        "offset": 169440,
+        "frames": 82560,
+        "lufs": -20.83
+      },
+      {
+        "name": "timber",
+        "bus": "effects",
+        "offset": 252000,
+        "frames": 77280,
+        "lufs": -20.89
+      },
+      {
+        "name": "banner",
+        "bus": "effects",
+        "offset": 329280,
+        "frames": 87840,
+        "lufs": -20.83
+      },
+      {
+        "name": "icebox",
+        "bus": "effects",
+        "offset": 417120,
+        "frames": 70560,
+        "lufs": -20.88
+      },
+      {
+        "name": "outboard",
+        "bus": "effects",
+        "offset": 487680,
+        "frames": 258240,
+        "lufs": -20.53
+      },
+      {
+        "name": "turbine",
+        "bus": "effects",
+        "offset": 745920,
+        "frames": 258240,
+        "lufs": -20.44
+      },
+      {
+        "name": "surf",
+        "bus": "effects",
+        "offset": 1004160,
+        "frames": 113760,
+        "lufs": -21.04
+      },
+      {
+        "name": "breaker",
+        "bus": "effects",
+        "offset": 1117920,
+        "frames": 130080,
+        "lufs": -20.79
+      },
+      {
+        "name": "sweep",
+        "bus": "effects",
+        "offset": 1248000,
+        "frames": 51360,
+        "lufs": -22.9
+      },
+      {
+        "name": "landfall",
+        "bus": "effects",
+        "offset": 1299360,
+        "frames": 78480,
+        "lufs": -20.27
+      },
+      {
+        "name": "coral0",
+        "bus": "effects",
+        "offset": 1377840,
+        "frames": 19392,
+        "lufs": -21.92
+      },
+      {
+        "name": "coral1",
+        "bus": "effects",
+        "offset": 1397232,
+        "frames": 19392,
+        "lufs": -22.06
+      },
+      {
+        "name": "coral2",
+        "bus": "effects",
+        "offset": 1416624,
+        "frames": 19392,
+        "lufs": -22.07
+      },
+      {
+        "name": "coral3",
+        "bus": "effects",
+        "offset": 1436016,
+        "frames": 19392,
+        "lufs": -22.05
+      },
+      {
+        "name": "coral4",
+        "bus": "effects",
+        "offset": 1455408,
+        "frames": 19392,
+        "lufs": -22.11
+      },
+      {
+        "name": "coral5",
+        "bus": "effects",
+        "offset": 1474800,
+        "frames": 19392,
+        "lufs": -21.82
+      },
+      {
+        "name": "shell0",
+        "bus": "effects",
+        "offset": 1494192,
+        "frames": 19392,
+        "lufs": -20.73
+      },
+      {
+        "name": "shell1",
+        "bus": "effects",
+        "offset": 1513584,
+        "frames": 19392,
+        "lufs": -20.75
+      },
+      {
+        "name": "shell2",
+        "bus": "effects",
+        "offset": 1532976,
+        "frames": 19392,
+        "lufs": -20.94
+      },
+      {
+        "name": "shell3",
+        "bus": "effects",
+        "offset": 1552368,
+        "frames": 19392,
+        "lufs": -20.9
+      },
+      {
+        "name": "shell4",
+        "bus": "effects",
+        "offset": 1571760,
+        "frames": 19392,
+        "lufs": -21.1
+      },
+      {
+        "name": "shell5",
+        "bus": "effects",
+        "offset": 1591152,
+        "frames": 19392,
+        "lufs": -20.86
+      }
+    ]
+  },
+  "_source": "Riptide Radio. Eight loops of the 135 BPM guide, retaining the first four Tokyo loops sample for sample. Measurements on the final 48 kHz unpadded PCM files. Cue offsets and lengths in frames. Integrated LUFS per ITU-R BS.1770-5."
+}

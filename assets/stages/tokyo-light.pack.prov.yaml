@@ -1,0 +1,14 @@
+source: >-
+  Original Electric Rain stage light, from the static architecture and tinted light boxes in tokyo.pack, excluding moving objects. Includes an L2 irradiance grid, filtered environment, two-bounce irradiance for the fitted windows and waiting passengers and a sheet of reflected street radiance with axial depth. The colour key, surface means, virtual eyes and guard coordinates are from data/tokyo.json and the path sampler is from data/gi.json.
+tool: Hold My Hand tools/bake/neon.cpp, tools/bake/windows.hpp and RaySynapse 059f0b5
+date: "2026-12-20"
+license: original
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  stage: 9aa2281493f050adad75186de11707b605bc1ae79c32e9048b59e0a8270c60d9
+  clock: c3437c524a4b06821407ddb9f466074954c6b488439c4f058b35a0b8ba85a1e6
+  sahara: ea5dcbab6e19750f6b24f7854a18655d5320375a2fbd4b8fb1d1dff39af5048b
+  daylight: 1207bc52c00f93fb48f3f4c07c245c06c2a596c90f6cda465cdca170e9d67ff0
+  settings: b5cee0d884258910d8d481619ef4c2563a75db757c9274bdcd8731c964c78c49
+  field: 1e47ef6fb1424cc082a6bcd6191f43aa48cbdb1f120667dbaa2e132593ea2281

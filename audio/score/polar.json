@@ -1,0 +1,94 @@
+{
+  "title": "Below the Blue",
+  "stage": "polar",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "polar-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "glints",
+          "file": "polar-stroll-glints.wav",
+          "lufs": -23.83,
+          "sha256": "83015f14ed9d22a67e9be7c829845b8a4096043af15eda122fea39cfb3bdffc2"
+        },
+        {
+          "part": "current",
+          "file": "polar-stroll-current.wav",
+          "lufs": -25.83,
+          "sha256": "150b4845d0896186c315412355bfa67683f1829cdb2ba22aeff3414a97ecf22f"
+        },
+        {
+          "part": "pressure",
+          "file": "polar-stroll-pressure.wav",
+          "lufs": -25.58,
+          "sha256": "5f28c4d5b0a5a7626ac5e340a3058ce4ce9426791852bc33bd954f9b5c3d58c5"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "polar-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "glints",
+          "file": "polar-run-glints.wav",
+          "lufs": -23.81,
+          "sha256": "d286c42777c2abbfeea26c2adf2916f83e24f21151488f73778d3995dbd3eda5"
+        },
+        {
+          "part": "current",
+          "file": "polar-run-current.wav",
+          "lufs": -25.46,
+          "sha256": "3bae05ff95b9d9294bf481fa330122ae761698ee49cdc63622a4f81d0fbf2f09"
+        },
+        {
+          "part": "pressure",
+          "file": "polar-run-pressure.wav",
+          "lufs": -24.7,
+          "sha256": "f9fddfcb85b5c439a53652e6e53f384ddb7ba3dcd050afcbcbec1e36feb24693"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "polar-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "glints",
+          "file": "polar-rush-glints.wav",
+          "lufs": -23.81,
+          "sha256": "ab553c7c2177a8b7301fc3b9795e85fb3bf3ce1a70917ac0a1d8171955578c4f"
+        },
+        {
+          "part": "current",
+          "file": "polar-rush-current.wav",
+          "lufs": -25.08,
+          "sha256": "b63c57ce688d78f836de88c6f6d8c7ac6b68d72d23cd9742236f1af88ace490e"
+        },
+        {
+          "part": "pressure",
+          "file": "polar-rush-pressure.wav",
+          "lufs": -24.27,
+          "sha256": "20c1c70ad56f82b1ec74c5286a3c11f3294ad47104cc33450bed1d4c1fcf1a09"
+        }
+      ]
+    }
+  ],
+  "_source": "Original Blue Passage conductor tracks. Three-beat bars with a reflected 5+4+3 rim pattern, bowed glass pitch wheel and eleven original parts. D and A carry the river harmony over the frost front. Tempo and loop frames from the Paris score clock. Printed readings in BS.1770-5 integrated LUFS, hashes on 48 kHz PCM WAV."
+}

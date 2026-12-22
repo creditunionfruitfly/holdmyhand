@@ -1,0 +1,6 @@
+source: "Original Electric Rain positional sounds. Synthesized motors, signals, tuned metal, a three-part Rain Bell call, parasols, shoes and water. Cue list in audio/sfx/tokyo.json. No sampled sounds. "
+tool: "Original Python 3.13 instrument session with NumPy 2.5.5 and SciPy 1.18.1"
+date: "2026-12-20"
+license: original
+author_role: audio
+derived_from_photos: false

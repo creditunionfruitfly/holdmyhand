@@ -1,0 +1,10 @@
+source: >-
+  Electric Rain, gold crossing. Six original synthetic pedestrians, costumes,
+  fitted rain gear, luggage, skeletons and sampled walking performances from
+  tools/stages/tokyo/people.py and actors.mjs using data/tokyo.json.
+  No scans, photographs, external models or motion capture.
+tool: Blender 5.3.1 and RaySynapse 059f0b5
+date: "2026-12-21"
+license: original
+author_role: environment
+derived_from_photos: false

@@ -1,0 +1,190 @@
+{
+  "stereo": {
+    "file": "australia-air.wav",
+    "sha256": "bd1b357e490fbf89f49f9bb69818f81d9faba708fd0f4a96febe21fd8055c216",
+    "frames": 6912000,
+    "lufs": -32.34
+  },
+  "mono": {
+    "file": "australia-crossings.wav",
+    "sha256": "e3443db079516204b93e01783f58fe21fb9e79bec6e9eca9783b4f0edd38629c",
+    "clips": [
+      {
+        "name": "wirewind",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 184320,
+        "lufs": -22.02
+      },
+      {
+        "name": "pump",
+        "bus": "effects",
+        "offset": 184320,
+        "frames": 288000,
+        "lufs": -22.61
+      },
+      {
+        "name": "ironstone",
+        "bus": "effects",
+        "offset": 472320,
+        "frames": 115728,
+        "lufs": -21.01
+      },
+      {
+        "name": "fallen",
+        "bus": "effects",
+        "offset": 588048,
+        "frames": 84528,
+        "lufs": -21.48
+      },
+      {
+        "name": "leaves",
+        "bus": "effects",
+        "offset": 672576,
+        "frames": 84528,
+        "lufs": -21.52
+      },
+      {
+        "name": "blaze",
+        "bus": "effects",
+        "offset": 757104,
+        "frames": 212640,
+        "lufs": -21.37
+      },
+      {
+        "name": "cinders",
+        "bus": "effects",
+        "offset": 969744,
+        "frames": 198288,
+        "lufs": -21.86
+      },
+      {
+        "name": "scuff",
+        "bus": "effects",
+        "offset": 1168032,
+        "frames": 44976,
+        "lufs": -22.24
+      },
+      {
+        "name": "ridge",
+        "bus": "effects",
+        "offset": 1213008,
+        "frames": 87360,
+        "lufs": -20.71
+      },
+      {
+        "name": "bound0",
+        "bus": "effects",
+        "offset": 1300368,
+        "frames": 18624,
+        "lufs": -20.96
+      },
+      {
+        "name": "bound1",
+        "bus": "effects",
+        "offset": 1318992,
+        "frames": 18624,
+        "lufs": -21.07
+      },
+      {
+        "name": "bound2",
+        "bus": "effects",
+        "offset": 1337616,
+        "frames": 18624,
+        "lufs": -20.99
+      },
+      {
+        "name": "bound3",
+        "bus": "effects",
+        "offset": 1356240,
+        "frames": 18624,
+        "lufs": -20.98
+      },
+      {
+        "name": "clay0",
+        "bus": "effects",
+        "offset": 1374864,
+        "frames": 17040,
+        "lufs": -22.14
+      },
+      {
+        "name": "clay1",
+        "bus": "effects",
+        "offset": 1391904,
+        "frames": 17040,
+        "lufs": -22.39
+      },
+      {
+        "name": "clay2",
+        "bus": "effects",
+        "offset": 1408944,
+        "frames": 17040,
+        "lufs": -22.09
+      },
+      {
+        "name": "clay3",
+        "bus": "effects",
+        "offset": 1425984,
+        "frames": 17040,
+        "lufs": -22.09
+      },
+      {
+        "name": "clay4",
+        "bus": "effects",
+        "offset": 1443024,
+        "frames": 17040,
+        "lufs": -22.02
+      },
+      {
+        "name": "clay5",
+        "bus": "effects",
+        "offset": 1460064,
+        "frames": 17040,
+        "lufs": -22.09
+      },
+      {
+        "name": "grit0",
+        "bus": "effects",
+        "offset": 1477104,
+        "frames": 17040,
+        "lufs": -21.53
+      },
+      {
+        "name": "grit1",
+        "bus": "effects",
+        "offset": 1494144,
+        "frames": 17040,
+        "lufs": -21.25
+      },
+      {
+        "name": "grit2",
+        "bus": "effects",
+        "offset": 1511184,
+        "frames": 17040,
+        "lufs": -21.14
+      },
+      {
+        "name": "grit3",
+        "bus": "effects",
+        "offset": 1528224,
+        "frames": 17040,
+        "lufs": -21.25
+      },
+      {
+        "name": "grit4",
+        "bus": "effects",
+        "offset": 1545264,
+        "frames": 17040,
+        "lufs": -21.32
+      },
+      {
+        "name": "grit5",
+        "bus": "effects",
+        "offset": 1562304,
+        "frames": 17040,
+        "lufs": -21.43
+      }
+    ]
+  },
+  "_source": "Tin Sky. Nine guide loops at 135 BPM, retaining the Miami print sample for sample up to the late start in data/australia.json. Equal power exchange over the length of the crossing at the authored speed. The two separate fire recordings pan with their own banks. Cue offsets, duration, SHA-256 and BS.1770-5 integrated LUFS measured on the unpadded 48 kHz PCM files."
+}

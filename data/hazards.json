@@ -1,4 +1,331 @@
 {
-  "placements": [],
-  "_source": "README Day 1: Foundation, flat unobstructed gray-box route."
+  "piano": {
+    "width": 1.52,
+    "height": 1.21,
+    "depth": 0.61,
+    "leadSteps": 1,
+    "whiteKeys": 52,
+    "blackKeys": 36,
+    "keyboard": {
+      "keybed": 1.239,
+      "naturalHeight": 0.735,
+      "naturalDepth": 0.267,
+      "accidentalHeight": 0.7635,
+      "accidentalDepth": 0.203,
+      "_source": {
+        "keybed": "Blender Upright mesh. Pitch of the natural keys in metres times their count, before clearances.",
+        "naturalHeight": "Top of the ivory key caps above the wheel contact plane in the stage pack, metres.",
+        "naturalDepth": "Inspection line across the uncovered tip of a natural key, 0.036 m in from the front at z = 0.303 m.",
+        "accidentalHeight": "Top of the black caps in the same export, metres.",
+        "accidentalDepth": "Inspection line on the black caps at z = 0.203 m, measured just behind their front bevels."
+      }
+    },
+    "_source": {
+      "whiteKeys": "The modeled A0–C8 keyboard on the stage upright has seven groups of seven naturals plus A, B and C.",
+      "blackKeys": "Same mesh, seven groups of five accidentals plus the low A sharp.",
+      "width": "Full-size upright envelope, p. 13 of https://www.gsgpianos.co.uk/uploads/yamahauprightpianos_brochure.pdf#page=13. Original unbranded case.",
+      "height": "Same upright envelope, 121 cm.",
+      "depth": "Same upright envelope, 61 cm including the keyboard.",
+      "leadSteps": "Land one stride event before the lead actor reaches the keyboard. Timing measured in performance.json step periods."
+    }
+  },
+  "barrel": {
+    "large": [0.95, 0.685, 0.572],
+    "small": [0.53, 0.38, 0.30],
+    "rollFraction": 0.5,
+    "_source": {
+      "large": "225 L Bordeaux barrel, stave length, bilge diameter and head diameter in metres. https://www.radoux.fr/en/wp-content/uploads/sites/2/2019/06/Bordeaux-225l-Radoux-En.pdf",
+      "small": "30 L oak barrel, length and both diameters in metres. https://barris.pt/wp-content/uploads/2024/12/Catalogo-Barris.pt-2024-2025.pdf#page=9",
+      "rollFraction": "Choreography. A cask meets the pair at half their forward speed. It travels one link in the time the actors cover two."
+    }
+  },
+  "girder": {
+    "height": 0.24,
+    "width": 0.12,
+    "web": 0.0062,
+    "flange": 0.0098,
+    "links": 2,
+    "_source": {
+      "height": "IPE 240 profile, dimensions in metres. https://steel.ie/wp-content/uploads/2016/01/IPE-Data-Sheet.pdf",
+      "width": "IPE 240, flange width.",
+      "web": "IPE 240, web thickness.",
+      "flange": "IPE 240, flange thickness.",
+      "links": "Two rigid links cover half of the 5.2 m carriageway. The piano height sets the centre of the beam at its low point. The pivot is level with the 4.77 m lantern cap."
+    }
+  },
+  "play": {
+    "radius": 0.375,
+    "centre": 0.2,
+    "warnings": [4, 4, 4, 5],
+    "alignSteps": 1,
+    "front": 0.6,
+    "_source": {
+      "radius": "Collision half-width in metres. The worst combined bounds along X across the lead mesh in the performance-left trace span -0.109381 to 0.632653 m. Round half of 0.742034 m up to 5 mm.",
+      "centre": "Median side of the lead silhouette in the neutral run. At frames 37 and 75, its lateral midpoints are 0.188 and 0.188 m from the grip axis. Round to the nearest 0.05 m (near plane). Mirror on hand switch.",
+      "warnings": "Paris play cue sheet in cadence periods. Two full strides of warning for piano, barrel and keg. A fifth step before a girder covers the extra 24 frames from first plant to the low point.",
+      "alignSteps": "Paris timing. Allow one step of anticipation before a jump or slide wind-up and keep the press through the plant.",
+      "front": "In the left take during the first look the furthest forward vertex is 0.564 m at frame 137. Round up to the 0.1 m kerb unit. Include the prop's own depth separately."
+    }
+  },
+  "temple": {
+    "stoneRadius": 0.65,
+    "swingTop": 5,
+    "bladeLow": 1.09,
+    "volleyY": 1.32,
+    "breakDepth": 0.6,
+    "crossings": [
+      ["boulder", 112.5, 0.65],
+      ["blade", 120, 0],
+      ["floor", 128, 0],
+      ["darts", 135, 0],
+      ["boulder", 143, -0.65],
+      ["boulder", 150, 0.65],
+      ["blade", 158, 0],
+      ["floor", 166, 0],
+      ["darts", 174, 0],
+      ["boulder", 183, -0.65]
+    ],
+    "_source": {
+      "stoneRadius": "One 1.3 m hand link in diameter. At one radius of lateral offset the pair clears the band at the measured 0.76 m dodge minus the body radius in play.radius.",
+      "swingTop": "Dossier, hinge one pier bay above the walking plane.",
+      "bladeLow": "The measured clearance height of the Paris slide in run.json. Put the bottom of the blade there at the nadir.",
+      "volleyY": "Stand-in shoulder plane in tether.json. Launch above this plane so gravity brings the darts to it at the centre line.",
+      "breakDepth": "Single falling joint along the route, the measured front allowance in play.front. Its width at 5.2 m/s fits within the 21-frame airborne clearance in run.json.",
+      "crossings": "Flood Clock choreography. Columns are mechanism, metres from the start and lateral offset. Leave two and a half open bays after the seam. Alternate the clearances with lateral pairs and keep at least seven metres between centres, over four footsteps at the recorded cadence. See docs/references/temple.md."
+    }
+  },
+  "flight": {
+    "span": 1.3,
+    "depth": 0.78,
+    "bandDepth": 0.6,
+    "underside": 1.82,
+    "crossings": [
+      ["drop", 1100, -0.65],
+      ["tow", 1114, 0],
+      ["flyer", 1128, 0.65],
+      ["silk", 1142, 0],
+      ["drop", 1156, 0.65],
+      ["flyer", 1170, -0.65],
+      ["silk", 1184, 0],
+      ["tow", 1198, 0],
+      ["drop", 1212, -0.65],
+      ["flyer", 1226, 0.65],
+      ["pod", 1270, 0.65],
+      ["boom", 1284, 0],
+      ["hatch", 1298, -0.65],
+      ["spar", 1312, 0],
+      ["vent", 1326, 0.65],
+      ["panel", 1340, -0.65],
+      ["boom", 1354, 0],
+      ["pod", 1368, -0.65],
+      ["spar", 1382, 0],
+      ["panel", 1396, 0.65],
+      ["flyer", 1450, 0.65],
+      ["drop", 1460, -0.65],
+      ["silk", 1470, 0],
+      ["tow", 1480, 0],
+      ["flyer", 1490, -0.65],
+      ["drop", 1500, 0.65],
+      ["tow", 1510, 0],
+      ["silk", 1520, 0],
+      ["drop", 1530, -0.65],
+      ["flyer", 1540, 0.65],
+      ["silk", 1550, 0],
+      ["drop", 1560, 0.65],
+      ["tow", 1570, 0],
+      ["flyer", 1580, -0.65]
+    ],
+    "_source": {
+      "span": "Carry the tested one-link swept width from the Blue Passage ice blade through all three formations.",
+      "depth": "Blue Passage blade depth. The solid centre of each load spans the same clearance in every environment.",
+      "bandDepth": "Use the same response window as the Blue Passage crevasses for the low lines.",
+      "underside": "The first dual-hand flight sweep in docs/references/sky.md measured 1.68 m at the highest part of a successful dive. Give the cable or spar another 14 cm of air.",
+      "crossings": "Choreography in docs/references/sky.md and The drop in docs/references/station.md. Object, course metres and signed lane centre. A low line calls for a flare, a high one a dive. End with a bank before placing both feet."
+    }
+  },
+  "polar": {
+    "bladeSpan": 1.3,
+    "bladeDepth": 0.78,
+    "fanSpan": 1.3,
+    "fanDepth": 1.3,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["slot", 878, 0],
+      ["blade", 895, -0.65],
+      ["arch", 913, 0],
+      ["column", 931, 0.65],
+      ["slot", 950, 0],
+      ["arch", 970, 0],
+      ["powder", 987, 0.65],
+      ["blade", 1004, -0.65],
+      ["powder", 1021, -0.65],
+      ["fracture", 1048, 0]
+    ],
+    "_source": {
+      "bladeSpan": "Use the one-link splay of the last tripod on the Neva for the blade and column.",
+      "bladeDepth": "Use the tested splayed tripod depth in White Night.",
+      "fanSpan": "Blue Passage. The stopped core of the avalanche reaches one link to the centre line.",
+      "fanDepth": "Square the avalanche footprint on the same link. The drifting powder outside the core has no contacts.",
+      "bandDepth": "Match the 0.6 m flight window of the last jump on the Neva for all three open cracks.",
+      "underside": "Low edge of both ice arches at the measured Neva canvas clearance.",
+      "crossings": "Blue Passage shot list in docs/references/polar.md. Prop, run station and signed centre offset. Alternate the two avalanche tongues. Hold the last jump until after the glacier falls."
+    }
+  },
+  "neva": {
+    "tripodSpan": 1.3,
+    "tripodDepth": 0.78,
+    "chestSpan": 1.04,
+    "chestDepth": 0.65,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["tripod", 690, -0.65],
+      ["casework", 703, 0.52],
+      ["banner", 716, 0],
+      ["tripod", 729, 0.65],
+      ["ball", 744, 0],
+      ["bitts", 766, -0.52],
+      ["canopy", 781, 0],
+      ["hawser", 795, 0],
+      ["fenders", 808, 0.65],
+      ["hinge", 834, 0]
+    ],
+    "_source": {
+      "tripodSpan": "White Night. Give the splayed tripod and paired fenders a single link of width, the same as Miami parasols.",
+      "tripodDepth": "Use the planted canopy depth in Miami. The two splayed feet and two fender rings stay within this envelope.",
+      "chestSpan": "Copy the Miami cooler's tested collision width for the touring case and twin mooring posts.",
+      "chestDepth": "The case wheels and the mooring feet fit the same half-link depth as a Miami chest.",
+      "bandDepth": "Jump band along the track, metres. Same measured flight clearance as the wake and fallen timber.",
+      "underside": "Use the measured curtain hem from the bow under Miami's banner.",
+      "crossings": "White Night, docs/references/neva.md. Type, station in metres along the running line and signed centre offset. Repeat tripods on opposite sides. A clear 22 m after the ball allows the laugh and turn. The last 26 m between cues lets the streak arrive before the wave."
+    }
+  },
+  "australia": {
+    "stoneRadius": 0.65,
+    "mobSpan": 1.3,
+    "mobDepth": 0.65,
+    "flameSpan": 2.08,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["stone", 560, -0.65],
+      ["log", 570, 0],
+      ["mob", 580, 0.65],
+      ["bough", 590, 0],
+      ["stone", 600, 0.65],
+      ["fire", 610, -1.04],
+      ["log", 620, 0],
+      ["mob", 630, -0.65],
+      ["bough", 640, 0],
+      ["fire", 650, 1.04]
+    ],
+    "_source": {
+      "stoneRadius": "Share the one-link rolling silhouette and closure rule of the Salt Road boulder.",
+      "mobSpan": "Ember Creek. Last animal pauses with its nose on the centreline and feet within one link of it. Tail points out to the verge.",
+      "mobDepth": "Half the width of the resting silhouette across the shoulders, from the Ember Creek blocking sheet.",
+      "flameSpan": "Ember Creek. Occlude the inner four fifths of one 2.6 m half-road at a break. Flames extend to the verge outside the playable lateral range.",
+      "bandDepth": "Fallen timber and the narrow fire line use the 0.6 m landing band shared with Miami.",
+      "underside": "Branch clearance follows the duck under the Miami banner and the original measured slide.",
+      "crossings": "docs/references/australia.md blocking sheet. Kind, metres from Paris and lane centre at the instant of passage. The two mobs and the firebreaks switch sides."
+    }
+  },
+  "miami": {
+    "parasolSpan": 1.3,
+    "parasolDepth": 0.78,
+    "chestSpan": 1.04,
+    "chestDepth": 0.65,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["parasol", 435, 0.65],
+      ["boards", 445, 0],
+      ["banner", 454, 0],
+      ["parasol", 464, -0.65],
+      ["breaker", 474, 0],
+      ["cooler", 484, 0.52],
+      ["banner", 494, 0],
+      ["parasol", 504, -0.65],
+      ["boards", 514, 0],
+      ["breaker", 525, 0]
+    ],
+    "_source": {
+      "parasolSpan": "Riptide Radio. A beach parasol lying on its side fills the same lane as a Tokyo umbrella, one tether link.",
+      "parasolDepth": "Depth of the folded ribs from rim to hub in the side landing, three fifths of the span.",
+      "chestSpan": "The insulated box occupies the same width as the Tokyo cabinet, four fifths of a link.",
+      "chestDepth": "One half link from handle to handle across the short side.",
+      "bandDepth": "Use the same airborne sole test as the last wake of Electric Rain.",
+      "underside": "Clearance of the recorded duck in run.json, shared with the train awning.",
+      "crossings": "Miami Beach blocking sheet. Hazard, metres from Paris, signed offset of the centre in metres. Keep about a chunk between actions, with the second speedboat answering one chunk before the finish."
+    }
+  },
+  "tokyo": {
+    "caseSpan": 1.04,
+    "caseDepth": 0.78,
+    "caseRise": 1.82,
+    "crowdSpan": 1.3,
+    "bandDepth": 0.6,
+    "underside": 1.09,
+    "crossings": [
+      ["arcade", 325, -0.52],
+      ["cans", 333.5, 0],
+      ["arcade", 342, 0.52],
+      ["awning", 350.5, 0],
+      ["vend", 359, -0.52],
+      ["cans", 367.5, 0],
+      ["crowd", 376, 0.65],
+      ["crowd", 384.5, -0.65],
+      ["whisker", 393, 0],
+      ["wake", 401.5, 0]
+    ],
+    "_source": {
+      "caseSpan": "Original machine casing. One fifth of the four-link 5.2 m corridor. Put the inner edge on the centre line and leave more than a shoulder width for a dodge.",
+      "caseDepth": "Cabinet joinery. Three quarters of the 1.04 m case face. Keep the tip pivot along the lower front edge.",
+      "caseRise": "Cabinet joinery. Seven quarters of the 1.04 m face, just above the recorded eye line. The tip goes down-course.",
+      "crowdSpan": "An umbrella group occupies one tether link of width behind the moving lead edge.",
+      "bandDepth": "Use the verified Salt Road jump contact length for the spilled cans and the luminous wake.",
+      "underside": "The recorded low slide clears 1.09 m in run.json. Rest the rail awning and the long whisker on that plane.",
+      "crossings": "Tokyo dossier. Start two clock bays beyond the end of the seam. Give each warning 8.5 m, rounding five gait periods at 5.2 m/s up to the next half metre. X is a half case or half umbrella width from centre for dodge cues."
+    }
+  },
+  "sahara": {
+    "stoneRadius": 0.65,
+    "wetDepth": 0.6,
+    "clothLow": 1.09,
+    "holdSteps": 1,
+    "releaseSteps": 2,
+    "crossings": [
+      ["tumble", 217.5, -0.65],
+      ["squall", 226, 0],
+      ["silt", 234, 0],
+      ["tumble", 242.5, 0.65],
+      ["silt", 251, 0],
+      ["tumble", 260, -0.65],
+      ["tumble", 268, 0.65],
+      ["squall", 276.5, 0],
+      ["silt", 285, 0],
+      ["tumble", 293, -0.65]
+    ],
+    "_source": {
+      "stoneRadius": "Tumble stones turn inside a one-link diameter, using the temple clearance envelope and the same pair of opposing lanes.",
+      "wetDepth": "Depth of the yielding band along the track in metres. Inherit the tested airborne clearance window of the broken floor in the temple.",
+      "clothLow": "Lowest seam of the wind-torn sail in metres. Use the slide clearance recorded in run.json.",
+      "holdSteps": "Original recovery timing in the Salt Road dossier. One planted step held in the wet band, using the measured pace of the run.",
+      "releaseSteps": "Ease back to speed over one left-right stride. Use both feet of the same measured gait.",
+      "crossings": "The Salt Road. Kind, metres, offset in metres. Leave two and a half bays before the first stone after the dissolve. Space gates by at least eight metres so even the slow recovery from a missed jump ends clear of the next contact."
+    }
+  },
+  "placements": [
+    ["barrel", 145, 0.475, "left"],
+    ["piano", 193, 0.91, "left"],
+    ["piano", 279, -0.91, "right"],
+    ["barrel", 312, -0.515, "right"],
+    ["keg", 362, 0, "jump"],
+    ["piano", 438, -1.46, "centre"],
+    ["girder", 532, 0, "slide"],
+    ["barrel", 662, 1.075, "centre"],
+    ["girder", 743, 0, "pass"],
+    ["piano", 846, 1.46, "centre"]
+  ],
+  "_source": "Paris review choreography. Columns give mesh, crossing frame at 60 Hz, lateral centre in metres and action. Fitted against the combined skinned bounds of both performances. Frames 145–209 and 268–310 are the outer dodges, 362 the airborne sole peak and 532 the low slide. The second beam gains the recorded 0.76 m dodge distance in height. These are authored events for character review."
 }

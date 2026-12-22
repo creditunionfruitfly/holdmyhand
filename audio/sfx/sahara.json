@@ -1,0 +1,176 @@
+{
+  "stereo": {
+    "file": "sahara-wind.wav",
+    "sha256": "f882ae933bd22e85b3736ee3f6d0912f17b634766c5c3d8288cc6d254c549578",
+    "frames": 3072000,
+    "lufs": -32.27
+  },
+  "mono": {
+    "file": "sahara-motion.wav",
+    "sha256": "a508e6d7e6fae5a86bbc85d54ebb94a430a1c725956fc45db4661ac987b507bf",
+    "clips": [
+      {
+        "name": "tumble",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 105360,
+        "lufs": -19.28
+      },
+      {
+        "name": "canvas",
+        "bus": "effects",
+        "offset": 105360,
+        "frames": 106560,
+        "lufs": -19.88
+      },
+      {
+        "name": "silt",
+        "bus": "effects",
+        "offset": 211920,
+        "frames": 75360,
+        "lufs": -21.49
+      },
+      {
+        "name": "caught",
+        "bus": "effects",
+        "offset": 287280,
+        "frames": 37104,
+        "lufs": -18.78
+      },
+      {
+        "name": "loose",
+        "bus": "effects",
+        "offset": 324384,
+        "frames": 35808,
+        "lufs": -21.08
+      },
+      {
+        "name": "sunwheel",
+        "bus": "effects",
+        "offset": 360192,
+        "frames": 147840,
+        "lufs": -22.95
+      },
+      {
+        "name": "furrow",
+        "bus": "effects",
+        "offset": 508032,
+        "frames": 51456,
+        "lufs": -20.94
+      },
+      {
+        "name": "grain0",
+        "bus": "effects",
+        "offset": 559488,
+        "frames": 20016,
+        "lufs": -21.96
+      },
+      {
+        "name": "grain1",
+        "bus": "effects",
+        "offset": 579504,
+        "frames": 20016,
+        "lufs": -22.09
+      },
+      {
+        "name": "grain2",
+        "bus": "effects",
+        "offset": 599520,
+        "frames": 20016,
+        "lufs": -22.01
+      },
+      {
+        "name": "grain3",
+        "bus": "effects",
+        "offset": 619536,
+        "frames": 20016,
+        "lufs": -22.08
+      },
+      {
+        "name": "grain4",
+        "bus": "effects",
+        "offset": 639552,
+        "frames": 20016,
+        "lufs": -21.86
+      },
+      {
+        "name": "grain5",
+        "bus": "effects",
+        "offset": 659568,
+        "frames": 20016,
+        "lufs": -22.03
+      },
+      {
+        "name": "track0",
+        "bus": "effects",
+        "offset": 679584,
+        "frames": 20016,
+        "lufs": -20.96
+      },
+      {
+        "name": "track1",
+        "bus": "effects",
+        "offset": 699600,
+        "frames": 20016,
+        "lufs": -20.89
+      },
+      {
+        "name": "track2",
+        "bus": "effects",
+        "offset": 719616,
+        "frames": 20016,
+        "lufs": -20.75
+      },
+      {
+        "name": "track3",
+        "bus": "effects",
+        "offset": 739632,
+        "frames": 20016,
+        "lufs": -20.79
+      },
+      {
+        "name": "track4",
+        "bus": "effects",
+        "offset": 759648,
+        "frames": 20016,
+        "lufs": -20.91
+      },
+      {
+        "name": "track5",
+        "bus": "effects",
+        "offset": 779664,
+        "frames": 20016,
+        "lufs": -20.68
+      },
+      {
+        "name": "crossair",
+        "bus": "voice",
+        "offset": 799680,
+        "frames": 31200,
+        "lufs": -24.73
+      },
+      {
+        "name": "catchair",
+        "bus": "voice",
+        "offset": 830880,
+        "frames": 27456,
+        "lufs": -22.53
+      },
+      {
+        "name": "downair",
+        "bus": "voice",
+        "offset": 858336,
+        "frames": 31200,
+        "lufs": -24.31
+      },
+      {
+        "name": "arch",
+        "bus": "effects",
+        "offset": 889536,
+        "frames": 59952,
+        "lufs": -20.03
+      }
+    ]
+  },
+  "_source": "Salt Road room print, four loops of the 135 BPM guide. The first two match the Journey bed sample for sample. Exact half-open sample ranges and integrated LUFS measurements from the 48 kHz master, ITU-R BS.1770-5."
+}

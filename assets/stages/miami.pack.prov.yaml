@@ -1,0 +1,16 @@
+source: >-
+  Riptide Radio. Fictional resort promenade, four original façades, lettering,
+  palms, five numbered rescue stations with safety gear, open lobbies, café
+  terraces, 32 fitted counters, seven sun canopies with sling beds, sea oats,
+  two numbered racing launches with bow spray and windborne storm props.
+  Curved flower beds, a timber lookout pier, glass towers, a sky bridge
+  and fourteen small sailing craft on the seaward side of the channel.
+  The hotel pavement and limestone curb share a stepped edge profile.
+  Procedural modelling, hand-built curves and seven synthetic material sets
+  from tools/stages/miami, tools/stages/clock and data/miami.json. Observational
+  references in docs/references/miami.md. No image sampling or imported assets.
+tool: Blender 5.3.1, NumPy 2.5.5, SciPy 1.18.1, Basis Universal 1.60 and RaySynapse 059f0b5
+date: "2026-12-21"
+license: original
+author_role: environment
+derived_from_photos: false

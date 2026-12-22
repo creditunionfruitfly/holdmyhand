@@ -1,0 +1,21 @@
+{
+  "calibration": {
+    "speed_mps": [5.0, 5.4],
+    "steps_per_second": [3.19, 3.26],
+    "left_stance_ms": [183, 177],
+    "right_stance_ms": [180, 170],
+    "_source": "Kong and de Heer, 2008, Table 4, group means for six runners. The reported frequency times relative step length times stature reproduces speed. https://www.jssm.org/mobile/ShowTable.php?TableId=table004&jid=jssm-07-499.xml"
+  },
+  "comparison": {
+    "speed_mps": 4.5,
+    "stride_width_m": 0.08,
+    "hip_peak_flexion_deg": 60.5,
+    "hip_peak_extension_deg": -11.75,
+    "knee_peak_flexion_deg": 119.12,
+    "_source": "Fukuchi et al., 2017, Table 4. Treadmill group means at the highest published speed, used to review the animation. https://peerj.com/articles/3298/#table-4"
+  },
+  "gravity_mps2": 9.80665,
+  "_source": {
+    "gravity_mps2": "NIST standard acceleration of gravity. https://physics.nist.gov/cgi-bin/cuu/Value?gn="
+  }
+}

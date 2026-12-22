@@ -1,0 +1,232 @@
+{
+  "stereo": {
+    "file": "paris-quay.wav",
+    "sha256": "b96aeecb888949b4b9fa7f1b8c1960ec17dc556119f81db4eb227ce66c7fb53b",
+    "frames": 768000,
+    "lufs": -31.5
+  },
+  "mono": {
+    "file": "paris-motion.wav",
+    "sha256": "209adbdad632aa7bf5dc491e310880515450629cc5f860fa6949d78934121925",
+    "clips": [
+      {
+        "name": "rubber0",
+        "bus": "effects",
+        "offset": 0,
+        "frames": 16992,
+        "lufs": -22.02
+      },
+      {
+        "name": "rubber1",
+        "bus": "effects",
+        "offset": 16992,
+        "frames": 16992,
+        "lufs": -20.88
+      },
+      {
+        "name": "rubber2",
+        "bus": "effects",
+        "offset": 33984,
+        "frames": 16992,
+        "lufs": -20.85
+      },
+      {
+        "name": "rubber3",
+        "bus": "effects",
+        "offset": 50976,
+        "frames": 16992,
+        "lufs": -21.84
+      },
+      {
+        "name": "rubber4",
+        "bus": "effects",
+        "offset": 67968,
+        "frames": 16992,
+        "lufs": -22.55
+      },
+      {
+        "name": "rubber5",
+        "bus": "effects",
+        "offset": 84960,
+        "frames": 16992,
+        "lufs": -22.46
+      },
+      {
+        "name": "heel0",
+        "bus": "effects",
+        "offset": 101952,
+        "frames": 16992,
+        "lufs": -21.44
+      },
+      {
+        "name": "heel1",
+        "bus": "effects",
+        "offset": 118944,
+        "frames": 16992,
+        "lufs": -19.22
+      },
+      {
+        "name": "heel2",
+        "bus": "effects",
+        "offset": 135936,
+        "frames": 16992,
+        "lufs": -18.36
+      },
+      {
+        "name": "heel3",
+        "bus": "effects",
+        "offset": 152928,
+        "frames": 16992,
+        "lufs": -20.6
+      },
+      {
+        "name": "heel4",
+        "bus": "effects",
+        "offset": 169920,
+        "frames": 16992,
+        "lufs": -20.41
+      },
+      {
+        "name": "heel5",
+        "bus": "effects",
+        "offset": 186912,
+        "frames": 16992,
+        "lufs": -17.99
+      },
+      {
+        "name": "sleeve0",
+        "bus": "effects",
+        "offset": 203904,
+        "frames": 22656,
+        "lufs": -17.19
+      },
+      {
+        "name": "sleeve1",
+        "bus": "effects",
+        "offset": 226560,
+        "frames": 22656,
+        "lufs": -17.31
+      },
+      {
+        "name": "sleeve2",
+        "bus": "effects",
+        "offset": 249216,
+        "frames": 22656,
+        "lufs": -18.02
+      },
+      {
+        "name": "sleeve3",
+        "bus": "effects",
+        "offset": 271872,
+        "frames": 22656,
+        "lufs": -16.64
+      },
+      {
+        "name": "case0",
+        "bus": "effects",
+        "offset": 294528,
+        "frames": 112320,
+        "lufs": -23.18
+      },
+      {
+        "name": "case1",
+        "bus": "effects",
+        "offset": 406848,
+        "frames": 112320,
+        "lufs": -20.24
+      },
+      {
+        "name": "case2",
+        "bus": "effects",
+        "offset": 519168,
+        "frames": 112320,
+        "lufs": -22.54
+      },
+      {
+        "name": "case3",
+        "bus": "effects",
+        "offset": 631488,
+        "frames": 112320,
+        "lufs": -20.65
+      },
+      {
+        "name": "land",
+        "bus": "effects",
+        "offset": 743808,
+        "frames": 29328,
+        "lufs": -22.04
+      },
+      {
+        "name": "skid",
+        "bus": "effects",
+        "offset": 773136,
+        "frames": 93216,
+        "lufs": -14.79
+      },
+      {
+        "name": "cask",
+        "bus": "effects",
+        "offset": 866352,
+        "frames": 96000,
+        "lufs": -16.81
+      },
+      {
+        "name": "keg",
+        "bus": "effects",
+        "offset": 962352,
+        "frames": 96000,
+        "lufs": -17.16
+      },
+      {
+        "name": "snap",
+        "bus": "effects",
+        "offset": 1058352,
+        "frames": 59823,
+        "lufs": -19.34
+      },
+      {
+        "name": "beam",
+        "bus": "effects",
+        "offset": 1118175,
+        "frames": 84960,
+        "lufs": -18.26
+      },
+      {
+        "name": "swing",
+        "bus": "effects",
+        "offset": 1203135,
+        "frames": 84960,
+        "lufs": -17.01
+      },
+      {
+        "name": "gasp",
+        "bus": "voice",
+        "offset": 1288095,
+        "frames": 36624,
+        "lufs": -13.73
+      },
+      {
+        "name": "startle",
+        "bus": "voice",
+        "offset": 1324719,
+        "frames": 33120,
+        "lufs": -14.56
+      },
+      {
+        "name": "laugh",
+        "bus": "voice",
+        "offset": 1357839,
+        "frames": 39936,
+        "lufs": -18.53
+      },
+      {
+        "name": "smile",
+        "bus": "voice",
+        "offset": 1397775,
+        "frames": 30528,
+        "lufs": -14.88
+      }
+    ]
+  },
+  "_source": "Exact frame ranges at the data/audio.json rate, half-open from offset to offset plus frames. Levels measured in LUFS on the printed PCM. Short isolated cues include zero padding to the meter block duration."
+}

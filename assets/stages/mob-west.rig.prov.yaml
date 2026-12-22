@@ -1,0 +1,12 @@
+source: >-
+  Ember Creek west bank at 630 m. Four original red kangaroos with paired planted
+  hind feet, articulated tails, paws, ears, facial markings and short guard hairs.
+  Procedural meshes, weights and action authored in tools/stages/australia
+  and tools/stages/clock/armature.py using the contact study and original
+  cast in data/australia.json. Field references in docs/references/australia.md.
+  No scans, photographs or third-party animation data.
+tool: Blender 5.3.1 and RaySynapse 059f0b5
+date: "2026-12-21"
+license: original
+author_role: environment
+derived_from_photos: false

@@ -1,0 +1,18 @@
+{
+  "islands_per_quadrant": 6,
+  "rings": 11,
+  "sides": 16,
+  "lateral_step_m": 0.0008,
+  "tip_depth_m": 0.0019,
+  "bevel_m": 0.00103,
+  "cusp_degrees": 94.3,
+  "_source": {
+    "islands_per_quadrant": "P3 Blender mesh. Each of the four quarters has two incisors, one canine and three rear crowns.",
+    "rings": "Counted on the original Enamel mesh from the cutting edge to the embedded end or the reverse in the lower row.",
+    "sides": "Sixteen vertices around every cross-section of the 24 original crown cages.",
+    "lateral_step_m": "SmileCurves, incisal line. Step from the cutting edge of each upper central incisor to its neighbour. https://pmc.ncbi.nlm.nih.gov/articles/PMC7077946/",
+    "tip_depth_m": "Upper incisor study, mean incisal facial-palatal distance (IFP), 1.9 mm. Use as the limiting depth of the rounded tip profile. https://doi.org/10.1186/s12903-023-03639-y",
+    "bevel_m": "Same study, mean incisal enamel thickness (IET), 1.03 mm. Artistic radius of the cutting-edge transition. https://doi.org/10.1186/s12903-023-03639-y",
+    "cusp_degrees": "Original upper canine edge angle measured in the canine parameter study. Sets the slope before rounding. https://doi.org/10.1007/s00784-022-04651-2"
+  }
+}

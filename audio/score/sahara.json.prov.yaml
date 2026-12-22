@@ -1,0 +1,6 @@
+source: "Original tempo map and frame counts for La piste du sel. Digests and loudness readings measured on the shipped stems."
+tool: "Original session exporter, Python 3.13"
+date: "2026-12-20"
+license: original
+author_role: audio
+derived_from_photos: false

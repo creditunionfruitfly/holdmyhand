@@ -5,6 +5,39 @@
   "eye_height_m": 1.65,
   "seed": 94309208,
   "autoplay_seconds": 30,
+  "paris": {
+    "hearts": 3,
+    "smoke": {
+      "steer": [[94,127,-1],[217,268,1],[329,352,-1]],
+      "jump": 327,
+      "slide": 466,
+      "ticks": 913,
+      "score": 2100,
+      "_source": "P2 precision review inputs, tests/sim/journey.hpp at b18de41. Half-open steering ranges and one press per action in course frames. This replay earns 2100 points and three hearts with either grip."
+    },
+    "brush": [605,609,1],
+    "precision": {
+      "ticks": 911,
+      "score": 2300,
+      "_source": "Controller trace at 282d7b0 in tests/smoke/paris.mjs. Steering towards the eighth crossing earns two precision units and accelerates the final two clearances."
+    },
+    "bufferSteps": 1,
+    "plantFade": 10,
+    "neutral": 406,
+    "jump": [335, 351, 362, 371, 397],
+    "slide": [481, 506, 532, 562, 589],
+    "looks": [[131, 166, 209], [266, 298, 345], [609, 658, 688], [770, 806, 848]],
+    "_source": {
+      "hearts": "README The game, Chaos Meter. Every new Paris attempt starts with three hearts.",
+      "brush": "P2 precision replay at tests/sim/journey.hpp. Four course frames of steering towards the waterside barrel after the slide. This earns a near miss and an exhilarated look-back.",
+      "bufferSteps": "Paris review timing. Hold a pressed jump or slide through the next stance opportunity, one step at performance.course.cadence.",
+      "plantFade": "Crossfade over one planted interval. The right foot is in contact from 38 through 47 inclusive in performance.json.",
+      "neutral": "End of the first right stance after landing. The next two complete strides have no look-back, slide or lateral dodge.",
+      "jump": "Take frame range. Last right foot plant begins at 335. Both sole minima clear the 0.38 m keg from 351 through 371 with 0.637 m peak at 362. Resume at the next right plant.",
+      "slide": "Take frame range. Last right plant ends at 481. The clothed rig clears the beam underside at 1.09 m from 506 through 562. Cross at 532, recover to the first returning right plant.",
+      "looks": "Shock, panic, exhilaration and amusement in performance-left. First eye and final head samples with a forward dot below 0.9 around each performance marker. Both takes use the same timings."
+    }
+  },
   "sfc32": {
     "shiftRight": 9,
     "shiftLeft": 3,

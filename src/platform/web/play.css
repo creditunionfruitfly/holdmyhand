@@ -1,0 +1,237 @@
+#quay {
+  --cream:#fff6e6;--brass:#ffd384;--ink:#17191d;--edge:clamp(20px,4vw,80px);
+  position:fixed;inset:0;color:var(--cream);font:600 16px/1.35 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;user-select:none;touch-action:manipulation
+}
+#quay :is(#foyer,#race) {position:absolute;inset:0}
+#quay button {display:inline-flex;align-items:center;justify-content:center;gap:16px;background:#14181dbd;
+  border:1px solid #ffe2b336;font-size:14px;padding:12px 16px;border-radius:9px}
+#quay button:hover {background:#423932}
+#quay :focus-visible {outline:3px solid var(--brass);outline-offset:4px}
+#quay :is(.mast,.ticket,small) {display:flex;align-items:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:750}
+#quay kbd {display:inline-flex;align-items:center;justify-content:center;font:650 12px/1 system-ui;
+    height:22px;min-width:22px;border:1px solid #faf3;border-radius:5px;padding:0 5px;background:#ffffff0f}
+#quay #foyer {display:flex;flex-direction:column;justify-content:space-between;overflow:auto;
+    background:linear-gradient(90deg,#0d1015ed 0%,#13151bba 19%,#18191e00 48%),linear-gradient(0deg,#0f111667,transparent 28%);
+    padding:clamp(24px,5.4vh,80px) var(--edge)}
+#quay .mast {gap:14px;font-size:13px;letter-spacing:.28em}
+#quay #video {display:flex; align-items:center;gap:12px;margin-left:auto;letter-spacing:normal;
+    padding:6px 10px 6px 16px;border-radius:10px;background:#13181de8;border:1px solid #fffcf244}
+#quay #resolution {color:#efddbd;font-size:12px;font-weight:500}
+#quay #renderer {height:30px;border:none;color:var(--cream);background:none;cursor:pointer;
+    font:550 13px system-ui;appearance:none;padding:0 20px 0 0;max-width:48vw}
+#quay #video {position:relative}
+#quay #video::after {position:absolute;right:16px;content:"";pointer-events:none;
+    width:6px;height:6px;border:solid var(--brass);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#quay #renderer option {background:#171a1f}
+@media(max-width:720px) {
+  #quay #resolution {display:none}
+  #quay .mast {flex-wrap:wrap}
+  #quay #video {padding-inline:6px}
+}
+#quay .mast svg {height:27px;width:44px;color:var(--brass)}
+#quay .bill {margin-block:30px;width:min(33vw,440px)}
+#quay .ticket {gap:12px;color:var(--brass)}
+#quay .ticket i {height:1px;width:36px;background:currentColor}
+#quay h2 {font:normal clamp(54px,min(7.3vw,13vh),142px)/.93 Georgia,"Times New Roman",serif;
+    margin:22px 0 26px;letter-spacing:-.07em;text-shadow:0 4px 18px #0004}
+#quay h2 em {color:var(--brass);letter-spacing:-.07em}
+#quay p {max-width:34ch;margin:0;color:#fff6e6de;line-height:1.55;font-weight:450;font-size:clamp(15px,1.28vw,19px)}
+#quay .choices,#quay .setup,#quay #totals {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#quay .choices {margin-top:30px}
+#quay #go {font-weight:750;min-width:min(19vw,280px);justify-content:space-between;padding:16px 20px;
+    color:#201b1a;background:var(--brass);font-size:17px;letter-spacing:-.02em}
+#quay #go:hover {background:#ffe5ae}
+#quay #go kbd {border-color:#21190950;font-size:16px}
+#quay #side {background:none;box-shadow:none;border:none;padding:14px 0;font-weight:500;color:#fff6e6ce}
+#quay .shortcuts {display:flex;gap:18px;color:#fff6e6dd}
+#quay .shortcuts span {display:flex;align-items:center;gap:4px;font-size:13px}
+#quay .shortcuts kbd:last-of-type {margin-right:4px}
+#quay #totals:not(:empty) {gap:24px;margin-top:26px}
+#quay #totals b {font-size:24px}
+#quay #totals small {letter-spacing:.07em;color:var(--brass)}
+#quay #race {display:flex;align-items:start;justify-content:space-between;
+    padding:clamp(16px,3.6vh,60px) var(--edge);background:linear-gradient(#090c12c9,transparent 18%);text-shadow:0 2px 8px #0009}
+#quay #lives {display:flex;gap:5px;margin-bottom:10px}
+#quay #lives svg {width:25px;height:25px;fill:#ff856e;filter:drop-shadow(0 2px 4px #100a08a6)}
+#quay #lives .empty {fill:#f3c6b940}
+#quay .meter {height:4px;border-radius:2px;background:#fff4;overflow:hidden}
+#quay .meter i {display:block;background:var(--brass);height:100%;width:var(--chaos)}
+#quay .status {width:min(17vw,180px)}
+#quay .status small {justify-content:space-between;margin-top:6px}
+#quay #multiple {color:var(--brass);letter-spacing:.04em;font-size:15px}
+#quay .route {position:absolute;left:50%;transform:translateX(-50%);padding-top:5px}
+#quay .route small {justify-content:center;gap:12px}
+#quay .route b {letter-spacing:.1em}
+#quay #beads {display:flex;gap:4px;margin-top:11px}
+#quay #beads i {width:clamp(8px,1.6vw,27px);height:4px;background:#fff6;box-shadow:0 1px 5px #0006}
+#quay #beads .done {background:var(--brass)}
+#quay #beads .miss {background:#ff856e}
+#quay .tally {display:flex;align-items:center;gap:20px;font-size:clamp(18px,2.3vw,36px)}
+#quay #break {border-radius:50%;width:42px;height:42px;font-size:18px;padding:0}
+#quay #call {position:absolute;right:var(--edge);bottom:10%;min-width:min(230px,31vw);
+  color:var(--cream);background:#10171fe8;box-shadow:0 7px 26px #170d0530;border-radius:11px;
+  padding:16px 21px 20px;overflow:hidden;text-shadow:none}
+#quay #call small {color:var(--brass)}
+#quay #call #move {display:block;font-size:clamp(19px,2.3vw,36px);letter-spacing:-.04em}
+#quay #call .meter {position:absolute;bottom:0;left:0;right:0}
+#quay #call .meter i {width:var(--time)}
+#quay #call[data-state="now"] {background:var(--brass);color:#1c1513}
+#quay #call[data-state="now"] small {color:#61401d}
+#quay #call[data-state="now"] .meter i {background:#a14a24}
+#quay #call[data-state="safe"] #move {color:#b7edc0}
+#quay .rail {position:relative;height:6px;background:#c76550;margin-top:14px;border-radius:4px}
+#quay .rail i {position:absolute;inset:0 calc(100% - var(--high)) 0 var(--low);background:#77ba85;border-radius:4px}
+#quay .rail b {position:absolute;top:-5px;width:5px;height:16px;background:white;left:var(--line);transform:translateX(-50%);box-shadow:0 1px 4px #0009}
+#quay #award {position:absolute;right:var(--edge);top:14%;font-size:22px;text-shadow:0 2px 6px black}
+@media(max-width:760px),(max-height:560px) {
+  #quay .bill {width:min(48vw,330px);margin-block:18px}
+  #quay h2 {font-size:min(12vw,14vh);margin-block:14px}
+  #quay #foyer {background:linear-gradient(90deg,#0d1015f2,#13151bae 42%,transparent 75%)}
+  #quay .ticket {font-size:9px}
+  #quay .shortcuts {gap:10px;flex-wrap:wrap}
+  #quay .choices {margin-top:16px}
+  #quay #go {min-width:160px;padding:10px 12px}
+}
+@media(max-width:520px){
+  #quay .bill {width:90%}
+  #quay h2 {font-size:18vw}
+  #quay #foyer {background:linear-gradient(0deg,#090c12ee,#0d111580 73%,transparent)}
+  #quay .route {top:11%}
+  #quay #call {right:20px;bottom:15%;max-width:45vw}
+}
+
+#quay dialog {width:min(92vw,590px);padding:clamp(14px,3vw,28px);background:#171a1f;color:var(--cream);
+  border-radius:18px;border:1px solid #ffeac734;box-shadow:0 24px 100px #08060688}
+#quay dialog::backdrop {background:#101115ab;backdrop-filter:blur(6px)}
+#quay .row {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#quay dialog .row small {display:inline;font-weight:450;text-transform:none;letter-spacing:normal;
+  font-size:13px;line-height:1.45;color:#e2d5bc;max-width:33ch}
+#quay dialog h3 {margin:0;font:normal 36px/1.1 Georgia,serif;letter-spacing:-.05em}
+#quay dialog p {min-height:3em;font-size:14px;margin:8px 0;max-width:100%}
+#quay table {border-collapse:collapse;width:100%;font-size:14px;margin:0 0 14px}
+#quay :is(td,th) {text-align:left;padding:3px;border-bottom:1px solid #fff1}
+#quay th {color:var(--brass);font-size:12px}
+#quay .row button {flex-shrink:0}
+#quay .row:first-child button,#quay button[aria-pressed="true"] {background:var(--brass);color:var(--ink)}
+#quay td button {padding:6px 10px;min-width:38px;box-shadow:none;margin:2px}
+#quay #record {font-size:14px;color:var(--brass);font-weight:600}
+#quay #controls {padding:8px 12px}
+#quay .setup {margin-block:6px}
+@media(max-height:600px) {
+  #quay dialog {padding:12px}
+  #quay :is(td,th) {padding-block:1px}
+  #quay .row:first-child {position:sticky;top:0;background:#171a1f}
+}
+
+#quay .tick {display:flex;gap:9px;align-items:center;cursor:pointer;font-size:14px;font-weight:550}
+#quay .tick input {width:17px;height:17px;margin:0;cursor:pointer;accent-color:var(--brass)}
+#quay .checks {display:flex;flex-wrap:wrap;gap:0 1.5em}
+#quay #levels {border-top:1px solid #ffffff38;margin-top:1em}
+#quay .bill .tick {width:fit-content;padding:9px 0}
+#quay #adjust {padding:8px 12px}
+#quay #settings {margin:auto auto auto var(--edge);max-width:calc(100vw - var(--edge)*2);
+  width:clamp(330px,32vw,460px);max-height:94dvh;overscroll-behavior:contain;background:#13171bf7}
+#quay:has(#settings[open]) #foyer {visibility:hidden}
+#quay #settings::backdrop {background:linear-gradient(90deg,#07090ac4,transparent 50%);backdrop-filter:none}
+#quay #settings label:not(.tick) {display:grid;grid-template-columns:1fr auto;gap:5px;
+  font-size:14px;margin-block:16px}
+#quay #settings .tick {margin-block:14px}
+#quay #settings .row {position:sticky;top:-1em;background:#13171b;padding:6px 0}
+#quay #settings input[type=range] {grid-column:1/-1;margin:0;width:100%;cursor:pointer;accent-color:var(--brass)}
+#quay #settings output {border:0;color:var(--brass);padding:0;font:inherit}
+#quay #factory {padding:9px 12px;font-size:13px}
+@media(max-height:700px) {
+  #quay .bill {margin-block:12px}
+  #quay .bill h2 {margin-block:12px;font-size:clamp(45px,11vh,82px)}
+  #quay .choices {margin-top:16px}
+  #quay #settings label:not(.tick) {margin-block:10px;gap:2px}
+}
+@media(max-width:600px) {
+  #quay #settings {width:94vw}
+  #quay .setup {gap:8px}
+}
+
+/* One choice of entry. The complete route stays resident behind the map. */
+#quay .bill {width:min(100%,415px);margin-block:14px}
+#quay #headline {margin-block:.19em;font-size:clamp(62px,min(8.4vw,11.5vh),120px)}
+#quay #headline:not(:has(br)) {font-size:clamp(35px,min(5vw,7.8vh),76px);text-wrap:balance}
+#quay #copy {max-width:37ch;text-wrap:pretty;text-shadow:0 1px 4px #0008}
+#quay .choices {margin-top:21px;gap:9px;align-items:stretch}
+#quay #go {min-width:0;flex:1 0 47%}
+#quay #choose {justify-content:space-between;flex:1 0 34%;color:var(--brass);background:#12171ee8;font-size:16px}
+/* Keep the restart and its origin together above the two navigation choices. */
+#quay .choices:has(#choose:not([hidden])):has(#home:not([hidden])) #go {flex-basis:100%;text-align:left}
+#quay #choose:not([hidden]) + #home {flex:1 0 34%}
+#quay #choose span {font:400 1.5em/.7 system-ui}
+#quay #practice {display:grid;gap:3px;justify-items:start;justify-content:start;flex:1 0 100%;
+  border-color:#ffd3848f;padding:9px 16px;text-align:left;background:#17191ddd}
+#quay #practice span {color:var(--brass);font-size:12px;font-weight:450}
+#quay :is(#practice,#choose):hover {background:#41352a}
+#quay #stops {width:min(94vw,660px);background:linear-gradient(145deg,#242930,#13181dfc);max-height:94dvh}
+#quay #access {min-height:0;margin:12px 0 20px}
+#quay #destinations {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#quay #destinations button {justify-content:flex-start;text-align:left;gap:14px;font-size:16px;
+    background:#0f141992;padding:16px 14px}
+#quay #destinations b {font:italic 22px/1.1 Georgia,serif;color:var(--brass)}
+#quay #destinations small {margin-top:3px;text-transform:none;letter-spacing:0;font-size:12px;font-weight:490;color:#e3d4bc}
+#quay #destinations button[aria-current] {border-color:#efc980}
+#quay #destinations button:enabled:hover {background:#433731}
+#quay #destinations button:disabled {cursor:default;opacity:.6;filter:none}
+#quay .route {width:min(36vw,420px)}
+#quay #beads {width:100%;gap:min(.12vw,2px)}
+#quay #beads i {flex:1;min-width:0;box-shadow:none}
+#quay .route small {white-space:nowrap;font-size:clamp(9px,1vw,12px)}
+@media(max-width:820px) {
+  #quay .bill {width:min(100%,350px)}
+  #quay .choices {gap:7px}
+  #quay .setup {gap:8px}
+  #quay .ticket {letter-spacing:.085em}
+}
+@media(max-width:560px) {
+  #quay .route {width:62vw;top:14%}
+  #quay #headline:not(:has(br)) {font-size:10vw}
+  #quay #destinations {grid-template-columns:1fr;gap:6px}
+  #quay #destinations button {padding-block:10px}
+  #quay #stops .row {position:sticky;top:-14px;background:#242930;padding-block:5px}
+  #quay #go,#quay #choose {padding:10px 12px;gap:5px;font-size:15px}
+  #quay .setup button {gap:5px;padding:7px}
+  #quay .checks {gap:0 12px}
+}
+@media(max-height:720px) {
+  #quay #foyer {padding-block:14px}
+  #quay #go {padding-block:10px}
+  #quay .choices {margin-top:14px}
+  #quay .bill {margin-block:4px}
+  #quay .setup {margin-block:2px}
+  #quay #totals:not(:empty) {margin-top:10px}
+  #quay #destinations button {padding-block:9px}
+}
+@media(max-height:580px) {
+  #quay #headline {font-size:10vh;margin-block:6px}
+  #quay #headline br {display:none}
+  #quay #headline em {margin-left:.22em}
+  #quay #foyer {padding-block:7px}
+  #quay .choices {margin-top:8px;gap:5px}
+  #quay #go,#quay #practice,#quay #side,#quay #video,#quay .bill .tick {padding-block:4px}
+  #quay .shortcuts {display:none}
+}
+
+/* Leave the linked hands visible beside the victory ticket. */
+#quay.victory #foyer {background:linear-gradient(90deg,#0b1015ed,#19191dbe 28%,transparent 61%)}
+#quay.victory :is(.shortcuts,.setup,.checks,#video,#record,#practice) {display:none}
+#quay.victory .bill {margin-block:auto}
+#quay.victory #headline {font-size:clamp(35px,min(5.2vw,9vh),64px);margin-block:.32em;color:var(--cream)}
+#quay.victory #totals {gap:clamp(18px,4vw,50px);margin-block:18px}
+#quay.victory #totals b {font:normal clamp(30px,4.2vh,48px)/1.2 Georgia,serif;letter-spacing:-.045em}
+#quay.victory #totals div:last-child {color:var(--brass)}
+#quay #waiver {border:1px solid #ffda8e96;border-radius:10px;padding:16px;gap:13px;
+    font-size:clamp(16px,1.4vw,21px);font-weight:650;line-height:1.25;background:#151b22de}
+#quay #waiver:hover,#quay #waiver:focus-within {background:#3c3024;border-color:var(--brass)}
+#quay #waiver input {margin:0;width:23px;height:23px;accent-color:var(--brass)}
+#quay #settings form>.tick {margin-top:20px;font-weight:650}
+@media (max-height:540px) {
+  #quay.victory #totals {margin-block:7px}
+  #quay.victory #waiver {padding-block:7px}
+  #quay.victory #headline {margin-block:.15em}
+}

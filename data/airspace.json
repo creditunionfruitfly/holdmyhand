@@ -1,0 +1,35 @@
+{
+  "approach": {
+    "appear": 42,
+    "formed": 31,
+    "line": 9.1,
+    "yieldStart": 3.9,
+    "yieldEnd": 1.95,
+    "peel": 3.9,
+    "fork": 3.25,
+    "bank": 13,
+    "tumble": 51,
+    "flap": 7,
+    "sweep": 9,
+    "nod": 12,
+    "flutter": 6,
+    "period": 3.2,
+    "release": 2,
+    "_source": "The Long Way Home approach storyboard in docs/references/sky.md. Show at most three outbound gaps of 14 m, including eleven metres breaking out of the distant cloud. From two and a half links off-axis reach a settled cue by seven links out, ahead of the longest signal. Open a little room for the trailing limb between three links and one and a half, then peel away after both bodies cross. The load banks by one degree more than the 12 degree steer accent on Her shoulders. The loose foil makes a much deeper turn, a seventh of a revolution. Gloves, knee and mask counter in shorter seven to twelve degree arcs at one joint each. Flutter the line by six degrees. One swing covers about 16.6 m of travel at 5.2 m/s, slightly longer than a first-flight gap, and loose tabs turn twice in one swing."
+  },
+  "formation": {
+    "glimpse": 78,
+    "resolve": 52,
+    "swing": 0.65,
+    "lift": 1.3,
+    "carve": 9,
+    "drift": 8,
+    "complete": 18,
+    "crown": 8,
+    "bearing": 14,
+    "wing": 4,
+    "solar": 22,
+    "phase": 137.507764,
+    "_source": "Formation card. Silhouettes emerge over half of the 52 m cloud separation in data/daybreak.json. Carry a canopy vertically by one link and laterally half as far. Let an outside wing roll by the same nine degrees as a knee in eight seconds. A group turns through a full circle in the time it takes to see most of a jump. Dock lights progress about half a 15 degree panel each second, inner jaws about a full panel in counter-rotation. Let solar arrays articulate just four degrees about their root in a longer cycle. Separate repeated motion by the golden angle, 360 divided by the square of the golden ratio, to avoid synchronized shuttles."
+  }
+}

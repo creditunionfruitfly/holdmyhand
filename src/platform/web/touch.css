@@ -1,0 +1,130 @@
+/* Keep browser gestures available in menus, off the play surface. */
+.touch {overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.touch :is(#view,#race) {touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.touch #rotation {
+  outline:none;
+  color:#fff6e6;border:none;background:transparent;text-align:center;max-width:92vw;padding:12px;
+  font:500 1rem/1.5 system-ui,sans-serif
+}
+.touch #rotation::backdrop {background:radial-gradient(ellipse at top left,#304253,#111820 65%)}
+.touch #rotation svg {width:104px;height:104px;display:block;margin:0 auto 36px;color:#ffd384;overflow:visible}
+.touch #rotation small {color:#ffd384;font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+.touch #rotation h2 {margin:10px 0;font:normal clamp(36px,11vw,68px)/1 Georgia,serif;letter-spacing:-.055em}
+.touch #rotation p {margin:14px auto 0;max-width:26ch;color:#e0ddd5}
+.touch #quay {
+  --left:max(3vw,env(safe-area-inset-left));--right:max(3vw,env(safe-area-inset-right));
+  --key:clamp(48px,min(9.8vw,18vh),88px);--top:max(1.6vh,env(safe-area-inset-top));--bottom:max(2.4vh,env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none
+}
+.touch #quay :is(#race,#foyer) {padding:var(--top) var(--right) var(--bottom) var(--left)}
+.touch #quay :is(.shortcuts,kbd) {display:none}
+.touch #quay :is(button,.tick,summary,#video) {min-height:44px}
+.touch #quay #video {padding-block:0}
+.touch #quay #renderer {height:42px}
+.touch #quay .bill {margin-block:auto;width:min(46vw,390px);min-width:min(295px,100%)}
+.touch #quay #foyer {background:linear-gradient(90deg,#0d1015f2,#13151bae 34%,transparent 72%)}
+.touch #quay .bill :is(.choices,.setup) {gap:6px}
+.touch #quay .setup :is(#side,#clean) {margin-right:auto}
+.touch #quay .bill :is(#go,#restart,#home) {flex:1 1 auto;justify-content:center}
+.touch #quay #go {flex-grow:2}
+.touch #quay .bill .choices:has(#practice:not([hidden])):has(#home:not([hidden])) {
+  display:grid;grid-template-columns:1.4fr 1fr 1fr
+}
+.touch #quay #practice {grid-column:1/-1}
+.touch #quay .bill .choices:has(#practice:not([hidden])):has(#home:not([hidden])) :is(#go,#home,#choose) {
+  flex:1 1 auto;min-width:0;font-size:13px;gap:4px;padding-inline:7px;text-align:center
+}
+.touch #quay #clean {color:var(--brass)}
+.touch #quay #break {width:46px;height:46px}
+.touch #quay #award {top:calc(var(--top) + 48px);right:var(--right);font-size:17px}
+.touch #quay dialog {max-height:calc(100dvh - var(--top) - var(--bottom));overscroll-behavior:contain}
+.touch #quay dialog .row:first-child {position:sticky;top:-12px;background:#171a1f;z-index:1}
+.touch #quay #bindings p {min-height:0;line-height:1.5;margin:12px 0}
+.touch #quay #bindings summary {display:flex;align-items:center;color:var(--brass);border-top:1px solid #fff2}
+.touch #quay #bindings summary::after {content:"+";margin-left:auto}
+.touch #quay #bindings details[open] summary::after {content:"−"}
+.touch #quay #settings {margin-left:var(--left);max-width:calc(100vw - var(--left) - var(--right))}
+.touch #quay #settings input[type=range] {height:36px}
+.touch #quay #settings .tick {margin:0}
+.touch #quay #stops {width:min(calc(100vw - var(--left) - var(--right)),950px)}
+.touch #quay #destinations {grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.touch #quay #destinations button {display:block;font-size:14px;padding:9px;line-height:1.22}
+.touch #quay #destinations b {display:block;font-size:16px;margin-bottom:6px}
+.touch #quay #destinations small {font-size:12px;min-height:2.44em;align-items:start}
+.touch #quay #access {margin:6px 0 12px}
+.touch #quay #thumbs {
+  --gap:clamp(5px,1vw,12px);
+  position:absolute;bottom:calc(var(--bottom) + 3vh);left:var(--left);right:var(--right);
+  display:flex;gap:var(--gap);pointer-events:none
+}
+.touch #quay #thumbs button {
+  pointer-events:auto;touch-action:none;flex-direction:column;gap:0;min-width:0;
+  width:var(--key);height:var(--key);border-radius:50%;padding:0;
+  border:1.5px solid #fff6e683;background:#121b25ac;color:var(--cream);font-size:clamp(11px,2.9vh,14px);
+  box-shadow:0 3px 15px #0b0f1826;filter:none
+}
+.touch #quay #thumbs svg {width:51%;height:51%;color:inherit}
+.touch #quay #thumbs span {margin-top:-6%;margin-bottom:6%}
+.touch #quay #thumbs [data-touch="jump"] {margin-left:auto}
+.touch #quay #thumbs .held {background:var(--brass);color:#17191d;border-color:transparent}
+.touch #quay #call {
+  right:auto;left:50%;transform:translateX(-50%);bottom:var(--bottom);
+  width:clamp(132px,31vw,270px);min-width:0;padding:9px 12px 13px;pointer-events:none
+}
+.touch #quay #call small {font-size:clamp(9px,1.2vw,12px);letter-spacing:.08em}
+.touch #quay #call #move {font-size:clamp(16px,2.3vw,22px)}
+.touch #quay .rail {margin-top:9px}
+@media(max-height:600px) {
+  .touch #quay .mast {font-size:11px;gap:9px}
+  .touch #quay .mast svg {width:32px}
+  .touch #quay .bill {width:clamp(284px,39vw,370px)}
+  .touch #quay .bill :is(#headline,#headline:not(:has(br))) {font-size:clamp(30px,10.5vh,52px);margin:4px 0 6px}
+  .touch #quay .bill p {font-size:13px;line-height:1.35}
+  .touch #quay .bill :is(.tick,#side,#adjust,#controls,#restart,#home,#clean) {font-size:13px;gap:6px;padding:3px 8px}
+  .touch #quay .bill :is(.tick,#side) {padding-inline:0}
+  .touch #quay .bill :is(#go,#choose,#practice) {padding:5px 11px;font-size:15px;gap:4px}
+  .touch #quay .checks {justify-content:space-between;gap:8px}
+  .touch #quay #totals:not(:empty) {margin-block:5px 0;gap:19px}
+  .touch #quay #totals b {font-size:18px}
+  .touch #quay #totals small {font-size:10px}
+  .touch #quay .ticket {font-size:10px;letter-spacing:.13em}
+  .touch #quay #waiver {margin-top:8px;font-size:16px}
+  .touch #quay #lives {gap:4px;margin-bottom:4px}
+  .touch #quay #lives svg {width:19px;height:19px}
+  .touch #quay .status small {margin-top:2px;font-size:9px;letter-spacing:.12em}
+  .touch #quay #multiple {font-size:13px}
+  .touch #quay .route {width:39vw;top:var(--top)}
+  .touch #quay .route small {letter-spacing:.1em;gap:6px}
+  .touch #quay .tally {gap:9px;font-size:16px}
+  .touch #quay #beads {margin-top:6px}
+  .touch #quay dialog {padding:12px}
+  .touch #quay dialog h3 {font-size:27px}
+}
+@media(min-height:310px) and (min-aspect-ratio:3/2) {
+  .touch #quay #call {left:auto;right:var(--right);transform:none;width:clamp(147px,23vw,235px);
+    bottom:calc(var(--bottom) + 4.8vh + var(--key))}
+}
+@media(max-width:690px) {
+  .touch #quay #destinations {gap:5px}
+  .touch #quay #stops {padding:8px}
+  .touch #quay #stops .row:first-child {top:-8px}
+  .touch #quay #access {margin:3px 0 7px;font-size:13px}
+  .touch #quay #destinations button {font-size:12px;padding:6px}
+  .touch #quay #destinations small {font-size:11px}
+  .touch #quay #call {padding-inline:9px}
+  .touch #quay .route small {font-size:9px;letter-spacing:normal}
+  .touch #quay #foyer {background:linear-gradient(90deg,#0d1015f2,#13151bba 44%,transparent 87%)}
+}
+@media(max-width:560px) {
+  .touch #quay #destinations {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .touch #quay .status {width:19vw}
+  .touch #quay .tally {gap:4px;font-size:13px}
+}
+
+@media(max-height:310px) {
+  .touch #quay .ticket {display:none}
+  .touch #quay .bill #copy {font-size:12px;max-width:none}
+  .touch #quay .bill #headline {margin-block:2px}
+  .touch #quay .bill .choices {margin-top:5px}
+  .touch #quay .mast {min-height:44px}
+}

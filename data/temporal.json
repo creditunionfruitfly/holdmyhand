@@ -1,0 +1,43 @@
+{
+  "preroll": 129,
+  "first": 145,
+  "last": 182,
+  "regions": {
+    "expression": [541, 213, 76, 71],
+    "shoulder": [474, 291, 145, 94],
+    "part": [505, 143, 100, 68],
+    "fall": [421, 245, 89, 211],
+    "tip": [608, 329, 74, 207],
+    "leaves": [648, 53, 129, 140],
+    "head": [489, 159, 213, 192],
+    "grip": [518, 532, 239, 163],
+    "railing": [777, 245, 310, 150],
+    "facade": [212, 115, 200, 308],
+    "paving": [806, 458, 260, 198],
+    "canvas": [1, 1, 1278, 718],
+    "_source": "Pixel rectangles measured on the 1280 × 720 left-hand Paris look-back at frame 166. Left, top, width, height. Keep the outermost pixel out of spatial error statistics."
+  },
+  "right": {
+    "preroll": 621,
+    "first": 637,
+    "last": 674,
+    "regions": {
+      "expression": [650, 207, 89, 86],
+      "shoulder": [634, 293, 179, 95],
+      "part": [650, 142, 115, 65],
+      "fall": [747, 241, 96, 237],
+      "tip": [594, 305, 65, 221],
+      "leaves": [536, 35, 108, 152],
+      "head": [626, 148, 197, 185],
+      "grip": [555, 535, 240, 173],
+      "railing": [931, 287, 313, 187],
+      "facade": [81, 114, 253, 217],
+      "paving": [133, 442, 305, 227],
+      "canvas": [1, 1, 1278, 718],
+      "teeth": [667, 248, 49, 29],
+      "_source": "1280 × 720 right-hand Paris eye view at exhilaration, frame 658. Same pixel convention as the left take. The teeth rectangle includes the visible lip line."
+    },
+    "_source": "Align the same preroll and scoring interval to the second pose. Shift by the measured difference between exhilaration and shock in performance.json."
+  },
+  "_source": "P3 look-back study on bba8cbb. Start just before the previous left-foot plant at frame 131. Score frames 145–182, one full step around the shock cue including endpoints."
+}

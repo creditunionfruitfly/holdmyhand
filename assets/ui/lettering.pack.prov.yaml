@@ -1,0 +1,7 @@
+source: "https://github.com/rsms/inter via Blender 5.3.1, pinned by data/lettering.json"
+tool: "tools/engine/lettering.mjs, Chromium Canvas 2D"
+date: "2026-12-20"
+license: "OFL-1.1"
+author_role: "Master"
+copyright: "Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)"
+derived_from_photos: false

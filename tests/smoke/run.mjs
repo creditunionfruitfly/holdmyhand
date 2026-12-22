@@ -6,28 +6,48 @@ import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { PNG } from "pngjs";
+import { routeInfo } from "../../tools/engine/metrics.mjs";
 import { serve } from "../../tools/serve.mjs";
 
-const { values } = parseArgs({ options: { live: { type: "boolean" }, build: { type: "string", default: "web" } } });
+const { values } = parseArgs({ options: { live: { type: "boolean" }, build: { type: "string", default: "web" },
+  stage: { type: "string" }, scene: { type: "string", default: "run" } } });
+const courses = ["play", "journey", "sahara", "tokyo", "miami", "australia", "neva", "polar", "finale"];
+const course = courses.indexOf(values.scene);
+const play = course >= 0;
+assert(["run", "lookdev"].includes(values.scene) || play, "unknown scene");
+assert(course <= 0 || values.build === "windows", "Use pnpm smoke:" + values.scene + " on WebGPU");
+assert(!play || !values.live, "The live site must first enable Paris.");
+const review = values.scene === "lookdev";
+const paris = values.stage === "paris";
+assert(values.stage === undefined || (review && paris), "Use --stage paris with --scene lookdev");
 const data = name => JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
 const run = data("run"), { view, palette } = data("stages");
 const ticks = run.autoplay_seconds * run.hz;
-const timeout = run.autoplay_seconds * 10_000; // Allow ten run lengths for software rendering.
+const route=play ? routeInfo(values.scene) : null;
+// A complete Journey already takes almost the whole software smoke
+// watchdog at 60 Hz. Use the same two-run margin as the timing tool.
+const timeout = Math.max(run.autoplay_seconds * 10_000, route ? Math.ceil(2*route.smoke.ticks*1000/run.hz) : 0);
 const dir = resolve("out/smoke");
 mkdirSync(dir, { recursive: true });
 const save = (name, record) => writeFileSync(join(dir, name + ".json"), JSON.stringify(record, null, 2) + "\n");
 
-function windows() {
+function windows(hand) {
   assert.equal(process.platform, "win32", "Windows smoke requires a Windows machine with a Direct3D 12 GPU.");
-  const result = spawnSync(resolve("out/windows/holdmyhand.exe"), ["--smoke", "--seed", String(run.seed)],
+  const options = hand ? ["--scene", values.scene, "--hand", hand] : [];
+  if (paris) options.push("--stage", "paris");
+  const result = spawnSync(resolve("out/windows/holdmyhand.exe"), ["--smoke", "--seed", String(run.seed), ...options],
     { encoding: "utf8", timeout });
   if (result.error) throw result.error;
   console.log(result.stdout);
-  save("windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
+  save(hand ? "windows-" + (play ? values.scene + "-" : paris ? "paris-" : "") + hand : "windows", { seed: run.seed, status: result.status, log: result.stdout, errors: result.stderr });
   assert.equal(result.status, 0, result.stderr || "Windows autoplay stopped early");
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /D3D12 adapter=.+ tracing=false/);
-  assert(result.stdout.includes(`Autoplay complete ticks=${ticks} metres=${run.speed_mps * run.autoplay_seconds}`));
+  if (play) {
+    const {smoke:{ticks,score},route:name,crossings:n}=route;
+    assert(result.stdout.includes(`${name} complete ticks=${ticks} passed=${n} hearts=${run.paris.hearts} score=${score} hand=${hand}`));
+  } else if (hand) assert(result.stdout.includes(`Performance complete hand=${hand} frames=${data("performance").frames}`));
+  else assert(result.stdout.includes(`Autoplay complete ticks=${ticks} metres=${run.speed_mps * run.autoplay_seconds}`));
 }
 
 const liveURL = "https://creditunionfruitfly.github.io/holdmyhand/";
@@ -73,11 +93,11 @@ async function verifyUnsupported(page, url) {
     const code = new URLSearchParams(location.search).get("missing");
     if (!code) return;
     const value = code === "webgpu" ? undefined : {
-      requestAdapter: async () => ({ info: {}, features: new Set() })
+      requestAdapter: async () => code==="adapter" ? null : ({ info: {}, features: new Set() })
     };
     Object.defineProperty(navigator, "gpu", { value });
   });
-  for (const reason of ["software", "bc", "webgpu"]) {
+  for (const reason of ["software", "bc", "webgpu", "adapter"]) {
     await page.goto(reason === "software" ? url : url + "?missing=" + reason);
     await page.waitForFunction(() => window.holdMyHand?.state === "unsupported");
     assert.equal(await page.locator("main p").textContent(), data("strings")[reason]);
@@ -88,7 +108,7 @@ async function verifyUnsupported(page, url) {
 async function autoplay(browser, name, prefix, commit) {
   const local = commit ? null : await serve({ prefix });
   const url = local?.url ?? liveURL;
-  const scale = process.platform === "linux" ? data("presets").linux_smoke_scale : 1;
+  const scale = process.platform === "linux" || review ? data("presets").linux_smoke_scale : 1;
   const viewport = { width: Math.round(view.width * scale), height: Math.round(view.height * scale) };
   const context = await browser.newContext({ viewport });
   const errors = [];
@@ -99,6 +119,8 @@ async function autoplay(browser, name, prefix, commit) {
     page.on("response", response => { if (response.status() >= 400) errors.push(response.url()); });
     page.on("requestfailed", request => errors.push(`${request.url()} ${request.failure()?.errorText}`));
     page.on("request", request => {
+      if (!paris && request.url().includes("/assets/stages/")) errors.push("Unexpected stage download");
+      if (!review && request.url().includes("/assets/character/")) errors.push("Unexpected character download");
       if (/^https?:/.test(request.url()) && !request.url().startsWith(url)) errors.push("Escaped base: " + request.url());
     });
     return page;
@@ -118,6 +140,43 @@ async function autoplay(browser, name, prefix, commit) {
     throw new Error(`Missing or flat render below the HUD at ${phase}`);
   }
   try {
+    if (review) {
+      const hand = name === "base-check" ? "right" : "left";
+      const take = data("performance");
+      name += paris ? "-paris" : "-lookdev";
+      await page.goto(url + `?scene=lookdev&smoke=1&clean=1&hand=${hand}&frame=0${paris ? "&stage=paris" : ""}`);
+      const wait = async (view, tick) => {
+        await page.waitForFunction(([view, tick]) => {
+          const s = window.holdMyHand;
+          return s && (["unsupported", "failed"].includes(s.state) ||
+            (s.view === view && s.tick === tick && s.settled));
+        }, [view, tick], { timeout });
+        const result = await page.evaluate(() => window.holdMyHand);
+        assert.equal(result.capabilities?.isFallbackAdapter, true, result.message);
+        assert.match(result.capabilities.adapter, /swiftshader/i);
+        assert.equal(result.scene, "lookdev", result.message);
+        assert.equal(result.hand, hand);
+        assert.equal(result.stage, paris ? "paris" : "studio");
+        assert.equal(result.frames, take.frames);
+        assert(result.capabilities.features.includes("texture-compression-bc"));
+        assert.equal(result.capabilities.tracing, false);
+        assert(result.grip.every(x => x > 0 && x < 1));
+        return result;
+      };
+      const start = await wait("eyes", 0);
+      const before = await rendered("start");
+      await page.keyboard.press("6");
+      await wait("grip", 0);
+      assert(!before.equals(await rendered("grip")), "close-up did not change the view");
+      await page.keyboard.press("1");
+      await page.keyboard.press("F3");
+      const turn = await wait("eyes", take.markers.shock);
+      assert(!before.equals(await rendered("turn")), "look-back did not move");
+      assert.deepEqual(errors, []);
+      save(name, { url, seed: run.seed, viewport, start, turn, errors });
+      console.log(name, hand, turn.capabilities.adapter, "passed, no console errors.");
+      return;
+    }
     if (name === "main") {
       const unsupported = await testPage();
       await verifyUnsupported(unsupported, url);
@@ -199,6 +258,10 @@ async function web() {
     }
   } finally { await browser.close(); }
 }
-if (values.build === "windows" && !values.live) windows();
+if (values.build === "windows" && !values.live) {
+  if (review || play) for (const hand of ["left", "right"]) windows(hand);
+  else windows();
+}
+else if (values.build === "web" && play) await import("./response.mjs");
 else if (values.build === "web") await web();
 else throw new Error("Expected --build web, --build windows, or --live");

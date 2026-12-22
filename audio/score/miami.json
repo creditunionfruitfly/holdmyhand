@@ -1,0 +1,94 @@
+{
+  "title": "Riptide Radio",
+  "stage": "miami",
+  "bars": 12,
+  "beatsPerBar": 3,
+  "take": "run",
+  "tiers": [
+    {
+      "id": "stroll",
+      "bpm": 112.5,
+      "midi": "miami-stroll.mid",
+      "bar": 76800,
+      "loopBegin": 0,
+      "loopLength": 921600,
+      "stems": [
+        {
+          "part": "coral",
+          "file": "miami-stroll-coral.wav",
+          "lufs": -23.72,
+          "sha256": "d1fc56b79791d0d6e7cbbb2bf729461d7c02fa9e550b6f7e3631398e3717443f"
+        },
+        {
+          "part": "tumbao",
+          "file": "miami-stroll-tumbao.wav",
+          "lufs": -25.27,
+          "sha256": "e7fe663a07340d75eb6fe00822b4acda92e3f06490aa431163c100cc5e19afed"
+        },
+        {
+          "part": "clave",
+          "file": "miami-stroll-clave.wav",
+          "lufs": -25.44,
+          "sha256": "324f80a60faf3bd19d83243e84ae4fee6d266f5e64cb1f870f9b9cc9d0d1678d"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "bpm": 135,
+      "midi": "miami-run.mid",
+      "bar": 64000,
+      "loopBegin": 0,
+      "loopLength": 768000,
+      "stems": [
+        {
+          "part": "coral",
+          "file": "miami-run-coral.wav",
+          "lufs": -23.72,
+          "sha256": "f13def3e43b9ec79adb18585050c17202748ebc6d2055087d17dab4ef8a1334d"
+        },
+        {
+          "part": "tumbao",
+          "file": "miami-run-tumbao.wav",
+          "lufs": -25.24,
+          "sha256": "b7c08239af92bbf0f3d07e342558ca3a6f18750983b45a0be21489993348c937"
+        },
+        {
+          "part": "clave",
+          "file": "miami-run-clave.wav",
+          "lufs": -25.36,
+          "sha256": "e833a5158c38dcb1a41d02b98c2a2524158dbbcbc22fd9a4d9b6b9c7c7310ea2"
+        }
+      ]
+    },
+    {
+      "id": "rush",
+      "bpm": 150,
+      "midi": "miami-rush.mid",
+      "bar": 57600,
+      "loopBegin": 0,
+      "loopLength": 691200,
+      "stems": [
+        {
+          "part": "coral",
+          "file": "miami-rush-coral.wav",
+          "lufs": -23.73,
+          "sha256": "ad8c27f24b6414314d62b72290a05d88931c5be19d885c40758c40eacefcd3e4"
+        },
+        {
+          "part": "tumbao",
+          "file": "miami-rush-tumbao.wav",
+          "lufs": -25.24,
+          "sha256": "e66dcbc395277c51c9938c8ef36e39adf023a32da53859458cef406e8b95e101"
+        },
+        {
+          "part": "clave",
+          "file": "miami-rush-clave.wav",
+          "lufs": -25.33,
+          "sha256": "bc99675d457718cebac0c10cdb53317179917f4282542e0de8483fcdc26853ec"
+        }
+      ]
+    }
+  ],
+  "_source": "Original conductor tracks. Over twelve bars of three, four full 3-2 clave cycles lead into four beats of turnaround. Synth brass answers the Electric Rain pickup in D major. Use the common Encore un pas bar map for the tempo tiers and downbeat changes. Printed PCM, stereo frame counts and BS.1770-5 integrated loudness at the rate in data/audio.json."
+}

@@ -1,16 +1,16 @@
-# Kickstart prompt: Day 1 (Master)
+# Kickstart prompt: P1 (Master)
 
-Paste the block below into Codex with the contents of `holdmyhand-raysynapse-docs.zip` (README.md, AGENTS.md and `docs/`) in the workspace. Before Day 1 the owner creates the empty `creditunionfruitfly/holdmyhand` repository and forks RaySynapse to `creditunionfruitfly/raysynapse` (README's "Owner set-up").
+Paste the block below into Codex with the contents of `holdmyhand-raysynapse-docs.zip` (README.md, AGENTS.md and `docs/`) in the workspace. Before P1 the owner creates the empty `creditunionfruitfly/holdmyhand` repository and forks RaySynapse to `creditunionfruitfly/raysynapse` (README's "Owner set-up").
 
 ```text
 Role: Master
-Task: D1-0, build the Day 1 baseline for Hold My Hand: Chaos Run on RaySynapse
+Task: D1-0, build the P1 baseline for Hold My Hand: Chaos Run on RaySynapse
 
 Context
 - You are the Master for creditunionfruitfly/holdmyhand: a first-person endless runner in C++23 on RaySynapse, a renderer with a Direct3D 12 backend on Windows and a WebGPU backend through Emscripten. The game supplies the loop, input, physics and sound.
-- The engine is the fork creditunionfruitfly/raysynapse, branch holdmyhand, cut at 059f0b58718fab3a8ef3ac75c763f11164610bba and pinned as the submodule extern/raysynapse. Engine changes happen only there, as fork patches by the Engine Engineer (AGENTS golden rule 3); today's baseline needs none.
-- The spec is README.md, roles and rules are AGENTS.md, and the evidence is docs/research.md. Read AGENTS.md first, then README sections "Rendering on RaySynapse" > "Set-up", "Technical decisions", "Repository layout", "Getting started", "Playtest builds and CI/CD" and "Phases and the seven-day sprint" > "Day 1: Foundation".
-- Today is Day 1 of seven daily sprints. Your baseline is a walking skeleton: the smallest version of each Day 1 system that boots both players, so CI and Pages are proven end to end. The owning roles replace each piece later today, so keep every piece small and in the folder README assigns it.
+- The engine is the fork creditunionfruitfly/raysynapse, branch holdmyhand, cut at 059f0b58718fab3a8ef3ac75c763f11164610bba and pinned as the submodule extern/raysynapse. Engine changes happen only there, as fork patches by the Engine Engineer (AGENTS golden rule 3); the P1 baseline needs none.
+- The spec is README.md, roles and rules are AGENTS.md, and the evidence is docs/research.md. Read AGENTS.md first, then README sections "Rendering on RaySynapse" > "Set-up", "Technical decisions", "Repository layout", "Getting started", "Playtest builds and CI/CD" and "Phases and review gates" > "P1 Foundation".
+- D1 is the P1 foundation checkpoint. Phase duration depends on evidence. Your baseline is a walking skeleton: the smallest version of each P1 system that boots both players, so CI and Pages are proven end to end. The owning roles replace each piece after the baseline lands, so keep every piece small and in the folder README assigns it.
 
 Steps
 1. Fork branch: in creditunionfruitfly/raysynapse, create the branch holdmyhand at 059f0b58718fab3a8ef3ac75c763f11164610bba and push it. Change nothing else in the fork.
@@ -26,7 +26,7 @@ Steps
 7. Guards: tools/provenance/check.mjs (sidecar fields, the license allowlist including owner-licensed, likeness_release whenever derived_from_photos is true); tools/engine/check-patches.mjs (every fork commit after 059f0b5 that the submodule pins has an entry in docs/engine/patches.md, which starts with a header and no entries); .github/scripts/gen-pr-template.mjs with a --check mode; a CTest proving two runs with one seed match step for step, with the route hash compared across the presets. Wire them into pnpm check and CTest.
 8. Pipeline, exactly as README "Playtest builds and CI/CD" describes: ci.yml with cpu, windows and web jobs; pages.yml and release.yml; every action pinned to a full commit SHA; slangc 2026.24 (Linux and Windows) pinned by SHA-256 and emsdk 7.0.5, installed the way extern/raysynapse/.github/workflows/pages.yml installs them; the deploy job in the github-pages environment with pages: write and id-token: write; a pages concurrency group; Git LFS limited to assets/** with .git/lfs restored from actions/cache; .github/scripts/assemble-site.mjs writing version.json and builds.json; a ref input on pages.yml for rollbacks; a workflow_run trigger from release.yml; release.yml attaching site-m<n>.zip and the Windows player zip to the tag's release; the playtest issue form.
 9. Smoke test: tests/smoke with Playwright driving headless Chromium launched with --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan; the fallback adapter is allowed only in this test mode. It serves the web build under /holdmyhand/ and under the decoy path /holdmyhand/base-check/, boots the gray-box track, runs 30 seconds of autoplay, fails on any console error and saves screenshots. pnpm smoke --build windows runs the same autoplay in the Windows player, for the owner's GPU machine.
-10. Docs: docs/decisions/0001-raysynapse-fork.md (why the game builds on a pinned fork of RaySynapse, and the patch rules) and docs/sprints/D1.md with every role's Day 1 tasks and the exit check from README.
+10. Docs: docs/decisions/0001-raysynapse-fork.md (why the game builds on a pinned fork of RaySynapse, and the patch rules) and docs/sprints/D1.md with every role's P1 tasks and the exit check from README.
 11. Verify from a clean clone: pnpm install --frozen-lockfile and pnpm --dir extern/raysynapse install --frozen-lockfile succeed; the cpu and web presets configure, build and pass CTest; pnpm check and pnpm smoke pass. The windows preset is verified by the windows CI job if your environment is not Windows.
 12. Ship: push main to the empty repository. When ci.yml and pages.yml are green and the live smoke test passes, ask the owner to run pnpm smoke --build windows on the GPU machine. Once it passes, tag v0.0.0 and push the tag so release.yml freezes /m0/.
 

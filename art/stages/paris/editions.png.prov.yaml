@@ -1,0 +1,8 @@
+source: >-
+  Opaque 1024 by 1024 sRGB raster of editions.svg at native size. Rendered
+  locally in Chromium with no network or font dependencies.
+tool: Playwright Chromium, Canvas 2D
+date: "2026-12-20"
+license: original
+author_role: environment
+derived_from_photos: false

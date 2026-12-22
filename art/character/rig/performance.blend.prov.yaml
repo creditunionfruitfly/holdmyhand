@@ -1,0 +1,11 @@
+source: >-
+  Original adult synthetic design, custom fitted bodies and clothing, grip study and
+  two baked performances. Twill with fitted folds and an integrated stripe repeat. Rolled chambray cuffs with two stitched rows and
+  a non-destructive sleeve mask on the runner. Fitted French cuffs on Her. Original anterior tooth cage and reversible
+  contour study in tools/character/crowns.py. MakeHuman hm08 CC0 topology and weights as credited in
+  NOTICES.md. Contains baked material maps only. No photographs or reference sheets.
+tool: Blender 5.3.1, synthetic material studies with OpenAI image generation
+date: "2026-12-20"
+license: original
+author_role: character
+derived_from_photos: false

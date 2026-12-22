@@ -1,0 +1,96 @@
+{
+  "frames": 956,
+  "clips": ["performance-left", "performance-right"],
+  "neck_vertices": 48,
+  "cuff_vertices": 100,
+  "texture_side": 1024,
+  "pinstripe": {
+    "bands": 13,
+    "repeat": 6,
+    "columns": 65,
+    "rows": 59,
+    "_source": {
+      "bands": "Twill base colour in the packed Blender library. Thirteen complete periods per texture, integrated over 64 phases per pixel in linear light.",
+      "repeat": "Original Twill scale 24.6 times 10 / pi gives 78.30 periods. Fit the closest integer over each closed leg, six repeats of the 13-band tile.",
+      "columns": "64 radial panels in the fitted Twill, with one extra column at the split UV seam.",
+      "rows": "Measured on each leg of the exported rig. 39 original rings plus 20 monotone Hermite samples along the upper folds."
+    }
+  },
+  "topstitch": {
+    "rows": [267, 277],
+    "return_ring": 26,
+    "mask_m": 0.028,
+    "pitch_m": [0.00136, 0.00142],
+    "_source": {
+      "mask_m": "Depth of the UnderSleeve mask on the runner, measured along each forearm from the elbow. The first exposed vertices of both rest arms are at 28.12 mm. Round down to a millimetre.",
+      "return_ring": "The underside begins on the 26th edge loop from the welded colour seam in both chambray cuffs of performance.blend. Only the folded return touches the arm.",
+      "rows": "Needle counts measured on the two closed rows per roll in the Runner body of art/character/rig/performance.blend. Fit the nearest whole stitch count at 18 per inch per https://propercloth.com/reference/high-quality-dress-shirt/.",
+      "pitch_m": "Straight distances between needle entries along the fitted arcs. The four rows in runner.rig span 1.3620 to 1.4191 mm per stitch. Bounds round outward to a hundredth of a millimetre."
+    }
+  },
+  "validation": {
+    "floorLimit": 0.000001,
+    "slipLimit": 0.0001,
+    "_source": {
+      "floorLimit": "P3 native trace of both clips at 60 Hz, metres. Largest absolute stance height is below 0.45 micrometres. Round outward to a whole micrometre.",
+      "slipLimit": "Native trace of the lowest sole point at each interval midpoint. Peak world travel in stance was 0.09223 mm at frame 756, rounded outward to a tenth of a millimetre."
+    }
+  },
+  "stances": {
+    "left": [
+      [19, 29], [56, 66], [94, 103], [131, 140], [168, 178], [205, 215],
+      [242, 252], [280, 289], [317, 326], [378, 388], [415, 425], [453, 462],
+      [601, 611], [639, 648], [676, 686], [713, 723], [750, 760], [787, 797],
+      [825, 834], [862, 872], [899, 909], [936, 946]
+    ],
+    "right": [
+      [0, 10], [38, 47], [75, 85], [112, 122], [149, 159], [187, 196],
+      [224, 233], [261, 271], [298, 308], [335, 345], [397, 406], [434, 444],
+      [471, 481], [589, 592], [620, 630], [657, 667], [694, 704], [732, 741],
+      [769, 779], [806, 816], [843, 853], [881, 890], [918, 927], [955, 955]
+    ],
+    "_source": "Inclusive frames from the performance.blend foot plants. Alternating stances last 177.5 ms, interpolated bilaterally from gait.json at the recorded speed. Both sides use the same timing. Exclude the leap, slide and non-plant transitions."
+  },
+  "course": {
+    "takeSpeed": 5.2,
+    "cadence": 3.225,
+    "rampSteps": 2,
+    "dodgeMetres": 0.76,
+    "dodgeIn": 4.8,
+    "dodgeLeft": 7.8,
+    "cross": 11.3,
+    "dodgeRight": 14.6,
+    "returnIn": 16.6,
+    "dodgeOut": 19.4,
+    "_source": {
+      "takeSpeed": "The take was authored at the P1 speed in run.json, in metres per second. Keep it fixed when tuning live movement.",
+      "cadence": "Linear interpolation of gait.json calibration steps per second at the recorded speed.",
+      "rampSteps": "Blender take. The first two steps ramp from a stationary start to running speed.",
+      "dodgeMetres": "Lateral extent of the authored dodges in the motion-stage recording, measured from the centre line.",
+      "dodgeIn": "First lateral acceleration in the take, measured in step periods from the start.",
+      "dodgeLeft": "First settled lateral position in the take, in step periods.",
+      "cross": "Start of the second dodge in the take, in step periods.",
+      "dodgeRight": "Second settled lateral position in the take, in step periods.",
+      "returnIn": "Start of the return to the centre line in the take, in step periods.",
+      "dodgeOut": "End of the return to the centre line in the take, in step periods."
+    }
+  },
+  "markers": {
+    "ready": 0,
+    "run": 37,
+    "shock": 166,
+    "panic": 298,
+    "leap": 363,
+    "slide": 527,
+    "exhilaration": 658,
+    "amusement": 806,
+    "_source": "Timeline markers in art/character/rig/performance.blend, zero based. Frame time in seconds is the index divided by run.hz."
+  },
+  "_source": {
+    "frames": "Both Blender takes are keyed from 0 to 955 inclusive at the simulation rate.",
+    "clips": "NLA track names for both armatures and the facial keys in performance.blend. The suffix gives the runner's hand.",
+    "neck_vertices": "48 distinct shared positions in the split head and neck, measured before UV duplication.",
+    "cuff_vertices": "Shared positions along each rolled cuff in the Runner body in performance.blend. Each of the 50 radial panels is divided once before export.",
+    "texture_side": "Square Cycles material maps baked at 1024 pixels per side on the P3 authoring workstation."
+  }
+}
