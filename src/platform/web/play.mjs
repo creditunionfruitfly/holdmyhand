@@ -191,7 +191,7 @@ function itinerary(root,prefs,status,runtime,query,begin) {
   return {show,select,picker,focus,places,save};
 }
 
-export function compete({status, canvas, query, size, runtime, stop, seed}) {
+export async function compete({status, canvas, query, size, runtime, stop, seed}) {
   const root=mount();
   const el = id => root.querySelector("#"+id);
   const prefs = profile(status.channel ?? "local");
@@ -211,6 +211,8 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   const actions={...l};
   const {binding, modal, listen} = configure(root,game,prefs,actions,labels);
   let previous, remaining = 0, edge = 0, tap = 0, board, hidden = false;
+  const thumbs=status.touch ? (await import("./touch.mjs")).thumbs(root,canvas,strings,trigger) : null;
+  const steer = () => thumbs?.axis() ?? binding.read();
   let adjusted = false;
   const {panel,values:c} = options(root,prefs,query,()=>{
     adjusted = dirty = true;
@@ -248,6 +250,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     const air=trip.show(next);
     actions.jump=air ? tour.flare : l.jump;
     actions.slide=air ? tour.dive : l.slide;
+    thumbs?.reset(paused);
     binding.held.clear();
     edge = tap = 0;
     if (paused) runtime._parisRelease();
@@ -301,6 +304,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   }
   el("side").onclick = swap;
   function trigger(action) {
+    if (status.portrait) return;
     if (action === "pause") return pause();
     if (action === "restart") return start(true);
     if (action === "swap") return swap();
@@ -309,13 +313,13 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
       root.hidden = hidden = !hidden;
     }
     if (playing()) {
-      if (action === "left" || action === "right") tap = binding.read();
+      if (action === "left" || action === "right") tap = steer();
       if (action === "jump") edge = 1;
       if (action === "slide") edge = 2;
     } else if (action === "start") start();
   }
   addEventListener("keydown", e => {
-    if (!board || modal.open || panel.open || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (status.portrait || !board || modal.open || panel.open || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.matches?.("select")) return;
     if (!playing() && ["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key)) {
       e.preventDefault();
@@ -331,10 +335,12 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   });
   addEventListener("keyup", e => binding.held.delete(e.code));
   const blur = () => { if (playing()) menu("paused"); };
+  document.addEventListener("hmhportrait",blur);
   addEventListener("blur",blur);
   document.addEventListener("visibilitychange",()=>{ if (document.hidden) blur(); });
   addEventListener("resize",()=>{ dirty = true; });
   function paint(s) {
+    thumbs?.air(s.inFlight && !s.homecoming);
     const percent = x => (x*100)+"%";
     for (const [i,h] of [...el("lives").children].entries()) h.classList.toggle("empty",i>=s.hearts);
     el("points").textContent = s.score.toLocaleString("en");
@@ -353,7 +359,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
     if (s.visible) {
       const trick = s.cue === 2 || s.cue === 4;
       call.dataset.state = s.positioned ? "safe" : s.ready ? "now" : "";
-      const hint=s.inFlight && trick && !s.positioned;
+      const hint=!status.touch && s.inFlight && trick && !s.positioned;
       const key=hint ? shortcuts[s.cue===2?2:3].textContent : "";
       el("obstacle").textContent = t.props[s.prop]+(hint?" · "+key:"");
       const command=s.inFlight && trick ? (s.cue===2 ? tour.flare : tour.dive) : t.commands[s.cue];
@@ -398,6 +404,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
   }
   async function frame(now) {
     if (status.state === "failed") { feel.stop(); return; }
+    if (status.portrait) return requestAnimationFrame(draw);
     poll();
     if (playing() || dirty || remaining > 0) {
       size();
@@ -420,7 +427,7 @@ export function compete({status, canvas, query, size, runtime, stop, seed}) {
         previous = undefined;
       }
       const delta = playing() ? (now - (previous ?? now)) / 1000 : 0;
-      const axis = binding.read();
+      const axis = steer();
       previous = playing() ? now : undefined;
       if (dirty || playing()) remaining = runtime._samplesPerStill();
       dirty = reset = false;
