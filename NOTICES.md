@@ -113,3 +113,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 © 2003-2009 SIL International, all rights reserved, unless otherwise noted elsewhere on this page.
 Provided by SIL’s Non-Roman Script Initiative. Contact us at nrsi@sil.org.
+
+## WebGPU texture decoding
+
+The touch player uses [bcdec 0.985](https://github.com/iOrange/bcdec/blob/main/bcdec.h) by Sergii Kudlai to read the BC7 blocks on devices without GPU support for that format. The vendored source in `src/platform/web/vendor/bcdec.h` comes from upstream Git blob `553c3ec5a8b99082956f6b2118d508ae384feb23`, with trailing spaces removed. Used under the MIT option.
+
+ALTERNATIVE A - MIT License
+
+Copyright (c) 2022 Sergii Kudlai
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

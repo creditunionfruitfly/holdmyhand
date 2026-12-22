@@ -324,6 +324,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME under-ice-shot COMMAND under-ice-tests "${CMAKE_SOURCE_DIR}/assets/character")
 
+add_executable(portable-tests visual/maps.cpp)
+target_link_libraries(portable-tests PRIVATE review)
+if(EMSCRIPTEN)
+    target_link_options(portable-tests PRIVATE -sENVIRONMENT=node)
+endif()
+add_test(NAME portable-materials COMMAND portable-tests)
+
 add_executable(vertex-pool-tests visual/vertex-pool.cpp)
 target_link_libraries(vertex-pool-tests PRIVATE review)
 if(EMSCRIPTEN)
