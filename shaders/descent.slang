@@ -226,3 +226,54 @@ float3 arcReflection(Surface s,float3 v,float station,float heat) {
     float3 incoming=arcReturn(reflect(-v,s.n),s.rough,station,heat);
     return incoming*(f*(lookup.x-lookup.y)+lookup.y)*s.ao;
 }
+
+// Thin canopy cloth catches transmitted sunlight. The amber back of an
+// array is a separate solid and returns a warmer reflection than its cells.
+float3 arcEquipment(float3 lit,Surface s,float3 n,float3 v,float3 l,float open,
+                    float access,float range,uint tag,float station,float heat) {
+    float3 pick=reflect(-v,n);
+    float3 rim=arcReturn(pick,s.rough,station,heat);
+    float facing=1-saturate(dot(n,v));
+    float edge=squareOf(facing);
+    float exposure=lerp(1-arc_blockade,1,open);
+    [branch] if(tag==1) {
+        float back=saturate(dot(l,-n));
+        float3 weave=sqrt(saturate(s.base.rgb));
+        lit+=weave*(back*arc_weave+edge*arc_grain)*arc_sunCloth*exposure*frame.radiance.rgb/PI;
+    } else if(tag==2) {
+        float slit=1-smoothstep(0,arc_coat,abs(dot(pick,unit(arc_axis))-arc_scatter));
+        float3 visor=arc_horizon*(slit*arc_edgeFill);
+        lit+=exposure*(visor+rim*arc_aerial)*(arc_eyeline+edge);
+    } else if(tag>=3) {
+        float3 glaze=tag==4 ? arc_earthshine : arc_copper;
+        float forward=pow5(saturate(dot(pick,l)));
+        float glint=tag==5 ? arc_weave : arc_grain;
+        lit+=glint*glaze*exposure*(edge+forward)*lerp(arc_ink,1,access);
+        // Sun through the polyimide backing is visible on the cold
+        // face even when its reflection faces empty space.
+        if(tag==3 || tag==4) {
+            float back=abs(dot(n,l));
+            float3 sheet=sqrt(saturate(s.base.rgb));
+            float glow=tag==3 ? arc_nightRim : arc_eyeline;
+            lit+=glaze*sheet*glow*back*lerp(arc_edgeFill,1,open);
+        }
+    }
+    float depth=range/arc_fall;
+    float3 veil=lerp(arc_lower,arc_middle,saturate(-v.y));
+    return lerp(lit,veil,(1-station)*(1-exp2(-depth*depth*arc_aerial)));
+}
+
+float3 arcRim(float3 lit,float3 dye,float3 n,float3 v,float3 l,float ambient,float shadow,
+              float air,float station,float heat,bool hair,bool skin) {
+    float grazing=1-saturate(dot(n,v));
+    float silhouette=squareOf(grazing);
+    float scatter=saturate(dot(n,l)+arc_edgeFill);
+    float key=lerp(arc_dayRim,arc_nightRim,station);
+    float veil=1-shadow*arc_blockade;
+    float3 edge=lerp(arc_edge,arc_copper,station)+arc_flame*heat;
+    float blue=saturate(dot(n,unit(arc_axis)))*station*arc_grain;
+    float strength=hair ? arc_edgeFill+silhouette : skin ? arc_eyeline*silhouette : silhouette;
+    float3 tint=hair ? sqrt(saturate(lit+arc_edge*arc_eyeline)) : sqrt(saturate(dye));
+    float3 wrap=(edge*key*scatter*veil+arc_earthshine*blue)*tint;
+    return lit+wrap*(strength*ambient*air);
+}

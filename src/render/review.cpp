@@ -4,6 +4,7 @@
 #include "gi/day.hpp"
 #include "gi/flood.hpp"
 #include "gi/descent.hpp"
+#include "gi/orbital.hpp"
 #include "gi/smoke.hpp"
 #include "gi/squall.hpp"
 #include <engine/render/mesh.hpp>
@@ -69,7 +70,11 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
                 gi::frost::load(review.field,stages/"polar-light.pack",vertices.size()));
         }
         if(review.finale) {
+            const auto first=track.scene.vertices.size();
             review.passage.prepareFlight(track.scene,stages/"flight.pack");
+            auto vertices=std::span(track.scene.vertices).subspan(first);
+            review.orbitalShadows=gi::orbital::bind(vertices,
+                gi::orbital::read(stages/"flight-light.pack",vertices.size()));
             review.planet=gi::arc::bind(track.scene,stages/"flight-sky.pack");
         }
         review.ground.prepare(track.scene,review.quay,&review.passage);
@@ -177,7 +182,8 @@ r::Perspective Review::place(double frame, const ReviewOptions& options, float a
     const auto centre = hold.centre;
     grip = transform(centre);
     if(finale && metres>=flight::end) {
-        faceShade=gripShade=0;
+        faceShade=gi::orbital::shade(orbitalShadows,transform(take.her.eyes()),metres);
+        gripShade=gi::orbital::shade(orbitalShadows,grip,metres);
     } else if(inland) {
         const auto& a=scene.textures.at(solar).bytes;
         const auto& b=scene.textures.at(dry).bytes;

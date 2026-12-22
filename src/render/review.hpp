@@ -33,6 +33,7 @@ struct Review {
     bool paris, journey, desert, city, coast, inland, river, ice, finale;
     unsigned solar{}, dry{}, quayLight{}, shelfLight{}, planet{};
     float faceShade{}, gripShade{};
+    std::vector<std::uint8_t> orbitalShadows;
     quay::Paris quay;
     world::Passage passage;
     gi::grid::Environment field;
