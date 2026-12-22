@@ -40,6 +40,13 @@ await page.addInitScript(({hz,bc})=>{
       return key!=="texture-compression-bc" && has.call(this,key);
     };
   }
+  const play=AudioBufferSourceNode.prototype.start;
+  window.plays={mono:0,stereo:0};
+  AudioBufferSourceNode.prototype.start=function(...args){
+    const result=play.apply(this,args);
+    if(this.buffer) ++plays[this.buffer.numberOfChannels===1?"mono":"stereo"];
+    return result;
+  };
   const raf=requestAnimationFrame.bind(window);
   window.requestAnimationFrame=fn=>{
     if(fn.name!=="draw" || window.holdMyHand?.scene!=="play") return raf(fn);
@@ -63,7 +70,7 @@ const settle=()=>page.evaluate(async()=>{
 });
 const snap=async name=>{
   const s=await get();
-  states.push({name,...s});
+  states.push({name,...s,playbacks:await page.evaluate(()=>window.plays)});
   writeFileSync(out+"/states.json",JSON.stringify({states,errors},null,2));
   console.log(name,s.state,s.stage,s.tick,s.score,s.audio);
   await page.screenshot({path:out+"/"+name+".png"});
@@ -192,6 +199,7 @@ try {
   assert.equal((await settle()).hand,"right");
   await tap("#side");
   assert.equal((await settle()).hand,"left");
+  assert(!assets.some(a=>a.includes("/assets/audio/")));
   if(!audio) await tap("#audible");
   await tap("#go");
   await step();
@@ -241,7 +249,15 @@ try {
   await settle();
   await tap("#go");
   await tour();
-  if(audio) assert.equal((await get()).audio,"enabled");
+  const requests=assets.filter(a=>a.includes("/assets/audio/"));
+  if(audio) {
+    assert.equal((await get()).audio,"enabled");
+    const {mono,stereo}=await page.evaluate(()=>window.plays);
+    assert(mono>0 && stereo>0,"Expected both one-shots and stereo playback");
+    if(full) assert(requests.some(a=>a.includes("/station-run-")));
+    else assert(!requests.some(a=>a.includes("/station-run-")));
+    console.log("Audio",requests.length,"requests",mono,"mono",stereo,"stereo starts");
+  } else assert(!requests.length);
   assert.deepEqual(errors,[]);
   console.log("Touch smoke passed",assets.length,"asset requests");
 } finally {

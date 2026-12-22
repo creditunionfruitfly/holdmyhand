@@ -56,6 +56,62 @@ async function tracks(context,journey,desert,tokyo,miami,australia,neva,polar,fi
   return {samples,bed,music,journey,desert,tokyo,miami,australia,neva,polar,finale};
 }
 
+// Start the full browser Journey with the current music, then its alternate
+// tempi and the next act. Sources already scheduled on the audio clock own
+// their buffers. Keep the previous act too for the equal-power crossing.
+function touring(context) {
+  const banks=sets.map(([,bank])=>bank).filter(Boolean);
+  const bed=banks.at(-1).stereo;
+  const tiers=sets.flatMap(([song])=>song.tiers);
+  const music=[],samples=[];
+  let current,previous,priority=[],busy=false,loading=false,bank=0;
+  const prints={music,samples,journey:true,frames:bed.frames,focus,idle};
+  const group=tier=>tier-tier%count;
+  const act=first=>Array.from({length:count},(_,i)=>first+i);
+
+  async function effects() {
+    if (loading || prints.bed) return;
+    loading=true;
+    try {
+      while (priority.length && bank<banks.length) {
+        samples.push(...await split(context,banks[bank].mono));
+        ++bank;
+      }
+      if (priority.length) prints.bed=await decode(context,bed.file,2,bed.frames);
+    } finally { loading=false; }
+  }
+  function failed(error) { prints.error=error; }
+  async function fill() {
+    if (busy) return;
+    busy=true;
+    try {
+      for(;;) {
+        const i=priority.find(i=>!music[i]);
+        if (i===undefined) break;
+        const buffers=[];
+        for(const stem of tiers[i].stems) {
+          buffers.push(await decode(context,stem.file,2,tiers[i].loopLength));
+          if(!priority.includes(i)) break;
+        }
+        if(buffers.length===tiers[i].stems.length && priority.includes(i)) music[i]=buffers;
+      }
+    } finally { busy=false; }
+  }
+  function idle() { priority=[]; }
+  function focus(tier) {
+    if(prints.error) throw prints.error;
+    if(priority[0]===tier) return;
+    const first=group(tier),next=(first+count)%tiers.length;
+    if(first!==current) { previous=current; current=first; }
+    priority=[tier,...act(first).filter(i=>i!==tier),next+tier%count,...act(next).filter(i=>i%count!==tier%count)];
+    for (let i=0;i<music.length;++i)
+      if(music[i] && group(i)!==previous && !priority.includes(i)) music[i]=undefined;
+    effects().catch(failed);
+    fill().catch(failed);
+  }
+  return prints;
+}
+
 // The packaged app has the files on disk. This context cannot play
 // through the speakers. Open the actual output only on the run gesture.
 export function prepareSound(journey,desert=false,tokyo=false,miami=false,australia=false,neva=false,polar=false,finale=false) {
@@ -69,7 +125,8 @@ export async function openSound(runtime,journey=false,desert=false,tokyo=false,m
     const [prints]=await Promise.all([
       ready?.journey===journey && ready.desert===desert && ready.tokyo===tokyo && ready.miami===miami &&
       ready.australia===australia && ready.neva===neva && ready.polar===polar && ready.finale===finale ?
-        ready : tracks(context,journey,desert,tokyo,miami,australia,neva,polar,finale),
+        ready : finale && runtime.streamScore ? touring(context) :
+        tracks(context,journey,desert,tokyo,miami,australia,neva,polar,finale),
       context.resume()
     ]);
     return new Concert(context,runtime,prints);
@@ -105,6 +162,7 @@ class Concert {
   }
 
   live({sample,tier,levels,points}) {
+    this.prints.focus?.(tier);
     if (!this.show) {
       // A retry or a new lap can begin inside a different arrangement.
       // Prime the correct first bar before the output claims any samples.
@@ -126,7 +184,8 @@ class Concert {
   }
 
   position() { return this.show?.tick(); }
-  stop() { this.show?.stop(); this.show = undefined; }
+  stop() { this.show?.stop(); this.show = undefined; this.prints.idle?.(); }
+  resume() { return this.context.resume().then(()=>this); }
   close() { this.stop(); return this.context.close(); }
 }
 
@@ -165,8 +224,7 @@ class Playback {
         else curves[c].linearRampToValueAtTime(value,time);
       }
     }
-    this.length=this.prints.journey ? this.prints.bed.length : length;
-    this.source(this.prints.bed,this.bed).start(when, first/rate, (this.length-first)/rate);
+    this.length=this.prints.frames ?? (this.prints.journey ? this.prints.bed.length : length);
     this.pump();
     this.timer = setInterval(() => this.pump(), clock.interval);
   }
@@ -209,6 +267,12 @@ class Playback {
   pump() {
     const head = Math.max(this.first,Math.ceil((this.ctx.currentTime-this.epoch)*rate));
     const until = this.queued = head + horizon;
+    // Attach the continuous bed at its real sample even if the transfer
+    // finishes mid-run. A paused or superseded playback has no pump.
+    if (this.prints.bed && !this.ambience && head<this.length) {
+      this.ambience=true;
+      this.source(this.prints.bed,this.bed).start(this.epoch+head/rate,head/rate,(this.length-head)/rate);
+    }
     while (this.note<this.voices.length && this.voices[this.note].at<until)
       this.sound(this.voices[this.note++],head);
     while (this.bar<this.bars.length && this.bars[this.bar]<until) {
@@ -217,6 +281,11 @@ class Playback {
       if (from<end) {
         const crossing=Math.floor(old/count)!==Math.floor(tier/count);
         const skip=from-at;
+        // A partial group would drop a stem or break the crossfade.
+        // Retry while this bar is audible, then skip any expired bars.
+        const tracks=this.prints.music;
+        if(!tracks[tier] || (crossing && !tracks[old-old%count+tier%count]) ||
+           (skip<attack && !tracks[old])) break;
         let outgoing=this.music,previous=old;
         if (crossing) {
           this.phrase(n,tier,skip,from,end,0,this.ramp(tier,skip,from,true));
@@ -278,8 +347,9 @@ class Playback {
       } else if (serial>this.serial) {
         // Key each transient to the step that caused it. Avoid replaying
         // ended nodes on a duplicate pose and seek through a late start.
-        this.serial = serial;
         const part = this.prints.samples[id];
+        if (!part) continue;
+        this.serial = serial;
         if (knot[5]>=part.length) continue;
         const {node,params} = this.emitter(id);
         const when = time+Math.max(0,at-sample)/rate;
