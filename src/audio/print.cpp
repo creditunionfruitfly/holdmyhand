@@ -97,9 +97,9 @@ std::vector<Stereo> readStem(const path& file,unsigned frames) {
     return out;
 }
 
-Library::Library(const path& folder,bool journey,bool desert,bool city,bool coast,bool inland,bool river,bool ice)
-    : bed((journey || desert || city || coast || inland || river || ice) ? lengthFor(journey,desert,city,coast,inland,river,ice) : bedLength) {
-    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength && coastLength>cityLength && creekLength>coastLength && pierLength>creekLength && shelfLength>pierLength);
+Library::Library(const path& folder,bool journey,bool desert,bool city,bool coast,bool inland,bool river,bool ice,bool finale)
+    : bed((journey || desert || city || coast || inland || river || ice || finale) ? lengthFor(journey,desert,city,coast,inland,river,ice,finale) : bedLength) {
+    static_assert(bedLength >= duration && journeyLength>bedLength && roadLength>journeyLength && cityLength>roadLength && coastLength>cityLength && creekLength>coastLength && pierLength>creekLength && shelfLength>pierLength && flightLength>shelfLength);
     const auto append=[&](const char* name,unsigned length){
         const auto samples=load(folder/name,length,1);
         std::ranges::transform(samples,std::back_inserter(bank),[](auto n){return n*decode;});
@@ -119,11 +119,16 @@ Library::Library(const path& folder,bool journey,bool desert,bool city,bool coas
         {coastTiers,motionFile,coastFile,motionFrames},
         {creekTiers,crossingFile,bushFile,crossingFrames},
         {pierTiers,riverFile,nightFile,riverFrames},
-        {shelfTiers,floeFile,shelfFile,floeFrames}
+        {shelfTiers,floeFile,shelfFile,floeFrames},
+        // One bank for the full descent. The two later acts change
+        // orchestration without fetching or appending any cues twice.
+        {skyTiers,chuteFile,breezeFile,chuteFrames},
+        {stationTiers,nullptr,breezeFile,0},
+        {homeTiers,nullptr,breezeFile,0}
     };
-    static_assert(std::size(banks)==scoreCount(true,true,true,true,true,true,true));
-    const unsigned count=scoreCount(journey,desert,city,coast,inland,river,ice);
-    for(unsigned i=0;i<count;++i) append(banks[i].cues,banks[i].frames);
+    static_assert(std::size(banks)==arrangements);
+    const unsigned count=scoreCount(journey,desert,city,coast,inland,river,ice,finale);
+    for(unsigned i=0;i<count;++i) if(banks[i].cues) append(banks[i].cues,banks[i].frames);
     add(bed,folder/banks[count-1].air);
     for(unsigned i=0;i<count*paceCount;++i) {
         const auto& tier=banks[i/paceCount].music[i%paceCount];
