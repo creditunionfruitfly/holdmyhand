@@ -68,7 +68,8 @@ async function boot() {
   const runtime = await load(device);
   status.maps=bc ? "bc7" : "rgba";
   runtime.expandMaps=!bc;
-  const finale = game.finale || query.get("scene")==="finale";
+  // The timed gray-box CI route and explicit review scenes stay selectable.
+  const finale = query.has("scene") ? query.get("scene")==="finale" : game.finale && !smoke;
   const polar = finale || (query.has("scene") ? query.get("scene")==="polar" : game.polar);
   const neva = polar || (query.has("scene") ? query.get("scene")==="neva" : game.neva);
   const australia = neva || (query.has("scene") ? query.get("scene")==="australia" : game.australia);
