@@ -751,12 +751,45 @@ airspaceConfig();
 }
 
 {
-  const {maps:{sun,sky,shadow},volume:{side}}=read("atmosphere");
+  const {maps:{quays:q},volume:{side}}=read("atmosphere");
+  const {promenade:p,city,track,approach:a}=read("daybreak");
+  const {set,arcade,landmark}=read("paris");
+  const scale=2*q.water*side/set.riverWidth;
+  const [walk,wall,canopy,street]=q.terrace;
+  const {pale,slate,road,river,leaf,sinuosity}=q;
+  const {districtWidth,districtLength,squares,parcels,spanSteps,upper,dormer,harbour,roofLight,
+         copper,bark,canvas}=p;
+  const {riverX,riverY,closeView,wide,cloudOut}=city;
+  const {incline,approachTilt}=track;
+  if(!(a.fadeRadius<a.blendRadius && a.blendRadius<districtLength && squares>1 &&
+       parcels>1 && spanSteps>1 && q.piers>1 && q.sinuosity.length===3 &&
+       street>canopy && canopy>wall && wall>walk && walk>0 && scale>0))
+    throw Error("Invalid river approach");
+  header=["#pragma once","#include <glm/vec3.hpp>","namespace hmh::gi::arc::town {"];
+  constants("unsigned",{squares,parcels,spanSteps,arches:arcade.arches,relief:a.relief});
+  constants("float",{districtWidth,districtLength,upper,dormer,harbour,roofLight,
+    riverX,riverY,closeView,wide,cloudOut,incline,approachTilt,delivery:city.delivery,
+    walk,wall,canopy,street,scale,water:q.water*side,period:side/q.piers,deck:q.bridge,
+    barge:set.bargeLength*scale,beamWidth:set.bargeBeam*scale,tree:set.treeHeight*scale,
+    cornice:set.corniceHeight*scale,base:-set.water*scale,step:arcade.frontage*scale,
+    garden:q.islets,alley:q.width,lightWell:q.wing,
+    towerSpan:tower.widthFt*landmark.metresPerFoot*scale,
+    distance:landmark.towerDistance*scale});
+  constants("glm::vec3",{pale,slate,road,river,leaf,copper,bark,canvas,sinuosity,verdure:a.verdure});
+  header.push("}");
+  writeFileSync(out+"/aerial.hpp",header.join("\n")+"\n");
+}
+
+{
+  const {maps:{sun,sky,shadow,quays},volume:{side}}=read("atmosphere");
+  const {set,landmark}=read("paris");
   const {join,collar,shield,home,acting}=read("flight");
-  const {track,day,limb,city,corona}=read("daybreak");
+  const {track,day,limb,city,approach,promenade,corona}=read("daybreak");
   const {capture,image}=read("afterglow");
   const omit=({_source,...record})=>record;
-  const settings={...omit(image),bandLo:capture.bottom,bandHi:capture.top,...omit(track),...omit(day),...omit(limb),...omit(city),...omit(corona),
+  const settings={...omit(image),bandLo:capture.bottom,bandHi:capture.top,...omit(track),...omit(day),...omit(limb),...omit(city),...omit(approach),...omit(corona),
+    backdropSize:landmark.far,roofLight:promenade.roofLight,
+    caster:4*quays.water*side*set.corniceHeight/set.riverWidth,
     beamColour:sun,skyColour:sky,shadowColour:shadow,pitch:1/side,enter:join[0],leave:join[1],
     dock:collar[0],orbit:collar[1],entry:shield[0],clouds:shield[1],home:home[0],end:home[1],
     plant:acting.plant,upright:acting.upright,brake:acting.brake};
