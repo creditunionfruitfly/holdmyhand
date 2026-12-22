@@ -160,6 +160,9 @@
 #quay .choices {margin-top:21px;gap:9px;align-items:stretch}
 #quay #go {min-width:0;flex:1 0 47%}
 #quay #choose {justify-content:space-between;flex:1 0 34%;color:var(--brass);background:#12171ee8;font-size:16px}
+/* Keep the restart and its origin together above the two navigation choices. */
+#quay .choices:has(#choose:not([hidden])):has(#home:not([hidden])) #go {flex-basis:100%;text-align:left}
+#quay #choose:not([hidden]) + #home {flex:1 0 34%}
 #quay #choose span {font:400 1.5em/.7 system-ui}
 #quay #practice {display:grid;gap:3px;justify-items:start;justify-content:start;flex:1 0 100%;
   border-color:#ffd3848f;padding:9px 16px;text-align:left;background:#17191ddd}
