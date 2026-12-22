@@ -31,7 +31,7 @@ struct Review {
     FrameTimes timings;
     Track& stage;
     bool paris, journey, desert, city, coast, inland, river, ice, finale;
-    unsigned solar{}, dry{}, quayLight{}, shelfLight{}, planet{};
+    unsigned solar{}, dry{}, quayLight{}, shelfLight{}, planet{}, landmark{};
     float faceShade{}, gripShade{};
     std::vector<std::uint8_t> orbitalShadows;
     quay::Paris quay;

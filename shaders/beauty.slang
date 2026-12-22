@@ -264,7 +264,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         [branch] if(layer!=0 || vault || zone!=3) {
             float wave=arcOpen(ray,travel);
             if((layer!=0)!=(wave>=0)) discard;
-            arcEdge=exp2(-abs(wave)/arc_ridge);
+            arcEdge=home ? 1-smoothstep(0,arc_gap,abs(wave)) : exp2(-abs(wave)/arc_ridge);
         }
         [branch] if(layer>=2) {
             air=1;
@@ -680,7 +680,15 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     if (underHair) diffuse *= lerp(throughHair*throughHair*skinReturn,1,escapeCone);
     float3 result;
     [branch] if(layer==1) {
-        result=arcSky(-v,flown,rayDx,rayDy);
+        QuaySample q;
+        q.kind=uint(a.detail.z);
+        q.finish=uint(abs(i.tangent.w)+.5);
+        q.normal=i.normal;
+        q.tint=i.coveredTint.rgb;
+        q.range=length(i.position-frame.eyeTime.xyz);
+        q.uv=i.uv;
+        q.footprint=abs(stx)+abs(sty);
+        result=arcSky(-v,flown,rayDx,rayDy,q);
     } else if (vault) {
         result = daylightSky(-v)*lerp(1,flood_shaft,chamber);
         [branch] if(third) {
@@ -1012,7 +1020,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         result=lerp(result,iceDrift(result,iceAxis(-v,travel),travel,d,viewPixel),frost);
     }
     [branch] if(bush>0) result=lerp(result,crossFires(result,i.position,-v,viewPixel,travel),bush);
-    if(airborne) result+=arcEdge*arc_lower;
+    // The last bank is luminous on both faces. Match its incident
+    // light at the cut plane so even a clear horizon dissolves softly.
+    if(home && arcEdge>0) {
+        float sunward=pow5(saturate(dot(-v,unit(arc_east))));
+        result=lerp(result,arc_lower+arc_amber*(arc_powder+sunward),arcEdge);
+    } else if(airborne) result+=arcEdge*arc_lower;
     // The moving review owns scene alpha. Reserve the midpoint between
     // clear and opaque as a material tag. MSAA still controls visibility.
     bool filtered = (fibre || canopy) && frame.temporal.z>=0 && frame.finishBloom.w<=0;

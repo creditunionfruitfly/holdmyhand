@@ -18,11 +18,14 @@ using Scene=engine::render::Scene;
 // The view can pass close enough to see an arch through the next one.
 inline float bend(float z) {
     const auto a=glm::two_pi<float>()*(riverY+z/skyfall::side);
-    return skyfall::side*(.5f-riverX+glm::dot(sinuosity,glm::sin(vec3(a,2*a,3*a))));
+    // Beyond the second bridge bring the painted river around the
+    // tower park. arcDive applies the inverse offset to the distant tile.
+    const float reach=3*water*glm::smoothstep(period,3*period,-z);
+    return skyfall::side*(.5f-riverX+glm::dot(sinuosity,glm::sin(vec3(a,2*a,3*a))))-reach;
 }
 inline vec3 place(float x,float y,float z) {return {bend(z)+x,y,z};}
 inline vec3 lift(float h) {return {0,h,0};}
-inline vec3 spire() {return place(water+street+towerSpan,base,-distance);}
+inline vec3 spire() {return {towerX,base,-distance};}
 
 struct Builder {
     Scene& scene;
@@ -73,50 +76,71 @@ struct Builder {
     void crown(vec3 o,float h) {
         const float r=h*range(dormer,lightWell);
         const auto heart=o+lift(h-r);
-        const vec3 hue=glm::mix(leaf,verdure,unit())*range(harbour,1/upper);
+        const vec3 hue=glm::mix(leaf,verdure,unit()*harbour);
+        const auto tint=hue*range(harbour,1/upper);
         const auto skirt=ring(heart,r*upper,r*upper);
         const auto tip=o+lift(h)+vec3(r*(unit()-.5f),0,r*(unit()-.5f));
         const auto under=heart-lift(r);
         for(unsigned i=0;i<skirt.size();++i) {
             const auto j=(i+1)%skirt.size();
-            face(skirt[i],tip,skirt[j],skirt[j],hue,leaves);
-            face(skirt[j],under,skirt[i],skirt[i],hue*harbour,leaves);
+            face(skirt[i],tip,skirt[j],skirt[j],tint,leaves);
+            face(skirt[j],under,skirt[i],skirt[i],tint*harbour,leaves);
         }
     }
     void block(const Ring& lot,float radius) {
         const auto o=(lot[0]+lot[2])/2.f;
-        const auto gardenPlot=glm::distance(o,spire())<towerSpan || unit()<garden;
+        const auto gardenPlot=glm::distance(o,spire())<towerSpan || unit()<garden*lightWell;
         const auto pavement=inset(lot,1,-base*roofLight);
         face(pavement[0],pavement[3],pavement[2],pavement[1],road*range(harbour,1));
-        const auto yard=inset(pavement,1-alley,0);
+        const auto yard=inset(pavement,1-alley*range(harbour,1/upper),0);
         if(gardenPlot) {
             const auto lawn=inset(yard,1,base/4);
-            face(lawn[0],lawn[3],lawn[2],lawn[1],glm::mix(leaf,verdure,unit()));
+            face(lawn[0],lawn[3],lawn[2],lawn[1],glm::mix(leaf,verdure,unit()*lightWell));
             for(auto p:yard) {
-                crown(glm::mix(o,p,upper),tree*range(harbour,1));
-                crown(glm::mix(o,p,dormer),tree*range(upper,1/upper));
+                for(auto next:yard) {
+                    const auto t=range(dormer,upper);
+                    auto at=glm::mix(p,next,t);
+                    at+=vec3(range(-walk,walk),0,range(-walk,walk));
+                    crown(at,tree*range(harbour,1/upper));
+                }
             }
             return;
         }
-        const auto h=cornice*range(upper,1);
+        const auto h=cornice*range(harbour,1/upper);
         const auto hipped=h+cornice*dormer;
         const auto ridge=hipped+base;
         const auto fronts=inset(yard,1,h);
         const auto attic=inset(yard,1-alley/2,hipped);
-        const auto tile=inset(yard,1-dormer,ridge);
-        const auto gutter=inset(yard,lightWell,h);
-        const auto well=inset(yard,lightWell,0);
+        const auto tile=inset(yard,1-alley,ridge);
+        const auto size=range(dormer,lightWell+alley);
+        auto gutter=inset(yard,size,h);
+        auto well=inset(yard,size,0);
+        const auto offset=(yard[1]-yard[0])*range(-alley/2,alley/2);
+        for(auto& p:well) p+=offset;
+        for(auto& p:gutter) p+=offset;
         const auto stone=glm::mix(pale,canvas,unit()/2);
-        const auto zinc=unit()<roofLight ? copper : glm::mix(slate,pale,unit()*harbour);
+        const auto zinc=unit()<roofLight*alley ? copper : glm::mix(slate,pale,unit());
         course(yard,fronts,stone,window,1);
         course(fronts,attic,slate,window,dormer);
         course(attic,tile,zinc,roof);
         course(tile,gutter,zinc*upper,roof);
         course(gutter,well,stone*harbour);
+        // Split the courtyards into unequal wings. Some end in a back
+        // garden, others have enclosed workshops occupying the centre.
+        if(unit()<harbour) {
+            const auto c=(well[0]+well[2])/2.f;
+            chest(c,range(base,walk),glm::distance(well[1],well[2])*lightWell,
+                  h*range(lightWell,upper),stone,zinc*upper);
+        } else crown(glm::mix(well[1],well[3],range(dormer,upper)),tree*upper);
         // Separate chimney stacks cast shadows across their neighbours.
-        if(radius<districtWidth) for(auto p:tile) {
+        if(radius<districtWidth) for(unsigned i=0;i<tile.size();++i) {
+            const auto& here=tile[i];
+            const auto& there=tile[(i+1)%tile.size()];
+            const auto p=glm::mix(here,there,range(roofLight,upper));
             const auto c=glm::mix(p,o,roofLight)+lift(h-ridge*(1-roofLight));
             chest(c,base/2,base/4,ridge-h+base,bark,pale);
+            if(unit()<lightWell)
+                chest(here-lift(base),base/4,base/2,base*2,bark,stone);
         }
     }
     void quartier(float sign,float z) {
@@ -125,11 +149,14 @@ struct Builder {
             // Radial side streets widen around the bend. Neighbouring
             // blocks evaluate the same junction in their shared corner.
             const float x=j*width;
-            const float arc=std::sin((v+x)/period*glm::pi<float>());
+            const float arc=std::sin((v+sign*x)/period*glm::pi<float>());
             const float t=x/districtWidth;
-            const float y=v+arc*width*t;
+            const auto fan=std::sin(j+v/period);
+            const auto cross=std::sin(j*sign+v/step);
+            const float y=v+arc*width*t+sign*fan*width*lightWell+cross*width*alley/2;
             const float shift=std::sin((v-x)/period*glm::pi<float>())*width*t/2;
-            return place(sign*(water+street+x+shift),base,y);
+            const float jitter=std::min(1.f,j)*width*dormer*std::sin(v/step-sign*j*lightWell);
+            return place(sign*(water+street+x+shift+jitter),base,y);
         };
         for(unsigned i=0;i<squares;++i) {
             const float a=sign>0 ? float(i) : float(i+1),b=a+sign;
@@ -186,7 +213,8 @@ struct Builder {
         const auto p=place(s*(water+(wall+canopy)/2),base,v);
         chest(p,base/4,base/4,tree/2,bark,bark);
         crown(p,tree*range(upper,1/upper));
-        if(unit()<harbour) crown(p+path/2.f,tree*range(harbour,upper));
+        crown(p+path/2.f,tree*range(harbour,1));
+        crown(p-path/2.f-lift(base),tree*range(upper,1));
     }
     void build() {
         const float crossing=std::floor(riverY*skyfall::side/period)*period-riverY*skyfall::side;
