@@ -44,12 +44,14 @@ function load(device) {
 
 async function boot() {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) return stop(strings.seed);
+  const touch = status.touch = navigator.maxTouchPoints>0 && matchMedia("(any-pointer: coarse)").matches;
+  const landscape = touch && (await import("./touch.mjs")).landscape(status,strings);
+  if (touch) await landscape();
   if (!navigator.gpu) return stop(strings.webgpu);
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
   if (!adapter) return stop(strings.webgpu);
   const { vendor, architecture, isFallbackAdapter } = adapter.info;
   const bc = adapter.features.has("texture-compression-bc");
-  const touch = navigator.maxTouchPoints>0 && matchMedia("(any-pointer: coarse)").matches;
   if (!bc && !touch) return stop(strings.bc);
   if (isFallbackAdapter && !smoke) return stop(strings.software);
   const timed = budget && query.get("timing") === "1";
@@ -64,7 +66,6 @@ async function boot() {
   device.lost.then(info => { if (info.reason !== "destroyed") stop(strings.lost + info.message, true); });
   device.addEventListener("uncapturederror", event => stop(event.error.message, true));
   const runtime = await load(device);
-  status.touch=touch;
   status.maps=bc ? "bc7" : "rgba";
   runtime.expandMaps=!bc;
   const finale = game.finale || query.get("scene")==="finale";
@@ -143,6 +144,7 @@ async function boot() {
     if (play) Object.assign(status,{width,height});
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   }
+  if (touch) await landscape();
   size();
   runtime.releasePacks = () => {
     if (!lookdev) return;
@@ -209,8 +211,9 @@ async function boot() {
     return inspect({ status, canvas, query, size, runtime, stop });
   }
   addEventListener("keydown", event => {
-    if (event.key === pauseKey && !event.repeat) pause(status.state !== "paused");
+    if (!status.portrait && event.key === pauseKey && !event.repeat) pause(status.state !== "paused");
   });
+  document.addEventListener("hmhportrait",()=>pause(true));
   const end = run.hz * run.autoplay_seconds;
   function frame(now) {
     if (status.state === "failed") return;
@@ -232,7 +235,7 @@ async function boot() {
     }
     requestAnimationFrame(frame);
   }
-  pause(false);
+  pause(!!status.portrait);
   requestAnimationFrame(frame);
 }
 
