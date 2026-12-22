@@ -2,6 +2,7 @@
 /_site/
 /snapshots/
 /artifacts/
+/itch/
 node_modules/
 .DS_Store
 .env

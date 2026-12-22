@@ -1,9 +1,10 @@
-import { stageFiles } from "./archive.mjs";
+import { edition, stageFiles } from "./archive.mjs";
 import { budget, run, view, strings, stage, pauseKey, review, game } from "./settings.mjs";
 
 const $ = selector => document.querySelector(selector);
 const canvas = $("#view");
 const query = new URLSearchParams(location.search);
+if (edition.version) query.delete("scene");
 const smoke = navigator.webdriver && query.get("smoke") === "1";
 const status = window.holdMyHand = { state: "loading", tick: 0, metres: 0 };
 const seed = Number(query.get("seed") ?? run.seed);
@@ -124,7 +125,8 @@ async function boot() {
       if (bar.value!==percent) bar.value=percent;
     },touch);
   }
-  const published = location.hostname === "creditunionfruitfly.github.io";
+  const published = location.hostname === "creditunionfruitfly.github.io" && !edition.version;
+  if (edition.version) Object.assign(status,edition);
   if (published) {
     const version = await (await fetch("./version.json", { cache:"no-store" })).json();
     status.commit = version.commit;

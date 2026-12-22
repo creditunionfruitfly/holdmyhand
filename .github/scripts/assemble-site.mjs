@@ -39,10 +39,10 @@ export function copyPublic(from, destination) {
   }
 }
 
-export function packSite(source, destination, files = inventory()) {
+export function packSite(source, destination, files = inventory(), options = {}) {
   const sizes = {};
   for (const [path, raw] of checkedAssets(source, files)) {
-    const encoded = deflateSync(raw);
+    const encoded = deflateSync(raw,options);
     const compressed = encoded.length < raw.length;
     const name = "assets/" + path;
     const file = join(destination, name + (compressed ? ".dfl" : ""));

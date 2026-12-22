@@ -3,6 +3,8 @@
 // The distinct suffix keeps caches and static hosting content encodings
 // independent of this transport.
 const sizes = Object.create(null);
+// Populated only in the standalone production archive.
+export const edition = {};
 
 export async function unpack(response, path, size, advance) {
   if (!response.ok || !response.body) throw Error("Missing player asset " + path);
