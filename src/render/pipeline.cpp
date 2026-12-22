@@ -15,10 +15,10 @@ namespace gpu = engine::gpu;
 
 Player::Player(const gpu::Config& device, std::uint32_t seed, bool lookdev, bool paris,
                [[maybe_unused]] bool measure, bool live, unsigned stride, unsigned coverage,
-               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast, bool inland, bool river, bool ice, bool finale, PrepareScene prepare)
+               ui::PanelArt* panel, bool journey, bool desert, bool city, bool coast, bool inland, bool river, bool ice, bool finale, PrepareScene prepare, Review::Consumed consumed)
     : track(!lookdev), run(seed),
       review(lookdev ? std::make_unique<Review>(track,
-          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast, inland, river, ice, finale) : nullptr),
+          device.shaderDirectory.parent_path() / "assets" / "character", paris, live, stride, journey, desert, city, coast, inland, river, ice, finale, consumed) : nullptr),
       pipeline([&]() -> engine::render::Scene& {
           if (panel) panel->install(track.scene,device.shaderDirectory.parent_path() / "assets/ui/lettering.pack");
           if (prepare) prepare(track.scene);

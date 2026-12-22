@@ -34,7 +34,7 @@ public:
            bool measure = false, bool live = false, unsigned stride = hair::cfg::guideStride,
            unsigned samples = studio::stillSamples, ui::PanelArt* panel = nullptr, bool journey = false, bool desert = false, bool city = false,
            bool coast = false, bool inland = false, bool river = false, bool ice = false, bool finale = false,
-           PrepareScene prepare = nullptr);
+           PrepareScene prepare = nullptr, Review::Consumed consumed = nullptr);
     glm::vec2 composite(ui::PanelArt&,const ui::Menu&,unsigned ceiling);
     void comfort(Comfort value) {
         if (!value.valid() || !review || pending) throw std::logic_error("Invalid camera controls");

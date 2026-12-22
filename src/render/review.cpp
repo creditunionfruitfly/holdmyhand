@@ -19,67 +19,77 @@ using namespace config;
 using glm::vec3;
 namespace r = engine::render;
 namespace {
-r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
+r::Scene& prepare(Review& review, const std::filesystem::path& folder, Review::Consumed consumed) {
     auto& track = review.stage;
     if (review.paris) {
         const auto stages = folder.parent_path() / "stages";
-        review.quay.load(track.scene, stages / "paris.pack");
-        review.field = gi::grid::load(stages / "paris-light.pack");
+        // Each loader finishes synchronously and owns its decoded data.
+        // Let the host relinquish the previous source before opening the
+        // next one, even during the large geometry and light-map uploads.
+        const char* previous=nullptr;
+        const auto pack=[&](const char* name) {
+            if (previous && consumed) consumed(previous);
+            previous=name;
+            return stages/name;
+        };
+        review.quay.load(track.scene, pack("paris.pack"));
+        review.field = gi::grid::load(pack("paris-light.pack"));
         if (review.journey) {
-            review.passage.prepare(track.scene, stages / "temple.pack");
-            gi::flood::load(review.field, stages / "temple-light.pack");
+            review.passage.prepare(track.scene, pack("temple.pack"));
+            gi::flood::load(review.field, pack("temple-light.pack"));
         }
         if (review.desert) {
-            review.passage.prepareSand(track.scene,stages/"sahara.pack");
-            gi::erg::load(review.field,stages/"sahara-light.pack");
+            review.passage.prepareSand(track.scene,pack("sahara.pack"));
+            gi::erg::load(review.field,pack("sahara-light.pack"));
         }
         if (review.city) {
             const auto before=track.scene.vertices.size();
-            review.passage.prepareCity(track.scene,stages/"tokyo.pack");
+            review.passage.prepareCity(track.scene,pack("tokyo.pack"));
             Walkers::removeProxies(track.scene,review.passage);
             auto district=std::span(track.scene.vertices).subspan(before);
-            auto road=gi::neon::load(review.field,stages/"tokyo-light.pack",district);
-            gi::neon::attach(road,stages/"scramble-light.pack");
+            auto road=gi::neon::load(review.field,pack("tokyo-light.pack"),district);
+            gi::neon::attach(road,pack("scramble-light.pack"));
             gi::neon::bind(track.scene,std::move(road));
         }
         if (review.coast) {
-            review.passage.prepareBeach(track.scene,stages/"miami.pack");
-            gi::squall::bind(track.scene,gi::squall::load(stages/"miami-sky.pack"));
-            review.solar=gi::tide::bind(track.scene,gi::tide::load(review.field,stages/"miami-light.pack"));
+            review.passage.prepareBeach(track.scene,pack("miami.pack"));
+            gi::squall::bind(track.scene,gi::squall::load(pack("miami-sky.pack")));
+            review.solar=gi::tide::bind(track.scene,gi::tide::load(review.field,pack("miami-light.pack")));
         }
         if (review.inland) {
-            review.passage.prepareCreek(track.scene,stages/"australia.pack");
+            review.passage.prepareCreek(track.scene,pack("australia.pack"));
             // Keep the stems and both moving roots. Only the bake and
             // the modelling turntable need the opaque flame proxies.
             std::erase_if(track.scene.draws,[&](const auto& draw) {
                 return track.scene.materials[draw.material].name=="Ember Wick";
             });
-            gi::smoke::bind(track.scene,gi::smoke::load(stages/"australia-sky.pack"));
-            review.dry=gi::ember::bind(track.scene,gi::ember::load(review.field,stages/"australia-light.pack"));
+            gi::smoke::bind(track.scene,gi::smoke::load(pack("australia-sky.pack")));
+            review.dry=gi::ember::bind(track.scene,gi::ember::load(review.field,pack("australia-light.pack")));
         }
         if (review.river) {
-            review.passage.prepareNeva(track.scene,stages/"neva.pack");
-            gi::pearl::bind(track.scene,gi::pearl::load(stages/"neva-sky.pack"));
-            review.quayLight=gi::night::bind(track.scene,gi::night::load(review.field,stages/"neva-light.pack"));
+            review.passage.prepareNeva(track.scene,pack("neva.pack"));
+            gi::pearl::bind(track.scene,gi::pearl::load(pack("neva-sky.pack")));
+            review.quayLight=gi::night::bind(track.scene,gi::night::load(review.field,pack("neva-light.pack")));
         }
         if(review.ice) {
             const auto first=track.scene.vertices.size();
-            review.passage.prepareIce(track.scene,stages/"polar.pack");
-            gi::cirrus::bind(track.scene,gi::cirrus::load(stages/"polar-sky.pack"));
+            review.passage.prepareIce(track.scene,pack("polar.pack"));
+            gi::cirrus::bind(track.scene,gi::cirrus::load(pack("polar-sky.pack")));
             auto vertices=std::span(track.scene.vertices).subspan(first);
             review.shelfLight=gi::frost::bind(track.scene,vertices,
-                gi::frost::load(review.field,stages/"polar-light.pack",vertices.size()));
+                gi::frost::load(review.field,pack("polar-light.pack"),vertices.size()));
         }
         if(review.finale) {
             const auto first=track.scene.vertices.size();
-            review.passage.prepareFlight(track.scene,stages/"flight.pack");
+            review.passage.prepareFlight(track.scene,pack("flight.pack"));
             auto vertices=std::span(track.scene.vertices).subspan(first);
             review.orbitalShadows=gi::orbital::bind(vertices,
-                gi::orbital::read(stages/"flight-light.pack",vertices.size()));
-            review.planet=gi::arc::bind(track.scene,stages/"flight-sky.pack");
+                gi::orbital::read(pack("flight-light.pack"),vertices.size()));
+            review.planet=gi::arc::bind(track.scene,pack("flight-sky.pack"));
             review.landmark=gi::arc::town::build(track.scene);
             shareStageVertices(track.scene);
         }
+        if (consumed) consumed(previous);
         review.ground.prepare(track.scene,review.quay,&review.passage);
         return track.scene;
     }
@@ -106,10 +116,10 @@ r::Scene& prepare(Review& review, const std::filesystem::path& folder) {
 }
 } // namespace
 
-Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach, bool toCreek, bool toNeva, bool toIce, bool toSpace)
+Review::Review(Track& track, const std::filesystem::path& folder, bool bridge, bool live, unsigned stride, bool through, bool toSahara, bool toTokyo, bool toBeach, bool toCreek, bool toNeva, bool toIce, bool toSpace, Consumed consumed)
     : stage(track), paris(bridge), journey(through || toSahara || toTokyo || toBeach || toCreek || toNeva || toIce || toSpace),
       desert(toSahara || toTokyo || toBeach || toCreek || toNeva || toIce || toSpace), city(toTokyo || toBeach || toCreek || toNeva || toIce || toSpace), coast(toBeach || toCreek || toNeva || toIce || toSpace), inland(toCreek || toNeva || toIce || toSpace), river(toNeva || toIce || toSpace), ice(toIce || toSpace), finale(toSpace),
-      take(prepare(*this, folder), folder),
+      take(prepare(*this, folder, consumed), folder),
       visibility(folder / "visibility.pack", take, folder / "hands.pack", track.scene),
       contact(track.scene, take.her), pupil(field,journey,desert,city,coast,inland,river,ice), details(track.scene, take.her),
       lids(track.scene, take.her), weave(track.scene),
