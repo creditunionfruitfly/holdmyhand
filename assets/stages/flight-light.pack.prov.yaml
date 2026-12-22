@@ -1,0 +1,12 @@
+source: >-
+  The Long Way Home. Three-bounce light transport across the original sky formations, airlocks and orbital equipment. No outside imagery, people, or derivative meshes. See tools/bake/orrery.cpp and data/afterglow.json.
+tool: Hold My Hand CPU tracer and ORR1 compiler
+license: original
+date: "2026-12-21"
+author_role: rendering
+derived_from_photos: false
+bake_sha256:
+  settings: 736028ea598cb5e317e555a5b523ca6925e119728314696eaf47a41d8010891e
+  scene: ea0b6a07d1de453390f41040c919ddb1b3f129b7ed4a8695947fe95842b37ef0
+  integrator: 0be7632604f96e7ffaedc49f6ded4709819cb9fa548e02a5432e5199760c8049
+  light: 345ba55c0f93147b3b7f0f682101c1e3b0076fe54af388b63d5ac32e0287d677

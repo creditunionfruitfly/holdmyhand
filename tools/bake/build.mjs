@@ -8,7 +8,12 @@ import { bakeInputs, digest } from "./fingerprint.mjs";
 import { checkPack } from "../stages/check.mjs";
 
 const args = process.argv.slice(2).filter(arg => arg !== "--");
-if (["--stage 9","--stage 10"].includes(args.join(" "))) {
+if (args.join(" ")==="--stage 10") {
+  const {bake} = await import("./orrery.mjs");
+  bake();
+  process.exit(0);
+}
+if (args.join(" ")==="--stage 9") {
   const {bake} = await import("./flight.mjs");
   bake();
   process.exit(0);

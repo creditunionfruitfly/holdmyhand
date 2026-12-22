@@ -426,6 +426,13 @@ if(EMSCRIPTEN)
 endif()
 add_test(NAME descent-atlas COMMAND descent-tests "${CMAKE_SOURCE_DIR}/assets/stages")
 
+add_executable(orrery-tests gi/orrery.cpp)
+target_link_libraries(orrery-tests PRIVATE transport promenade)
+if(EMSCRIPTEN)
+    target_link_options(orrery-tests PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1)
+endif()
+add_test(NAME station-light COMMAND orrery-tests "${CMAKE_SOURCE_DIR}/assets/stages")
+
 add_executable(frost-tests gi/frost.cpp)
 target_link_libraries(frost-tests PRIVATE transport promenade)
 if(EMSCRIPTEN)
