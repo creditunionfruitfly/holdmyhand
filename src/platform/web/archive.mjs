@@ -6,6 +6,13 @@ const sizes = Object.create(null);
 // Populated only in the standalone production archive.
 export const edition = {};
 
+// Safari could inflate every local pack but failed mid-stream over the itch CDN.
+// Keep the network stream out of the decoder. Stage one complete pack at a time
+// on this host so buffering never retains a second copy of the whole route.
+function hosted() {
+  return edition.channel === "itch" && /^https?:/.test(import.meta.url);
+}
+
 export async function unpack(response, path, size, advance) {
   if (!response.ok || !response.body) throw Error("Missing player asset " + path);
   if (size === undefined) return response.arrayBuffer();
@@ -28,9 +35,42 @@ export async function unpack(response, path, size, advance) {
   return bytes.buffer;
 }
 
+export async function hostedPack(target, path, size, advance) {
+  async function read(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw Error("HTTP " + response.status);
+    const packed = await response.arrayBuffer();
+    const length = response.headers.get("Content-Length");
+    if (!packed.byteLength || (length && !response.headers.has("Content-Encoding")
+        && Number(length) !== packed.byteLength)) {
+      throw Error("Received " + packed.byteLength + " bytes, expected " + (length || "a complete pack"));
+    }
+    return unpack(new Response(packed), path, size);
+  }
+
+  let bytes;
+  try {
+    bytes = await read(target);
+  } catch {
+    // A cached partial response can survive a normal reload. Use a fresh URL
+    // for this file only, with no persistent cache entry for the retry.
+    const retry = new URL(target);
+    retry.searchParams.set("retry", "1");
+    try {
+      bytes = await read(retry, {cache:"no-store"});
+    } catch (error) {
+      throw Error("Could not load " + path + ". " + error.message, {cause:error});
+    }
+  }
+  // Count only successful decodes, including a recovered transfer exactly once.
+  advance?.(bytes.byteLength);
+  return bytes;
+}
+
 export async function asset(path, advance) {
   const size = sizes[path];
   const target = new URL(path + (size === undefined ? "" : ".dfl"), import.meta.url);
+  if (size !== undefined && hosted()) return hostedPack(target, path, size, advance);
   return unpack(await fetch(target), path, size, advance);
 }
 
@@ -51,7 +91,7 @@ export async function stageFiles(runtime,paths,progress,serial) {
   progress(0,total);
   // Bound temporary response buffers on touch devices. The permanent
   // asset files are immutable. Only the in-memory browser copy is removed.
-  if (serial) { for(const path of paths) await stage(path); }
+  if (serial || hosted()) { for(const path of paths) await stage(path); }
   else await Promise.all(paths.map(stage));
   runtime.consumePack=path=>{
     const bytes=sources.get(path);
