@@ -312,10 +312,16 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     a.detail.xy = 0;
     float shade=0;
+    uint equipment=0;
+    if(layer>=2) {
+        equipment=uint(a.detail.z);
+        a.detail.z=0;
+    }
     if(fourth && zone==3 && layer==0) {
         uint codeword=uint(a.detail.z);
         float3 blocked=float3(codeword&255u,(codeword>>8)&255u,codeword>>16)/255;
-        float y=saturate(p.y/tide_capture.y)*2;
+        float y=(station>0 ? saturate((p.y-arc_bandLo)/(arc_bandHi-arc_bandLo)) :
+                 saturate(p.y/tide_capture.y))*2;
         shade=y<1 ? lerp(blocked.x,blocked.y,y) : lerp(blocked.y,blocked.z,y-1);
         a.detail.z=0;
     }
@@ -327,7 +333,8 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     bool baked=frozen && tint.a<1-.5/255;
     float iceSun=saturate(tint.a*(255./254));
     float iceLight=max(0,abs(i.tangent.w)-1);
-    if(baked) tint.a=1;
+    float discLight=tint.a;
+    if(baked || layer>=2) tint.a=1;
     // Static shop meshes carry the hue of their own light and its
     // strength. Restore opaque alpha before any coverage calculation.
     bool windowLight=zone==5 && !motionPacked(i.id) && tint.a<1-.5/255;
@@ -368,7 +375,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     float3 yarnColour = a.base.rgb;
     if (woven) a.base.rgb = 1;
     float4 tangent = i.tangent;
-    if(baked) tangent.w=sign(tangent.w);
+    if(baked || layer>=2) tangent.w=sign(tangent.w);
     if (hand) tangent.w = sign(tangent.w);
     if (kind==SURFACE_face || kind==SURFACE_eye || kind==SURFACE_iris) tangent.w = 1;
     if (kind==SURFACE_iris) tangent.xyz = cross(float3(0,1,0),i.tangent.xyz);
@@ -553,7 +560,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             s.ao*=access.g;
         }
     }
-    shadow*=1-(beach+bush+night+frost)*shade;
+    if(layer>=2) {
+        shadow*=lerp(1-arc_blockade,1,discLight);
+        s.rough=broaden(max(arc_coat,s.rough),saturate(normalFootprint)*arc_grain);
+    }
+    shadow*=1-(beach+bush+night+frost+air*station)*shade;
     shadow=lerp(shadow,through,chamber);
     float3 direct = shadow*frame.radiance.rgb*beam*lerp(1,flood_shaft,chamber);
     float cavity = sqrt(visibility);
@@ -603,6 +614,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             }
         }
         [branch] if(air>0 && air<1) diffuse=lerp(diffuse,arcAmbient(n,station,heat),air);
+        [branch] if(layer>=2) {
+            diffuse*=lerp(1-arc_blockade,1,iceLight);
+            s.ao*=lerp(arc_ink,1,saturate(iceLight));
+        } else if(air>0) {
+            diffuse*=1-station*air*(arc_grain+shade*arc_edgeFill);
+        }
         [branch] if (chamber>0) diffuse=lerp(diffuse,clockIrradiance(p,n)+gaugeLight(p,n),chamber);
         [branch] if (air==0 && desert==0 && city==0 && beach==0 && bush==0 && night==0 && frost==0 && !motionPacked(i.id) && abs(p.y)<field_start.y && geometric.y>0)
             s.ao *= lerp(1,zone==2 ? clockGround(p) : groundAccess(p),saturate(geometric.y));
@@ -887,6 +904,11 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
         float3 tintLit=kind==SURFACE_lamp ? sqrt(max(0,colour)) : colour;
         if(any(a.emissive.rgb>0)) result+=nevaPool(fixedPos,nevaAxis(geometric,travel),a.emissive.rgb,tintLit);
     } else result+=a.emissive.rgb;
+    [branch] if(layer>=2)
+        result=arcEquipment(result,s,n,v,l,discLight,saturate(iceLight),
+                            length(frame.eyeTime.xyz-i.position),equipment,station,heat);
+    else if(air>0 && (fibre || hand || woven || kind==SURFACE_face || kind==SURFACE_fabric))
+        result=arcRim(result,colour,n,v,l,cavity,shade,air,station,heat,fibre,hand || kind==SURFACE_face);
     [branch] if(night>0 && !vault && !channel) {
         float3 fixedN=nevaAxis(n,travel),fixedV=nevaAxis(v,travel);
         float gloss=landing ? 1 : masonry ? wn_gleam : 0;

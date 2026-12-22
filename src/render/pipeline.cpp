@@ -115,8 +115,13 @@ struct Style : engine::render::ScenePolicy {
         // Preserve the ordinary character codes in the low bits.
         if(airborne) {
             if(mat.name==gi::arc::backdrop) set=256;
-            if(passage && passage->air().contains(scene.draws[index].node))
+            if(passage && passage->air().contains(scene.draws[index].node)) {
                 set=passage->air().station(scene.draws[index].node) ? 258u : 257u;
+                // The shader consumes this material tag before its BRDF.
+                out.detail.z=mat.name=="Flight Sail" ? 1.f :
+                    mat.name=="Flight Visor" ? 2.f : mat.name=="Flight Amber" ? 3.f :
+                    mat.name=="Flight Cell" ? 4.f : mat.name=="Flight Foil" ? 5.f : 0.f;
+            }
             set+=512;
         }
         out.detail.x = float(kind)/256 + float(single) + 2*set;
