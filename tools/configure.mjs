@@ -754,8 +754,9 @@ airspaceConfig();
   const {maps:{sun,sky,shadow},volume:{side}}=read("atmosphere");
   const {join,collar,shield,home,acting}=read("flight");
   const {track,day,limb,city,corona}=read("daybreak");
+  const {capture,image}=read("afterglow");
   const omit=({_source,...record})=>record;
-  const settings={...omit(track),...omit(day),...omit(limb),...omit(city),...omit(corona),
+  const settings={...omit(image),bandLo:capture.bottom,bandHi:capture.top,...omit(track),...omit(day),...omit(limb),...omit(city),...omit(corona),
     beamColour:sun,skyColour:sky,shadowColour:shadow,pitch:1/side,enter:join[0],leave:join[1],
     dock:collar[0],orbit:collar[1],entry:shield[0],clouds:shield[1],home:home[0],end:home[1],
     plant:acting.plant,upright:acting.upright,brake:acting.brake};
@@ -774,6 +775,26 @@ airspaceConfig();
     return "static const "+type+" arc_"+key+" = "+type+"("+[v].flat().join(", ")+");";
   });
   writeFileSync(out+"/daybreak.slang",shader.join("\n")+"\n");
+
+  const {columns,rows,span,levels,bottom,top,disc,samples,...quality}=capture;
+  if(columns*span*levels<=0 || levels!==3 || !(top>bottom) ||
+     columns*(shield[1]-collar[0])!==span*rows || samples<disc || disc<=0)
+    throw Error("Invalid station light field");
+  const {mean,kit}=read("flight");
+  header=["#pragma once",'#include "flood-config.hpp"',"namespace hmh::gi::orbital {"];
+  constants("unsigned",{columns,rows,levels,disc,samples});
+  constants("float",{...quality,span,bottom,top,from:collar[0],epsilon:kit.joint,
+     hue:image.hullTint,blockade:image.blockade});
+  constants("glm::vec3",{up:day.up,down:day.down,star:day.sun,warm:day.direct,
+    earthshine:limb.earthshine,deep:limb.darkSky,pole:limb.axis,key:limb.key,beam:limb.beam});
+  header.push("inline constexpr flood::Return paint[]{");
+  for(const [key,v] of Object.entries(mean)) if(key!=="_source") {
+    if(!/^[A-Za-z]+$/.test(key) || v.length!==3 || !v.every(n=>n>=0 && n<=1))
+      throw Error("Invalid flight return");
+    header.push('    {"'+key+'-colour", {'+v.map(n=>n.toFixed(7)+'f').join(', ')+'}},');
+  }
+  header.push("};","}");
+  writeFileSync(out+"/afterglow.hpp",header.join("\n")+"\n");
 }
 
 // A guarded region of zero river visibility holds a 3 by 3 array of
