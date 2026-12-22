@@ -77,6 +77,37 @@
     "sunset": [0.98, 0.58, 0.33],
     "_source": "Aerial Seine colour and framing study for docs/references/sky.md. Look downriver, placing the bridge near the lower third of the shot. Start the return with half a tile between the camera and the ground. Reach the width of two riverbanks on approach. Bring the cloud base into the foreground over the last 38 metres of the reprise, then let go over 17 metres. Start the first dive above open water at 23 percent of a tile, holding more blue in shadow than the dry coast. The distance haze and colour temperature approach the original Paris plate."
   },
+  "promenade": {
+    "districtWidth": 412,
+    "districtLength": 724,
+    "squares": 9,
+    "parcels": 6,
+    "spanSteps": 12,
+    "upper": 0.84,
+    "dormer": 0.23,
+    "harbour": 0.64,
+    "roofLight": 0.17,
+    "copper": [0.072,0.256,0.214],
+    "bark": [0.085,0.056,0.038],
+    "canvas": [0.88,0.865,0.746],
+    "_source": "Original approach in docs/references/sky.md. Use the fifth of the 2048 texel Paris painting on either bank and the first three bridges visible at 1586 m. Cross nine side streets on each bank. Lay out six blocks from bridge to bridge and turn each stone arch in twelve facets. Model the 26 to 27 m roofline seen on all four façades in paris.glb above a 20 m cornice. Set a lower course at five floors of six. Pitch dormers across just under a quarter of the roof. Berth boats along roughly two thirds of the embankment between bridges. Let light catch a sixth of the zinc. Sample verdigris, bark and canvas separately from the warmer stone."
+  },
+  "approach": {
+    "fadeRadius": 566,
+    "blendRadius": 698,
+    "windowCut": 0.25,
+    "panes": 6,
+    "windowTint": [0.24,0.315,0.425],
+    "amber": [1.27,0.94,0.56],
+    "verdure": [0.25,0.41,0.11],
+    "waterLine": 0.29,
+    "sheen": 0.13,
+    "breeze": 0.036,
+    "relief": 1024,
+    "penumbra": 1.125,
+    "mist": 1.04,
+    "_source": "At 1586 m the river runs behind the third crossing. Lose the last row over half a crossing interval and merge with the more distant city before the end of the relief. Six window courses per Haussmann façade, each sash halfway across its bay. A cold reflection in shadow, a warm glint on the opposite slate and the yellow end of the tree palette come from the river study in docs/references/sky.md. Pull the sunlight towards the tower, on the Paris sight line at x/z 350/1200. Use an eighth of that field for the reflected path with the finest ripple one quarter its width. Project the silhouettes onto half the atlas grid, let one corner sample reach across its nearest neighbour and take a stop of atmospheric contrast off the towers in the distance."
+  },
   "corona": {
     "wake": 22,
     "wakeEnd": 11,
