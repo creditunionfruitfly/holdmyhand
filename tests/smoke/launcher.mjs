@@ -20,7 +20,7 @@ try {
     exit.then(()=>{throw Error("preview could not listen");})
   ]);
   const url=new URL(".",entry).href;
-  assert.equal(entry,url+"?scene=polar&preload=audio");
+  assert.equal(entry,url+"?scene=finale&preload=audio");
   assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/holdmyhand\/$/);
   for(const name of ["preview.json","AGENTS.md","%2e%2e/preview.json","src/platform/web/boot.mjs","timing.mjs"])
     assert.equal((await fetch(url+name)).status,404);
@@ -56,15 +56,15 @@ try {
   console.log(version.commit,hardware(ready.capabilities),ready.quality,ready.width,ready.height);
   assert.equal(ready.state,"ready");
   assert.equal(ready.journey,true);
-  assert(ready.sahara && ready.tokyo && ready.miami && ready.australia && ready.neva && ready.polar && !ready.practice);
-  const {placements,temple,sahara,tokyo,miami,australia,neva,polar}=read("hazards");
-  assert.equal(ready.count,[temple,sahara,tokyo,miami,australia,neva,polar].reduce((sum,s)=>sum+s.crossings.length,placements.length));
+  assert(ready.sahara && ready.tokyo && ready.miami && ready.australia && ready.neva && ready.polar && ready.finale && !ready.practice);
+  const {placements,temple,sahara,tokyo,miami,australia,neva,polar,flight}=read("hazards");
+  assert.equal(ready.count,[temple,sahara,tokyo,miami,australia,neva,polar,flight].reduce((sum,s)=>sum+s.crossings.length,placements.length));
   assert.equal(ready.soundReady,true);
   assert.equal(ready.audio,"off");
   const files=prints.length;
   assert(files && files===new Set(prints).size);
   assert.equal(await page.evaluate(()=>playbacks),0);
-  const names=["paris","temple","sahara","tokyo","miami","australia","neva","polar"];
+  const names=["paris","temple","sahara","tokyo","miami","australia","neva","polar","sky","station"];
   assert(!await page.locator("#practice").isVisible());
   await page.locator("#choose").click();
   assert.deepEqual(await page.locator("#destinations button:enabled").evaluateAll(buttons=>buttons.map(b=>b.dataset.start)),names);
@@ -76,8 +76,11 @@ try {
   assert(prints.includes(url+"assets/audio/australia-crossings.wav"));
   assert(prints.includes(url+"assets/audio/neva-river.wav"));
   assert(prints.includes(url+"assets/audio/polar-floes.wav"));
-  assert(prints.includes(url+"assets/audio/polar-shelf.wav"));
-  for (const shorter of ["paris-quay","temple-water","sahara-wind","tokyo-rain","miami-coast","australia-air","neva-night"])
+  assert(prints.includes(url+"assets/audio/flight-chute.wav"));
+  assert(prints.includes(url+"assets/audio/flight-breeze.wav"));
+  for (const id of ["sky","station","return"])
+    assert(prints.some(file=>file.startsWith(url+"assets/audio/"+id+"-")));
+  for (const shorter of ["paris-quay","temple-water","sahara-wind","tokyo-rain","miami-coast","australia-air","neva-night","polar-shelf"])
     assert(!prints.includes(url+"assets/audio/"+shorter+".wav"));
   assert((await page.locator("#go").innerText()).toLowerCase().includes(read("strings").tour.journey.toLowerCase()));
   await page.screenshot({path:output+"/home.png"});
