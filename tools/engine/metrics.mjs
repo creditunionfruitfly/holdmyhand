@@ -28,6 +28,7 @@ const {chunk_m}=read("stages");
 const {hz}=read("run");
 const at=chunk=>hz*(chunk*chunk_m/takeSpeed+rampSteps/(2*cadence));
 const lock=join.map(n=>n*chunk_m);
+const flight=read("flight");
 const regions = {
   play: {stage:"paris",route:"Paris",smoke:read("run").paris.smoke},
   journey: {stage:"temple",route:"Journey",smoke:read("world").smoke,join:lock,finish:finish*chunk_m},
@@ -36,7 +37,8 @@ const regions = {
   miami: {...read("miami"),stage:"miami",route:"Miami Beach"},
   australia: {...read("australia"),stage:"australia",route:"Australia"},
   neva: {...read("neva"),stage:"neva",route:"St. Petersburg"},
-  polar: {...read("polar"),stage:"polar",route:"Antarctica"}
+  polar: {...read("polar"),stage:"polar",route:"Antarctica"},
+  finale: {...flight,stage:"return",hazards:"flight",route:"Home",finish:flight.home[1]}
 };
 const order=Object.keys(regions);
 
@@ -44,15 +46,15 @@ export function routeInfo(scene) {
   const stages=order.slice(0,Math.max(0,order.indexOf(scene))+1);
   const {stage,route,smoke}=regions[stages.at(-1)];
   const hazards=read("hazards");
-  const crossings=stages.slice(1).reduce((sum,key)=>sum+hazards[regions[key].stage].crossings.length,
+  const crossings=stages.slice(1).reduce((sum,key)=>sum+hazards[regions[key].hazards??regions[key].stage].crossings.length,
     hazards.placements.length);
   return {polar:stages.includes("polar"),neva:stages.includes("neva"),australia:stages.includes("australia"),miami:stages.includes("miami"),tokyo:stages.includes("tokyo"),
     desert:stages.includes("sahara"),journey:stages.includes("journey"),
-    stage,route,smoke,crossings,number:stages.length};
+    stage,route,smoke,crossings,number:stages.length+Number(scene==="finale")};
 }
 
-export function crossing(frames,report,scene="journey") {
-  const [start,end]=regions[scene].join;
+export function crossing(frames,report,scene="journey",transition=regions[scene].join) {
+  const [start,end]=transition;
   const entry=at(start/chunk_m), leave=at(end/chunk_m);
   // Include both straddling intervals. A pause just as the new set
   // becomes visible should never disappear at a sample boundary.
@@ -79,10 +81,25 @@ export function finale(frames,through=false) {
   return section(frames,"neva",action.streak,finish,through);
 }
 
-export function passage(frames) {
+export function passage(frames,through=false) {
   const {sections,finish}=regions.polar;
   return {cave:section(frames,"polar",sections[1],sections[4],true),
-          calving:section(frames,"polar",sections[5],finish,false)};
+          calving:section(frames,"polar",sections[5],finish,through)};
+}
+
+// Attribute each sample to the leg the player can see. A single
+// destination has two dives and three distinct handoffs to measure.
+export function descent(frames,report) {
+  const {join,collar,shield,home}=flight;
+  return {
+    leap:crossing(frames,report,"finale"),
+    dive:section(frames,"finale",join[1],collar[0],true),
+    sleeve:crossing(frames,report,"finale",collar),
+    station:section(frames,"finale",collar[1],shield[0],true),
+    heat:crossing(frames,report,"finale",shield),
+    encore:section(frames,"finale",shield[1],home[0],true),
+    landing:section(frames,"finale",home[0],home[1],false)
+  };
 }
 
 function section(frames,scene,start,end,through) {
@@ -154,7 +171,7 @@ export function markdown(entry) {
   const mode = audio ? "sound enabled" : "silent playback";
   const row = ([label,values]) => "| "+label+" | "+values.map(n=>n.toFixed(2)).join(" | ")+" |";
   return [
-    "## "+(entry.freeze?"Antarctica":entry.quay?"St. Petersburg":entry.squall?"Australia":entry.breaker?"Miami Beach":entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
+    "## "+(entry.landing?"Home in Paris":entry.freeze?"Antarctica":entry.quay?"St. Petersburg":entry.squall?"Australia":entry.breaker?"Miami Beach":entry.canyon?"Tokyo":entry.dial?"Sahara":entry.sweep?"Journey":"Paris")+" · "+date+" · "+hand+" hand",
     "",
     [commit,view,adapter,machine,width+"×"+height,scene,entry.quality??"cinematic",mode].join(" · "),
     "",
@@ -165,7 +182,7 @@ export function markdown(entry) {
     "| --- | ---: | ---: | ---: |",
     ...Object.entries(r.data).map(row),
     "",
-    ...[entry.sweep,entry.dial,entry.canyon,entry.breaker,entry.squall,entry.quay,entry.freeze].filter(Boolean).flatMap(sweep=>[
+    ...[entry.sweep,entry.dial,entry.canyon,entry.breaker,entry.squall,entry.quay,entry.freeze,entry.leap,entry.sleeve,entry.heat].filter(Boolean).flatMap(sweep=>[
       "From "+sweep.start+" to "+sweep.end+" m the transition ran at "+sweep.fps.toFixed(1)+
       " fps. The worst interval was "+sweep.worst.toFixed(2)+" ms. "+
       sweep.long+" exceeded twice the full run median ("+sweep.limit.toFixed(2)+" ms).",
@@ -178,7 +195,9 @@ export function markdown(entry) {
     ...[["Electric Rain","Tokyo",entry.district],["Riptide Radio","Miami Beach",entry.beach],
         ["Ember Creek","Australia",entry.creek],["White Night","St. Petersburg",entry.pier],
         ["Asteroid and hinge","Neva finale",entry.impact],["Blue Passage","Antarctica",entry.shelf],
-      ["Skylights","Ice cave",entry.cave],["Calving","Last fracture",entry.calving]]
+      ["Skylights","Ice cave",entry.cave],["Calving","Last fracture",entry.calving],
+      ["Open the Air","Skydive",entry.dive],["A Choir of Windows","Station",entry.station],
+      ["All the Way Home","Second dive",entry.encore],["Touchdown","Paris",entry.landing]]
       .flatMap(([name,place,area])=>area ? [
         name+" from "+area.start+" to "+area.end+" m averaged "+
           area.fps.toFixed(1)+" fps with "+area.long+" long intervals.",
