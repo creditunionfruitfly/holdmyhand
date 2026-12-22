@@ -2,12 +2,22 @@
   "title": "Hold My Hand: Chaos Run",
   "lead": "Her",
   "paused": "Run paused",
-  "webgpu": "This run needs WebGPU. Open the secure site in a current desktop Chrome or Edge browser with hardware acceleration enabled.",
+  "webgpu": "This run needs WebGPU. Open the secure site in a WebGPU browser with hardware acceleration enabled.",
   "bc": "Your graphics adapter lacks texture-compression-bc. The renderer needs BC-compressed textures. Try another desktop GPU or update its driver.",
   "software": "This browser selected a software adapter. Enable hardware acceleration and use a WebGPU-capable GPU to play.",
   "runtime": "The player could not load. Check your connection and reload the page.",
   "lost": "The graphics device was lost. Reload the page. ",
   "seed": "Use a whole-number seed from 0 to 4294967295.",
+  "touch": {
+    "_source": "Owner mobile brief. Landscape only, with the keyboard and controller actions from input.json available by touch.",
+    "turn": "Rotate to play",
+    "landscape": "Hold your device sideways to join Her in Paris.",
+    "paused": "Your run is paused. Turn sideways to continue.",
+    "steer": "Hold an arrow to steer. Slide your thumb across to change direction.",
+    "action": "Tap Jump or Slide at the amber cue. In free fall, use Flare or Dive.",
+    "clean": "Pause for Clean view. Tap the scene to bring the menu back.",
+    "equipment": "Keyboard and controller"
+  },
   "renderer": {
     "_source": "P2 owner request for a lighter renderer targeting 60 Hz, using the measured opening stride on WebGPU.",
     "title": "Renderer",
