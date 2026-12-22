@@ -58,8 +58,12 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
     box(style::left,top,w,height-2*top,dark);
     box(style::left,top,w,meter,gold);
     const auto stage=unsigned(race.origin);
+    const auto location=Board(race).stage-1;
+    const bool flightHelp=(m.screen==Screen::ready ? stage : location)>=unsigned(run::Route::sky) &&
+        m.screen!=Screen::won;
     const auto last=unsigned(race.destination);
     const string ticketText=m.victory() ? string(copy::landing)+" / "+copy::lap+" "+to_string(race.laps+1) :
+        m.screen==Screen::lost ? string(copy::arrivals[location]) :
         race.practice ? string(copy::repeatStage)+" / "+copy::arrivals[stage] :
         stage ? string(copy::startAt)+" / "+copy::arrivals[stage] :
         race.finale() ? string(copy::expedition) : string(copy::place)+" / "+(last ? copy::arrivals[last] : copy::route);
@@ -107,6 +111,8 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
                 if (m.screen==Screen::paused) label=copy::resume;
                 else if (m.victory()) label=copy::goOn;
                 else if (m.screen==Screen::won && race.practice) label=copy::endRun;
+                else if (m.screen==Screen::lost && !race.practice)
+                    label=stage ? copy::arrivals[stage] : copy::expedition;
                 else if (m.screen!=Screen::ready) label=copy::again;
                 else if (race.practice) label=copy::repeatStage;
                 else if (stage) label=copy::arrivals[stage];
@@ -129,7 +135,9 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
         y+=indent;
         if (y+2*line>=height-top-line) return text(help,x,height-top-line,small,gold);
         text(key(m,left)+" / "+key(m,right)+"    "+copy::keys[0],x,y,normal,paper);
-        text(key(m,jump)+"    "+copy::keys[1]+"      "+key(m,slide)+"    "+copy::keys[2],x,y+line,normal,paper);
+        const auto upLabel=flightHelp ? copy::flare : copy::keys[1];
+        const auto lowLabel=flightHelp ? copy::dive : copy::keys[2];
+        text(key(m,jump)+"    "+upLabel+"      "+key(m,slide)+"    "+lowLabel,x,y+line,normal,paper);
     } else if (buttons) {
         text(copy::action,x,y,small,gold);
         text(copy::keyboard,rightEdge-5*line,y,small,gold,.5f);
@@ -137,7 +145,9 @@ void PanelArt::foyer(const Menu& m,const run::Race& race) {
         y += line;
         for(unsigned i=0;i<input::actions;++i) {
             const auto color = selected(i==m.row);
-            text(input::titles[i],x,y,normal,color);
+            const auto caption=flightHelp && i==unsigned(jump) ? copy::flare :
+                flightHelp && i==unsigned(slide) ? copy::dive : input::titles[i];
+            text(caption,x,y,normal,color);
             Menu cursor=m;
             cursor.row=i;
             const auto n = cursor.bindingSlots();

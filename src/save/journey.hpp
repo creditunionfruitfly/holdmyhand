@@ -13,7 +13,9 @@ struct Journey {
         return reached && reached<=records.size() && failed<=records.size();
     }
     bool open(unsigned place,unsigned last,bool review) const {
-        return place>0 && place<=last && last<=records.size() && (review || place<=reached);
+        // Re-entry is a retry point inside the finale, never a new start.
+        return place>0 && place<=run::Race::places && place<=last &&
+               last<=records.size() && (review || place<=reached);
     }
     bool canPractice(unsigned last,bool) const {
         // A player may lose beyond the end of their earned map on a
