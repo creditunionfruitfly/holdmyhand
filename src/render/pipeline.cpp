@@ -111,9 +111,14 @@ struct Style : engine::render::ScenePolicy {
             if(passage->seven()) set=passage->onNeva(node) ? 64u : 64u+set;
             if(passage->eight()) set=passage->onIce(node) ? 128u : 128u+set;
         }
-        // Above the legacy zone bits reserve one private surface for
-        // the 360 degree sky. The actor draws retain their original IDs.
-        if(airborne) set=512+(mat.name==gi::arc::backdrop ? 256 : set);
+        // The canopy, hull and sky are cut by the same angular front.
+        // Preserve the ordinary character codes in the low bits.
+        if(airborne) {
+            if(mat.name==gi::arc::backdrop) set=256;
+            if(passage && passage->air().contains(scene.draws[index].node))
+                set=passage->air().station(scene.draws[index].node) ? 258u : 257u;
+            set+=512;
+        }
         out.detail.x = float(kind)/256 + float(single) + 2*set;
         out.detail.y = travel;
         // Positive W means unlit. On a lit receiver its negative range
@@ -133,7 +138,8 @@ struct Style : engine::render::ScenePolicy {
         // depth pass for moving props, both actors and the groom.
         if (travel >= 0 && index < scene.deform.firstDraw) {
             const auto& name = scene.nodes[scene.draws[index].node].name;
-            out.castsShadow = name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-") ||
+            out.castsShadow = (airborne && passage && passage->air().moving(scene.draws[index].node)) ||
+                              name.starts_with("Pass-") || name.starts_with("Line-") || name.starts_with("Gate-") ||
                               name.starts_with("Streamer-") || name.starts_with("March-") ||
                               name.starts_with("Boat-") || name.starts_with("Flag-") || name.starts_with("Pump-") ||
                               name.starts_with("Tumble-") || name.starts_with("Bank-") ||

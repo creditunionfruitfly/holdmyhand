@@ -266,6 +266,12 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
             if((layer!=0)!=(wave>=0)) discard;
             arcEdge=exp2(-abs(wave)/arc_ridge);
         }
+        [branch] if(layer>=2) {
+            air=1;
+            float collar=arcPortal(ray,travel);
+            if((layer==3)!=(collar>=0)) discard;
+            arcEdge=max(arcEdge,exp2(-abs(collar)/arc_ridge));
+        }
         if(home) travel=0;
     }
     float3 p=i.position-float3(0,0,travel);
@@ -306,7 +312,7 @@ Sample psScene(Varying i,bool front:SV_IsFrontFace) {
     }
     a.detail.xy = 0;
     float shade=0;
-    if(fourth && zone==3) {
+    if(fourth && zone==3 && layer==0) {
         uint codeword=uint(a.detail.z);
         float3 blocked=float3(codeword&255u,(codeword>>8)&255u,codeword>>16)/255;
         float y=saturate(p.y/tide_capture.y)*2;
