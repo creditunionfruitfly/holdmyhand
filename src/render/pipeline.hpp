@@ -29,10 +29,12 @@ class Player {
     void resize(unsigned w, unsigned h);
 
 public:
+    using PrepareScene = void(*)(engine::render::Scene&);
     Player(const engine::gpu::Config& device, std::uint32_t seed, bool lookdev = false, bool paris = false,
            bool measure = false, bool live = false, unsigned stride = hair::cfg::guideStride,
            unsigned samples = studio::stillSamples, ui::PanelArt* panel = nullptr, bool journey = false, bool desert = false, bool city = false,
-           bool coast = false, bool inland = false, bool river = false, bool ice = false, bool finale = false);
+           bool coast = false, bool inland = false, bool river = false, bool ice = false, bool finale = false,
+           PrepareScene prepare = nullptr);
     glm::vec2 composite(ui::PanelArt&,const ui::Menu&,unsigned ceiling);
     void comfort(Comfort value) {
         if (!value.valid() || !review || pending) throw std::logic_error("Invalid camera controls");
